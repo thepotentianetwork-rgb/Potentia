@@ -175,8 +175,8 @@ test('the base can be moved without a code change', async () => {
   assert.match(await linkFor(env, t), /^https:\/\/shedpro-utah\.com\/where-is-my-shed\.html\?t=/);
 });
 
-/* Planning is the other moment a job becomes real, and the install invite is
-   built right after it. */
+/* Planning is the other moment a job becomes real, and the tracking link is
+   issued right after it. */
 test('planning a build also issues the link', async () => {
   const { db, env } = setup();
   const t = await token(env);

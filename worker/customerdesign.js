@@ -89,7 +89,7 @@ export function describeDesign(config) {
   if (cdStr(c.soffit)) lines.push("Soffit: " + (c.soffit === "trim" ? "matches trim" : c.soffit === "match" ? "matches siding" : c.soffit));
   if (c.addons && c.addons.ridgeVent === true) lines.push("Ridge vent: yes");
   /* Shop spec (siding type, doors, windows, porch, loft, add-ons...) from the
-     same helper the install invite uses, so names never drift. */
+     same helper the build spec uses, so names never drift. */
   /* Drop the shell line (said above) and the bare "Roof:" line (said with its
      colour above); keep only add-ons that are actually switched on —
      fbColor/shutterColor are colour settings, not add-ons. */

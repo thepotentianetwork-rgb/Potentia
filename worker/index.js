@@ -27,7 +27,6 @@ import { crawlSite } from "./intlcrawl.js";
 import { analyzeIntlLead } from "./intlaudit.js";
 import { listTemplates, saveTemplate, createDraftCampaign, listCampaigns, getCampaign, editMessage, setCampaignStatus, listSuppressions, addSuppression, handleUnsubscribe, runOutreachTick, nandoApprove, setDryRun, resumeCampaign, sendStatus, dryRunReport, handleResendWebhook } from "./intlcampaigns.js";
 import { quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure } from "./quotelines.js";
-import { googleCalendarUrl, installTitle, installDetails, isOnSite } from "./calendar.js";
 import { fullAddress } from "./address.js";
 import { buildSpecLines, designLinkFor } from "./buildspec.js";
 import { planBuild, foundationKind, anchorLabel, STAGE_LABELS } from "./schedule.js";
@@ -126,16 +125,6 @@ const SESSION_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
    of the same lead, and nobody notices until someone asks whose it is. */
 const DEFAULT_CALLERS = "Fernando M, Alejandro A";
 
-/* WHO IS ON AN INSTALL INVITE, besides the customer.
-   Same shape as the caller roster above: a sensible default in the code,
-   overridden by INSTALL_CALENDAR_GUESTS so the crew can change without a
-   deploy. It was env-only and therefore EMPTY until someone set it — which
-   meant a shop day, where the customer is deliberately not invited, opened an
-   event with no guests on it at all and nothing to say why.
-   The customer is added separately, and only on days that happen at their
-   address — see isOnSite. */
-const DEFAULT_INSTALL_GUESTS = "shedprollc.utah@gmail.com, sandovalcristian64@gmail.com";
-
 /* HOW A CUSTOMER REACHES THE SHOP from their tracking page. Overridable,
    because a wrong phone number on a page a customer is already looking at is
    the most expensive typo in the building. */
@@ -143,13 +132,6 @@ const SHOP_EMAIL = "shedprollc.utah@gmail.com";
 const SHOP_PHONE = "435-277-0764";
 function shopEmail(env) { return String((env && env.SHOP_EMAIL) || SHOP_EMAIL); }
 function shopPhone(env) { return String((env && env.SHOP_PHONE) || SHOP_PHONE); }
-
-/* One reader, because there were two identical copies of this and a crew
-   added to one is a crew missing from the other half the time. */
-function installGuests(env) {
-  return String((env && env.INSTALL_CALENDAR_GUESTS) || DEFAULT_INSTALL_GUESTS)
-    .split(",").map((s) => s.trim()).filter(Boolean);
-}
 
 /* ---------------------------------------------------------------------------
    RATE LIMITING
@@ -943,35 +925,6 @@ async function handleGetCustomer(request, env, origin, id) {
     .bind(id)
     .all();
 
-  /* Each scheduled install carries a ready-made Google Calendar link, built
-     here rather than in the browser so the date arithmetic — where an all-day
-     event's end date is EXCLUSIVE — lives in one tested place. The customer
-     is on the guest list, so whoever opens the link and presses Save has
-     Google send them the invite. */
-  const calGuests = installGuests(env);
-  const subById = {};
-  submissions.forEach((s) => { subById[s.id] = s; });
-  installs.forEach((i) => {
-    let details = {};
-    try { details = JSON.parse((subById[i.submission_id] || {}).details) || {}; } catch (e) {}
-    i.calendar_url = googleCalendarUrl({
-      title: installTitle(i.item, customer.name),
-      installDate: i.install_date,
-      days: i.days,
-      details: installDetails({
-        summary: configSummary(details.config),
-        spec: buildSpecLines(details.config),
-        designUrl: designLinkFor(details),
-        phone: customer.phone,
-        note: i.note,
-        days: i.days,
-        orderId: i.submission_id,
-      }),
-      location: fullAddress(customer),
-      guests: (customer.email && isOnSite(i.item)) ? [customer.email].concat(calGuests) : calGuests,
-    });
-  });
-
   return json({ customer, submissions, notes, payments, installs, calls }, 200, origin);
 }
 
@@ -1215,9 +1168,9 @@ async function handlePlanBuild(request, env, origin, submissionId) {
     ).bind(submissionId, s.item, s.install_date, s.days, body.note ? String(body.note).slice(0, 500) : null, now).run();
   }
 
-  /* Planning a build is the other moment an order becomes a real job, and the
-     install invite is built straight after it — so the link has to exist by
-     now. Idempotent: an order won first already has one and keeps it. */
+  /* Planning a build is the other moment an order becomes a real job, so the
+     customer's tracking link has to exist by now. Idempotent: an order won
+     first already has one and keeps it. */
   await ensureTrackToken(env, submissionId);
   return json({ ok: true, booked: stages.length, replaced: (existing || []).length, ...shape }, 200, origin);
 }
@@ -1381,8 +1334,6 @@ async function handleSchedule(request, env, origin) {
 
   const { results } = await env.DB.prepare(sql).bind(...args).all();
 
-  const calGuests = installGuests(env);
-
   const installs = (results || []).map((r) => {
     let details = {};
     try { details = JSON.parse(r.details) || {}; } catch (e) {}
@@ -1405,17 +1356,6 @@ async function handleSchedule(request, env, origin) {
       /* The build's own price, not the customer's running total — this is a
          list of jobs, and what each one is worth is the useful figure. */
       quoted_price: details.quotedPrice != null ? Number(details.quotedPrice) : null,
-      calendar_url: googleCalendarUrl({
-        title: installTitle(r.item, r.customer_name),
-        installDate: r.install_date,
-        days: r.days,
-        details: installDetails({ summary, spec: buildSpecLines(details.config),
-                                  designUrl: designLinkFor(details),
-                                  phone: r.customer_phone, note: r.note,
-                                  days: r.days, orderId: r.submission_id }),
-        location,
-        guests: (r.customer_email && isOnSite(r.item)) ? [r.customer_email].concat(calGuests) : calGuests,
-      }),
     };
   });
 
@@ -3439,11 +3379,11 @@ async function handleUpdateSubmissionStatus(request, env, origin) {
       .bind(status, new Date().toISOString(), id)
       .run();
     /* The customer's tracking link exists from the moment the job is real, so
-       the quote email and the install invite can both carry it without either
-       of them having to write to the database to get one. Not cleared when an
-       order moves back OUT of won: the link stays valid, and /track refuses to
-       serve anything that is not currently won, so an un-won job goes dark
-       without burning a link that may already be in an inbox. */
+       the quote email can carry it without having to write to the database to
+       get one. Not cleared when an order moves back OUT of won: the link stays
+       valid, and /track refuses to serve anything that is not currently won,
+       so an un-won job goes dark without burning a link that may already be
+       in an inbox. */
     await ensureTrackToken(env, id);
   } else if (status === "lost") {
     await ensureLostColumns(env);
@@ -6342,8 +6282,10 @@ async function handleBriefing(request, env, path) {
       if (r.status) { const { status, ...rest } = r; return briefingJson({ ...rest, ...NO_SIDE_EFFECTS }, status); }
       return ok(r);
     }
-    /* JARVIS: the install invites for one customer, exactly as the CRM's
-       schedule builds them (same calendar_url). Read-only. */
+    /* JARVIS: upcoming installs for one customer. Read-only. Google Calendar
+       invite links were removed; this still returns the dates, address, and
+       stage so the voice flow can read the schedule. The path name is kept
+       so existing Jarvis callers do not 404. */
     if (path === "/api/briefing/install-invites") {
       const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
       if (!q) return briefingJson({ error: "q required", ...NO_SIDE_EFFECTS }, 400);
@@ -6353,7 +6295,7 @@ async function handleBriefing(request, env, path) {
       const toks = q.split(/\s+/).filter(Boolean);
       const rows = all.filter((i) => !i.done_at && toks.every((t) => String(i.customer_name || "").toLowerCase().includes(t)));
       return ok({ q, installs: rows.map((i) => ({ id: i.id, submission_id: i.submission_id, customer: i.customer_name,
-        item: i.item, install_date: i.install_date, days: i.days, address: i.address, calendar_url: i.calendar_url })) });
+        item: i.item, install_date: i.install_date, days: i.days, address: i.address })) });
     }
     /* JARVIS: plan / re-plan a won order's build from one anchor date.
        Without confirm:true it is a preview and writes nothing. With it, the

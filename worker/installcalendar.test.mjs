@@ -1,9 +1,7 @@
-/* THE INVITE, AS THE CRM ACTUALLY RECEIVES IT.
+/* SCHEDULE AND CUSTOMER INSTALLS, AS THE CRM ACTUALLY RECEIVES THEM.
  *
- * calendar.test.mjs checks the link on its own. This checks the seam: that
- * the worker attaches one to every scheduled install, built from the right
- * customer and the right order, with the customer on the guest list — which
- * is the part that makes it an invite rather than a note to self.
+ * Google Calendar invite links were removed. These tests keep the schedule
+ * and planning behaviour, and check that calendar_url is no longer attached.
  *
  * Run: node --experimental-sqlite --test worker/installcalendar.test.mjs
  */
@@ -52,9 +50,8 @@ function setup(extraEnv = {}, customer = {}) {
     .run(JSON.stringify({ redline, quotedPrice: 9000,
                           permalink: 'https://shedpro-utah.com/designer.html?d=a1b2c3d4',
                           /* Enough of a build to tell a real SPEC from the
-                             one-line summary that used to be all the invite
-                             carried — a foundation and a door are things the
-                             summary never mentioned. */
+                             one-line summary — a foundation and a door are
+                             things the summary never mentioned. */
                           config: { w: 10, l: 16, h: 9, style: 'barn', siding: 'vertical',
                                     foundation: 'pad', foundationFinish: 'coated',
                                     doors: [{ wall: 'front', w: 96, style: 'rollup', color: 'brown' }],
@@ -78,159 +75,30 @@ async function schedule(env, t, body = {}) {
   return api(env, 'POST', `/admin/submissions/${submission_id}/installs`,
     { item: 'shed', install_date: '2026-10-15', days: 2, ...rest }, t);
 }
-function params(url) {
-  const out = {};
-  url.slice(url.indexOf('?') + 1).split('&').forEach((p) => {
-    const i = p.indexOf('=');
-    out[p.slice(0, i)] = p.slice(i + 1);
-  });
-  return out;
-}
 async function firstInstall(env, t) {
   const r = await api(env, 'GET', '/admin/customers/1', null, t);
   return r.data.installs[0];
 }
 
-test('a scheduled install comes back with an invite link', async () => {
-  const { env } = setup();
-  const t = await token(env);
-  await schedule(env, t);
-  const i = await firstInstall(env, t);
-  assert.ok(i.calendar_url, 'no link on the install');
-  const p = params(i.calendar_url);
-  assert.equal(p.action, 'TEMPLATE');
-  assert.equal(p.dates, '20261015/20261017', 'two days, exclusive end');
-  assert.equal(decodeURIComponent(p.text), 'Shed install — Hank Ellis');
-});
-
-/* Without this it is a note to self, not an invite. */
-test('the customer is on the guest list', async () => {
-  const { env } = setup();
-  const t = await token(env);
-  await schedule(env, t);
-  const i = await firstInstall(env, t);
-  const add = decodeURIComponent(params(i.calendar_url).add);
-  assert.ok(add.split(',').indexOf('hank@roof.test') !== -1,
-    'the customer is not on the invite: "' + add + '"');
-});
-
-/* The env var REPLACES the built-in crew, it does not add to it — otherwise
-   someone who leaves the crew keeps getting every install until a deploy. */
-test('INSTALL_CALENDAR_GUESTS sets the crew without touching the code', async () => {
+test('a scheduled install comes back without a calendar invite', async () => {
   const { env } = setup({ INSTALL_CALENDAR_GUESTS: 'crew@shedpro.test, boss@shedpro.test' });
   const t = await token(env);
-  await schedule(env, t);
-  const i = await firstInstall(env, t);
-  assert.equal(decodeURIComponent(params(i.calendar_url).add),
-    'hank@roof.test,crew@shedpro.test,boss@shedpro.test');
-});
-
-test('a customer with no email still gets a usable link', async () => {
-  const { env } = setup({ INSTALL_CALENDAR_GUESTS: 'crew@shedpro.test' }, { email: null });
-  const t = await token(env);
-  await schedule(env, t);
-  const i = await firstInstall(env, t);
-  assert.ok(i.calendar_url, 'the crew still need to know');
-  assert.equal(decodeURIComponent(params(i.calendar_url).add), 'crew@shedpro.test');
-});
-
-test('the address goes on it, so it opens in maps', async () => {
-  const { env } = setup();
-  const t = await token(env);
-  await schedule(env, t);
-  const i = await firstInstall(env, t);
-  /* WITH THE ZIP. This is the address a crew types into a phone on the
-     morning of an install, and it went out without one — the line read
-     "123 Main St, Eagle Mountain, UT" and looked complete. A space before the
-     ZIP, not a comma: "UT, 84005" is what a hand-rolled join produces and it
-     is wrong on every delivery label. */
-  assert.equal(decodeURIComponent(params(i.calendar_url).location),
-    '123 Main St, Eagle Mountain, UT 84005');
-});
-
-test('the description carries the build, the phone and the note', async () => {
-  const { env } = setup();
-  const t = await token(env);
   await schedule(env, t, { note: 'gate code 1234' });
-  const i = await firstInstall(env, t);
-  const d = decodeURIComponent(params(i.calendar_url).details);
-  assert.match(d, /10x16 ft/);
-  assert.match(d, /barn/);
-  assert.match(d, /Order #7/);
-  assert.match(d, /Phone: 4355550000/);
-  assert.match(d, /Note: gate code 1234/);
-
-  /* THE SPEC REACHES THE INVITE. Every check above passes on the one line the
-     invite used to carry — "10x16 ft · barn · vertical" has the size and the
-     style in it. These are the things only the full spec says, and removing
-     the wiring that puts it there left all of the above green. */
-  assert.match(d, /9ft walls/, 'the wall height is missing — this is the old one-line summary');
-  assert.match(d, /Foundation: Concrete pad \(coated\)/);
-  assert.match(d, /8' Roll-Up Garage Door \u00b7 Brown \(front\)/);
-  assert.match(d, /2 \u00d7 Black Vinyl Window 24x36 \(left\)/);
-  // The 3D build, last, as a short link anyone on the invite can open.
-  assert.match(d, /\n3D build: https:\/\/www\.shedpro-utah\.com\/designer\.html\?d=a1b2c3d4$/);
-  // And no money on it — the customer is a guest on this event.
-  assert.ok(!/\$|9000|[Qq]uoted/.test(d), `a price reached the invite: ${d}`);
-});
-
-test('concrete and shed are named apart', async () => {
-  const { env } = setup();
-  const t = await token(env);
-  await schedule(env, t, { item: 'concrete', install_date: '2026-10-10', days: 1 });
-  await schedule(env, t, { item: 'shed' });
-  const r = await api(env, 'GET', '/admin/customers/1', null, t);
-  const titles = r.data.installs.map((i) => decodeURIComponent(params(i.calendar_url).text));
-  assert.ok(titles.includes('Concrete pour — Hank Ellis'), titles.join(' | '));
-  assert.ok(titles.includes('Shed install — Hank Ellis'), titles.join(' | '));
-});
-
-/* Two customers, two jobs. An invite built from the wrong order sends someone
-   else's address and phone number to a customer. */
-test('the invite is built from that install’s own order', async () => {
-  const { db, env } = setup();
-  const t = await token(env);
-  db.prepare(`INSERT INTO submissions (id,customer_id,details,status,created_at)
-              VALUES (8,1,?,'won','2026-09-20')`)
-    .run(JSON.stringify({ redline, config: { w: 12, l: 20, style: 'gable' } }));
-  await schedule(env, t, { submission_id: 7 });
-  await schedule(env, t, { submission_id: 8, install_date: '2026-11-02', days: 1 });
-
-  const r = await api(env, 'GET', '/admin/customers/1', null, t);
-  const bySub = {};
-  r.data.installs.forEach((i) => { bySub[i.submission_id] = params(i.calendar_url); });
-  assert.match(decodeURIComponent(bySub[7].details), /10x16 ft · barn/);
-  assert.match(decodeURIComponent(bySub[8].details), /12x20 ft · gable/);
-  assert.equal(bySub[8].dates, '20261102/20261103');
-});
-
-/* A date the link builder cannot read must produce no link, so the CRM shows
-   no button — rather than one that opens an empty calendar entry and looks
-   like it worked. */
-test('an unreadable install date yields no link at all', async () => {
-  const { db, env } = setup();
-  const t = await token(env);
-  await schedule(env, t);
-  db.prepare("UPDATE installs SET install_date = 'sometime next week'").run();
-  const i = await firstInstall(env, t);
-  assert.equal(i.calendar_url, null);
-});
-
-/* ---- who is on the invite ------------------------------------------------ */
-
-test('the crew are invited without anyone configuring anything', async () => {
-  /* This was env-only and therefore EMPTY until someone set it. A shop day —
-     where the customer is deliberately NOT invited — opened an event with no
-     guests at all, which looks like the feature working. */
-  const { env } = setup();                      // no INSTALL_CALENDAR_GUESTS
-  const t = await token(env);
-  await schedule(env, t);
-  const i = await firstInstall(env, t);
-  const add = decodeURIComponent(params(i.calendar_url).add || '');
-  assert.match(add, /shedprollc\.utah@gmail\.com/, 'the company address is not on the invite');
-  assert.match(add, /sandovalcristian64@gmail\.com/, 'Cristian is not on the invite');
-  // The customer too — a shed install happens at their address.
-  assert.match(add, /hank@roof\.test/);
+  const cust = await api(env, 'GET', '/admin/customers/1', null, t);
+  assert.equal(cust.status, 200);
+  const i = cust.data.installs[0];
+  assert.equal(i.item, 'shed');
+  assert.equal(i.install_date, '2026-10-15');
+  assert.equal(i.days, 2);
+  assert.equal(i.note, 'gate code 1234');
+  assert.equal(i.calendar_url, undefined);
+  const sched = await api(env, 'GET', '/admin/schedule', null, t);
+  assert.equal(sched.status, 200);
+  assert.equal(sched.data.installs.length, 1);
+  assert.equal(sched.data.installs[0].calendar_url, undefined);
+  const blob = JSON.stringify(cust.data) + JSON.stringify(sched.data);
+  assert.ok(!/calendar\.google\.com/.test(blob), 'a calendar link leaked into the CRM payload');
+  assert.ok(!/INSTALL_CALENDAR_GUESTS/.test(blob));
 });
 
 /* ---- the schedule page's data ------------------------------------------ */
@@ -256,22 +124,13 @@ test('the schedule lists installs across every customer, by date', async () => {
     'soonest first — this is a schedule, not a log');
   assert.deepEqual(rows.map((i) => i.customer_name), ['Dana Reed', 'Hank Ellis']);
   assert.equal(rows[0].item, 'concrete');
-  /* The schedule's address needs the ZIP for the same reason the calendar
-     invite does — it is what a crew navigates to. Its query did not even
-     SELECT the column, so no amount of formatting downstream could have put
-     one on the line. */
+  /* The schedule's address needs the ZIP — it is what a crew navigates to.
+     Its query did not even SELECT the column, so no amount of formatting
+     downstream could have put one on the line. */
   assert.equal(rows[0].address, '9 Oak Ave, Lehi, UT 84043');
   assert.equal(rows[1].address, '123 Main St, Eagle Mountain, UT 84005');
   assert.equal(rows[1].summary, '10x16 ft · barn · vertical');
-  assert.ok(rows[0].calendar_url && rows[1].calendar_url, 'each row can be invited from here too');
-  /* And those invites carry the SPEC, not just a date and a name. The schedule
-     builds its own invite separately from the customer page's, so wiring one
-     says nothing about the other — removing it here left every check above
-     green. Row 1 is Hank, whose fixture has the full build on it. */
-  const sd = decodeURIComponent(params(rows[1].calendar_url).details);
-  assert.match(sd, /9ft walls/, 'the schedule invite is still the old one-line summary');
-  assert.match(sd, /Foundation: Concrete pad/);
-  assert.match(sd, /3D build: https:/);
+  assert.ok(rows.every((i) => i.calendar_url == null), 'no invite links on the schedule');
 });
 
 test('it can be bounded to a date range, inclusive at both ends', async () => {
@@ -427,21 +286,6 @@ test('a gravel order builds the shed first, then lays the pad the day before the
     ['Materials', 'Shop build', 'Gravel pad', 'Shed install']);
 });
 
-/* The pad is laid at the customer's house, so they get that invite — but not
-   the materials or shop days, which happen elsewhere. */
-test('on a gravel job the customer is invited to the pad and the install only', async () => {
-  const { env } = withFoundation('gravel');
-  const t = await token(env);
-  await planned(env, t, { anchor_date: '2026-10-07', confirm: true });
-  const r = await api(env, 'GET', '/admin/customers/1', null, t);
-  const invited = {};
-  r.data.installs.forEach((i) => {
-    invited[i.item] = decodeURIComponent(params(i.calendar_url).add || '')
-      .split(',').indexOf('hank@roof.test') !== -1;
-  });
-  assert.deepEqual(invited, { materials: false, shop: false, gravel: true, shed: true });
-});
-
 /* Re-planning is the only thing that moves a booked job. Existing bookings are
    never rewritten by a code change: what is in the table stays as it was. */
 test('bookings made under the old gravel order keep their dates', async () => {
@@ -560,97 +404,5 @@ test('a planned build shows up on the schedule', async () => {
   db.prepare("UPDATE submissions SET status = 'won' WHERE id = 7").run();
   const r = await api(env, 'GET', '/admin/schedule', null, t);
   assert.deepEqual(r.data.installs.map((i) => i.item), ['prep', 'pour', 'materials', 'shop', 'shed']);
-  assert.ok(r.data.installs.every((i) => i.calendar_url), 'each stage can be invited from');
-});
-
-/* ---- who gets invited to what ------------------------------------------- */
-
-/* A shop day is a day in your own shop. An invite for it on the customer's
-   calendar is an appointment for a day when nothing happens at their house —
-   they either turn up, or they stop trusting the invites. */
-test('the customer is invited to site days, not to shop days', async () => {
-  const { env } = withFoundation('pad');
-  const t = await token(env);
-  await planned(env, t, { anchor_date: '2026-10-07', confirm: true });
-
-  const r = await api(env, 'GET', '/admin/customers/1', null, t);
-  const guests = {};
-  r.data.installs.forEach((i) => {
-    guests[i.item] = decodeURIComponent(params(i.calendar_url).add || '');
-  });
-
-  const invited = (item) => guests[item].split(',').indexOf('hank@roof.test') !== -1;
-  assert.ok(invited('prep'), 'prep is at their place');
-  assert.ok(invited('pour'), 'so is the pour');
-  assert.ok(invited('shed'), 'and the install');
-  assert.ok(!invited('shop'), 'but the shop day is not: "' + guests.shop + '"');
-});
-
-test('the crew are on every stage, including the shop day', async () => {
-  const { env } = withFoundation('pad');
-  env.INSTALL_CALENDAR_GUESTS = 'crew@shedpro.test';
-  const t = await token(env);
-  await planned(env, t, { anchor_date: '2026-10-07', confirm: true });
-
-  const r = await api(env, 'GET', '/admin/schedule', null, t);
-  const sub = await api(env, 'GET', '/admin/customers/1', null, t);
-  assert.ok(sub.data.installs.length, 'fixture produced no installs');
-  sub.data.installs.forEach((i) => {
-    const add = decodeURIComponent(params(i.calendar_url).add || '');
-    assert.ok(add.indexOf('crew@shedpro.test') !== -1,
-      i.item + ' left the crew off: "' + add + '"');
-  });
-  /* And the shop day carries the crew and ONLY the crew. */
-  const shop = sub.data.installs.find((i) => i.item === 'shop');
-  assert.equal(decodeURIComponent(params(shop.calendar_url).add), 'crew@shedpro.test');
-  assert.ok(r.data.installs.length >= 0);
-});
-
-/* The customer page and the schedule page build their invite links in two
-   separate places. A break pass that reverted the schedule page to the old
-   env-only crew list failed nothing — the crew tests all read the customer
-   page. The schedule is where the week is actually worked from. */
-test('the schedule page invites the crew too, not just the customer page', async () => {
-  const { env } = withFoundation('pad');     // no INSTALL_CALENDAR_GUESTS
-  const t = await token(env);
-  await planned(env, t, { anchor_date: '2026-10-07', confirm: true });
-  const r = await api(env, 'GET', '/admin/schedule', null, t);
-  assert.ok(r.data.installs.length, 'fixture produced no installs');
-  r.data.installs.forEach((i) => {
-    const add = decodeURIComponent(params(i.calendar_url).add || '').split(',');
-    assert.ok(add.indexOf('shedprollc.utah@gmail.com') !== -1,
-      i.item + ' on the schedule left the shop off');
-    assert.ok(add.indexOf('sandovalcristian64@gmail.com') !== -1,
-      i.item + ' on the schedule left Cristian off');
-  });
-});
-
-/* The shop day is the one that exposed this: before the crew had a default,
-   an unconfigured worker opened it with NO guests at all, which from the CRM
-   looks exactly like a working invite. */
-test('a shop day invites the crew without anyone configuring anything', async () => {
-  const { env } = withFoundation('pad');     // no INSTALL_CALENDAR_GUESTS
-  const t = await token(env);
-  await planned(env, t, { anchor_date: '2026-10-07', confirm: true });
-  const r = await api(env, 'GET', '/admin/customers/1', null, t);
-  const shop = r.data.installs.find((i) => i.item === 'shop');
-  const add = decodeURIComponent(params(shop.calendar_url).add || '').split(',');
-  assert.ok(add.indexOf('shedprollc.utah@gmail.com') !== -1, 'the shop is not on its own build day');
-  assert.ok(add.indexOf('sandovalcristian64@gmail.com') !== -1, 'Cristian is not on the shop day');
-  assert.ok(add.indexOf('hank@roof.test') === -1, 'the customer was invited to a shop day');
-});
-
-test('each stage is named for what it is, on its own invite', async () => {
-  const { env } = withFoundation('pad');
-  const t = await token(env);
-  await planned(env, t, { anchor_date: '2026-10-07', confirm: true });
-  const r = await api(env, 'GET', '/admin/customers/1', null, t);
-  const titles = {};
-  r.data.installs.forEach((i) => {
-    titles[i.item] = decodeURIComponent(params(i.calendar_url).text);
-  });
-  assert.equal(titles.prep, 'Site prep — Hank Ellis');
-  assert.equal(titles.pour, 'Concrete pour — Hank Ellis');
-  assert.equal(titles.shop, 'Shop build — Hank Ellis');
-  assert.equal(titles.shed, 'Shed install — Hank Ellis');
+  assert.ok(r.data.installs.every((i) => i.calendar_url == null), 'planned stages have no invite links');
 });

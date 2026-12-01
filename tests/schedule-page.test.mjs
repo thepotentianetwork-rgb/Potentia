@@ -20,7 +20,7 @@ import worker from '../worker/index.js';
 import { computePricing } from '../worker/pricing.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 
 let fails = 0;
 const check = (n, c, x) => { if (c) console.log('  ok   ' + n); else { fails++; console.log('  FAIL ' + n + (x !== undefined ? '  ' + JSON.stringify(x).slice(0, 240) : '')); } };
@@ -97,8 +97,7 @@ for (const [sub, item, offset, days, note] of BOOKED) {
               VALUES (?,?,?,?,?,?)`).run(sub, item, localDay(offset), days, note, '2026-09-25');
 }
 
-const env = { DB: makeD1(db), ADMIN_PASSWORD: 'pw', ADMIN_SESSION_SECRET: 'k',
-              INSTALL_CALENDAR_GUESTS: 'crew@shedpro.test' };
+const env = { DB: makeD1(db), ADMIN_PASSWORD: 'pw', ADMIN_SESSION_SECRET: 'k' };
 
 let page = readFileSync(path.join(here, '..', 'admin-schedule.html'), 'utf8');
 let report = null;
@@ -167,9 +166,7 @@ function snapshot(){
                         href: (j.querySelector('.job-name')||{}).getAttribute('href'),
                         meta: txt(j.querySelector('.job-meta')),
                         note: txt(j.querySelector('.job-note')),
-                        acts: [].slice.call(j.querySelectorAll('.act')).map(txt),
-                        invite: ([].slice.call(j.querySelectorAll('.act'))
-                          .filter(function(a){return /invite/i.test(txt(a))})[0]||{}).href || null };
+                        acts: [].slice.call(j.querySelectorAll('.act')).map(txt) };
              }) };
   });
 }
@@ -342,9 +339,11 @@ check('it opens that day', R.pickedIso === localDay(0), { picked: R.pickedIso, e
 check('with a full heading', /\d{4}/.test(R.pickedHead || ''), R.pickedHead);
 check('and the whole job, not just a chip',
   (R.pickedJobs || []).some((n) => n === 'Hank Ellis'), R.pickedJobs);
-check('Call, Text, Map and Invite are all on it',
-  ['Call', 'Text', 'Map ↗', 'Invite ↗'].every((a) => (R.pickedActs || []).indexOf(a) !== -1),
+check('Call, Text and Map are on it',
+  ['Call', 'Text', 'Map ↗'].every((a) => (R.pickedActs || []).indexOf(a) !== -1),
   R.pickedActs);
+check('and there is no Invite button',
+  (R.pickedActs || []).indexOf('Invite ↗') === -1, R.pickedActs);
 
 console.log('\n-- stepping months --');
 check('next month moves on', !!R.nextMonth && R.nextMonth !== R.monthName,
@@ -373,9 +372,8 @@ const first = ((month[0] || {}).jobs || [])[0] || {};
 check('a job carries its detail', first.item === 'Install' &&
   first.name === 'Hank Ellis' && first.href === 'admin-customer.html?id=1', first);
 check('the install note is shown', first.note === 'gate code 1234', first.note);
-check('the invite carries the customer AND the crew',
-  /add=hank%40roof\.test%2Ccrew%40shedpro\.test|add=hank%40roof\.test,crew%40shedpro\.test/
-    .test(first.invite || ''), first.invite);
+check('there is no Invite action on the job',
+  (first.acts || []).indexOf('Invite ↗') === -1, first.acts);
 
 console.log('\n-- the ranges --');
 check('Next 7 days drops the one 5 weeks out and the past one',

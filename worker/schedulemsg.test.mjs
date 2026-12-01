@@ -3,8 +3,8 @@
  *
  * The message is written once, in the worker, so the hand-sent text of today
  * and the Twilio text of tomorrow cannot drift apart. These pin what it says,
- * what it must never carry (the shop's guest list, its internal notes), and
- * that it only exists for a won order with dates on it.
+ * what it must never carry (calendar-invite links, the shop's internal notes),
+ * and that it only exists for a won order with dates on it.
  *
  * Run: node --experimental-sqlite --test worker/schedulemsg.test.mjs
  */
@@ -43,24 +43,19 @@ test('a gravel job lists shop, then pad, then install, in plain words', () => {
   assert.equal(m.subject, 'Your ShedPro build schedule');
 });
 
-test('a calendar link for each day at their place, and none for the shop', () => {
+test('the message has no Google Calendar invite links', () => {
   const m = scheduleMessage({ firstName: 'Hank', installs: gravelRows(), trackUrl: TRACK,
                               address: '123 Main St', shopPhone: '1' });
-  assert.deepEqual(m.calendar.map((c) => c.item), ['gravel', 'shed']);
-  m.calendar.forEach((c) => {
-    assert.ok(c.url.startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE'));
-    assert.ok(m.text.indexOf(c.url) !== -1, 'the link is in the message');
-  });
-  assert.match(m.calendar[1].url, /dates=20261014\/20261016/, 'the 2-day install spans two days');
+  assert.deepEqual(m.calendar, []);
+  assert.ok(!/calendar\.google\.com/.test(m.text), m.text);
+  assert.ok(!/Add to your calendar/.test(m.text), m.text);
 });
 
-/* The shop's own invite links carry the crew's guest list and internal notes.
-   A customer who saved one would invite the crew from their own calendar. */
-test('the customer links carry no guests and no shop notes', () => {
+test('shop notes stay off the message', () => {
   const rows = gravelRows().map((r) => ({ ...r, note: 'gate code 4411, customer is difficult' }));
   const m = scheduleMessage({ firstName: 'Hank', installs: rows, trackUrl: TRACK, address: 'x', shopPhone: '1' });
-  m.calendar.forEach((c) => assert.ok(!/[?&]add=/.test(c.url), 'a guest list leaked: ' + c.url));
-  assert.ok(!/gate code|difficult/.test(m.text + m.calendar.map((c) => decodeURIComponent(c.url)).join()));
+  assert.ok(!/gate code|difficult/.test(m.text));
+  assert.deepEqual(m.calendar, []);
 });
 
 test('plain ASCII in our own words, so a text stays in the cheap encoding', () => {
@@ -86,7 +81,7 @@ test('the newest booking of a stage wins, and done stages say so', () => {
   const m = scheduleMessage({ installs: rows, trackUrl: null });
   assert.match(m.text, /^Hi! /, 'no name, no awkward greeting');
   assert.match(m.text, /Gravel pad: Tue Oct 13 - at your place \(done\)/);
-  assert.deepEqual(m.calendar.map((c) => c.item), ['shed'], 'no calendar link for a day already done');
+  assert.deepEqual(m.calendar, []);
   assert.ok(!/Follow your build/.test(m.text));
 });
 
@@ -151,7 +146,8 @@ test('the endpoint writes the message for a planned, won order', async () => {
   assert.ok(r.data.text.indexOf(r.data.track_url) !== -1);
   assert.equal(r.data.phone, '4355550000');
   assert.equal(r.data.email, 'hank@roof.test');
-  assert.match(decodeURIComponent(r.data.calendar[0].url), /location=123 Main St/);
+  assert.deepEqual(r.data.calendar, []);
+  assert.ok(!/calendar\.google\.com/.test(r.data.text));
   /* Asking twice reuses the same tracking link rather than minting another. */
   const again = await msg(env, t);
   assert.equal(again.data.track_url, r.data.track_url);

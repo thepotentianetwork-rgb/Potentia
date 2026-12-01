@@ -79,8 +79,8 @@ db.prepare(`INSERT INTO submissions (id,customer_id,details,status,created_at)
   .run(7, 1, JSON.stringify({ redline, quotedPrice: BREAKDOWN.total,
                               config: { style: 'gable', w: 10, l: 16, h: 9, foundation: 'pad' } }),
        'won', '2026-09-01');
-/* Won, with an install booked — that is the only state where the calendar
-   invite appears, and the install block is hidden on anything else. */
+/* Won, with an install booked — the install block is hidden on anything
+   else. */
 db.exec(`CREATE TABLE installs (id INTEGER PRIMARY KEY AUTOINCREMENT, submission_id INTEGER NOT NULL,
            item TEXT NOT NULL, install_date TEXT NOT NULL, days REAL, note TEXT, created_at TEXT NOT NULL)`);
 db.prepare(`INSERT INTO installs (submission_id,item,install_date,days,note,created_at)
@@ -392,7 +392,7 @@ function txt(el) { return (el && el.textContent || '').replace(/\\s+/g, ' ').tri
     R.strandedHasInstall = !!last.querySelector('.install-block .install-del');
     R.strandedRemoveLabel = txt(last.querySelector('.install-del'));
 
-    // ---- the install invite --------------------------------------------
+    // ---- Google Calendar invites were removed -------------------------
     var invite = document.querySelector('.install-cal');
     R.inviteOffered = !!invite;
     R.inviteHref = invite ? invite.href : null;
@@ -705,19 +705,10 @@ check('and it can still be removed, which is the whole point',
   R.strandedHasInstall === true && R.strandedRemoveLabel === 'Remove',
   { hasBlock: R.strandedHasInstall, label: R.strandedRemoveLabel });
 
-console.log('\n-- the install invite --');
-check('a scheduled install offers an invite', R.inviteOffered === true);
-check('it opens Google Calendar',
-  (R.inviteHref || '').indexOf('https://calendar.google.com/calendar/render?') === 0, R.inviteHref);
-/* Two days from the 15th: the 17th, because the end date is exclusive. */
-check('with the right dates, exclusive end',
-  (R.inviteHref || '').indexOf('dates=20261015/20261017') !== -1, R.inviteHref);
-check('and the customer already on the guest list',
-  (R.inviteHref || '').indexOf('add=hank%40roof.test') !== -1, R.inviteHref);
-check('the note rides along for the crew',
-  decodeURIComponent(R.inviteHref || '').indexOf('gate code 1234') !== -1, R.inviteHref);
-check('it opens in a new tab, not over the CRM', R.inviteTab === '_blank', R.inviteTab);
-check('and says who it will invite', /hank@roof\.test/.test(R.inviteTitle || ''), R.inviteTitle);
+console.log('\n-- no Google Calendar invite --');
+check('a scheduled install does not offer an invite button', R.inviteOffered === false, R.inviteHref);
+check('and no Google Calendar link is on the page',
+  !R.inviteHref && (R.inviteTitle == null), { href: R.inviteHref, title: R.inviteTitle });
 
 console.log('\n-- the whole quote, on the invoice --');
 /* The point of all of it: nothing gets retyped, and the customer reads one

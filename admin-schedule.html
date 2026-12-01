@@ -172,7 +172,7 @@ h2{font-size:30px;font-weight:300;color:var(--bright);margin-bottom:6px}
 <main>
   <p class="sec-label">ShedPro Partner</p>
   <h2>Schedule</h2>
-  <p class="lede">Every concrete pour and shed install, by date. Tap a name to open the job, or Invite to put it on Google Calendar with the customer as a guest.</p>
+  <p class="lede">Every concrete pour and shed install, by date. Tap a name to open the job.</p>
 
   <div class="ranges" id="views"></div>
   <div class="ranges" id="ranges"></div>
@@ -443,18 +443,6 @@ function jobRow(i) {
     map.textContent = 'Map ↗';
     acts.appendChild(map);
   }
-  /* Absent when the worker could not build a link from the stored date. A
-     button that opens an empty calendar entry looks like it worked. */
-  if (i.calendar_url) {
-    var cal = document.createElement('a');
-    cal.className = 'act';
-    cal.href = i.calendar_url;
-    cal.target = '_blank';
-    cal.rel = 'noopener';
-    cal.textContent = 'Invite ↗';
-    acts.appendChild(cal);
-  }
-
   /* THE ONE CONTROL ON THIS PAGE THAT A CUSTOMER SEES THE RESULT OF.
      Their tracking page moves on when this is tapped and not before, so it has
      to be cheap enough to do standing in a yard — one tap, no dialog, and
