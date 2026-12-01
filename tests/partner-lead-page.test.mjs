@@ -26,6 +26,16 @@ test("partner lead page has no 404/error copy and silently returns to the list",
   assert.match(html, /if\s*\(\s*!id\s*\)/);
 });
 
+test("admin-schedule.js does not auto-start (would 401 partners onto admin-login)", () => {
+  const src = fs.readFileSync(path.join(root, "admin-schedule.js"), "utf8");
+  const startAt = src.indexOf("function start(opts)");
+  assert.ok(startAt > 0);
+  const before = src.slice(0, startAt);
+  assert.equal(/\nload\(\);\s*$/m.test(before.trimEnd()), false);
+  assert.match(src.slice(startAt), /\bload\(\);/);
+  assert.match(src, /Do not auto-start/);
+});
+
 function chromePath() {
   const candidates = [
     process.env.CHROME_BIN,
