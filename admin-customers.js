@@ -406,37 +406,48 @@ function renderCustomers(list, searching) {
       supTag.style.color = 'var(--dim)';
       supTag.textContent = 'Replaced';
       statusWrap.appendChild(supTag);
-    } else if (CustomersOpts.mode === 'partner') {
-      var dot = document.createElement('span');
-      dot.className = 'status-dot status-' + (c.latest_status || 'new');
-      var stLab = document.createElement('span');
-      stLab.textContent = c.latest_status || 'new';
-      statusWrap.appendChild(dot);
-      statusWrap.appendChild(stLab);
     } else {
+      var prevStatus = c.latest_status || 'new';
       var dot = document.createElement('span');
-      dot.className = 'status-dot status-' + (c.latest_status || 'new');
+      dot.className = 'status-dot status-' + prevStatus;
       var select = document.createElement('select');
       ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'].forEach(function (opt) {
         var o = document.createElement('option');
         o.value = opt;
         o.textContent = opt;
-        if (opt === (c.latest_status || 'new')) o.selected = true;
+        if (opt === prevStatus) o.selected = true;
         select.appendChild(o);
       });
       select.addEventListener('change', function () {
+        var revert = function () {
+          select.value = prevStatus;
+          dot.className = 'status-dot status-' + prevStatus;
+        };
         dot.className = 'status-dot status-' + select.value;
-        if (c.latest_submission_id) {
-          var send = function (extra) {
-            var b = { id: c.latest_submission_id, status: select.value };
-            if (extra) { b.lost_reason = extra.lost_reason; b.lost_note = extra.lost_note; b.lost_competitor = extra.lost_competitor; }
-            customersAuthFetch('/admin/submissions/status', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(b)
-            }).catch(function () {});
-          };
-          if (select.value === 'lost' && window.askLostReason) window.askLostReason(null, send); else send(null);
+        if (!c.latest_submission_id) { revert(); return; }
+        var send = function (extra) {
+          var partner = CustomersOpts.mode === 'partner';
+          var path = partner
+            ? ('/portal/partner/leads/' + c.id + '/status')
+            : '/admin/submissions/status';
+          var b = partner
+            ? { submission_id: c.latest_submission_id, status: select.value }
+            : { id: c.latest_submission_id, status: select.value };
+          if (extra) { b.lost_reason = extra.lost_reason; b.lost_note = extra.lost_note; b.lost_competitor = extra.lost_competitor; }
+          customersAuthFetch(path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(b)
+          }).then(function (r) {
+            if (!r.ok) { revert(); return; }
+            c.latest_status = select.value;
+            prevStatus = select.value;
+          }).catch(function () { revert(); });
+        };
+        if (select.value === 'lost' && window.askLostReason) {
+          window.askLostReason(null, function (extra) { send(extra); });
+        } else {
+          send(null);
         }
       });
       statusWrap.appendChild(dot);
@@ -470,7 +481,7 @@ function renderCustomers(list, searching) {
     if (CustomersOpts.mode === 'partner') {
       tr.style.cursor = 'pointer';
       tr.addEventListener('click', function (ev) {
-        if (ev.target.closest('a')) return;
+        if (ev.target.closest('a, select, button, input, label, textarea')) return;
         window.location.href = viewLink.href;
       });
     }

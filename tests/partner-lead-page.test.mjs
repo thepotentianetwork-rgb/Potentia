@@ -20,7 +20,9 @@ test("partner lead page has no 404/error copy and silently returns to the list",
   const html = fs.readFileSync(htmlPath, "utf8");
   assert.equal(/Lead not found/i.test(html), false);
   assert.equal(/Could not load this lead/i.test(html), false);
-  assert.equal(/Could not reach the server/i.test(html), false);
+  /* Unshared / missing leads return to the list. "Could not reach the server"
+     is only a form/network error on notes, calls, and billing — not a 404 page. */
+  assert.match(html, /if \(r\.status === 403 \|\| r\.status === 404\)/);
   assert.match(html, /location\.replace\(\s*['"]portal-partner\.html#leads['"]\s*\)/);
   assert.match(html, /if\s*\(\s*!res\.ok\s*\)/);
   assert.match(html, /if\s*\(\s*!id\s*\)/);

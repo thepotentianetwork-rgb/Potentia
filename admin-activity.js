@@ -78,7 +78,7 @@
      where they send you when the session has expired. */
   function load(authFetch, opts) {
     opts = opts || {};
-    var q = '/admin/activity?limit=' + (opts.limit || 60);
+    var q = (opts.path || '/admin/activity') + '?limit=' + (opts.limit || 60);
     var seen = readSeen();
     if (seen) q += '&since=' + encodeURIComponent(seen);
     return authFetch(q).then(function (r) {

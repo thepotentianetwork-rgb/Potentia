@@ -31,6 +31,18 @@
 .consult-box .consult-question{font-size:12px;color:var(--fg,#e8ecf4);margin-top:6px;white-space:pre-wrap}
 .order-summary.empty-design{color:var(--dim)}
 .install-line{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);letter-spacing:0.06em;text-transform:uppercase;margin-top:4px}
+
+.billing-sec{margin:8px 0 20px}
+.billing-quote{margin:0 0 16px;padding:12px 14px;border:1px solid rgba(42,45,56,0.7);border-radius:8px}
+.confirm-overlay{position:fixed;inset:0;background:rgba(8,10,16,0.72);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+.confirm-card{max-width:560px;width:100%;max-height:90vh;overflow:auto;background:#14161c;border:1px solid rgba(43,181,232,0.45);border-radius:10px;padding:18px 20px;color:var(--fg)}
+.confirm-card h3{margin:0 0 10px;font-family:'Syncopate',sans-serif;font-size:13px;letter-spacing:0.08em}
+.confirm-meta{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);line-height:1.7;margin:0 0 10px}
+.confirm-body{white-space:pre-wrap;font-size:13px;line-height:1.55;color:var(--bright);margin:0 0 14px}
+.confirm-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pay-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+.pay-form label{display:flex;flex-direction:column;gap:4px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)}
+.pay-form input,.pay-form select{font-family:'DM Mono',monospace;font-size:12px;padding:6px 8px;background:#0e1015;border:1px solid var(--dim);color:var(--bright)}
 </style>
 </head>
 <body class="admin-shell partner-shell">
@@ -46,6 +58,7 @@
   <nav class="shell-tabs" aria-label="Partner">
     <a class="shell-tab current" href="portal-partner.html#leads" id="tab-leads">Leads</a>
     <a class="shell-tab" href="portal-partner.html#schedule" id="tab-sched">Schedule</a>
+    <a class="shell-tab" href="portal-partner-activity.html" id="tab-activity">Activity</a>
   </nav>
   <div class="h-actions">
     <button class="logout" id="logout-btn">Log Out</button>
@@ -61,16 +74,46 @@
     <div class="info-item"><div class="il">Address</div><div class="iv" id="c-address">—</div></div>
     <div class="info-item"><div class="il">Location</div><div class="iv" id="c-location">—</div></div>
     <div class="info-item"><div class="il">Customer Since</div><div class="iv" id="c-since">—</div></div>
-    <div class="info-item"><div class="il">Status</div><div class="iv" id="c-status">—</div></div>
   </div>
 
   <section id="notes-section">
     <p class="sec-label">Interactions</p>
     <h2>Notes</h2>
+    <form class="note-form" id="note-form">
+      <textarea id="note-text" placeholder="Add a note — call notes, follow-ups, anything worth remembering…" required></textarea>
+      <button type="submit" class="btn">Add Note</button>
+    </form>
     <div id="notes-list"><p class="empty">Loading…</p></div>
   </section>
 
   <div id="focus-builds"></div>
+  <button type="button" class="show-all-btn" id="show-all-btn" hidden></button>
+  <p class="inv-note" id="new-design-wrap" hidden></p>
+
+  <div class="followup" id="followup">
+    <div class="fu-field">
+      <label for="fu-temp">Lead Temperature</label>
+      <select id="fu-temp">
+        <option value="">Auto (from activity)</option>
+        <option value="hot">Hot</option>
+        <option value="warm">Warm</option>
+        <option value="cold">Cold</option>
+        <option value="dormant">Dormant</option>
+      </select>
+    </div>
+    <div class="fu-field">
+      <label for="fu-date">Revisit On</label>
+      <input id="fu-date" type="date">
+    </div>
+    <button class="btn" id="fu-save" type="button">Save</button>
+    <span class="fu-msg" id="fu-msg"></span>
+    <p class="fu-hint">
+      Set the temperature when the customer has told you their timeline — that
+      beats guessing from how long ago you spoke. Add a revisit date and they
+      turn up as <strong>Follow up due</strong> on the list that day, instead of
+      staying cold in a list nobody rereads.
+    </p>
+  </div>
 
   <section id="history-section">
     <p class="sec-label">History</p>
@@ -81,12 +124,54 @@
   <section>
     <p class="sec-label">Interactions</p>
     <h2>Call Log</h2>
+    <form class="call-form" id="call-form">
+      <div class="cf">
+        <label for="call-dir">Direction</label>
+        <select id="call-dir">
+          <option value="outbound">Outbound</option>
+          <option value="inbound">Inbound</option>
+        </select>
+      </div>
+      <div class="cf">
+        <label for="call-outcome">Outcome</label>
+        <select id="call-outcome">
+          <option value="connected">Connected</option>
+          <option value="voicemail">Voicemail</option>
+          <option value="no-answer">No answer</option>
+          <option value="callback">Callback requested</option>
+          <option value="wrong-number">Wrong number</option>
+        </select>
+      </div>
+      <div class="cf">
+        <label for="call-dur">Minutes</label>
+        <input id="call-dur" type="number" min="1" max="600" step="1" inputmode="numeric">
+      </div>
+      <div class="cf">
+        <label for="call-date">Date</label>
+        <input id="call-date" type="date">
+      </div>
+      <div class="cf grow">
+        <label for="call-notes">What was said</label>
+        <input id="call-notes" type="text" maxlength="2000">
+      </div>
+      <button type="submit" class="btn">Log Call</button>
+    </form>
     <div class="call-count" id="call-count"></div>
     <div id="calls-list"><p class="empty">Loading…</p></div>
   </section>
+  <section id="billing-section" class="billing-sec">
+    <p class="sec-label">Billing</p>
+    <h2>Quote &amp; Payment</h2>
+    <p class="inv-note" id="billing-from">Quotes and invoices go out from info@shedpro-utah.com, signed Kayden, ShedPro. Fernando is copied at info@.</p>
+    <div id="billing-box"><p class="empty">Loading…</p></div>
+  </section>
+  <div id="confirm-root" hidden></div>
+
 </main>
 
 <script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
+<script src="admin-voice.js"></script>
+<script src="admin-lost.js"></script>
 <script>
 var TOKEN = localStorage.getItem('potentia_portal_token');
 if (!TOKEN) location.href = 'portal-login.html';
@@ -98,7 +183,7 @@ var HEARD_LABELS = {
   'display-shed': 'Our Display Shed'
 };
 
-var CALL_OUTCOME = { connected: 'Connected', voicemail: 'Voicemail', no_answer: 'No answer', busy: 'Busy', other: 'Other' };
+var CALL_OUTCOME = { connected: 'Connected', voicemail: 'Left voicemail', 'no-answer': 'No answer', callback: 'Callback requested', 'wrong-number': 'Wrong number' };
 
 document.getElementById('logout-btn').addEventListener('click', function () {
   try { fetch(API_BASE + '/portal/logout', { method: 'POST', keepalive: true, headers: { 'Authorization': 'Bearer ' + TOKEN } }).catch(function () {}); } catch (e) {}
@@ -106,10 +191,12 @@ document.getElementById('logout-btn').addEventListener('click', function () {
   location.href = 'portal-login.html';
 });
 
-function api(path){
-  return fetch(API_BASE+path,{headers:{'Authorization':'Bearer '+TOKEN}}).then(function(r){
-    if(r.status===401||r.status===403){localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';throw new Error('signed out');}
-    return r.json().then(function(data){ return { ok:r.ok, status:r.status, data:data }; });
+function api(path, opts){
+  opts = opts || {};
+  var headers = Object.assign({ 'Authorization': 'Bearer ' + TOKEN }, opts.headers || {});
+  return fetch(API_BASE+path, Object.assign({}, opts, { headers: headers })).then(function(r){
+    if(r.status===401){localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';throw new Error('signed out');}
+    return r.json().then(function(data){ return { ok:r.ok, status:r.status, data:data }; }).catch(function(){ return { ok:r.ok, status:r.status, data:{} }; });
   });
 }
 function fmtWhen(s){
@@ -130,6 +217,48 @@ function setTextOrLink(el, value, href){
   a.textContent = value;
   el.appendChild(a);
 }
+var GV_PHONE_ICON = '<path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/>';
+var GV_TEXT_ICON = '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>';
+function gvIconLink(phone, kind, title, pathD) {
+  var a = document.createElement('a');
+  if (!window.AdminVoice || !AdminVoice.attach(a, phone, kind)) return null;
+  if (title) a.title = title;
+  a.setAttribute('aria-label', a.title);
+  a.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--dim);color:var(--sp-blue);text-decoration:none;flex-shrink:0';
+  a.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">' + pathD + '</svg>';
+  a.addEventListener('mouseenter', function () { a.style.borderColor = 'var(--sp-blue)'; });
+  a.addEventListener('mouseleave', function () { a.style.borderColor = 'var(--dim)'; });
+  return a;
+}
+function renderPhoneCell(el, phone) {
+  el.innerHTML = '';
+  if (!phone) { el.textContent = '—'; return; }
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+  var num = document.createElement('span');
+  num.textContent = phone;
+  wrap.appendChild(num);
+  var callIcon = gvIconLink(phone, 'call', 'Call on Google Voice', GV_PHONE_ICON);
+  if (callIcon) wrap.appendChild(callIcon);
+  var textIcon = gvIconLink(phone, 'text', null, GV_TEXT_ICON);
+  if (textIcon) wrap.appendChild(textIcon);
+  el.appendChild(wrap);
+}
+function leadPath(suffix) {
+  return '/portal/partner/leads/' + encodeURIComponent(id) + suffix;
+}
+function silentWrite(path, body) {
+  return api(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function (r) {
+    /* 403 = unshared: change nothing, show nothing, stay on the page or
+       fall back to the list only for a GET of the lead itself. */
+    if (r.status === 403 || r.status === 404) return r;
+    return r;
+  });
+}
 function addBuildRow(host, label, value){
   if (!value) return;
   var row = document.createElement('div');
@@ -139,6 +268,357 @@ function addBuildRow(host, label, value){
   row.querySelector('.iv').textContent = value;
   host.appendChild(row);
 }
+
+document.getElementById('fu-save').addEventListener('click', function () {
+  var msg = document.getElementById('fu-msg');
+  var btn = this;
+  btn.disabled = true;
+  msg.style.color = 'var(--silver)';
+  msg.textContent = 'Saving…';
+  silentWrite(leadPath('/followup'), {
+    temperature: document.getElementById('fu-temp').value || null,
+    follow_up_at: document.getElementById('fu-date').value || null
+  }).then(function (r) {
+    btn.disabled = false;
+    if (r.status === 403 || r.status === 404) { msg.textContent = ''; location.replace('portal-partner.html#leads'); return; }
+    if (!r.ok) {
+      msg.style.color = '#e0684f';
+      msg.textContent = (r.data && r.data.error) || 'Could not save.';
+      return;
+    }
+    msg.style.color = '#5fd08a';
+    msg.textContent = 'Saved.';
+    setTimeout(function () { msg.textContent = ''; }, 2500);
+  }).catch(function (err) {
+    btn.disabled = false;
+    if (err && err.message === 'signed out') return;
+    msg.style.color = '#e0684f';
+    msg.textContent = 'Could not save.';
+  });
+});
+
+document.getElementById('note-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var ta = document.getElementById('note-text');
+  var text = (ta.value || '').trim();
+  if (!text) return;
+  silentWrite(leadPath('/notes'), { text: text }).then(function (r) {
+    if (r.status === 403 || r.status === 404) { location.replace('portal-partner.html#leads'); return; }
+    if (!r.ok) return;
+    ta.value = '';
+    reloadLead();
+  }).catch(function () {});
+});
+
+document.getElementById('call-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var dateVal = document.getElementById('call-date').value;
+  silentWrite(leadPath('/calls'), {
+    direction: document.getElementById('call-dir').value,
+    outcome: document.getElementById('call-outcome').value,
+    duration_min: document.getElementById('call-dur').value || null,
+    notes: document.getElementById('call-notes').value,
+    called_at: dateVal ? dateVal + 'T12:00:00.000Z' : null
+  }).then(function (r) {
+    if (r.status === 403 || r.status === 404) { location.replace('portal-partner.html#leads'); return; }
+    if (!r.ok) return;
+    document.getElementById('call-dur').value = '';
+    document.getElementById('call-notes').value = '';
+    document.getElementById('call-date').value = '';
+    reloadLead();
+  }).catch(function () {});
+});
+
+function reloadLead() {
+  if (!id) return;
+  api('/portal/partner/leads/' + encodeURIComponent(id)).then(function (res) {
+    if (!res.ok) { location.replace('portal-partner.html#leads'); return; }
+    paintLead(res.data || {});
+    loadBilling();
+  }).catch(function (err) {
+    if (err && err.message === 'signed out') return;
+    location.replace('portal-partner.html#leads');
+  });
+}
+
+var params = new URLSearchParams(location.search);
+var id = params.get('id');
+if (!id) { location.replace('portal-partner.html#leads'); }
+else { reloadLead(); }
+
+var DESIGNER_URL = 'https://www.shedpro-utah.com/designer.html';
+var CUSTOMER_REC = {};
+var PARTNER_NAME = 'partner';
+var SHOW_ALL_BUILDS = false;
+api('/portal/me').then(function (r) {
+  if (r.ok && r.data && r.data.name) PARTNER_NAME = r.data.name;
+}).catch(function () {});
+
+function appendContactParams(permalink, submission, details) {
+  var cr = CUSTOMER_REC || {};
+  var fields = {
+    name: (submission && submission.name) || cr.name || '',
+    email: (submission && submission.email) || cr.email || '',
+    phone: (submission && submission.phone) || cr.phone || '',
+    address: cr.address || '',
+    city: cr.city || '',
+    state: cr.state || '',
+    zip: cr.zip || ''
+  };
+  var qs = Object.keys(fields).filter(function (k) { return fields[k]; })
+    .map(function (k) { return 'prefill_' + k + '=' + encodeURIComponent(fields[k]); }).join('&');
+  if (!permalink) permalink = DESIGNER_URL;
+  if (!qs) return permalink;
+  var hashIdx = permalink.indexOf('#');
+  var base = hashIdx === -1 ? permalink : permalink.slice(0, hashIdx);
+  var hash = hashIdx === -1 ? '' : permalink.slice(hashIdx);
+  var sep = base.indexOf('?') === -1 ? '?' : '&';
+  return base + sep + qs + hash;
+}
+
+function startNewDesignHref() {
+  return appendContactParams(DESIGNER_URL, {}, {});
+}
+
+function noteEditor() { return PARTNER_NAME || 'partner'; }
+function plainBtn(label) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'payment-del';
+  b.textContent = label;
+  return b;
+}
+function noteEditBox(initial, onSave, onCancel, rows) {
+  var box = document.createElement('div'); box.className = 'note-edit-box';
+  var ta = document.createElement('textarea'); ta.className = 'note-edit-text'; ta.value = initial || '';
+  ta.rows = rows || 3; ta.style.cssText = 'width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--sp-blue,#3b82f6);color:inherit;font:inherit;padding:8px 10px;resize:vertical';
+  var bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:6px';
+  var save = plainBtn('Save'); save.className += ' note-save';
+  var cancel = plainBtn('Cancel'); cancel.className += ' note-cancel';
+  var st = document.createElement('span'); st.style.cssText = 'font-size:12px;opacity:.8';
+  save.addEventListener('click', function () { save.disabled = true; st.textContent = 'Saving\u2026'; onSave(ta.value, function (err) { save.disabled = false; st.textContent = err || ''; }); });
+  cancel.addEventListener('click', onCancel);
+  bar.appendChild(save); bar.appendChild(cancel); bar.appendChild(st);
+  box.appendChild(ta); box.appendChild(bar);
+  setTimeout(function () { try { ta.focus(); } catch (e) {} }, 0);
+  return box;
+}
+function renderNotes(notes) {
+  var wrap = document.getElementById('notes-list');
+  wrap.innerHTML = '';
+  if (!notes.length) wrap.innerHTML = '<p class="empty">No notes yet.</p>';
+  notes.forEach(function (n, i) {
+    var item = document.createElement('div');
+    item.className = 'note-item' + (i === 0 ? ' latest' : '');
+    item.dataset.noteId = n.id;
+    var text = document.createElement('div');
+    text.className = 'note-text';
+    text.textContent = n.text;
+    var time = document.createElement('div');
+    time.className = 'note-time';
+    time.textContent = (i === 0 ? 'Latest — ' : '') + fmtWhen(n.created_at) +
+      (n.edited_at ? '  \u00b7  edited ' + fmtWhen(n.edited_at) + (n.edited_by ? ' by ' + n.edited_by : '') : '');
+    var acts = document.createElement('span'); acts.className = 'note-actions'; acts.style.cssText = 'margin-left:10px;display:inline-flex;gap:6px';
+    var edit = document.createElement('button'); edit.type = 'button'; edit.className = 'payment-del note-edit'; edit.textContent = 'Edit';
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'payment-del note-delete'; del.textContent = 'Delete';
+    edit.addEventListener('click', function () {
+      var box = noteEditBox(n.text, function (val, done) {
+        if (!val.trim()) { done('A note can\u2019t be empty \u2014 use Delete.'); return; }
+        api('/portal/partner/notes/' + n.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: val, editor: noteEditor() }) })
+          .then(function (r) { if (!r.ok) { done((r.data && r.data.error) || 'Could not save'); return; } reloadLead(); })
+          .catch(function () { done('Could not reach the server.'); });
+      }, function () { item.replaceChild(text, box); acts.style.display = ''; });
+      item.replaceChild(box, text); acts.style.display = 'none';
+    });
+    del.addEventListener('click', function () {
+      if (!window.confirm('Delete this note?\n\n\u201c' + n.text.slice(0, 200) + '\u201d\n\nThe text is kept in the edit history.')) return;
+      api('/portal/partner/notes/' + n.id, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ editor: noteEditor() }) })
+        .then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not delete'); return; } reloadLead(); })
+        .catch(function () { alert('Could not reach the server.'); });
+    });
+    acts.appendChild(edit); acts.appendChild(del); time.appendChild(acts);
+    item.appendChild(text); item.appendChild(time); wrap.appendChild(item);
+  });
+  wrap.appendChild(noteHistoryToggle());
+}
+function noteHistoryToggle() {
+  var box = document.createElement('div'); box.className = 'note-history'; box.style.cssText = 'margin-top:14px;font-size:13px';
+  var btn = plainBtn('Edit history'); btn.className += ' note-history-btn';
+  var list = document.createElement('div'); list.className = 'note-history-list'; list.style.display = 'none';
+  btn.addEventListener('click', function () {
+    if (list.style.display !== 'none') { list.style.display = 'none'; return; }
+    list.style.display = ''; list.textContent = 'Loading\u2026';
+    api(leadPath('/note-edits')).then(function (r) {
+      var ed = (r.ok && r.data && r.data.edits) || [];
+      list.innerHTML = '';
+      if (!ed.length) { list.textContent = 'No edits yet.'; return; }
+      ed.forEach(function (e) {
+        var row = document.createElement('div'); row.className = 'note-history-row'; row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--dim,#333)';
+        var hd = document.createElement('div'); hd.style.cssText = 'font-family:DM Mono,monospace;font-size:10px;text-transform:uppercase;opacity:.75';
+        hd.textContent = fmtWhen(e.edited_at) + ' \u00b7 ' + (e.editor || 'staff') + ' \u00b7 ' +
+          (e.kind === 'customer_notes' ? 'Customer Notes on quote #' + e.submission_id : 'CRM note') + ' \u00b7 ' + (e.action === 'delete' ? 'deleted' : 'edited');
+        var old = document.createElement('div'); old.style.cssText = 'text-decoration:line-through;opacity:.6;white-space:pre-wrap'; old.textContent = e.old_text || '(empty)';
+        row.appendChild(hd); row.appendChild(old);
+        if (e.action !== 'delete') { var nw = document.createElement('div'); nw.style.cssText = 'white-space:pre-wrap'; nw.textContent = e.new_text || '(empty)'; row.appendChild(nw); }
+        list.appendChild(row);
+      });
+    }).catch(function () { list.textContent = 'Could not load the history.'; });
+  });
+  box.appendChild(btn); box.appendChild(list);
+  return box;
+}
+function customerNotesBlock(s) {
+  var wrap = document.createElement('div'); wrap.className = 'cust-notes';
+  wrap.style.cssText = 'margin:6px 0 10px;font-size:13px';
+  var hd = document.createElement('div'); hd.style.cssText = 'display:flex;gap:8px;align-items:center';
+  var lbl = document.createElement('span'); lbl.textContent = 'Customer Notes (on the quote):'; lbl.style.opacity = '.8';
+  var edit = plainBtn(s.customer_notes ? 'Edit' : 'Add'); edit.className += ' cust-notes-edit';
+  hd.appendChild(lbl); hd.appendChild(edit);
+  var body = document.createElement('div'); body.className = 'cust-notes-text'; body.style.cssText = 'white-space:pre-wrap;margin-top:4px;opacity:.95';
+  body.textContent = s.customer_notes || '\u2014';
+  var meta = document.createElement('div'); meta.style.cssText = 'font-size:11px;opacity:.6;margin-top:2px';
+  if (s.customer_notes_edited_at) meta.textContent = 'Edited ' + fmtWhen(s.customer_notes_edited_at) + (s.customer_notes_edited_by ? ' by ' + s.customer_notes_edited_by : '');
+  edit.addEventListener('click', function () {
+    var box = noteEditBox(s.customer_notes || '', function (val, done) {
+      api('/portal/partner/submissions/' + s.id + '/customer-notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: val, editor: noteEditor() }) })
+        .then(function (r) { if (!r.ok) { done((r.data && r.data.error) || 'Could not save'); return; } reloadLead(); })
+        .catch(function () { done('Could not reach the server.'); });
+    }, function () { wrap.replaceChild(body, box); edit.style.display = ''; }, 6);
+    wrap.replaceChild(box, body); edit.style.display = 'none';
+  });
+  wrap.appendChild(hd); wrap.appendChild(body); wrap.appendChild(meta);
+  return wrap;
+}
+
+function statusControl(s) {
+  var wrap = document.createElement('span');
+  wrap.style.display = 'inline-flex';
+  wrap.style.alignItems = 'center';
+  var dot = document.createElement('span');
+  dot.className = 'status-dot status-' + (s.status || 'new');
+  var select = document.createElement('select');
+  select.className = 'lead-status';
+  ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'].forEach(function (opt) {
+    var o = document.createElement('option');
+    o.value = opt; o.textContent = opt;
+    if (opt === s.status) o.selected = true;
+    select.appendChild(o);
+  });
+  select.addEventListener('change', function () {
+    dot.className = 'status-dot status-' + select.value;
+    var send = function (extra) {
+      var b = { status: select.value, submission_id: s.id };
+      if (extra) { b.lost_reason = extra.lost_reason; b.lost_note = extra.lost_note; b.lost_competitor = extra.lost_competitor; }
+      silentWrite(leadPath('/status'), b).then(function (r) {
+        if (r && r.status === 403) return;
+        if (r && r.ok) reloadLead();
+      });
+    };
+    if (select.value === 'lost' && window.askLostReason) window.askLostReason(s, send); else send(null);
+  });
+  wrap.appendChild(dot); wrap.appendChild(select);
+  return wrap;
+}
+
+function renderInstallBlock(card, s, installs) {
+  var block = document.createElement('div');
+  block.className = 'install-block';
+  var lab = document.createElement('div');
+  lab.className = 'install-label';
+  lab.textContent = 'Schedule';
+  block.appendChild(lab);
+  var mine = (installs || []).filter(function (i) { return Number(i.submission_id) === Number(s.id); });
+  mine.forEach(function (i) {
+    var row = document.createElement('div');
+    row.className = 'install-row';
+    var item = document.createElement('span');
+    item.className = 'install-item';
+    item.textContent = ITEM_LABEL[i.item] || i.item;
+    var done = document.createElement('span');
+    done.className = 'install-done';
+    done.textContent = (i.install_date || '') + (i.days ? ' \u00b7 ' + i.days + 'd' : '') + (i.note ? ' \u00b7 ' + i.note : '');
+    var st = document.createElement('span');
+    st.className = 'install-state ' + (i.done_at ? 'installed' : (i.install_date ? 'scheduled' : 'pending'));
+    st.textContent = i.done_at ? 'Done' : 'Scheduled';
+    var edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'install-del'; edit.textContent = 'Edit';
+    edit.addEventListener('click', function () {
+      var d = window.prompt('Date (YYYY-MM-DD)', String(i.install_date || '').slice(0, 10));
+      if (d == null) return;
+      api('/portal/partner/installs/' + i.id + '/edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: d }) })
+        .then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not edit'); return; } reloadLead(); });
+    });
+    var tog = document.createElement('button');
+    tog.type = 'button'; tog.className = 'install-del'; tog.textContent = i.done_at ? 'Undo done' : 'Mark done';
+    tog.addEventListener('click', function () {
+      api('/portal/partner/installs/' + i.id + '/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: !i.done_at }) })
+        .then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not update'); return; } reloadLead(); });
+    });
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'install-del'; del.textContent = 'Remove';
+    del.addEventListener('click', function () {
+      if (!confirm('Remove this ' + (ITEM_LABEL[i.item] || i.item) + ' date?')) return;
+      api('/portal/partner/installs/' + i.id, { method: 'DELETE' })
+        .then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not remove'); return; } reloadLead(); });
+    });
+    row.appendChild(item); row.appendChild(done); row.appendChild(st); row.appendChild(edit); row.appendChild(tog); row.appendChild(del);
+    block.appendChild(row);
+  });
+  if (s.status === 'won') {
+    var form = document.createElement('form');
+    form.className = 'install-form';
+    var sel = document.createElement('select');
+    ['prep', 'pour', 'gravel', 'materials', 'shop', 'shed'].forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; o.textContent = ITEM_LABEL[k] || k; sel.appendChild(o);
+    });
+    var date = document.createElement('input'); date.type = 'date'; date.required = true;
+    var days = document.createElement('input'); days.type = 'number'; days.min = '0'; days.placeholder = 'Days';
+    var go = document.createElement('button'); go.type = 'submit'; go.textContent = 'Add';
+    form.appendChild(sel); form.appendChild(date); form.appendChild(days); form.appendChild(go);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      api('/portal/partner/submissions/' + s.id + '/installs', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item: sel.value, install_date: date.value, days: days.value || null })
+      }).then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not schedule'); return; } reloadLead(); });
+    });
+    block.appendChild(form);
+    var plan = document.createElement('form');
+    plan.className = 'install-form';
+    var planDate = document.createElement('input'); planDate.type = 'date'; planDate.required = true;
+    var planBtn = document.createElement('button'); planBtn.type = 'submit'; planBtn.textContent = 'Plan build from date';
+    plan.appendChild(planDate); plan.appendChild(planBtn);
+    plan.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var body = { anchor_date: planDate.value };
+      api('/portal/partner/submissions/' + s.id + '/plan', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) {
+        if (!r.ok) { alert((r.data && r.data.error) || 'Could not plan'); return; }
+        var stages = (r.data && r.data.stages) || [];
+        var summary = stages.map(function (st) { return (st.label || st.item) + ' ' + (st.install_date || ''); }).join('\n');
+        var msg = 'Plan this build from ' + planDate.value + '?' + (summary ? '\n\n' + summary : '');
+        if (r.data && r.data.replaces) msg += '\n\nThis replaces ' + r.data.replaces + ' existing booking(s).';
+        if (!confirm(msg)) return;
+        body.confirm = true;
+        if (r.data && r.data.replaces) body.replace = true;
+        return api('/portal/partner/submissions/' + s.id + '/plan', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (res) { if (!res.ok) { alert((res.data && res.data.error) || 'Could not plan'); return; } reloadLead(); });
+      });
+    });
+    block.appendChild(plan);
+  } else if (!mine.length && (s.status === 'new' || s.status === 'contacted' || s.status === 'quoted')) {
+    var hint = document.createElement('div');
+    hint.style.cssText = 'font-size:11px;color:var(--dim);font-family:DM Mono,monospace;letter-spacing:0.04em';
+    hint.textContent = 'Mark this order won to schedule the install.';
+    block.appendChild(hint);
+  }
+  card.appendChild(block);
+}
+
 function orderCard(s, installs){
   var card = document.createElement('div');
   card.className = 'order-card' + (s.status === 'won' ? ' won-card' : ' focus-card');
@@ -147,11 +627,13 @@ function orderCard(s, installs){
   var date = document.createElement('div');
   date.className = 'order-date';
   date.textContent = fmtWhen(s.created_at);
-  var st = document.createElement('div');
-  st.innerHTML = '<span class="status-dot status-' + (s.status || 'new') + '"></span>';
-  st.appendChild(document.createTextNode(s.status || 'new'));
   top.appendChild(date);
-  top.appendChild(st);
+  if (s.chosen_at) {
+    var ch = document.createElement('div');
+    ch.style.cssText = "font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--sp-blue)";
+    ch.textContent = 'Chosen quote';
+    top.appendChild(ch);
+  }
   card.appendChild(top);
   if (s.consult) {
     var box = document.createElement('div');
@@ -207,77 +689,109 @@ function orderCard(s, installs){
     empty.textContent = 'No design details captured.';
     card.appendChild(empty);
   }
-  if (s.heard_about) {
-    var heardText = HEARD_LABELS[s.heard_about] || s.heard_about;
-    if (s.heard_about === 'other' && s.heard_about_other) heardText += ': ' + s.heard_about_other;
+  var heardKey = s.heard_about;
+  if (heardKey) {
+    var heardText = HEARD_LABELS[heardKey] || heardKey;
+    if (heardKey === 'other' && s.heard_about_other) heardText += ': ' + s.heard_about_other;
     var heard = document.createElement('div');
     heard.className = 'order-summary';
     heard.textContent = 'Heard about us: ' + heardText;
     card.appendChild(heard);
   }
-  (installs || []).forEach(function (i) {
-    if (Number(i.submission_id) !== Number(s.id)) return;
-    var line = document.createElement('div');
-    line.className = 'install-line';
-    var bits = [ITEM_LABEL[i.item] || i.item, i.install_date || ''];
-    if (i.done_at) bits.push('done');
-    if (i.note) bits.push(i.note);
-    line.textContent = bits.filter(Boolean).join(' · ');
-    card.appendChild(line);
+
+  var actions = document.createElement('div');
+  actions.className = 'order-actions';
+  var chooseBtn = document.createElement('button');
+  chooseBtn.type = 'button';
+  chooseBtn.className = 'sep-btn choose-btn';
+  chooseBtn.textContent = s.chosen_at ? 'Unmark chosen' : 'Mark as chosen \u2605';
+  chooseBtn.addEventListener('click', function () {
+    chooseBtn.disabled = true;
+    api('/portal/partner/submissions/' + s.id + '/choose', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chosen: !s.chosen_at })
+    }).then(function (r) { chooseBtn.disabled = false; if (r.ok) reloadLead(); });
   });
+  actions.appendChild(chooseBtn);
+  actions.appendChild(statusControl(s));
+  if (s.status === 'lost' && window.lostReasonText) {
+    var lr = document.createElement('span');
+    lr.className = 'lost-reason-tag';
+    lr.style.cssText = "font-family:'DM Mono',monospace;font-size:11px;padding:3px 8px;border-radius:5px;border:1px solid var(--line);margin-left:8px;cursor:pointer";
+    lr.textContent = 'Lost: ' + window.lostReasonText(s) + ' \u270E';
+    lr.addEventListener('click', function () {
+      window.askLostReason(s, function (v) {
+        if (!v) return;
+        silentWrite(leadPath('/status'), { status: 'lost', submission_id: s.id, lost_reason: v.lost_reason, lost_note: v.lost_note, lost_competitor: v.lost_competitor })
+          .then(function (r) { if (r && r.ok) reloadLead(); });
+      });
+    });
+    actions.appendChild(lr);
+  }
   if (s.design_url) {
-    var acts = document.createElement('div');
-    acts.className = 'order-actions';
-    var a = document.createElement('a');
-    a.className = 'order-link';
-    a.href = s.design_url;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = 'View 3D Design ↗';
-    acts.appendChild(a);
-    card.appendChild(acts);
+    var designLink = document.createElement('a');
+    designLink.className = 'order-link';
+    designLink.href = appendContactParams(s.design_url, Object.assign({}, CUSTOMER_REC, { id: s.id }), {});
+    designLink.target = '_blank';
+    designLink.rel = 'noopener';
+    designLink.textContent = 'View 3D Design \u2197';
+    designLink.title = 'Opens the design with this customer\'s info prefilled — for staff, not for sending.';
+    actions.appendChild(designLink);
+  }
+  var quoteLink = document.createElement('a');
+  quoteLink.className = 'btn';
+  quoteLink.href = 'quote.html?id=' + s.id + '&portal=partner';
+  quoteLink.target = '_blank';
+  quoteLink.textContent = 'Generate Quote';
+  actions.appendChild(quoteLink);
+  card.appendChild(actions);
+  card.appendChild(customerNotesBlock(s));
+  var hasInstalls = (installs || []).some(function (i) { return Number(i.submission_id) === Number(s.id); });
+  if (s.status === 'won' || hasInstalls || s.status === 'new' || s.status === 'contacted' || s.status === 'quoted') {
+    renderInstallBlock(card, s, installs);
   }
   return card;
 }
 
-var params = new URLSearchParams(location.search);
-var id = params.get('id');
-if (!id) { location.replace('portal-partner.html#leads'); }
-else {
-  api('/portal/partner/leads/' + encodeURIComponent(id)).then(function (res) {
-    if (!res.ok) {
-      location.replace('portal-partner.html#leads');
-      return;
-    }
-    var d = res.data || {};
-    if (d.team) document.getElementById('team').textContent = d.team + ' · Sales Partner';
+function paintLead(d) {
+    if (d.team) document.getElementById('team').textContent = d.team + ' \u00b7 Sales Partner';
     var c = d.customer || {};
-    document.title = (c.name || 'Lead') + ' — ShedPro Partner';
+    CUSTOMER_REC = c;
+    document.title = (c.name || 'Lead') + ' \u2014 ShedPro Partner';
     document.getElementById('customer-name').textContent = c.name || 'Lead';
     setTextOrLink(document.getElementById('c-email'), c.email, c.email ? 'mailto:' + c.email : null);
-    setTextOrLink(document.getElementById('c-phone'), c.phone, c.phone ? 'tel:' + c.phone : null);
-    document.getElementById('c-address').textContent = c.address || '—';
+    renderPhoneCell(document.getElementById('c-phone'), c.phone);
+    document.getElementById('c-address').textContent = c.address || '\u2014';
     document.getElementById('c-location').textContent = locLine(c);
-    document.getElementById('c-since').textContent = c.created_at ? fmtWhen(c.created_at) : '—';
+    document.getElementById('c-since').textContent = c.created_at ? fmtWhen(c.created_at) : '\u2014';
+    document.getElementById('fu-temp').value = c.temp_override || '';
+    document.getElementById('fu-date').value = c.follow_up_at || '';
     var subs = d.submissions || [];
     var latest = subs[0];
-    var stEl = document.getElementById('c-status');
-    stEl.innerHTML = '';
-    if (latest) {
-      var dot = document.createElement('span');
-      dot.className = 'status-dot status-' + (latest.status || 'new');
-      stEl.appendChild(dot);
-      stEl.appendChild(document.createTextNode(latest.status || 'new'));
-    } else {
-      stEl.textContent = 'new';
+
+    var nd = document.getElementById('new-design-wrap');
+    if (nd) {
+      nd.hidden = false;
+      nd.innerHTML = '';
+      var a = document.createElement('a');
+      a.className = 'inv-link';
+      a.href = startNewDesignHref();
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Start a new design in the 3D designer';
+      nd.appendChild(a);
     }
 
     var focus = document.getElementById('focus-builds');
     focus.innerHTML = '';
     var list = document.getElementById('orders-list');
     list.innerHTML = '';
+    var btn = document.getElementById('show-all-btn');
+    var hist = document.getElementById('history-section');
     if (!subs.length) {
       list.innerHTML = '<p class="empty">No designs yet.</p>';
+      if (btn) btn.hidden = true;
+      if (hist) hist.classList.remove('collapsed');
     } else {
       var lab = document.createElement('p');
       lab.className = 'focus-label';
@@ -295,6 +809,21 @@ else {
       } else {
         subs.slice(1).forEach(function (s) { list.appendChild(orderCard(s, d.installs || [])); });
       }
+      if (btn && hist) {
+        var hasMore = list.children.length > 0 && !list.querySelector('.empty');
+        btn.hidden = !hasMore;
+        function paint() {
+          /* With nothing extra to reveal, leave the empty-history note visible. */
+          hist.classList.toggle('collapsed', hasMore && !SHOW_ALL_BUILDS);
+          btn.textContent = SHOW_ALL_BUILDS ? 'Hide billing & order history' : 'Show billing & order history';
+          btn.setAttribute('aria-expanded', SHOW_ALL_BUILDS ? 'true' : 'false');
+        }
+        btn.onclick = function () {
+          SHOW_ALL_BUILDS = !SHOW_ALL_BUILDS; paint();
+          if (SHOW_ALL_BUILDS) hist.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        paint();
+      }
     }
 
     var calls = d.calls || [];
@@ -305,7 +834,8 @@ else {
       callCount.textContent = '';
       callBox.innerHTML = '<p class="empty">No calls logged yet.</p>';
     } else {
-      callCount.textContent = calls.length + (calls.length === 1 ? ' call' : ' calls');
+      var connected = calls.filter(function (c) { return c.outcome === 'connected'; }).length;
+      callCount.textContent = calls.length + (calls.length === 1 ? ' call' : ' calls') + '  \u00b7  ' + connected + ' connected';
       calls.forEach(function (call) {
         var row = document.createElement('div');
         row.className = 'call-row';
@@ -322,7 +852,7 @@ else {
         top.appendChild(outcome);
         var when = document.createElement('span');
         when.className = 'note-time';
-        when.textContent = fmtWhen(call.called_at);
+        when.textContent = fmtWhen(call.called_at) + (call.duration_min ? '  \u00b7  ' + call.duration_min + ' min' : '');
         top.appendChild(when);
         body.appendChild(top);
         if (call.notes) {
@@ -331,36 +861,355 @@ else {
           n.textContent = call.notes;
           body.appendChild(n);
         }
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'payment-del';
+        del.textContent = 'Delete';
+        del.addEventListener('click', function () {
+          if (!confirm('Delete this call?')) return;
+          api('/portal/partner/calls/' + call.id, { method: 'DELETE' }).then(function (r) {
+            if (!r.ok) { alert((r.data && r.data.error) || 'Could not delete'); return; }
+            reloadLead();
+          });
+        });
         row.appendChild(dir);
         row.appendChild(body);
+        row.appendChild(del);
         callBox.appendChild(row);
       });
     }
 
-    var notes = d.notes || [];
-    var wrap = document.getElementById('notes-list');
-    wrap.innerHTML = '';
-    if (!notes.length) {
-      wrap.innerHTML = '<p class="empty">No notes yet.</p>';
-    } else {
-      notes.forEach(function (n, i) {
-        var item = document.createElement('div');
-        item.className = 'note-item' + (i === 0 ? ' latest' : '');
-        var text = document.createElement('div');
-        text.className = 'note-text';
-        text.textContent = n.text;
-        var time = document.createElement('div');
-        time.className = 'note-time';
-        time.textContent = (i === 0 ? 'Latest — ' : '') + fmtWhen(n.created_at);
-        item.appendChild(text);
-        item.appendChild(time);
-        wrap.appendChild(item);
-      });
+    renderNotes(d.notes || []);
+}
+
+function money(n) {
+  if (n == null || !isFinite(Number(n))) return '—';
+  return '$' + Math.round(Number(n)).toLocaleString();
+}
+var BILLING = null;
+function loadBilling() {
+  var box = document.getElementById('billing-box');
+  if (!box) return;
+  api(leadPath('/billing')).then(function (r) {
+    if (r.status === 403 || r.status === 404) { box.innerHTML = '<p class="empty">Billing is only available for this lead.</p>'; return; }
+    if (!r.ok) { box.innerHTML = '<p class="inv-err">Could not load billing.</p>'; return; }
+    BILLING = r.data || {};
+    var fromEl = document.getElementById('billing-from');
+    if (fromEl) {
+      fromEl.textContent = 'Quotes and invoices go out from ' + (BILLING.from || 'info@shedpro-utah.com')
+        + ', signed ' + (BILLING.signatory || 'Kayden, ShedPro')
+        + '. Fernando is copied at ' + (BILLING.nando_copied || 'info@shedpro-utah.com') + '.';
     }
-  }).catch(function (err) {
-    if (err && err.message === 'signed out') return;
-    location.replace('portal-partner.html#leads');
+    renderBilling(BILLING);
+  }).catch(function () {});
+}
+function renderBilling(data) {
+  var box = document.getElementById('billing-box');
+  box.innerHTML = '';
+  var quotes = data.quotes || [];
+  if (!quotes.length) {
+    var empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = 'No quote on this lead yet.';
+    box.appendChild(empty);
+  }
+  quotes.forEach(function (q) {
+    var card = document.createElement('div');
+    card.className = 'billing-quote';
+    var title = document.createElement('div');
+    title.className = 'inv-label';
+    title.textContent = 'Order #' + q.submission_id + ' · ' + (q.status || 'new');
+    card.appendChild(title);
+    if (q.billable) {
+      var tot = document.createElement('div');
+      tot.className = 'inv-amt';
+      tot.textContent = 'Total ' + money(q.total) + (q.deposit_total != null ? '  ·  Deposit ' + money(q.deposit_total) : '');
+      card.appendChild(tot);
+    } else {
+      var nb = document.createElement('p');
+      nb.className = 'inv-note';
+      nb.textContent = 'This order is not priced yet, so there is nothing to bill.';
+      card.appendChild(nb);
+    }
+    var row = document.createElement('div');
+    row.className = 'inv-row';
+    var open = document.createElement('a');
+    open.className = 'inv-link';
+    open.href = q.quote_path || ('quote.html?id=' + q.submission_id + '&portal=partner');
+    open.textContent = 'Open official quote';
+    row.appendChild(open);
+    if (q.billable && data.customer && data.customer.email) {
+      var send = document.createElement('button');
+      send.type = 'button';
+      send.className = 'inv-btn send';
+      send.textContent = 'Email quote';
+      send.addEventListener('click', function () { previewQuote(q.submission_id); });
+      row.appendChild(send);
+    }
+    if (q.billable) {
+      var dep = document.createElement('button');
+      dep.type = 'button';
+      dep.className = 'inv-btn';
+      dep.textContent = 'Send deposit invoice';
+      dep.addEventListener('click', function () { previewInvoice(q.submission_id, 'deposit'); });
+      row.appendChild(dep);
+      var bal = document.createElement('button');
+      bal.type = 'button';
+      bal.className = 'inv-btn';
+      bal.textContent = 'Send balance invoice';
+      bal.addEventListener('click', function () { previewInvoice(q.submission_id, 'balance'); });
+      row.appendChild(bal);
+    }
+    card.appendChild(row);
+    box.appendChild(card);
   });
+
+  var invoices = data.invoices || [];
+  var invWrap = document.createElement('div');
+  invWrap.className = 'inv-block';
+  var invLabel = document.createElement('div');
+  invLabel.className = 'inv-label';
+  invLabel.textContent = 'Invoices';
+  invWrap.appendChild(invLabel);
+  if (!invoices.length) {
+    var none = document.createElement('p');
+    none.className = 'empty';
+    none.textContent = 'No invoices yet.';
+    invWrap.appendChild(none);
+  } else {
+    invoices.forEach(function (inv) {
+      var r = document.createElement('div');
+      r.className = 'inv-row';
+      var k = document.createElement('span');
+      k.className = 'inv-kind';
+      k.textContent = inv.kind || 'invoice';
+      r.appendChild(k);
+      var a = document.createElement('span');
+      a.className = 'inv-amt';
+      a.textContent = money(inv.amount);
+      r.appendChild(a);
+      var st = document.createElement('span');
+      var stName = String(inv.status || 'open').toLowerCase();
+      st.className = 'inv-state' + (stName === 'paid' ? ' paid' : ' open');
+      st.textContent = inv.status || 'open';
+      r.appendChild(st);
+      if (inv.hosted_url) {
+        var pay = document.createElement('a');
+        pay.className = 'inv-link';
+        pay.href = inv.hosted_url;
+        pay.target = '_blank';
+        pay.rel = 'noopener';
+        pay.textContent = 'Pay link';
+        r.appendChild(pay);
+      }
+      var sync = document.createElement('button');
+      sync.type = 'button';
+      sync.className = 'inv-btn quiet';
+      sync.textContent = 'Sync';
+      sync.addEventListener('click', function () { syncInvoice(inv.id); });
+      r.appendChild(sync);
+      invWrap.appendChild(r);
+    });
+  }
+  box.appendChild(invWrap);
+
+  var pay = document.createElement('form');
+  pay.className = 'pay-form';
+  pay.innerHTML = '<label>Amount recorded<input id="pay-amt" type="number" min="0.01" step="0.01" required></label>'
+    + '<label>Method<select id="pay-method"><option value="cash">Cash</option><option value="check">Check</option><option value="bank">Bank transfer</option><option value="card">Card</option></select></label>'
+    + '<label>Build<select id="pay-sub"></select></label>'
+    + '<label>Note<input id="pay-note" type="text" maxlength="200"></label>'
+    + '<button type="submit" class="inv-btn">Record payment</button>';
+  var sel = pay.querySelector('#pay-sub');
+  var opt0 = document.createElement('option');
+  opt0.value = '';
+  opt0.textContent = 'Select build';
+  sel.appendChild(opt0);
+  quotes.forEach(function (q) {
+    var o = document.createElement('option');
+    o.value = String(q.submission_id);
+    o.textContent = '#' + q.submission_id;
+    sel.appendChild(o);
+  });
+  pay.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var amt = Number(document.getElementById('pay-amt').value);
+    var method = document.getElementById('pay-method').value;
+    var sid = Number(document.getElementById('pay-sub').value);
+    var note = document.getElementById('pay-note').value;
+    if (!(amt > 0) || !sid) return;
+    openConfirm({
+      title: 'Record this payment?',
+      meta: 'This marks ' + money(amt) + ' as paid by ' + method + ' on order #' + sid + '. It does not charge a card.',
+      body: note ? ('Note: ' + note) : '',
+      confirmLabel: 'Record payment',
+      onConfirm: function () {
+        return api(leadPath('/payments'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm: true, amount: amt, method: method, submission_id: sid, note: note })
+        }).then(function (r) {
+          if (!r.ok) throw new Error((r.data && r.data.error) || 'Could not record payment');
+          closeConfirm();
+          loadBilling();
+          reloadLead();
+        });
+      }
+    });
+  });
+  box.appendChild(pay);
+}
+function previewQuote(submissionId) {
+  api(leadPath('/quote/preview'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ submission_id: submissionId })
+  }).then(function (r) {
+    if (!r.ok) { alert((r.data && r.data.error) || 'Could not preview the quote.'); return; }
+    var email = (r.data && r.data.email) || {};
+    openConfirm({
+      title: 'Send this quote?',
+      meta: 'From: ' + (email.from || r.data.from) + '\nSigned: ' + (email.signatory || r.data.signatory)
+        + '\nTo: ' + email.to + '\nFernando copied (BCC): ' + (email.bcc || r.data.nando_copied)
+        + '\nSubject: ' + (email.subject || ''),
+      body: email.body || '',
+      confirmLabel: 'Send quote',
+      onConfirm: function () {
+        return api(leadPath('/quote/send'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm: true, submission_id: submissionId })
+        }).then(function (res) {
+          if (!res.ok) throw new Error((res.data && res.data.error === 'mailer_unconfigured')
+            ? 'The mailer is not configured yet, so the quote was not sent and the lead was not marked quoted.'
+            : ((res.data && res.data.error) || 'Could not send the quote'));
+          closeConfirm();
+          loadBilling();
+          reloadLead();
+        });
+      }
+    });
+  });
+}
+function previewInvoice(submissionId, kind, dueDate) {
+  var body = { submission_id: submissionId, kind: kind };
+  if (dueDate) body.due_date = dueDate;
+  api(leadPath('/invoices/preview'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function (r) {
+    if (!r.ok && !(r.data && r.data.code === 'due_date_required')) {
+      alert((r.data && r.data.error) || 'Could not preview the invoice.');
+      return;
+    }
+    var data = r.data || {};
+    var dueNeeded = data.due_required || data.code === 'due_date_required';
+    var lines = (data.invoice && data.invoice.lines) || data.lines || [];
+    var previewText = (Array.isArray(lines) ? lines.map(function (ln) {
+      return (ln.description || ln.label || '') + (ln.amount != null ? '  ' + money(ln.amount) : '');
+    }).filter(Boolean).join('\n') : '')
+      + (data.invoice && data.invoice.amount != null ? '\nTotal  ' + money(data.invoice.amount) : (data.amount != null ? '\nTotal  ' + money(data.amount) : ''));
+    var extra = dueNeeded
+      ? '\nThis job has no start date booked, so a deposit due date is required (at least 7 days before the build).'
+      : '';
+    openConfirm({
+      title: dueNeeded ? 'Choose a due date, then send' : ('Send this ' + kind + ' invoice?'),
+      meta: 'From the ShedPro Stripe account (same as admin).\nFernando is copied in the send log'
+        + (data.nando_copied ? ' and BCC ' + data.nando_copied : '') + '.'
+        + (data.due_date ? '\nDue: ' + data.due_date : ''),
+      body: (previewText || (data.error || '')) + extra,
+      dueDate: dueNeeded,
+      confirmLabel: 'Send invoice',
+      onConfirm: function (opts) {
+        var due = opts && opts.due_date;
+        if (dueNeeded && !due) throw new Error('Enter a due date first.');
+        var sendBody = { confirm: true, submission_id: submissionId, kind: kind };
+        if (due) sendBody.due_date = due;
+        return api(leadPath('/invoices'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sendBody)
+        }).then(function (res) {
+          if (!res.ok) throw new Error((res.data && res.data.error) || 'Could not send the invoice');
+          closeConfirm();
+          loadBilling();
+        });
+      }
+    });
+  });
+}
+function syncInvoice(invoiceId) {
+  api(leadPath('/invoices/' + invoiceId + '/sync'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(function (r) {
+    if (!r.ok) { alert((r.data && r.data.error) || 'Sync failed.'); return; }
+    loadBilling();
+  });
+}
+function closeConfirm() {
+  var root = document.getElementById('confirm-root');
+  root.hidden = true;
+  root.innerHTML = '';
+}
+function openConfirm(opts) {
+  var root = document.getElementById('confirm-root');
+  root.hidden = false;
+  root.innerHTML = '';
+  var overlay = document.createElement('div');
+  overlay.className = 'confirm-overlay';
+  var card = document.createElement('div');
+  card.className = 'confirm-card';
+  var h = document.createElement('h3');
+  h.textContent = opts.title || 'Confirm';
+  card.appendChild(h);
+  var meta = document.createElement('pre');
+  meta.className = 'confirm-meta';
+  meta.textContent = opts.meta || '';
+  card.appendChild(meta);
+  if (opts.body) {
+    var body = document.createElement('pre');
+    body.className = 'confirm-body';
+    body.textContent = opts.body;
+    card.appendChild(body);
+  }
+  var dueInput = null;
+  if (opts.dueDate) {
+    var lab = document.createElement('label');
+    lab.style.cssText = 'display:block;margin:0 0 12px;font-family:DM Mono,monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)';
+    lab.textContent = 'Due date';
+    dueInput = document.createElement('input');
+    dueInput.type = 'date';
+    dueInput.required = true;
+    dueInput.style.cssText = 'display:block;margin-top:6px;padding:6px 8px';
+    lab.appendChild(dueInput);
+    card.appendChild(lab);
+  }
+  var err = document.createElement('div');
+  err.className = 'inv-err';
+  card.appendChild(err);
+  var actions = document.createElement('div');
+  actions.className = 'confirm-actions';
+  var cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'inv-btn quiet';
+  cancel.textContent = 'Cancel';
+  cancel.addEventListener('click', closeConfirm);
+  var ok = document.createElement('button');
+  ok.type = 'button';
+  ok.className = 'inv-btn send';
+  ok.textContent = opts.confirmLabel || 'Confirm';
+  ok.addEventListener('click', function () {
+    err.textContent = '';
+    var due = dueInput && dueInput.value;
+    Promise.resolve().then(function () { return opts.onConfirm({ due_date: due }); }).catch(function (e) {
+      err.textContent = (e && e.message) || 'Could not complete that.';
+    });
+  });
+  actions.appendChild(cancel);
+  actions.appendChild(ok);
+  card.appendChild(actions);
+  overlay.appendChild(card);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) closeConfirm(); });
+  root.appendChild(overlay);
 }
 </script>
 </body>
