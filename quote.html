@@ -384,8 +384,17 @@ var PCT_LABEL = function (r) { return (r * 100).toFixed(2).replace(/\.?0+$/, '')
    ADJUSTMENTS stays a module-level global rather than becoming a parameter,
    because render() is what sets it and the other callers are reached from
    separate places. quoteLines derives the comps from it itself. */
+function depositNote(bd) {
+  var rates = (bd && bd.rows || []).map(function (r) { return r.depositRate != null ? r.depositRate : DEPOSIT_RATE; });
+  var same = rates.length && rates.every(function (r) { return r === rates[0]; });
+  if (same) {
+    return 'A ' + PCT_LABEL(rates[0]) + '% deposit (tax included) is collected before each phase begins, and the rest of each phase is due once it\u2019s complete.';
+  }
+  return 'A deposit (tax included, the share shown above for each phase) is collected before each phase begins, and the rest of each phase is due once it\u2019s complete.';
+}
+var PHASE_DEPOSIT_RATES = null;
 function taxBreakdown(redline) {
-  return quoteLines(redline, ADJUSTMENTS);
+  return quoteLines(redline, ADJUSTMENTS, PHASE_DEPOSIT_RATES ? { phaseDepositRates: PHASE_DEPOSIT_RATES } : undefined);
 }
 
 /* The closing figure. With no adjustment on the quote this renders exactly what
@@ -551,7 +560,8 @@ function buildBreakdown(bd) {
   rowsHtml += '<div class="br-row br-sum br-total"><span class="br-label">Total (tax included)</span><span class="br-amt">' + money2(bd.total) + '</span></div>';
 
   var depositRowsHtml = bd.rows.map(function (r) {
-    return '<div class="br-row"><span class="br-label">Phase ' + r.phase + ' Deposit (' + PCT_LABEL(DEPOSIT_RATE) + '%)</span>'
+    var rate = r.depositRate != null ? r.depositRate : DEPOSIT_RATE;
+    return '<div class="br-row"><span class="br-label">Phase ' + r.phase + ' Deposit (' + PCT_LABEL(rate) + '%)</span>'
       + '<span class="br-amt">' + money2(r.deposit) + '</span></div>';
   }).join('');
   depositRowsHtml += '<div class="br-row"><span class="br-label">Total Deposit Due</span><span class="br-amt">' + money2(bd.depositTotal) + '</span></div>';
@@ -561,7 +571,7 @@ function buildBreakdown(bd) {
      listed with the other discounts at the end. */
   return '<div class="doc-section"><div class="doc-label">Price Breakdown</div>' + rowsHtml + '</div>'
     + '<div class="doc-section"><div class="doc-label">Deposits Due</div>' + depositRowsHtml
-    +   '<div class="br-note">A 30% deposit (tax included) is collected before each phase begins, and the rest of each phase is due once it\u2019s complete.</div>'
+    +   '<div class="br-note">' + depositNote(bd) + '</div>'
     +   cardFeeNote()
     +   (bd.cashDiscount ? '<div class="br-note br-cashdisc">Deposits are shown at our regular prices. Paid by cash, check, cashier\u2019s check or bank transfer (ACH), each is ' + esc(bd.cashDiscount.percentLabel) + '% less \u2014 ' + money2(bd.cashDiscount.cashDepositTotal) + ' in all.</div>' : '')
     + '</div>';
@@ -1564,6 +1574,7 @@ if (token && submissionId) {
       return;
     }
     CARD_FEE_PCT = Number(r.data.submission.card_fee_percent) || 0;
+    PHASE_DEPOSIT_RATES = r.data.submission.phase_deposit_rates || null;
     /* Drawing is caught separately from fetching. A fault in the code that
        builds the document is not a network problem, and reporting it as one
        sent a real bug (a ReferenceError thrown while totalling the removal

@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "0c148a8";
-const WORKER_BUILT_AT = "2026-11-25T23:24:12.433Z";
+const WORKER_BUILD = "90323d8-dirty";
+const WORKER_BUILT_AT = "2026-12-01T03:03:55.642Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -4584,7 +4584,7 @@ async function resolveIntlDuplicate(env, id, action) {
 // ---- inlined from worker/quotelines.js by build-bundle.mjs — do not edit below by hand ----
 /* THE QUOTE'S OWN ARITHMETIC, LIFTED OUT OF THE PAGE.
  *
- * Every figure a customer is billed — the phase rows, the 7.25% tax, the 30%
+ * Every figure a customer is billed — the phase rows, the 7.25% tax, the deposit (DEPOSIT_RATE, currently 50%)
  * deposit against each phase, and the way a discount scales through those
  * deposits — was computed in quote.html and nowhere else. That was fine while
  * the only thing that needed it was the page rendering it. It stops being fine
@@ -4610,13 +4610,27 @@ async function resolveIntlDuplicate(env, id, action) {
 /* Utah sales tax — applied to the shed and to each separately-billed item
    (concrete, interior finishing) since each is invoiced as its own sale. */
 const TAX_RATE = 0.0725;
-/* 30% of each phase's tax-included price, collected before THAT phase begins;
+/* 50% of each phase's tax-included price, collected before THAT phase begins;
    the rest of the phase is due once it is complete (billed by phase from the
    CRM — see buildPhaseInvoice in invoices.js). The quote's note says exactly
    this, and invoices.test.mjs fails if the two drift apart again. The
    whole-job deposit invoice still exists for a job someone wants billed in
-   one go. */
-const DEPOSIT_RATE = 0.30;
+   one go. Existing phases that already had a deposit billed or paid keep the
+   rate they were billed at (see inferPhaseDepositRates in invoices.js). */
+const DEPOSIT_RATE = 0.50;
+/* The split used before 30 Nov 2026. Kept so a phase that already has a
+   deposit billed or paid can be grandfathered without restating 0.30 in
+   every caller. New unbilled phases use DEPOSIT_RATE. */
+const LEGACY_DEPOSIT_RATE = 0.30;
+
+/* Rate for one phase: an explicit per-phase map, else a quote-level override,
+   else the current default. */
+function depositRateForPhase(phase, opts) {
+  const map = opts && opts.phaseDepositRates;
+  if (map && map[phase] != null && isFinite(Number(map[phase]))) return Number(map[phase]);
+  if (opts && opts.depositRate != null && isFinite(Number(opts.depositRate))) return Number(opts.depositRate);
+  return DEPOSIT_RATE;
+}
 
 /* What the base shed price covers, named under the Base Shed line. NAMES ONLY,
    no figures: the shed line is a SELL price and the money behind these headings
@@ -4804,15 +4818,15 @@ function removalTotal(redline) {
    Returns null for a redline it cannot read, exactly as taxBreakdown does — a
    caller that treats null as "no charge" would be a bug either way, but this
    keeps the two identical. */
-function quoteLines(redline, adjustments) {
+function quoteLines(redline, adjustments, opts) {
   if (!redline || typeof redline !== 'object') return null;
   /* Fixed-dollar discounts at their sheet value (Nando, 12 Oct 2026), only
      on redlines stamped discountsAtSheet; every quote priced before (and
      Lee O'Shields, grandfathered) keeps the old uniform markup. */
-  if (redline.discountsAtSheet && cardUpliftOf(redline)) return sheetDiscountLines(redline, adjustments);
-  return withCardPrice(redline, quoteLinesCore(redline, adjustments));
+  if (redline.discountsAtSheet && cardUpliftOf(redline)) return sheetDiscountLines(redline, adjustments, opts);
+  return withCardPrice(redline, quoteLinesCore(redline, adjustments, opts));
 }
-function quoteLinesCore(redline, adjustments) {
+function quoteLinesCore(redline, adjustments, opts) {
   const COMPED = compedMap(redline, adjustments);
   const OVR = overrideMap(redline, adjustments);
   const ADJUSTMENTS = adjustments || [];
@@ -5061,7 +5075,8 @@ function quoteLinesCore(redline, adjustments) {
   rows.forEach(function (r) {
     r.tax = r.amt * TAX_RATE;
     r.total = r.amt + r.tax;
-    r.deposit = r.total * DEPOSIT_RATE;
+    r.depositRate = depositRateForPhase(r.phase, opts);
+    r.deposit = r.total * r.depositRate;
   });
   const subtotal = rows.reduce((t, r) => t + r.amt, 0);
   const percentBase = subtotal - travelTotal;
@@ -5088,7 +5103,8 @@ function quoteLinesCore(redline, adjustments) {
     rows.forEach(function (r) {
       r.tax = r.amt * ratio * TAX_RATE;
       r.total = r.amt * ratio + r.tax;
-      r.deposit = r.total * DEPOSIT_RATE;
+      r.depositRate = depositRateForPhase(r.phase, opts);
+      r.deposit = r.total * r.depositRate;
     });
   }
 
@@ -5166,7 +5182,7 @@ function quoteLinesCore(redline, adjustments) {
     const share = ratio < 1 ? r.amt * (1 - ratio) : 0;
     r.discountTotal = (own + share) * (1 + TAX_RATE);
     r.regularTotal = r.total + r.discountTotal;
-    r.regularDeposit = r.regularTotal * DEPOSIT_RATE;
+    r.regularDeposit = r.regularTotal * depositRateForPhase(r.phase, opts);
     r.discountNames = r.discounts.map(function (d) { return d.label; })
       .concat(share > 0 ? adjDiscounts.map(function (d) { return d.label; }) : []);
     if (!r.regularSubLines && r.subLines) r.regularSubLines = r.subLines.map(function (l) { return Object.assign({}, l); });
@@ -5343,10 +5359,10 @@ function markUpAdjustments(redline, adjustments, k) {
     return a;
   });
 }
-function sheetDiscountLines(redline, adjustments) {
+function sheetDiscountLines(redline, adjustments, opts) {
   const u = cardUpliftOf(redline), k = 1 + u;
-  const cash = quoteLinesCore(redline, adjustments);
-  const card = quoteLinesCore(markUpRegular(redline, k), markUpAdjustments(redline, adjustments, k));
+  const cash = quoteLinesCore(redline, adjustments, opts);
+  const card = quoteLinesCore(markUpRegular(redline, k), markUpAdjustments(redline, adjustments, k), opts);
   if (!cash || !card) return card;
   const eff = cash.total > 0 ? card.total / cash.total - 1 : u;
   /* Charges typed by staff are marked up; discounts typed by staff are not. */
@@ -5602,7 +5618,7 @@ function supplierDoorLabel(dd) {
  *    reconciled against the total, and a test asserts they sum to it exactly.
  *
  * 2. The amounts are TAX-INCLUSIVE. The quote computes Utah sales tax itself,
- *    and a phase's deposit is 30% of its tax-included figure. So Stripe must
+ *    and a phase's deposit is a share of its tax-included figure (DEPOSIT_RATE, currently 50%). So Stripe must
  *    not add tax on top — no tax rates on the items, Stripe Tax off for these
  *    invoices. Sending a tax-inclusive amount to a tax-computing invoice is a
  *    7.25% overcharge that nothing in the code would flag.
@@ -5861,7 +5877,7 @@ function depositInvoice(bd, adjustments, payments) {
    quote's figure written beside it, as a $0 line: they describe the job, and
    only the deposits are charged. The single "Less balance due on completion"
    line is replaced by the quote's own "Deposits due": one line per phase,
-   "Phase 1 Deposit (30%)" and so on, collected together on this one invoice.
+   "Phase 1 Deposit (50%)" and so on, collected together on this one invoice.
    Payment credits stay as money lines. Same total as before. */
 function depositAsQuote(inv, bd) {
   if (!inv || !Array.isArray(inv.lines) || !bd) return inv;
@@ -6230,6 +6246,7 @@ function phaseParts(bd) {
     const discDeposit = r.regularDeposit != null ? Math.min(discTotal, Math.max(0, toCents(r.regularDeposit) - depositCents)) : 0;
     return { phase: r.phase || i + 1, kind: r.kind || null, name: phaseName(r), promo: promoNote(r, true), totalCents, depositCents,
              remainderCents: totalCents - depositCents,
+             depositRate: r.depositRate != null ? r.depositRate : (totalCents ? depositCents / totalCents : DEPOSIT_RATE),
              discount: { depositCents: discDeposit, remainderCents: discTotal - discDeposit, names: (r.discountNames || []).slice() } };
   });
   const drift = toCents(bd.total) - out.reduce((t, p) => t + p.totalCents, 0);
@@ -6259,6 +6276,108 @@ function parseAlloc(v) {
   }
   if (Number(o.phase) > 0) return { phase: Number(o.phase) };
   return null;
+}
+
+/* Covers ride on the first stored line of a phase invoice (lines is JSON). */
+function coversOfLines(lines) {
+  let arr = lines;
+  if (typeof lines === 'string') { try { arr = JSON.parse(lines); } catch (e) { arr = []; } }
+  const holder = (Array.isArray(arr) ? arr : []).find((l) => l && Array.isArray(l.covers));
+  return holder ? holder.covers : [];
+}
+function invoiceLabelText(inv) {
+  let arr = inv && inv.lines;
+  if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
+  const labels = (Array.isArray(arr) ? arr : []).map((l) => (l && (l.label || l.description)) || '');
+  if (inv && inv.description) labels.push(String(inv.description));
+  return labels.join('\n');
+}
+function rateFromInvoiceText(text) {
+  const s = String(text || '');
+  /* depositAsQuote prints "Phase 1 Deposit (50%)" (capital D). Matching must
+     be case-insensitive or a paid 50% whole-job deposit is mis-read as 30%
+     and the remainder suggestion jumps to Phase 2. */
+  if (/\b50%\s*deposit\b|\bdeposit\s*\(\s*50%\s*\)|\b50%\s*of each phase\b|\b50%\s*of the phase\b/i.test(s)) return DEPOSIT_RATE;
+  if (/\b30%\s*deposit\b|\bdeposit\s*\(\s*30%\s*\)|\b70%\s*of each phase\b|\b70%\s*of the phase\b/i.test(s)) return LEGACY_DEPOSIT_RATE;
+  return null;
+}
+
+/* Which deposit rate each phase of a build should use.
+ *
+ * New / never-billed phases use DEPOSIT_RATE (50%). A phase that already has
+ * a non-void invoice, or a payment tagged to it, keeps the rate it was
+ * billed at — stamped on the cover as deposit_rate, or read from the line
+ * wording, or LEGACY_DEPOSIT_RATE (30%) for invoices issued before the
+ * stamp existed. A whole-job deposit or balance invoice locks every phase
+ * of that build, because that bill collected the printed deposit share of
+ * each phase together.
+ *
+ * Returns a map of phase number → rate for the grandfathered phases only.
+ * Unlisted phases stay on the default. */
+function inferPhaseDepositRates(bd, { invoices = [], payments = [], submissionId } = {}) {
+  const rates = {};
+  const phases = (bd && bd.rows) || [];
+  const sid = Number(submissionId);
+  const lock = (phase, rate) => {
+    const n = Number(phase);
+    if (!n || rate == null || !isFinite(Number(rate))) return;
+    if (rates[n] == null) rates[n] = Number(rate);
+  };
+  const lockAll = (rate) => { phases.forEach((r) => lock(r.phase, rate)); };
+
+  (invoices || []).forEach((inv) => {
+    if (!inv || ['void', 'draft_failed', 'uncollectible'].includes(inv.status)) return;
+    const textRate = rateFromInvoiceText(invoiceLabelText(inv));
+    if ((inv.kind === 'deposit' || inv.kind === 'balance') && Number(inv.submission_id) === sid) {
+      lockAll(textRate != null ? textRate : LEGACY_DEPOSIT_RATE);
+      return;
+    }
+    if (inv.kind !== 'phase') return;
+    coversOfLines(inv.lines).forEach((c) => {
+      const sub = c.sub != null ? Number(c.sub) : Number(inv.submission_id);
+      if (sub !== sid) return;
+      const stamped = c.deposit_rate != null ? Number(c.deposit_rate) : (c.rate != null ? Number(c.rate) : null);
+      lock(c.phase, stamped != null && isFinite(stamped) ? stamped : (textRate != null ? textRate : LEGACY_DEPOSIT_RATE));
+    });
+  });
+
+  const totalOf = (phase) => {
+    const row = phases.find((r) => Number(r.phase) === Number(phase));
+    return row ? Number(row.total) || 0 : 0;
+  };
+  const looksLikeLegacy = (cents, phase, part) => {
+    const totalC = toCents(totalOf(phase));
+    if (!(totalC > 0) || cents == null) return false;
+    const dep30 = toCents(totalOf(phase) * LEGACY_DEPOSIT_RATE);
+    const dep50 = toCents(totalOf(phase) * DEPOSIT_RATE);
+    const want30 = part === 'remainder' ? (totalC - dep30) : dep30;
+    const want50 = part === 'remainder' ? (totalC - dep50) : dep50;
+    return Math.abs(cents - want30) <= Math.abs(cents - want50) && Math.abs(cents - want30) <= 2;
+  };
+  (payments || []).forEach((p) => {
+    const a = parseAlloc(p.phase_alloc);
+    if (!a) return;
+    /* A tag or allocation alone does not mean 30%. After the 50/50 change, new
+       payments are tagged too. Only lock a phase when the stored cents look
+       like the old 30/70 split (Stephanie's Invoice2go concrete deposit, etc.). */
+    if (Array.isArray(a.parts)) {
+      a.parts.forEach((part) => {
+        if (looksLikeLegacy(part.cents, part.phase, part.part)) lock(part.phase, LEGACY_DEPOSIT_RATE);
+      });
+    } else if (a.phase && looksLikeLegacy(toCents(p.amount), a.phase, 'deposit')) {
+      lock(a.phase, LEGACY_DEPOSIT_RATE);
+    }
+  });
+  return rates;
+}
+
+/* quoteLines, with any already-billed phases kept on their original split. */
+function quoteLinesForBuild(redline, adjustments, ctx) {
+  const bd = quoteLines(redline, adjustments);
+  if (!bd) return null;
+  const rates = inferPhaseDepositRates(bd, ctx || {});
+  if (!Object.keys(rates).length) return bd;
+  return quoteLines(redline, adjustments, { phaseDepositRates: rates });
 }
 
 /* WHICH PART OF WHICH PHASE EACH PAYMENT PAID.
@@ -6335,7 +6454,7 @@ function phaseStatus(bd, payments, openParts) {
                remainingCents: Math.max(0, cents - (paid[k] || 0)), openInvoice: open[k] || null };
     };
     return { phase: p.phase, kind: p.kind, name: p.name, promo: p.promo || '', totalCents: p.totalCents,
-             deposit: part('deposit', p.depositCents), remainder: part('remainder', p.remainderCents),
+             depositRate: p.depositRate, deposit: part('deposit', p.depositCents), remainder: part('remainder', p.remainderCents),
              discount: p.discount || null };
   });
 
@@ -6406,7 +6525,7 @@ function togetherStatus(builds) {
     per.forEach(({ b, st }) => {
       const p = st.phases.find((x) => keyOf(x) === k);
       if (p) items.push({ sub: b.sub, build: b.name || null, phase: p.phase, kind: p.kind, name: p.name, promo: p.promo || '',
-                          totalCents: p.totalCents, deposit: p.deposit, remainder: p.remainder, discount: p.discount || null });
+                          totalCents: p.totalCents, depositRate: p.depositRate, deposit: p.deposit, remainder: p.remainder, discount: p.discount || null });
     });
     /* One build: its own numbers, exactly as its quote prints them. */
     const num = single ? items[0].phase : gi + 1;
@@ -6575,8 +6694,14 @@ function buildTogetherInvoice(builds, selected, opts = {}) {
        line at the end of the bill. */
     const head = 'Phase ' + p.g.phase + ': ' + nm;
     const less = (paidC) => (paidC > 0 ? ', less ' + usd(fromCents(paidC)) + ' already paid' : '');
+    const partRate = (part) => {
+      if (it.depositRate != null) return part === 'deposit' ? it.depositRate : (1 - it.depositRate);
+      if (!(it.totalCents > 0)) return part === 'deposit' ? DEPOSIT_RATE : (1 - DEPOSIT_RATE);
+      const amt = part === 'deposit' ? it.deposit.amountCents : it.remainder.amountCents;
+      return amt / it.totalCents;
+    };
     const cover = (part, cents) => covers.push(Object.assign(it.sub != null ? { sub: it.sub } : {},
-                                                 { phase: it.phase, part, cents }));
+                                                 { phase: it.phase, part, cents, deposit_rate: it.depositRate != null ? it.depositRate : (it.totalCents ? it.deposit.amountCents / it.totalCents : DEPOSIT_RATE) }));
     if (p.cents != null) {
       /* Partial: a progress payment toward the part. No discount line — the
          amount typed is exactly what is asked for. */
@@ -6600,16 +6725,16 @@ function buildTogetherInvoice(builds, selected, opts = {}) {
     }
     if (p.part === 'deposit') {
       const dc = discOf(it, 'deposit');
-      lines.push({ label: head + ' deposit (30%)' + tag + less(it.deposit.paidCents), amountCents: it.deposit.remainingCents + dc });
+      lines.push({ label: head + ' deposit (' + pct(partRate('deposit')) + '%)' + tag + less(it.deposit.paidCents), amountCents: it.deposit.remainingCents + dc });
       addDisc(it, 'Phase ' + p.g.phase + ' deposit', tag, dc);
       cover('deposit', it.deposit.remainingCents);
       return;
     }
     /* The rest of a phase whose deposit is in reads simply as what is left.
        If the deposit is still owed and not on this bill, say this is the 70%. */
-    const seventy = it.deposit.remainingCents > 0 ? ' — 70% of the phase' : '';
+    const restShare = it.deposit.remainingCents > 0 ? ' — ' + pct(partRate('remainder')) + '% of the phase' : '';
     const dcr = discOf(it, 'remainder');
-    lines.push({ label: 'Remainder of ' + head + ', due after completion' + seventy + tag + less(it.remainder.paidCents),
+    lines.push({ label: 'Remainder of ' + head + ', due after completion' + restShare + tag + less(it.remainder.paidCents),
                  amountCents: it.remainder.remainingCents + dcr });
     addDisc(it, 'the rest of Phase ' + p.g.phase, tag, dcr);
     cover('remainder', it.remainder.remainingCents);
@@ -6738,8 +6863,16 @@ function togetherMemo(ts, picks, what, builds, opts) {
     ? 'How payment works: your ' + (builds.length === 2 ? 'two sheds' : builds.length + ' sheds') + ' (' +
       builds.map((b) => shortBuild(b.name)).filter(Boolean).join(' and ') + ') are billed together, in phases: ' + list() + '. '
     : 'How payment works: your build is done in phases (' + list() + '). ';
-  const rule = 'Before each phase starts we collect a 30% deposit on that phase. ' +
-    'The rest of a phase is due once that phase is complete, and is added to the next invoice.';
+  const ruleRates = [];
+  ts.groups.forEach((g) => g.items.forEach((i) => {
+    const r = i.depositRate != null ? i.depositRate : DEPOSIT_RATE;
+    if (ruleRates.indexOf(r) === -1) ruleRates.push(r);
+  }));
+  const rule = ruleRates.length <= 1
+    ? ('Before each phase starts we collect a ' + pct(ruleRates[0] != null ? ruleRates[0] : DEPOSIT_RATE) + '% deposit on that phase. ' +
+       'The rest of a phase is due once that phase is complete, and is added to the next invoice.')
+    : ('Before each phase starts we collect a deposit on that phase (the share shown for that phase). ' +
+       'The rest of a phase is due once that phase is complete, and is added to the next invoice.');
   const applied = appliedSentence(ts, picks, many);
   const tail = what ? 'This invoice: ' + what + '.' : '';
   const tries = [
@@ -7300,183 +7433,20 @@ async function verifyStripeSignature(rawBody, header, secret, opts = {}) {
 // ---- end inlined stripewebhook.js ----
 
 // ---- inlined from worker/calendar.js by build-bundle.mjs — do not edit below by hand ----
-/* THE INSTALL DATE, AS A CALENDAR INVITE THE CUSTOMER GETS.
+/* STAGES THAT HAPPEN AT THE CUSTOMER'S PLACE.
  *
- * No API, no OAuth, no key. A Google Calendar "template" link carries the
- * whole event in its query string: title, dates, location, description, and
- * — the part that makes this worth building — a guest list. Opening it puts a
- * filled-in event in front of whoever clicked, and the moment they press Save
- * Google emails the invite to the guests. So the customer gets a real invite
- * on their own calendar without us running a mail server or holding a token.
+ * Used by the build-schedule message so shop and materials days do not say
+ * "at your place". Google Calendar invites were removed: customers now see
+ * their dates on the portal instead.
  *
- * THE ONE THAT WILL BITE: for an all-day event the end date is EXCLUSIVE. A
- * one-day install on the 15th is 20261015/20261016. Getting that wrong is not
- * a crash — it is an invite that quietly says the wrong days to a customer who
- * then turns up, or doesn't, on the wrong one. Every boundary case in here has
- * a test.
- *
- * All the date arithmetic is in UTC on purpose. install_date is a plain
- * calendar day with no time in it, and running it through local time is how
- * "the 15th" becomes "the 14th" for half the world on a date near a daylight
- * saving change.
+ * Listing the site days (rather than "everything except shop") means a new
+ * stage defaults to off-site. A missing "at your place" is noticed by the
+ * crew; a wrong one is noticed by the customer standing outside.
  */
-
-const GOOGLE_CALENDAR_BASE = 'https://calendar.google.com/calendar/render';
-
-/* Titles the install rows already use, so the calendar says what the CRM
-   says. Kept here rather than imported: the bundler inlines every module at
-   top level and these must not collide with the CRM's own copy. */
-const CAL_ITEM_LABELS = {
-  prep: 'Site prep',
-  pour: 'Concrete pour',
-  gravel: 'Gravel pad',
-  materials: 'Materials',
-  shop: 'Shop build',
-  shed: 'Shed install',
-  concrete: 'Concrete pour'
-};
-
-/* WHICH STAGES HAPPEN AT THE CUSTOMER'S PLACE.
- *
- * A shop day is a day in your own shop. Inviting the customer to it puts an
- * appointment on their calendar for a day when nothing happens at their
- * house, which is worse than not inviting them at all — they will either turn
- * up or stop trusting the invites. Only site days get the customer; the crew
- * list goes on everything, because the crew need to know about both.
- *
- * NAMED THE OTHER WAY ROUND ON PURPOSE. This was `item !== 'shop'`, so every
- * stage was on site unless it was listed — and the day a 'materials' stage was
- * added, gathering materials at a supplier became a day the customer was
- * invited to their own house for. Listing the site days instead means a new
- * stage defaults to NOT inviting the customer, and the two mistakes are not
- * equal: a missing crew invite is noticed by the crew that morning, a wrong
- * customer invite is noticed by the customer standing outside. */
 const CAL_ON_SITE = ['prep', 'pour', 'gravel', 'shed', 'concrete'];
 
 function isOnSite(item) {
   return CAL_ON_SITE.indexOf(item) !== -1;
-}
-
-function pad2(n) { return (n < 10 ? '0' : '') + n; }
-
-/* A stored install_date, as a UTC calendar day. Accepts the YYYY-MM-DD the
-   form sends and the full ISO string older rows may carry; anything else is
-   null, and the caller offers no invite rather than a wrong one. */
-function parseDay(value) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
-  if (!m) return null;
-  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
-  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-  const t = Date.UTC(y, mo - 1, d);
-  const dt = new Date(t);
-  /* Rejects the 31st of a 30-day month and the 29th of a common February,
-     which Date.UTC would silently roll forward into the next month. */
-  if (dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-  return dt;
-}
-
-function ymd(date) {
-  return String(date.getUTCFullYear()) + pad2(date.getUTCMonth() + 1) + pad2(date.getUTCDate());
-}
-
-/* How many calendar days an install occupies. Half a day still takes a day
-   off someone's calendar, and a missing figure means one day rather than
-   none — an event that ends before it starts is not a useful default. */
-function calendarDays(days) {
-  const n = Number(days);
-  if (!isFinite(n) || n <= 0) return 1;
-  return Math.max(1, Math.ceil(n));
-}
-
-/* start inclusive, end EXCLUSIVE — Google's format for all-day events. */
-function dayRange(installDate, days) {
-  const start = parseDay(installDate);
-  if (!start) return null;
-  const end = new Date(start.getTime() + calendarDays(days) * 86400000);
-  return { start: ymd(start), end: ymd(end) };
-}
-
-/* Google accepts unencoded commas between guests, but encoding each address
-   and joining is the version that cannot be broken by a stray character in an
-   address someone typed into the CRM. */
-function guestList(guests) {
-  return (guests || [])
-    .map((g) => String(g || '').trim())
-    .filter((g) => g.indexOf('@') > 0)
-    .map(encodeURIComponent)
-    .join(',');
-}
-
-/* The link. Returns null rather than a half-built URL when there is no usable
-   date: a button that opens an empty calendar entry is worse than no button,
-   because it looks like it worked. */
-function googleCalendarUrl({ title, installDate, days, details, location, guests }) {
-  const range = dayRange(installDate, days);
-  if (!range) return null;
-  const parts = [
-    'action=TEMPLATE',
-    'text=' + encodeURIComponent(title || 'Install'),
-    'dates=' + range.start + '/' + range.end,
-  ];
-  if (details) parts.push('details=' + encodeURIComponent(details));
-  if (location) parts.push('location=' + encodeURIComponent(location));
-  const add = guestList(guests);
-  if (add) parts.push('add=' + add);
-  return GOOGLE_CALENDAR_BASE + '?' + parts.join('&');
-}
-
-/* What the event is called. The customer's name is in it because this lands
-   on a calendar beside twenty other things and "Shed install" alone tells you
-   nothing at 6am. */
-function installTitle(item, customerName) {
-  const what = CAL_ITEM_LABELS[item] || 'Install';
-  const who = String(customerName || '').trim();
-  return who ? what + ' — ' + who : what;
-}
-
-/* Everything worth having on the phone when you are already in the truck. */
-/* HOW LONG THE DESCRIPTION MAY RUN.
-   This goes into the QUERY STRING of a Google Calendar template link, where
-   every newline costs three characters encoded. A loaded build's spec plus a
-   long note can run past what browsers and Google will carry, and the way
-   that fails is silent truncation — the link still opens, the event still
-   saves, and the back half of the spec is simply not there. Capped here, with
-   a line saying so, because a spec that stops mid-sentence looks like the
-   build stops there too. */
-const DETAILS_MAX = 1400;
-
-function installDetails({ summary, spec, designUrl, phone, note, days, orderId }) {
-  const lines = [];
-  /* The full spec replaces the one-line summary when there is one — the
-     summary IS its first line, so printing both repeats it. */
-  const body = (spec && spec.length) ? spec.slice() : (summary ? [summary] : []);
-  body.forEach((l) => { if (l) lines.push(l); });
-  if (orderId) lines.push('Order #' + orderId);
-  if (phone) lines.push('Phone: ' + phone);
-  const n = Number(days);
-  if (isFinite(n) && n > 0) lines.push('Scheduled: ' + n + (n === 1 ? ' day' : ' days'));
-  if (note) lines.push('Note: ' + note);
-  /* Last, so a long spec pushes the link off the bottom rather than burying
-     it — and so the cap below takes the spec's tail before it takes this. */
-  if (designUrl) lines.push('3D build: ' + designUrl);
-  return capped(lines.join('\n'));
-}
-
-/* Trims whole LINES off the end rather than cutting mid-word, and keeps the
-   design link if there was one: a truncated URL is worse than no URL. */
-function capped(text) {
-  if (text.length <= DETAILS_MAX) return text;
-  const lines = text.split('\n');
-  const link = lines[lines.length - 1].indexOf('3D build: ') === 0 ? lines.pop() : null;
-  const tail = (link ? '\n' + link : '');
-  const room = DETAILS_MAX - tail.length - 3;
-  const kept = [];
-  let used = 0;
-  for (const l of lines) {
-    if (used + l.length + 1 > room) break;
-    kept.push(l); used += l.length + 1;
-  }
-  return kept.join('\n') + '\n\u2026' + tail;
 }
 
 // ---- end inlined calendar.js ----
@@ -7683,9 +7653,8 @@ function anchorLabel(kind) {
 /* HOW AN ADDRESS IS WRITTEN DOWN, in one place.
  *
  * Four places composed one by hand and no two agreed. Three dropped the ZIP
- * entirely — including the location on the Google Calendar invite, which is
- * the address a crew types into a phone on the morning of an install. The
- * fourth kept it and punctuated it "Riverton, UT, 84065".
+ * entirely — including the address a crew types into a phone on the morning
+ * of an install. The fourth kept it and punctuated it "Riverton, UT, 84065".
  *
  * A US address takes a COMMA between the street and the city and between the
  * city and the state, and a SPACE before the ZIP. Not a comma: "UT, 84065"
@@ -7724,15 +7693,12 @@ function fullAddress(c) {
 // ---- inlined from worker/buildspec.js by build-bundle.mjs — do not edit below by hand ----
 /* WHAT TO BUILD, for the people building it.
  *
- * The install invite carried one line — "12x20 ft · gable · board-batten" —
- * which tells a crew where to go and nothing about what to make when they get
- * there. This turns the stored config into the spec a shop actually works
- * from: the specShell, then everything hung on it.
+ * A one-line summary — "12x20 ft · gable · board-batten" — tells a crew
+ * where to go and nothing about what to make when they get there. This turns
+ * the stored config into the spec a shop actually works from: the specShell,
+ * then everything hung on it.
  *
- * NO PRICES. The customer is a guest on every on-site day, the description is
- * the same for everyone on the event, and a calendar invite is the easiest
- * thing in the world to forward. The money lives behind the CRM login where
- * it already does.
+ * NO PRICES. The money lives behind the CRM login where it already does.
  *
  * Items are named through the SAME helpers the quote uses — doorDisplayName,
  * windowDisplayName, sidingDisplayName — so the shop reads "8' Roll-Up Garage
@@ -7922,14 +7888,12 @@ function buildSpecLines(config) {
   return out;
 }
 
-/* THE 3D BUILD, openable by anyone on the invite.
+/* THE 3D BUILD, as a short link.
  *
  * Only ever the SHORT ?d= code. The other thing a permalink can carry is the
  * whole config base64'd into the fragment, which runs to thousands of
- * characters — and this is going into the query string of a Google Calendar
- * template link, where it would push the URL past what browsers and Google
- * will carry and truncate the description with it. A missing link costs a
- * click; a truncated one silently eats the spec above it.
+ * characters. A missing link costs a click; a truncated one silently eats
+ * whatever it was attached to.
  */
 function designLinkFor(details, base) {
   const pl = sv(details && details.permalink);
@@ -8122,13 +8086,9 @@ function todayISO() {
  * by hand today and one sent by Twilio tomorrow say the same thing.
  *
  * WHAT GOES IN: the customer's first name, each booked stage in plain words
- * with its date ("Gravel pad: Wed Oct 7"), their private tracking link, and an
- * "add to your calendar" link for each day that happens AT THEIR PLACE.
- *
- * WHAT STAYS OUT: the shop's own calendar links. Those carry the crew's guest
- * list and the shop's internal notes; a customer who opened one and pressed
- * Save would invite the crew from their own account. The customer gets their
- * own links instead — no guests, no notes, just the day and the address.
+ * with its date ("Gravel pad: Wed Oct 7"), and their private tracking link.
+ * Dates also appear on the customer portal, so this message does not include
+ * calendar-invite links.
  *
  * PLAIN ASCII in the text body on purpose. One curly quote or bullet switches
  * a text message to a different encoding that fits 70 characters per segment
@@ -8208,7 +8168,7 @@ function smAscii(s) {
  *   firstName  greeting; optional
  *   installs   the order's install rows (item, install_date, days, done_at, id)
  *   trackUrl   their private tracking page
- *   address    where on-site days happen, for the calendar links
+ *   address    unused; kept so callers do not have to change
  *   shopPhone  how to reach the shop
  * Returns { stages, calendar, text, subject } — text is the same body for a
  * text message and an email. */
@@ -8216,23 +8176,9 @@ function scheduleMessage({ firstName, installs, trackUrl, address, shopPhone }) 
   const stages = smStages(installs);
   const name = String(firstName || '').trim();
 
-  /* Kept short: every character here is in the text message too, twice
-     over once encoded. The tracking link is already in the message body. */
-  const calendar = stages.filter((s) => s.on_site && !s.done).map((s) => ({
-    item: s.item,
-    label: s.label,
-    url: googleCalendarUrl({
-      title: 'ShedPro: ' + s.label,
-      installDate: s.date,
-      days: s.days,
-      details: smAscii((s.item === 'shed'
-        ? 'Our crew delivers and sets up your shed.'
-        : 'Our crew will be at your place for the ' + s.label.toLowerCase() + '.') +
-        (shopPhone ? '\nQuestions? ' + shopPhone : '')),
-      location: address || '',
-      guests: []
-    })
-  })).filter((c) => c.url);
+  /* Google Calendar invite links used to be appended here. Customers now
+     see their dates on the portal, so the message is just the schedule. */
+  const calendar = [];
 
   const lines = [];
   lines.push((name ? 'Hi ' + name + '! ' : 'Hi! ') + "Here's your ShedPro build schedule:");
@@ -8247,11 +8193,6 @@ function scheduleMessage({ firstName, installs, trackUrl, address, shopPhone }) 
   if (trackUrl) {
     lines.push('');
     lines.push('Follow your build anytime: ' + trackUrl);
-  }
-  if (calendar.length) {
-    lines.push('');
-    lines.push('Add to your calendar:');
-    calendar.forEach((c) => lines.push(c.label + ': ' + c.url));
   }
   lines.push('');
   lines.push('Dates can shift a day with weather; we will let you know.' +
@@ -9418,7 +9359,7 @@ function describeDesign(config) {
   if (cdStr(c.soffit)) lines.push("Soffit: " + (c.soffit === "trim" ? "matches trim" : c.soffit === "match" ? "matches siding" : c.soffit));
   if (c.addons && c.addons.ridgeVent === true) lines.push("Ridge vent: yes");
   /* Shop spec (siding type, doors, windows, porch, loft, add-ons...) from the
-     same helper the install invite uses, so names never drift. */
+     same helper the build spec uses, so names never drift. */
   /* Drop the shell line (said above) and the bare "Roof:" line (said with its
      colour above); keep only add-ons that are actually switched on —
      fbColor/shutterColor are colour settings, not add-ons. */
@@ -12148,16 +12089,6 @@ const SESSION_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
    of the same lead, and nobody notices until someone asks whose it is. */
 const DEFAULT_CALLERS = "Fernando M, Alejandro A";
 
-/* WHO IS ON AN INSTALL INVITE, besides the customer.
-   Same shape as the caller roster above: a sensible default in the code,
-   overridden by INSTALL_CALENDAR_GUESTS so the crew can change without a
-   deploy. It was env-only and therefore EMPTY until someone set it — which
-   meant a shop day, where the customer is deliberately not invited, opened an
-   event with no guests on it at all and nothing to say why.
-   The customer is added separately, and only on days that happen at their
-   address — see isOnSite. */
-const DEFAULT_INSTALL_GUESTS = "shedprollc.utah@gmail.com, sandovalcristian64@gmail.com";
-
 /* HOW A CUSTOMER REACHES THE SHOP from their tracking page. Overridable,
    because a wrong phone number on a page a customer is already looking at is
    the most expensive typo in the building. */
@@ -12165,13 +12096,6 @@ const SHOP_EMAIL = "shedprollc.utah@gmail.com";
 const SHOP_PHONE = "435-277-0764";
 function shopEmail(env) { return String((env && env.SHOP_EMAIL) || SHOP_EMAIL); }
 function shopPhone(env) { return String((env && env.SHOP_PHONE) || SHOP_PHONE); }
-
-/* One reader, because there were two identical copies of this and a crew
-   added to one is a crew missing from the other half the time. */
-function installGuests(env) {
-  return String((env && env.INSTALL_CALENDAR_GUESTS) || DEFAULT_INSTALL_GUESTS)
-    .split(",").map((s) => s.trim()).filter(Boolean);
-}
 
 /* ---------------------------------------------------------------------------
    RATE LIMITING
@@ -12965,35 +12889,6 @@ async function handleGetCustomer(request, env, origin, id) {
     .bind(id)
     .all();
 
-  /* Each scheduled install carries a ready-made Google Calendar link, built
-     here rather than in the browser so the date arithmetic — where an all-day
-     event's end date is EXCLUSIVE — lives in one tested place. The customer
-     is on the guest list, so whoever opens the link and presses Save has
-     Google send them the invite. */
-  const calGuests = installGuests(env);
-  const subById = {};
-  submissions.forEach((s) => { subById[s.id] = s; });
-  installs.forEach((i) => {
-    let details = {};
-    try { details = JSON.parse((subById[i.submission_id] || {}).details) || {}; } catch (e) {}
-    i.calendar_url = googleCalendarUrl({
-      title: installTitle(i.item, customer.name),
-      installDate: i.install_date,
-      days: i.days,
-      details: installDetails({
-        summary: configSummary(details.config),
-        spec: buildSpecLines(details.config),
-        designUrl: designLinkFor(details),
-        phone: customer.phone,
-        note: i.note,
-        days: i.days,
-        orderId: i.submission_id,
-      }),
-      location: fullAddress(customer),
-      guests: (customer.email && isOnSite(i.item)) ? [customer.email].concat(calGuests) : calGuests,
-    });
-  });
-
   return json({ customer, submissions, notes, payments, installs, calls }, 200, origin);
 }
 
@@ -13237,9 +13132,9 @@ async function handlePlanBuild(request, env, origin, submissionId) {
     ).bind(submissionId, s.item, s.install_date, s.days, body.note ? String(body.note).slice(0, 500) : null, now).run();
   }
 
-  /* Planning a build is the other moment an order becomes a real job, and the
-     install invite is built straight after it — so the link has to exist by
-     now. Idempotent: an order won first already has one and keeps it. */
+  /* Planning a build is the other moment an order becomes a real job, so the
+     customer's tracking link has to exist by now. Idempotent: an order won
+     first already has one and keeps it. */
   await ensureTrackToken(env, submissionId);
   return json({ ok: true, booked: stages.length, replaced: (existing || []).length, ...shape }, 200, origin);
 }
@@ -13403,8 +13298,6 @@ async function handleSchedule(request, env, origin) {
 
   const { results } = await env.DB.prepare(sql).bind(...args).all();
 
-  const calGuests = installGuests(env);
-
   const installs = (results || []).map((r) => {
     let details = {};
     try { details = JSON.parse(r.details) || {}; } catch (e) {}
@@ -13427,17 +13320,6 @@ async function handleSchedule(request, env, origin) {
       /* The build's own price, not the customer's running total — this is a
          list of jobs, and what each one is worth is the useful figure. */
       quoted_price: details.quotedPrice != null ? Number(details.quotedPrice) : null,
-      calendar_url: googleCalendarUrl({
-        title: installTitle(r.item, r.customer_name),
-        installDate: r.install_date,
-        days: r.days,
-        details: installDetails({ summary, spec: buildSpecLines(details.config),
-                                  designUrl: designLinkFor(details),
-                                  phone: r.customer_phone, note: r.note,
-                                  days: r.days, orderId: r.submission_id }),
-        location,
-        guests: (r.customer_email && isOnSite(r.item)) ? [r.customer_email].concat(calGuests) : calGuests,
-      }),
     };
   });
 
@@ -13467,22 +13349,25 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
 
   let details = {};
   try { details = JSON.parse(sub.details) || {}; } catch (e) {}
-  const breakdown = quoteLines(details.redline, adjustmentsOf(sub));
-  if (!breakdown) throw Object.assign(new Error("this submission has no priced build to invoice"), { status: 400 });
-  const liveUplift = await liveCashUplift(env);
-  const uplift = invoiceCashUplift(details.redline, null, breakdown, liveUplift);
-
   const { results: payRows } = await env.DB.prepare(
     "SELECT id, amount, discount_amount, method, note, paid_at, submission_id, " + (await payCols(env)) + " FROM payments WHERE customer_id = ? ORDER BY paid_at, id"
   ).bind(sub.customer_id).all();
   const split = splitPayments(payRows || [], sub.id);
+  /* Needed for every kind: a paid whole-job deposit locks that build on its
+     original split, and a combined phase bill is stored against another build. */
+  const { results: invRows } = await env.DB.prepare(
+    "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
+  ).bind(sub.customer_id).all();
+  const breakdown = quoteLinesForBuild(details.redline, adjustmentsOf(sub), {
+    invoices: invRows || [], payments: split.applied, submissionId: sub.id
+  });
+  if (!breakdown) throw Object.assign(new Error("this submission has no priced build to invoice"), { status: 400 });
+  const liveUplift = await liveCashUplift(env);
+  const uplift = invoiceCashUplift(details.redline, null, breakdown, liveUplift);
 
   if (kind === "phase") {
     /* Every invoice of this customer, not just this build's: a combined bill
        is stored against its first build but covers parts of the others. */
-    const { results: invRows } = await env.DB.prepare(
-      "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
-    ).bind(sub.customer_id).all();
     const others = (together || []).map(Number).filter((n) => n && n !== Number(sub.id));
     const builds = [{ sub: sub.id, details, bd: breakdown, adjustments: adjustmentsOf(sub), payments: split.applied }];
     for (const id of others) {
@@ -13497,10 +13382,13 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
       }
       let d = {};
       try { d = JSON.parse(o.details) || {}; } catch (e) {}
-      const obd = quoteLines(d.redline, adjustmentsOf(o));
+      const opay = splitPayments(payRows || [], o.id).applied;
+      const obd = quoteLinesForBuild(d.redline, adjustmentsOf(o), {
+        invoices: invRows || [], payments: opay, submissionId: o.id
+      });
       if (!obd) throw Object.assign(new Error("order #" + id + " has no priced build to invoice"), { status: 400 });
       builds.push({ sub: o.id, details: d, bd: obd, adjustments: adjustmentsOf(o),
-                    payments: splitPayments(payRows || [], o.id).applied });
+                    payments: opay });
     }
     let invoice;
     try {
@@ -14386,10 +14274,14 @@ async function handleCustomerBalances(request, env, origin, customerId) {
   (subs || []).forEach((sub) => {
     let details = {};
     try { details = JSON.parse(sub.details) || {}; } catch (e) {}
-    let bd = null;
-    try { bd = quoteLines(details.redline, adjustmentsOf(sub)); } catch (e) { bd = null; }
-    if (!bd || !bd.rows || !bd.rows.length) return;          // consult / unpriced: nothing to bill
     const split = splitPayments(payRows || [], sub.id);
+    let bd = null;
+    try {
+      bd = quoteLinesForBuild(details.redline, adjustmentsOf(sub), {
+        invoices: invRows || [], payments: split.applied, submissionId: sub.id
+      });
+    } catch (e) { bd = null; }
+    if (!bd || !bd.rows || !bd.rows.length) return;          // consult / unpriced: nothing to bill
     const sum = balanceSummary(bd, split.applied);
     const open = (invRows || []).filter((i) => invoiceSubs(i).indexOf(Number(sub.id)) > -1 && i.status !== "paid");
     const ps = phaseStatus(bd, split.applied, openPhaseParts(invRows, sub.id));
@@ -14429,6 +14321,7 @@ async function handleCustomerBalances(request, env, origin, customerId) {
       /* Per phase: the 30% deposit and the rest, each with what is paid and
          what is left, and the parts the CRM suggests billing next. */
       phases: ps.phases.map((p) => ({ phase: p.phase, kind: p.kind, name: p.name, total: money(p.totalCents),
+                                      deposit_rate: p.depositRate,
                                       deposit: cents(p.deposit), remainder: cents(p.remainder) })),
       suggested: ps.suggested,
       /* Sent on Stripe and not paid yet. Not subtracted — it is not money in
@@ -14457,7 +14350,8 @@ async function handleCustomerBalances(request, env, origin, customerId) {
       phases: ts.groups.map((g) => ({
         phase: g.phase, kind: g.kind, name: g.name,
         items: g.items.map((i) => ({ submission_id: i.sub, build: i.build, phase: i.phase, name: i.name,
-                                     total: money(i.totalCents), deposit: cents(i.deposit), remainder: cents(i.remainder) }))
+                                     total: money(i.totalCents), deposit_rate: i.depositRate,
+                                     deposit: cents(i.deposit), remainder: cents(i.remainder) }))
       })),
       suggested: ts.suggested,
     };
@@ -14559,7 +14453,28 @@ async function handleGetSubmission(request, env, origin, id) {
   } catch (e) {}
   /* The quote prints the card-surcharge disclosure only while it is on. */
   try { submission.card_fee_percent = cardFeeSettings().enabled ? cardFeeSettings().percent : 0; } catch (e) { submission.card_fee_percent = 0; }
+  /* Already-billed phases keep their original deposit split on the quote
+     and the PDF, so a 30% deposit already collected is not redrawn as 50%. */
+  try { submission.phase_deposit_rates = await phaseDepositRatesForSub(env, submission); } catch (e) { submission.phase_deposit_rates = null; }
   return json({ submission, customer: customer || null }, 200, origin);
+}
+
+async function phaseDepositRatesForSub(env, sub) {
+  if (!sub || !sub.customer_id) return null;
+  await ensurePaymentsTable(env);
+  await ensureInvoicesTable(env);
+  const { results: invRows } = await env.DB.prepare(
+    "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
+  ).bind(sub.customer_id).all();
+  const { results: payRows } = await env.DB.prepare(
+    "SELECT id, amount, method, submission_id, " + (await payCols(env)) + " FROM payments WHERE submission_id = ?"
+  ).bind(sub.id).all();
+  let details = {};
+  try { details = typeof sub.details === 'string' ? JSON.parse(sub.details) || {} : (sub.details || {}); } catch (e) {}
+  const bd = quoteLines(details.redline, adjustmentsOf(sub));
+  if (!bd) return null;
+  const rates = inferPhaseDepositRates(bd, { invoices: invRows || [], payments: payRows || [], submissionId: sub.id });
+  return Object.keys(rates).length ? rates : null;
 }
 
 // ---- one-time cleanup: for every customer, any "new" submission that
@@ -15461,11 +15376,11 @@ async function handleUpdateSubmissionStatus(request, env, origin) {
       .bind(status, new Date().toISOString(), id)
       .run();
     /* The customer's tracking link exists from the moment the job is real, so
-       the quote email and the install invite can both carry it without either
-       of them having to write to the database to get one. Not cleared when an
-       order moves back OUT of won: the link stays valid, and /track refuses to
-       serve anything that is not currently won, so an un-won job goes dark
-       without burning a link that may already be in an inbox. */
+       the quote email can carry it without having to write to the database to
+       get one. Not cleared when an order moves back OUT of won: the link stays
+       valid, and /track refuses to serve anything that is not currently won,
+       so an un-won job goes dark without burning a link that may already be
+       in an inbox. */
     await ensureTrackToken(env, id);
   } else if (status === "lost") {
     await ensureLostColumns(env);
@@ -18364,8 +18279,10 @@ async function handleBriefing(request, env, path) {
       if (r.status) { const { status, ...rest } = r; return briefingJson({ ...rest, ...NO_SIDE_EFFECTS }, status); }
       return ok(r);
     }
-    /* JARVIS: the install invites for one customer, exactly as the CRM's
-       schedule builds them (same calendar_url). Read-only. */
+    /* JARVIS: upcoming installs for one customer. Read-only. Google Calendar
+       invite links were removed; this still returns the dates, address, and
+       stage so the voice flow can read the schedule. The path name is kept
+       so existing Jarvis callers do not 404. */
     if (path === "/api/briefing/install-invites") {
       const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
       if (!q) return briefingJson({ error: "q required", ...NO_SIDE_EFFECTS }, 400);
@@ -18375,7 +18292,7 @@ async function handleBriefing(request, env, path) {
       const toks = q.split(/\s+/).filter(Boolean);
       const rows = all.filter((i) => !i.done_at && toks.every((t) => String(i.customer_name || "").toLowerCase().includes(t)));
       return ok({ q, installs: rows.map((i) => ({ id: i.id, submission_id: i.submission_id, customer: i.customer_name,
-        item: i.item, install_date: i.install_date, days: i.days, address: i.address, calendar_url: i.calendar_url })) });
+        item: i.item, install_date: i.install_date, days: i.days, address: i.address })) });
     }
     /* JARVIS: plan / re-plan a won order's build from one anchor date.
        Without confirm:true it is a preview and writes nothing. With it, the

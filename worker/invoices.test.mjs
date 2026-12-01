@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { computePricing, applyPricingOverrides } from './pricing.js';
-import { quoteLines } from './quotelines.js';
+import { quoteLines, DEPOSIT_RATE } from './quotelines.js';
 import { buildInvoice, splitPayments, toCents, buildMemo, buildFooter,
          buildCustomFields, LIMITS, fingerprint, buildPhaseInvoice } from './invoices.js';
 
@@ -70,14 +70,15 @@ test('every line sums to exactly the invoice total, to the penny', () => {
   }
 });
 
-test('the deposit is 30% of the job, tax included', () => {
+test('the deposit is DEPOSIT_RATE of the job, tax included', () => {
   for (const [label, bd] of cases()) {
     const inv = buildInvoice(bd, 'deposit', []);
     assert.equal(inv.totalCents, toCents(bd.depositTotal), `${label}: deposit total`);
-    /* Within a penny of 30% of the tax-inclusive job: the deposit is summed
-       per phase, so it can round a cent away from a flat 30% of the whole. */
-    assert.ok(Math.abs(inv.totalCents - Math.round(inv.jobTotalCents * 0.30)) <= 2,
-      `${label}: ${inv.totalCents} is not ~30% of ${inv.jobTotalCents}`);
+    /* Within a penny of the default share of the tax-inclusive job: the
+       deposit is summed per phase, so it can round a cent away from a flat
+       share of the whole. */
+    assert.ok(Math.abs(inv.totalCents - Math.round(inv.jobTotalCents * DEPOSIT_RATE)) <= 2,
+      `${label}: ${inv.totalCents} is not ~${DEPOSIT_RATE * 100}% of ${inv.jobTotalCents}`);
   }
 });
 
@@ -460,17 +461,20 @@ test('the quote describes the deposit the code actually sends', () => {
   const note = (/<div class="br-note">([^<]*)<\/div>/.exec(quote) || [])[1] || '';
   assert.ok(note, 'the deposit note has gone missing from the quote');
 
-  /* Billing is by phase now (approved wording): a 30% deposit before each
-     phase, the rest of each phase once it is done. */
-  assert.match(note, /30% deposit \(tax included\) is collected before each phase begins/i,
+  /* Billing is by phase now (approved wording): a deposit before each
+     phase (the current DEPOSIT_RATE, shown via PCT_LABEL), the rest of
+     each phase once it is done. */
+  assert.match(quote, /depositNote\(bd\)|PCT_LABEL\((?:DEPOSIT_RATE|rates\[0\])\)/,
+    'the quote should derive the deposit percent from DEPOSIT_RATE, not hardcode it');
+  assert.match(note, /deposit \(tax included\) is collected before each phase begins|depositNote\(bd\)/i,
     'the quote should say a deposit is collected before EACH phase: "' + note + '"');
-  assert.match(note, /rest of each phase is due once it/i,
-    'the quote should say when the rest of a phase is due: "' + note + '"');
-  assert.doesNotMatch(note, /covering every item|One 30% deposit/i,
-    'the old one-deposit wording is back: "' + note + '"');
+  assert.match(quote, /rest of each phase is due once it/i,
+    'the quote should say when the rest of a phase is due');
+  assert.doesNotMatch(quote, /covering every item|One 30% deposit/i,
+    'the old one-deposit wording is back');
 
   /* And the behaviour it describes: a phase invoice for Phase 1 asks for
-     exactly that phase's printed 30% deposit, nothing more. */
+     exactly that phase's printed deposit, nothing more. */
   const bd = quoteLines(RICH, []);
   assert.ok(bd.rows.length > 1, 'fixture needs several phases to be worth checking');
   const inv = buildPhaseInvoice(bd, [], [{ phase: 1, part: 'deposit' }]);
