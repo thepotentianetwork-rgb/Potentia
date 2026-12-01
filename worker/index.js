@@ -26,7 +26,7 @@ import { runLeadPipeline, ensureLeadPipelineTables, listSegments, setSegmentEnab
 import { crawlSite } from "./intlcrawl.js";
 import { analyzeIntlLead } from "./intlaudit.js";
 import { listTemplates, saveTemplate, createDraftCampaign, listCampaigns, getCampaign, editMessage, setCampaignStatus, listSuppressions, addSuppression, handleUnsubscribe, runOutreachTick, nandoApprove, setDryRun, resumeCampaign, sendStatus, dryRunReport, handleResendWebhook } from "./intlcampaigns.js";
-import { quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure } from "./quotelines.js";
+import { quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure, withIncentiveAdds } from "./quotelines.js";
 import { fullAddress } from "./address.js";
 import { buildSpecLines, designLinkFor } from "./buildspec.js";
 import { planBuild, foundationKind, anchorLabel, STAGE_LABELS } from "./schedule.js";
@@ -39,7 +39,8 @@ import { buildInvoice, splitPayments, fromCents, toCents, usd, fingerprint, bala
          buildPhaseInvoice, buildTogetherInvoice, togetherStatus, phaseStatus, parseAlloc,
          addCardFee, splitFee, bankFooterNote, LIMITS,
          addCashDiscount, paidDiscountCents, manualDiscountCents, creditCentsOf, discountCentsOf,
-         DISCOUNT_METHODS, cardBillFooterNote, bankBillFooterNote, addConcreteScope, depositAsQuote } from "./invoices.js";
+         DISCOUNT_METHODS, cardBillFooterNote, bankBillFooterNote, addConcreteScope, depositAsQuote,
+         quoteLinesForBuild, inferPhaseDepositRates } from "./invoices.js";
 import { ensureCustomer, createAndSendInvoice, voidInvoice, getInvoice, invoiceMethods, sendDraftInvoice } from "./stripe.js";
 import { verifyStripeSignature, timingSafeEqual } from "./stripewebhook.js";
 import { findCustomerDesign } from "./customerdesign.js";
@@ -51,6 +52,7 @@ import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
 import { listPartnerActivity } from "./partnercrm.js";
 import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS } from "./partnerbilling.js";
+import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
 
 // Every (style, width) combination the designer's DOOR_SIZES catalog offers
 // a tile for — kept in sync with that catalog by hand, same as WINDOW_CATALOG
@@ -903,7 +905,7 @@ async function handleGetCustomer(request, env, origin, id) {
       parsed = JSON.parse(sub.details);
       redline = parsed && parsed.redline;
     } catch (e) {}
-    sub.comp_items = compItemsFromRedline(redline);
+    sub.comp_items = compItemsFromRedline(withIncentiveAdds(redline, sub.adjustment_list));
     // Backfill the electrical contents for orders taken before they existed.
     if (parsed && withElecIncludes(redline)) sub.details = JSON.stringify(parsed);
   });
@@ -1400,22 +1402,25 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
 
   let details = {};
   try { details = JSON.parse(sub.details) || {}; } catch (e) {}
-  const breakdown = quoteLines(details.redline, adjustmentsOf(sub));
-  if (!breakdown) throw Object.assign(new Error("this submission has no priced build to invoice"), { status: 400 });
-  const liveUplift = await liveCashUplift(env);
-  const uplift = invoiceCashUplift(details.redline, null, breakdown, liveUplift);
-
   const { results: payRows } = await env.DB.prepare(
     "SELECT id, amount, discount_amount, method, note, paid_at, submission_id, " + (await payCols(env)) + " FROM payments WHERE customer_id = ? ORDER BY paid_at, id"
   ).bind(sub.customer_id).all();
   const split = splitPayments(payRows || [], sub.id);
+  /* Needed for every kind: a paid whole-job deposit locks that build on its
+     original split, and a combined phase bill is stored against another build. */
+  const { results: invRows } = await env.DB.prepare(
+    "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
+  ).bind(sub.customer_id).all();
+  const breakdown = quoteLinesForBuild(details.redline, adjustmentsOf(sub), {
+    invoices: invRows || [], payments: split.applied, submissionId: sub.id
+  });
+  if (!breakdown) throw Object.assign(new Error("this submission has no priced build to invoice"), { status: 400 });
+  const liveUplift = await liveCashUplift(env);
+  const uplift = invoiceCashUplift(details.redline, null, breakdown, liveUplift);
 
   if (kind === "phase") {
     /* Every invoice of this customer, not just this build's: a combined bill
        is stored against its first build but covers parts of the others. */
-    const { results: invRows } = await env.DB.prepare(
-      "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
-    ).bind(sub.customer_id).all();
     const others = (together || []).map(Number).filter((n) => n && n !== Number(sub.id));
     const builds = [{ sub: sub.id, details, bd: breakdown, adjustments: adjustmentsOf(sub), payments: split.applied }];
     for (const id of others) {
@@ -1430,10 +1435,13 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
       }
       let d = {};
       try { d = JSON.parse(o.details) || {}; } catch (e) {}
-      const obd = quoteLines(d.redline, adjustmentsOf(o));
+      const opay = splitPayments(payRows || [], o.id).applied;
+      const obd = quoteLinesForBuild(d.redline, adjustmentsOf(o), {
+        invoices: invRows || [], payments: opay, submissionId: o.id
+      });
       if (!obd) throw Object.assign(new Error("order #" + id + " has no priced build to invoice"), { status: 400 });
       builds.push({ sub: o.id, details: d, bd: obd, adjustments: adjustmentsOf(o),
-                    payments: splitPayments(payRows || [], o.id).applied });
+                    payments: opay });
     }
     let invoice;
     try {
@@ -1769,7 +1777,8 @@ async function handleCreateInvoice(request, env, origin, actor) {
     }
     const denied = rejectLimitedSellerPricing(actor, body, "invoice", origin);
     if (denied) return denied;
-    if (!partnerAllowsDiscount("cash")) body.pay_by = "card";
+    if (!partnerAllowsCashCheck()) body.pay_by = "card";
+    else if (!body.pay_by) body.pay_by = "card";
   }
   const submissionId = Number(body.submission_id);
   const kind = String(body.kind || "").toLowerCase();
@@ -1947,7 +1956,7 @@ async function handleCreateInvoice(request, env, origin, actor) {
     note: note || null,
     warnings
   };
-  if (isLimitedSeller(actor) && !partnerAllowsDiscount("cash")) {
+  if (isLimitedSeller(actor) && !partnerAllowsCashCheck()) {
     delete shape.cash_discount;
     if (shape.pay_by && String(shape.pay_by).toLowerCase() !== "card") shape.pay_by = "card";
   }
@@ -2170,9 +2179,11 @@ async function handleAddPayment(request, env, origin, customerId, actor) {
   }
 
   const now = new Date().toISOString();
-  const wantCash = (isLimitedSeller(actor) && !partnerAllowsDiscount("cash"))
-    ? false
-    : (body.cash_discount === false ? false : true);
+  let wantCash = body.cash_discount === false ? false : true;
+  if (isLimitedSeller(actor)) {
+    if (!partnerAllowsCashCheck()) wantCash = false;
+    else if (String(method || body.method || "").toLowerCase() === "card") wantCash = false;
+  }
   const discount = await manualDiscountFor(env, submissionId, method, amount, 0, wantCash);
   const res = tag
     ? await env.DB.prepare(
@@ -2340,10 +2351,14 @@ async function handleCustomerBalances(request, env, origin, customerId) {
   (subs || []).forEach((sub) => {
     let details = {};
     try { details = JSON.parse(sub.details) || {}; } catch (e) {}
-    let bd = null;
-    try { bd = quoteLines(details.redline, adjustmentsOf(sub)); } catch (e) { bd = null; }
-    if (!bd || !bd.rows || !bd.rows.length) return;          // consult / unpriced: nothing to bill
     const split = splitPayments(payRows || [], sub.id);
+    let bd = null;
+    try {
+      bd = quoteLinesForBuild(details.redline, adjustmentsOf(sub), {
+        invoices: invRows || [], payments: split.applied, submissionId: sub.id
+      });
+    } catch (e) { bd = null; }
+    if (!bd || !bd.rows || !bd.rows.length) return;          // consult / unpriced: nothing to bill
     const sum = balanceSummary(bd, split.applied);
     const open = (invRows || []).filter((i) => invoiceSubs(i).indexOf(Number(sub.id)) > -1 && i.status !== "paid");
     const ps = phaseStatus(bd, split.applied, openPhaseParts(invRows, sub.id));
@@ -2380,9 +2395,10 @@ async function handleCustomerBalances(request, env, origin, customerId) {
                  /* Where the money actually landed, tagged or not. */
                  applied_to: used.map((u) => ({ phase: u.phase, part: u.part, amount: money(u.cents) })) };
       }),
-      /* Per phase: the 30% deposit and the rest, each with what is paid and
+      /* Per phase: the deposit and the rest, each with what is paid and
          what is left, and the parts the CRM suggests billing next. */
       phases: ps.phases.map((p) => ({ phase: p.phase, kind: p.kind, name: p.name, total: money(p.totalCents),
+                                      deposit_rate: p.depositRate,
                                       deposit: cents(p.deposit), remainder: cents(p.remainder) })),
       suggested: ps.suggested,
       /* Sent on Stripe and not paid yet. Not subtracted — it is not money in
@@ -2411,7 +2427,8 @@ async function handleCustomerBalances(request, env, origin, customerId) {
       phases: ts.groups.map((g) => ({
         phase: g.phase, kind: g.kind, name: g.name,
         items: g.items.map((i) => ({ submission_id: i.sub, build: i.build, phase: i.phase, name: i.name,
-                                     total: money(i.totalCents), deposit: cents(i.deposit), remainder: cents(i.remainder) }))
+                                     total: money(i.totalCents), deposit_rate: i.depositRate,
+                                     deposit: cents(i.deposit), remainder: cents(i.remainder) }))
       })),
       suggested: ts.suggested,
     };
@@ -2513,7 +2530,28 @@ async function handleGetSubmission(request, env, origin, id) {
   } catch (e) {}
   /* The quote prints the card-surcharge disclosure only while it is on. */
   try { submission.card_fee_percent = cardFeeSettings().enabled ? cardFeeSettings().percent : 0; } catch (e) { submission.card_fee_percent = 0; }
+  /* Already-billed phases keep their original deposit split on the quote
+     and the PDF, so a 30% deposit already collected is not redrawn as 50%. */
+  try { submission.phase_deposit_rates = await phaseDepositRatesForSub(env, submission); } catch (e) { submission.phase_deposit_rates = null; }
   return json({ submission, customer: customer || null }, 200, origin);
+}
+
+async function phaseDepositRatesForSub(env, sub) {
+  if (!sub || !sub.customer_id) return null;
+  await ensurePaymentsTable(env);
+  await ensureInvoicesTable(env);
+  const { results: invRows } = await env.DB.prepare(
+    "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
+  ).bind(sub.customer_id).all();
+  const { results: payRows } = await env.DB.prepare(
+    "SELECT id, amount, method, submission_id, " + (await payCols(env)) + " FROM payments WHERE submission_id = ?"
+  ).bind(sub.id).all();
+  let details = {};
+  try { details = typeof sub.details === 'string' ? JSON.parse(sub.details) || {} : (sub.details || {}); } catch (e) {}
+  const bd = quoteLines(details.redline, adjustmentsOf(sub));
+  if (!bd) return null;
+  const rates = inferPhaseDepositRates(bd, { invoices: invRows || [], payments: payRows || [], submissionId: sub.id });
+  return Object.keys(rates).length ? rates : null;
 }
 
 // ---- one-time cleanup: for every customer, any "new" submission that
@@ -2847,6 +2885,16 @@ function applyAdjustments(subtotal, adjustments, compItems) {
   const list = Array.isArray(adjustments) ? adjustments : [];
   const priceOf = {}, promoOf = {};
   (compItems || []).forEach((i) => { priceOf[i.name] = i.amt; if (i.promo > 0) promoOf[i.name] = i.promo; });
+  /* Partner incentive adds: the item is not on the original quote, so it is
+     added to the subtotal at its regular price and then comped (net zero). */
+  let addTotal = 0;
+  list.filter((a) => a && a.kind === "comp" && a.add).forEach((a) => {
+    const amt = Math.round((Number(a.amount) || 0) * 100) / 100;
+    if (a.item && amt > 0 && priceOf[a.item] == null) {
+      priceOf[a.item] = amt;
+      addTotal += amt;
+    }
+  });
 
   const comped = [];
   let compTotal = 0;
@@ -2872,7 +2920,7 @@ function applyAdjustments(subtotal, adjustments, compItems) {
     overrideDelta += was - overridePays(amt, promoOf[a.item] || 0);
   });
 
-  let running = subtotal - compTotal - overrideDelta;
+  let running = subtotal + addTotal - compTotal - overrideDelta;
   if (running < 0) running = 0;
   const afterComps = running;
 
@@ -2921,7 +2969,15 @@ function validateAdjustments(raw) {
     if (kind === "comp") {
       const item = String(a.item || "").trim().slice(0, 200);
       if (!item) return { error: "comp needs an item" };
-      out.push({ kind: kind, item: item, note: note });
+      const entry = { kind: kind, item: item, note: note };
+      if (a.source) entry.source = String(a.source).trim().slice(0, 40);
+      if (a.add) {
+        const amount = Number(a.amount);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) return { error: "an added free item needs its regular price" };
+        entry.add = true;
+        entry.amount = Math.round(amount * 100) / 100;
+      }
+      out.push(entry);
     } else if (kind === "override") {
       /* A new price for one line. Zero is allowed (though "Include free" says
          it better); negative is not. One per line. */
@@ -2935,6 +2991,7 @@ function validateAdjustments(raw) {
          stays `item`, so a rename cannot orphan the override. */
       const label = String(a.label || "").trim().slice(0, 200);
       if (label && label !== item) entry.label = label;
+      if (a.source) entry.source = String(a.source).trim().slice(0, 40);
       out.push(entry);
     } else if (kind === "travel") {
       /* Days can be a half day; the amount is per day, in dollars. Both have
@@ -2944,14 +3001,20 @@ function validateAdjustments(raw) {
       if (!Number.isFinite(days) || days <= 0 || days > 60) return { error: "travel needs a number of days between 0 and 60" };
       if (!Number.isFinite(rate) || rate <= 0 || rate > 10000) return { error: "travel needs a per-day amount" };
       if (out.some((x) => x.kind === "travel")) return { error: "only one travel surcharge per quote" };
-      out.push({ kind: kind, days: Math.round(days * 2) / 2, rate: Math.round(rate * 100) / 100, note: note });
+      const travel = { kind: kind, days: Math.round(days * 2) / 2, rate: Math.round(rate * 100) / 100, note: note };
+      if (a.source) travel.source = String(a.source).trim().slice(0, 40);
+      out.push(travel);
     } else {
       const v = Number(a.value);
       if (!Number.isFinite(v) || v === 0) return { error: kind + " needs a non-zero value" };
       // A percentage past 100 either zeroes the quote or doubles it by
       // accident; both are far likelier to be a typo than an intention.
       if (kind === "percent" && (v > 100 || v < -100)) return { error: "percent must be between -100 and 100" };
-      out.push({ kind: kind, value: Math.round(v * 100) / 100, note: note });
+      const rest = { kind: kind, value: Math.round(v * 100) / 100, note: note };
+      if (a.source) rest.source = String(a.source).trim().slice(0, 40);
+      if (kind === "percent" && a.local_job) rest.local_job = true;
+      if (kind === "percent" && a.reason) rest.reason = String(a.reason).trim().slice(0, 200);
+      out.push(rest);
     }
   }
   return { list: out };
@@ -3324,14 +3387,16 @@ async function handleSetAdjustments(request, env, origin, id) {
     }
   } catch (e) {}
 
-  const compItems = compItemsFromRedline(redline);
+  const compItems = compItemsFromRedline(withIncentiveAdds(redline, v.list));
   // A comp naming a line this quote does not have would silently do nothing,
   // so it is refused rather than stored as a no-op the CRM would still display.
   const names = {};
   compItems.forEach((i) => { names[i.name] = true; });
   for (const a of v.list) {
     if ((a.kind === "comp" || a.kind === "override") && !names[a.item]) {
-      return json({ error: "This quote has no line called \"" + a.item + "\"" }, 400, origin);
+      if (!(a.kind === "comp" && a.add && a.amount > 0)) {
+        return json({ error: "This quote has no line called \"" + a.item + "\"" }, 400, origin);
+      }
     }
     if (a.kind === "override" && v.list.some((x) => x.kind === "comp" && x.item === a.item)) {
       return json({ error: "\"" + a.item + "\" is already included free" }, 400, origin);
@@ -6619,6 +6684,15 @@ export default {
       if (path === "/admin/schedule" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleSchedule(request, env, origin);
+      }
+      {
+        const incWho = await requireAuth(request, env);
+        if (incWho && (path.startsWith("/admin/incentive-requests") || /\/admin\/customers\/\d+\/incentives/.test(path))) {
+          const inc = await handleAdminIncentiveRoutes(request, env, origin, path, request.method, {
+            json, sess: incWho
+          });
+          if (inc) return inc;
+        }
       }
       if (path === "/admin/invoices" && request.method === "POST") {
         const who = await requireAuth(request, env);

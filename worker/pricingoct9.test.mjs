@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computePricing, applyPricingOverrides, sprinklerHeadPrice, sprinklerLineFor, sprinklerFeet,
          concretePromoAmount, SELL, mergedPricingConfig } from './pricing.js';
-import { quoteLines, travelAmount, travelLabel, isSitePrep, TAX_RATE } from './quotelines.js';
+import { quoteLines, travelAmount, travelLabel, isSitePrep, TAX_RATE, DEPOSIT_RATE } from './quotelines.js';
 import { buildInvoice, buildPhaseInvoice, phaseStatus, phaseParts, toCents } from './invoices.js';
 import { buildSpecLines } from './buildspec.js';
 import worker from './index.js';
@@ -122,7 +122,7 @@ test('the quote: list struck through, promo line, and the totals on what they pa
   assert.equal(pad.listAmt, 3500);
   assert.deepEqual(pad.promo, { label: 'Concrete pad promo', amt: 500 });
   near(pad.total, 3000 * (1 + TAX_RATE), 'phase total');
-  near(pad.deposit, 965.25, '30% deposit on $3,217.50');
+  near(pad.deposit, 3217.50 * DEPOSIT_RATE, '50% deposit on $3,217.50');
   const shed = bd.rows.find((r) => r.kind === 'shed');
   near(bd.subtotal, pad.amt + shed.amt);
   });
@@ -165,11 +165,11 @@ test('invoices list the pad at list price and the promo last; the amounts are un
   assert.equal(inv.lines.reduce((t, l) => t + l.amountCents, 0), inv.totalCents);
   const st = phaseStatus(bd, []);
   const ph = buildPhaseInvoice(bd, [], st.suggested);
-  assert.equal(ph.lines[0].label, 'Phase 1: Concrete Pad (4" slab) deposit (30%)');
-  assert.equal(ph.lines[0].amountCents, toCents(3500 * (1 + TAX_RATE) * 0.30));
+  assert.equal(ph.lines[0].label, 'Phase 1: Concrete Pad (4" slab) deposit (50%)');
+  assert.equal(ph.lines[0].amountCents, toCents(3500 * (1 + TAX_RATE) * DEPOSIT_RATE));
   assert.equal(ph.lines[ph.lines.length - 1].label, 'Discount on Phase 1 deposit (Concrete pad promo)');
   assert.equal(ph.lines.reduce((t, l) => t + l.amountCents, 0), ph.totalCents);
-  assert.equal(ph.totalCents, toCents(965.25));
+  assert.equal(ph.totalCents, toCents(3217.50 * DEPOSIT_RATE));
   });
 });
 
@@ -265,7 +265,7 @@ test('travel lands in the Shed phase, is taxed with it, and moves its deposit', 
   assert.ok(s.subLines.some((l) => l.label === 'Travel & fuel surcharge \u2014 3 days \u00d7 $250' && l.amt === 750));
   near(bd.subtotal - bd0.subtotal, 750);
   near(bd.tax - bd0.tax, 750 * TAX_RATE);
-  near(s.deposit - s0.deposit, 750 * (1 + TAX_RATE) * 0.30);
+  near(s.deposit - s0.deposit, 750 * (1 + TAX_RATE) * DEPOSIT_RATE);
   near(bd.rows[0].amt, bd0.rows[0].amt, 'the pad phase does not move');
   assert.equal(bd.adjust, 0, 'not an adjustment line: it is billed work');
   assert.equal(bd.travel, 750);
@@ -388,7 +388,7 @@ test('override: the pad re-priced for this job moves only the concrete phase, an
   assert.deepEqual(bd.discounts.map((d) => [d.label, d.amt]), [['Concrete pad promo', 500]], 'a raise is not a discount; the promo is');
   assert.ok(!pad.estimate, 'a price set after seeing the site is not an estimate');
   assert.deepEqual(pad.promo, { label: 'Concrete pad promo', amt: 500 });
-  near(pad.deposit, 3100 * (1 + TAX_RATE) * 0.3);
+  near(pad.deposit, 3100 * (1 + TAX_RATE) * DEPOSIT_RATE);
   near(bd.subtotal - bd0.subtotal, 100);
   near(bd.rows.find((r) => r.kind === 'shed').amt, bd0.rows.find((r) => r.kind === 'shed').amt);
   assert.equal(bd.adjust, 0);

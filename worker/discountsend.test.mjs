@@ -233,7 +233,7 @@ test('quote page: regular prices, then the Discounts section, then tax and the t
   /* Nothing discount-like before the section. */
   assert.doesNotMatch(t.slice(0, iHead), /promo|\u2212/);
   /* The deposits are the same figures as before. */
-  bd.rows.forEach((r) => assert.ok(t.includes('Phase ' + r.phase + ' Deposit (30%)\u00a6\u00a6' + money(r.deposit))));
+  bd.rows.forEach((r) => assert.ok(t.includes('Phase ' + r.phase + ' Deposit (50%)\u00a6\u00a6' + money(r.deposit))));
 });
 
 test('quote page: a noted extra is an item above the subtotal; with no discounts there is no section', () => {

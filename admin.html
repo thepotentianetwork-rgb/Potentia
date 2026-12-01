@@ -204,6 +204,7 @@ tr.lead-new td:first-child{box-shadow:inset 3px 0 0 var(--sp-orange)}
   </section>
   <section>
     <p class="sec-label">ShedPro Partner</p>
+    <div id="inc-requests" hidden></div>
     <h2>Customers</h2>
     <input type="search" id="cust-search" class="cust-search" placeholder="Search name, email, phone, address or quote #" autocomplete="off" aria-label="Search customers">
     <div class="search-count" id="search-count"></div>
@@ -680,6 +681,38 @@ function renderCustomers(list, searching) {
   });
   });
 }
+
+
+(function loadIncentiveRequests() {
+  if (localStorage.getItem('potentia_role') === 'sales') return;
+  var host = document.getElementById('inc-requests');
+  if (!host || !token) return;
+  authFetch('/admin/incentive-requests?status=pending').then(function (r) {
+    if (!r.ok || !r.data || !(r.data.requests || []).length) return;
+    host.hidden = false;
+    host.style.cssText = 'margin:0 0 18px;padding:12px 14px;border:1px solid rgba(245,165,36,0.45)';
+    var h = document.createElement('p');
+    h.className = 'sec-label';
+    h.textContent = 'Incentive approvals';
+    host.appendChild(h);
+    (r.data.requests || []).forEach(function (req) {
+      var row = document.createElement('div');
+      row.style.margin = '8px 0';
+      var pay = req.payload || {};
+      var bits = (pay.free || []).map(function (it) { return it.label || it.item; });
+      if (pay.percent) bits.push(Math.abs(pay.percent) + '% off');
+      if (pay.local_job) bits.push('local 2%' + (pay.local_reason ? ' — ' + pay.local_reason : ''));
+      var kind = (req.scope || pay.scope) === 'percent' ? 'percent discount' : (req.scope || pay.scope) === 'free' ? 'free items' : 'incentive';
+      row.textContent = (req.actor_name || 'Partner') + ' · quote #' + req.submission_id + ' · ' + kind + ' · ' + (bits.join(', ') || 'incentive') + ' — applies to that quote only.';
+      var open = document.createElement('a');
+      open.href = 'admin-customer.html?id=' + req.customer_id;
+      open.textContent = ' Review';
+      open.style.marginLeft = '8px';
+      row.appendChild(open);
+      host.appendChild(row);
+    });
+  }).catch(function () {});
+})();
 
 function loadCustomers() {
   authFetch('/admin/customers').then(function (r) {

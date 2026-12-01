@@ -102,9 +102,9 @@ test("partnerPriceOverrideField catches discount and amount overrides", () => {
   assert.equal(partnerPriceOverrideField({ amount: 1, kind: "deposit" }, "invoice"), "amount");
   assert.equal(partnerPriceOverrideField({ discount: 50 }, "invoice"), "discount");
   assert.equal(partnerPriceOverrideField({ adjustments: [] }, "invoice"), "adjustments");
-  assert.equal(partnerPriceOverrideField({ pay_by: "bank" }, "invoice"), "pay_by");
+  assert.equal(partnerPriceOverrideField({ pay_by: "bank" }, "invoice"), null);
   assert.equal(partnerPriceOverrideField({ pay_by: "card" }, "invoice"), null);
-  assert.equal(partnerPriceOverrideField({ cash_discount: true }, "payment"), "cash_discount");
+  assert.equal(partnerPriceOverrideField({ cash_discount: true }, "payment"), null);
   assert.equal(partnerPriceOverrideField({ cash_discount: false, amount: 500, method: "cash" }, "payment"), null);
   assert.equal(partnerPriceOverrideField({ discount_amount: 100, amount: 500 }, "payment"), "discount_amount");
   assert.equal(partnerPriceOverrideField({ promo_code: "SAVE" }, "quote"), "promo_code");
@@ -140,7 +140,7 @@ test("quote preview/send totals come from the stored quote, including existing d
   assert.deepEqual(stored, EXISTING_ADJ);
 });
 
-test("invoice preview/send reject every discount and amount override and force card (no cash discount)", async () => {
+test("invoice preview/send reject amount/discount overrides; default is card; cash/check is allowed when chosen", async () => {
   const { db } = makeDb();
   const env = envOf(db);
   const calls = [];
@@ -162,8 +162,6 @@ test("invoice preview/send reject every discount and amount override and force c
     { lines: [{ label: "hack", amount: 1 }] },
     { discount: 999 },
     { adjustments: [{ kind: "percent", value: -50 }] },
-    { pay_by: "bank" },
-    { cash_discount: true },
     { deposit_percent: 10 },
     { promo_code: "SAVE" },
     { loyalty: true },
@@ -191,7 +189,6 @@ test("invoice preview/send reject every discount and amount override and force c
   });
   assert.equal(ok.status, 200);
   assert.equal(ok.data.amount, 5532);
-  assert.equal(ok.data.cash_discount, undefined);
   assert.equal(calls[0].pay_by, "card");
   assert.equal(Object.prototype.hasOwnProperty.call(calls[0], "amount"), false);
 
@@ -203,9 +200,17 @@ test("invoice preview/send reject every discount and amount override and force c
   assert.equal(send.data.pay_by, "card");
   assert.equal(calls[1].kind, "balance");
   assert.equal(calls[1].pay_by, "card");
+
+  const bank = await bill(env, "POST", "/portal/partner/leads/7/invoices/preview", {
+    body: { submission_id: 58, kind: "deposit", pay_by: "bank" }, deps
+  });
+  assert.equal(bank.status, 200);
+  assert.equal(bank.data.pay_by, "bank");
+  assert.ok(bank.data.cash_discount);
+  assert.equal(calls[2].pay_by, "bank");
 });
 
-test("recording a payment cannot attach a cash or manual discount", async () => {
+test("recording a payment cannot attach a manual discount; cash/check 2.9% may apply when the method is cash", async () => {
   const { db } = makeDb();
   const env = envOf(db);
   const seen = [];
@@ -225,8 +230,8 @@ test("recording a payment cannot attach a cash or manual discount", async () => 
     body: { confirm: true, amount: 500, method: "cash", submission_id: 58 }, deps
   });
   assert.equal(ok.status, 200);
-  assert.equal(seen[0].cash_discount, false);
   assert.equal(seen[0].discount_amount, undefined);
+  assert.notEqual(seen[0].cash_discount, false);
   assert.equal(seen[0].amount, 500);
 });
 
@@ -267,8 +272,6 @@ test("partner pages have no discount editors; designer prefill is contact-only",
   const lead = read("portal-partner-lead.html");
   assert.equal(/ADJUSTMENTS/.test(lead), false);
   assert.equal(/copy adjustments/i.test(lead), false);
-  assert.equal(/pay_by/.test(lead), false);
-  assert.equal(/cash_discount/.test(lead), false);
   assert.equal(/\/admin\/pricing/.test(lead), false);
   assert.equal(/\/admin\/submissions\/.+\/adjustments/.test(lead), false);
   assert.match(lead, /'prefill_' \+ k/);
