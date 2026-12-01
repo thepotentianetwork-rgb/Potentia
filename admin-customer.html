@@ -370,6 +370,7 @@ select:focus{border-color:var(--sp-blue)}
 #sched-top .k-shop{background:#f6941f}#sched-top .k-shed{background:#2cc0fd}#sched-top .k-prep{background:#fff}#sched-top .k-pour{background:#8a8f99}#sched-top .k-materials{background:#a78bfa}#sched-top .k-other{background:#3a4050}
 #sched-top .st.done{opacity:.55}#sched-top .warn{color:#ff8a72;margin-top:8px;font-size:13px}
 </style>
+<link rel="stylesheet" href="customer-header-badges.css">
 </head>
 <body>
 
@@ -388,7 +389,10 @@ select:focus{border-color:var(--sp-blue)}
 
 <main>
   <p class="sec-label">Customer</p>
-  <h2 id="customer-name">Loading…</h2>
+  <div class="cust-title">
+    <h2 id="customer-name">Loading…</h2>
+    <div id="cust-header-badges" class="cust-header-badges" aria-label="Lead status and warmth"></div>
+  </div>
   <div id="sched-top" style="display:none"></div>
 
   <div class="info-grid">
@@ -546,6 +550,7 @@ select:focus{border-color:var(--sp-blue)}
 <script src="admin-voice.js"></script>
 <script src="admin-activity.js"></script>
 <script src="admin-lost.js"></script>
+<script src="customer-header-badges.js"></script>
 <script>
 var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";
 var token = localStorage.getItem('potentia_admin_token');
@@ -4077,6 +4082,13 @@ document.getElementById('fu-save').addEventListener('click', function () {
     }
     msg.style.color = '#5fd08a';
     msg.textContent = 'Saved.';
+    if (CUSTOMER_REC) {
+      CUSTOMER_REC.temp_override = el('fu-temp').value || null;
+      CUSTOMER_REC.follow_up_at = el('fu-date').value || null;
+    }
+    if (typeof renderCustHeaderBadges === 'function') {
+      renderCustHeaderBadges(document.getElementById('cust-header-badges'), leadFromDetail(CUSTOMER_REC, typeof SUBMISSIONS !== 'undefined' ? SUBMISSIONS : []));
+    }
     setTimeout(function () { msg.textContent = ''; }, 2500);
   }).catch(function () {
     btn.disabled = false;
@@ -4234,6 +4246,9 @@ function loadCustomer() {
     CUSTOMER_NAME = c.name || '';
     CUSTOMER_EMAIL = c.email || '';
     document.getElementById('customer-name').textContent = c.name || 'Unnamed customer';
+    if (typeof renderCustHeaderBadges === 'function') {
+      renderCustHeaderBadges(document.getElementById('cust-header-badges'), leadFromDetail(c, r.data.submissions || []));
+    }
     document.title = (c.name || 'Customer') + ' — ShedPro Admin';
     document.getElementById('c-email').textContent = c.email || '—';
     renderPhoneCell(document.getElementById('c-phone'), c.phone);

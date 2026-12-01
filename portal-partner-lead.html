@@ -82,6 +82,7 @@
   .design-hero-actions .btn{flex:1 1 100%;min-height:44px;box-sizing:border-box}
 }
 </style>
+<link rel="stylesheet" href="customer-header-badges.css">
 </head>
 <body class="admin-shell partner-shell">
 
@@ -105,7 +106,10 @@
 
 <main>
   <p class="sec-label">Customer</p>
-  <h2 id="customer-name">Loading…</h2>
+  <div class="cust-title">
+    <h2 id="customer-name">Loading…</h2>
+    <div id="cust-header-badges" class="cust-header-badges" aria-label="Lead status and warmth"></div>
+  </div>
   <div class="info-grid">
     <div class="info-item"><div class="il">Email</div><div class="iv" id="c-email">—</div></div>
     <div class="info-item"><div class="il">Phone</div><div class="iv" id="c-phone">—</div></div>
@@ -216,6 +220,7 @@
 <script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
 <script src="admin-voice.js"></script>
 <script src="admin-lost.js"></script>
+<script src="customer-header-badges.js"></script>
 <script>
 var TOKEN = localStorage.getItem('potentia_portal_token');
 if (!TOKEN) location.href = 'portal-login.html';
@@ -912,6 +917,9 @@ function paintLead(d) {
     CUSTOMER_REC = c;
     document.title = (c.name || 'Lead') + ' \u2014 ShedPro Partner';
     document.getElementById('customer-name').textContent = c.name || 'Lead';
+    if (typeof renderCustHeaderBadges === 'function') {
+      renderCustHeaderBadges(document.getElementById('cust-header-badges'), leadFromDetail(c, d.submissions || []));
+    }
     setTextOrLink(document.getElementById('c-email'), c.email, c.email ? 'mailto:' + c.email : null);
     renderPhoneCell(document.getElementById('c-phone'), c.phone);
     document.getElementById('c-address').textContent = c.address || '\u2014';
