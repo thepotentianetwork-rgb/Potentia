@@ -24,6 +24,10 @@ test("partner lead page has no 404/error copy and silently returns to the list",
   assert.match(html, /location\.replace\(\s*['"]portal-partner\.html#leads['"]\s*\)/);
   assert.match(html, /if\s*\(\s*!res\.ok\s*\)/);
   assert.match(html, /if\s*\(\s*!id\s*\)/);
+  assert.match(html, /Requested a call back/);
+  assert.match(html, /No design details captured/);
+  assert.match(html, /Current request/);
+  assert.match(html, /No earlier designs on file/);
 });
 
 test("admin-schedule.js does not auto-start (would 401 partners onto admin-login)", () => {
@@ -66,6 +70,22 @@ function serve() {
         submissions: [{ id: 201, status: "quoted", build: { w: 10, l: 16, style_label: "Gable / A-Frame" },
           design_url: "https://example.com/designer.html?d=preview" }],
         notes: [{ text: "Park in the driveway (preview note)", created_at: "2026-11-17" }],
+        calls: [],
+        installs: []
+      }));
+      return;
+    }
+    if (u.pathname === "/portal/partner/leads/64") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        customer: { id: 64, name: "Jordan Example", phone: "555-010-0164",
+          created_at: "2026-11-30T18:43:22.118-07:00" },
+        submissions: [{
+          id: 110, status: "new", created_at: "2026-12-01T01:43:22.118Z",
+          consult: true, question: "When can we talk about a backyard shed? (preview question)",
+          best_time: "", step: null, trigger: "button", summary: "", design_url: null, build: {}
+        }],
+        notes: [],
         calls: [],
         installs: []
       }));
@@ -153,6 +173,51 @@ test("unshared lead URL quietly returns to the list; assigned lead still opens",
     assert.match(okText, /Park in the driveway/);
     assert.equal(/Lead not found|Could not load this lead/i.test(okText), false);
     assert.match(page.url(), /portal-partner-lead\.html\?id=58/);
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("consult request shows call-back details and a no-design empty state", { timeout: 25000 }, async (t) => {
+  const bin = chromePath();
+  if (!bin) {
+    t.skip("Chromium not present — browser case skipped");
+    return;
+  }
+  let chromium;
+  const pwSpecs = ["playwright", "/home/box/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.js"];
+  for (const spec of pwSpecs) {
+    try {
+      const pw = await import(spec);
+      chromium = (pw.default || pw).chromium;
+      if (chromium) break;
+    } catch {}
+  }
+  if (!chromium) { t.skip("Playwright is not available — browser case skipped"); return; }
+  const { server, port } = await serve();
+  const base = "http://127.0.0.1:" + port;
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: bin, args: ["--hide-scrollbars"] });
+    const page = await browser.newPage();
+    await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
+    await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
+    await page.addInitScript(() => localStorage.setItem("potentia_portal_token", "test-token"));
+
+    await page.goto(base + "/portal-partner-lead.html?id=64", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("text=Jordan Example", { timeout: 8000 });
+    const text = await page.locator("body").innerText();
+    assert.match(text, /Jordan Example/);
+    assert.match(text, /Current request/i);
+    assert.match(text, /Requested a call back/i);
+    assert.match(text, /When can we talk about a backyard shed\? \(preview question\)/);
+    assert.match(text, /No design details captured/);
+    assert.match(text, /No earlier designs on file/);
+    assert.equal(/This is the only design on file/i.test(text), false);
+    assert.equal(/View 3D Design/i.test(text), false);
+    assert.equal(/Lead not found|Could not load this lead/i.test(text), false);
+    assert.match(page.url(), /portal-partner-lead\.html\?id=64/);
   } finally {
     if (browser) await browser.close().catch(() => {});
     await new Promise((resolve) => server.close(resolve));
