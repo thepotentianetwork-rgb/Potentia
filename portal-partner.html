@@ -3,73 +3,276 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shared Leads — ShedPro</title>
+<title>Leads — ShedPro Partner</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="shedpro-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syncopate:wght@400;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin-shell.css">
+<link rel="stylesheet" href="admin-customers.css">
+<link rel="stylesheet" href="admin-schedule.css">
 <style>
-*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-:root{
-  --black:#040407;--deep:#08080f;--chrome:#c8cdd6;--silver:#8a909e;--bright:#e8ecf4;--dim:#2a2d38;
-  --sp-blue:#2cc0fd;--sp-blue-deep:#1c8fc2;--sp-orange:#f6941f;
-}
-body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond',serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
-  background-image:radial-gradient(circle at 15% 10%, rgba(44,192,253,0.07), transparent 45%), radial-gradient(circle at 85% 90%, rgba(246,148,31,0.05), transparent 45%);}
-.card{width:100%;max-width:400px;border:1px solid var(--dim);padding:44px 40px;background:var(--deep);position:relative}
-.card::before{content:'';position:absolute;top:-1px;left:-1px;right:-1px;height:2px;background:linear-gradient(90deg,var(--sp-blue),var(--sp-orange))}
-.brand{display:flex;align-items:center;gap:14px;margin-bottom:32px}
-.brand img{width:44px;height:44px;object-fit:contain}
-.brand-text{display:flex;flex-direction:column;gap:3px}
-.brand-name{font-family:'Syncopate',sans-serif;font-size:13px;letter-spacing:0.2em;color:var(--bright)}
-.brand-sub{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.3em;color:var(--silver);text-transform:uppercase}
-.label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.3em;color:var(--sp-blue);text-transform:uppercase;margin-bottom:14px}
-h1{font-size:30px;font-weight:300;color:var(--bright);margin-bottom:28px}
-.form-group{margin-bottom:20px}
-.form-group label{display:block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.3em;color:var(--silver);text-transform:uppercase;margin-bottom:8px}
-.form-group input{width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:300;padding:13px 16px;outline:none;transition:border-color 0.3s}
-.form-group input:focus{border-color:var(--sp-blue)}
-.submit{width:100%;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:0.2em;color:var(--black);background:var(--sp-blue);padding:15px;border:none;text-transform:uppercase;cursor:pointer;transition:background 0.3s;margin-top:8px;font-weight:700}
-.submit:hover{background:#5ad0ff}
-.submit:disabled{opacity:0.5;cursor:not-allowed}
-.error{font-family:'DM Mono',monospace;font-size:11px;color:#e0684f;margin-top:16px;min-height:14px}
-.footer-tag{margin-top:32px;padding-top:20px;border-top:1px solid var(--dim);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;text-align:center}
-</style>
-<style>
-body{display:block;align-items:initial}
-.wide{max-width:860px;margin:0 auto}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px;flex-wrap:wrap}
-.btn{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--bright);background:transparent;border:1px solid var(--dim);padding:8px 12px;cursor:pointer}
-.mono{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver)}
+/* Leads list + job detail panel only. The calendar itself is admin-schedule.css. */
 .lead{border:1px solid var(--dim);background:var(--deep);padding:18px 20px;margin-bottom:12px}
 .lead h3{font-weight:400;color:var(--bright);font-size:22px;margin-bottom:6px}
 .lead a{color:var(--sp-blue)}
-.empty{border:1px dashed var(--dim);padding:36px 24px;text-align:center}
+.mono{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver)}
+
+.modal[hidden]{display:none !important}
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal-backdrop{position:absolute;inset:0;background:rgba(4,4,7,0.72)}
+.modal-sheet{position:relative;background:var(--deep);border:1px solid var(--dim);border-bottom:none;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:28px 24px 36px;border-radius:16px 16px 0 0}
+.modal-sheet::before{content:'';position:absolute;top:-1px;left:-1px;right:-1px;height:2px;background:linear-gradient(90deg,var(--sp-blue),var(--sp-orange))}
+.modal-close{position:absolute;top:14px;right:14px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--silver);background:none;border:1px solid var(--dim);padding:8px 12px;cursor:pointer;min-height:40px}
+.modal-close:hover{border-color:var(--sp-blue);color:var(--bright)}
+.modal-tag{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;margin-bottom:8px;color:var(--sp-orange)}
+.modal-tag.own{color:var(--sp-blue)}
+.modal-sheet h3{font-size:28px;font-weight:300;color:var(--bright);margin-bottom:8px}
+.modal-date{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver);margin-bottom:18px}
+.modal-rows{display:grid;gap:10px;margin:16px 0 20px}
+.modal-row{display:grid;grid-template-columns:110px 1fr;gap:10px;border-bottom:1px solid rgba(42,45,56,0.55);padding-bottom:8px}
+.modal-row dt{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim);padding-top:3px}
+.modal-row dd{font-size:16px;color:var(--bright)}
+.modal-3d{display:block;margin-top:8px;text-decoration:none}
+.modal-3d-card{border:1px solid rgba(44,192,253,0.45);background:linear-gradient(180deg,rgba(44,192,253,0.08),rgba(4,4,7,0.4));padding:22px 18px;text-align:center}
+.modal-3d-card strong{display:block;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:var(--sp-blue);margin-bottom:6px}
+.modal-3d-card span{font-size:14px;color:var(--silver)}
+.modal-contact a{color:var(--sp-blue)}
+@media (min-width:700px){
+  .modal{align-items:center;padding:24px}
+  .modal-sheet{border-radius:4px;border-bottom:1px solid var(--dim);max-height:86vh}
+}
+
+/* Keep each panel at the width its admin page was designed for.
+   Both CSS files set `main` and `h2`, so the last one would win without these. */
+#panel-leads{max-width:1200px}
+#panel-leads h2{margin-bottom:24px}
+#panel-sched{max-width:1000px}
+#panel-sched h2{margin-bottom:6px}
+
+/* Partner has no AdminNav menu, so Leads / Schedule must stay visible on a phone. */
+@media (max-width:1099px){
+  body.admin-shell.partner-shell .shell-tabs{
+    display:flex;flex:1 1 100%;width:100%;order:3;justify-content:flex-start;
+    gap:2px;padding:0;align-self:stretch;min-height:44px;
+  }
+}
 </style>
 </head>
-<body>
-<div class="wide"><div class="top"><div class="brand" style="margin:0"><img src="shedpro-logo.png" alt="ShedPro"><div class="brand-text"><span class="brand-name">SHEDPRO</span><span class="brand-sub" id="team">Sales partner</span></div></div><button class="btn" id="logout">Log out</button></div>
-<p class="label">Leads shared with your team</p><div id="leads"><p class="mono">Loading…</p></div></div>
+<body class="admin-shell partner-shell">
+
+<header class="shell">
+  <a class="h-brand" href="portal-partner.html">
+    <img src="shedpro-logo.png" alt="ShedPro">
+    <span class="h-brand-text">
+      <span class="h-title">SHEDPRO</span>
+      <span class="h-sub" id="team">Absolute Built &middot; Sales Partner</span>
+    </span>
+  </a>
+  <nav class="shell-tabs" aria-label="Partner">
+    <a class="shell-tab" href="portal-partner.html#leads" id="tab-leads">Leads</a>
+    <a class="shell-tab current" href="portal-partner.html#schedule" id="tab-sched">Schedule</a>
+  </nav>
+  <div class="h-actions">
+    <button class="logout" id="logout-btn">Log Out</button>
+  </div>
+</header>
+
+<main id="panel-leads">
+  <p class="sec-label">ShedPro Partner</p>
+  <h2>Customers</h2>
+  <p class="lede">Only leads ShedPro has shared with your team. Tap a name or View to open the lead. There are no prices or payments here.</p>
+  <input type="search" id="cust-search" class="cust-search" placeholder="Search name, email, phone or address" autocomplete="off" aria-label="Search leads">
+  <div class="search-count" id="search-count"></div>
+  <nav class="grp-jump" id="grp-jump" aria-label="Jump to section"></nav>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Last Activity</th><th>Name</th><th>Email</th><th>Phone</th><th>Design</th><th>Status</th><th>Latest Note</th><th></th></tr>
+    </thead>
+    <tbody id="customers-body">
+      <tr><td class="empty" colspan="8">Loading…</td></tr>
+    </tbody>
+  </table>
+  </div>
+</main>
+
+<main id="panel-sched" hidden>
+  <p class="sec-label">ShedPro Partner</p>
+  <h2>Schedule</h2>
+  <p class="lede">Tap a job to see what&rsquo;s being built. Your leads include contact details. Other ShedPro jobs are a preview only &mdash; no prices or private details.</p>
+
+  <div class="ranges" id="views"></div>
+  <div class="ranges" id="ranges"></div>
+  <div class="monthbar" id="monthbar" hidden>
+    <button class="range-btn" id="prev-month" type="button" aria-label="Previous month">‹</button>
+    <span class="month-name" id="month-name"></span>
+    <button class="range-btn" id="next-month" type="button" aria-label="Next month">›</button>
+    <button class="range-btn" id="this-month" type="button">Today</button>
+  </div>
+  <div class="count" id="count"></div>
+  <button type="button" class="ev-toggle" id="ev-toggle" hidden></button>
+  <div id="cal" hidden></div>
+  <div id="list"></div>
+</main>
+
+<div class="modal" id="job-modal" hidden>
+  <div class="modal-backdrop" id="modal-backdrop"></div>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+    <button type="button" class="modal-close" id="modal-close">Close</button>
+    <p class="modal-tag" id="modal-tag"></p>
+    <h3 id="modal-title"></h3>
+    <p class="modal-date" id="modal-date"></p>
+    <dl class="modal-rows" id="modal-rows"></dl>
+    <div class="modal-contact" id="modal-contact"></div>
+    <a class="modal-3d" id="modal-3d" hidden target="_blank" rel="noopener">
+      <div class="modal-3d-card">
+        <strong>View 3D design</strong>
+        <span>Opens the shed in a new tab</span>
+      </div>
+    </a>
+  </div>
+</div>
+
+<script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
+<script src="admin-schedule.js"></script>
+<script src="admin-customers.js"></script>
 <script>
-var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";
 var TOKEN = localStorage.getItem('potentia_portal_token');
 if (!TOKEN) location.href = 'portal-login.html';
+
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function api(path){return fetch(API_BASE+path,{headers:{'Authorization':'Bearer '+TOKEN}}).then(function(r){if(r.status===401||r.status===403){localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';throw new Error('signed out');}return r.json();});}
-document.getElementById('logout').onclick=function(){fetch(API_BASE+'/portal/logout',{method:'POST',keepalive:true,headers:{'Authorization':'Bearer '+TOKEN}}).catch(function(){});localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';};
-api('/portal/partner/leads').then(function(d){
-  if (d.team) document.getElementById('team').textContent = d.team + ' · Sales partner';
-  var L = d.leads || [], el = document.getElementById('leads');
-  if (!L.length) { el.innerHTML = '<div class="empty"><p class="mono">No leads have been shared with your team yet.</p><p class="mono" style="margin-top:8px">ShedPro will share leads here as they become available.</p></div>'; return; }
-  el.innerHTML = L.map(function(c){
-    var loc=[c.address,[c.city,[c.state,c.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-    return '<div class="lead"><h3>'+esc(c.name||'Lead')+'</h3>'
-      +(c.phone?'<p class="mono">Phone: <a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></p>':'')
-      +(c.email?'<p class="mono">Email: <a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a></p>':'')
-      +(loc?'<p class="mono">'+esc(loc)+'</p>':'')
-      +(c.shared_at?'<p class="mono" style="margin-top:6px">Shared '+esc(new Date(c.shared_at).toLocaleDateString())+'</p>':'')+'</div>';
-  }).join('');
-}).catch(function(){});
+function api(path){
+  return fetch(API_BASE+path,{headers:{'Authorization':'Bearer '+TOKEN}}).then(function(r){
+    if(r.status===401||r.status===403){localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';throw new Error('signed out');}
+    return r.json().then(function(data){ return { ok:r.ok, status:r.status, data:data }; });
+  });
+}
+
+var started = false;
+function show(which){
+  var leads = which === 'leads';
+  document.getElementById('panel-leads').hidden = !leads;
+  document.getElementById('panel-sched').hidden = leads;
+  document.getElementById('tab-leads').className = 'shell-tab' + (leads ? ' current' : '');
+  document.getElementById('tab-sched').className = 'shell-tab' + (leads ? '' : ' current');
+  try { location.hash = leads ? 'leads' : 'schedule'; } catch (e) {}
+  if (leads) { closeJob(); startLeads(); }
+  if (!leads && !started) {
+    started = true;
+    SchedulePage.start({
+      mode: "partner",
+      apiBase: API_BASE,
+      tokenKey: "potentia_portal_token",
+      loginHref: "portal-login.html",
+      logoutPath: "/portal/logout",
+      schedulePath: "/portal/partner/schedule",
+      onOpenJob: openJob
+    });
+  }
+}
+document.getElementById('tab-leads').addEventListener('click', function (e) { e.preventDefault(); show('leads'); });
+document.getElementById('tab-sched').addEventListener('click', function (e) { e.preventDefault(); show('schedule'); });
+
+document.getElementById('logout-btn').setAttribute('data-bound', '1');
+document.getElementById('logout-btn').addEventListener('click', function () {
+  try { fetch(API_BASE + '/portal/logout', { method: 'POST', keepalive: true, headers: { 'Authorization': 'Bearer ' + TOKEN } }).catch(function () {}); } catch (e) {}
+  localStorage.removeItem('potentia_portal_token');
+  location.href = 'portal-login.html';
+});
+
+function addRow(host, label, value) {
+  if (!value) return;
+  var row = document.createElement('div');
+  row.className = 'modal-row';
+  var dt = document.createElement('dt');
+  dt.textContent = label;
+  var dd = document.createElement('dd');
+  dd.textContent = value;
+  row.appendChild(dt);
+  row.appendChild(dd);
+  host.appendChild(row);
+}
+
+function openJob(i) {
+  var modal = document.getElementById('job-modal');
+  var tag = document.getElementById('modal-tag');
+  tag.textContent = i.own ? 'Your lead' : 'ShedPro job';
+  tag.className = 'modal-tag' + (i.own ? ' own' : '');
+  document.getElementById('modal-title').textContent =
+    (i.customer_name || 'Job') + ' · ' + ((window.ITEM_LABEL && ITEM_LABEL[i.item]) || i.item);
+  var d = localDay(i.install_date);
+  var when = d ? d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : (i.install_date || '');
+  var n = Number(i.days);
+  if (isFinite(n) && n > 0) when += ' · ' + n + (n === 1 ? ' day' : ' days');
+  document.getElementById('modal-date').textContent = when;
+
+  var rows = document.getElementById('modal-rows');
+  rows.innerHTML = '';
+  var b = i.build || {};
+  var size = (b.w && b.l) ? (b.w + 'x' + b.l + ' ft') : '';
+  addRow(rows, 'Size', size);
+  addRow(rows, 'Style', b.style_label || b.style || '');
+  addRow(rows, 'Siding', b.siding || '');
+  addRow(rows, 'Roof', b.roof || '');
+  if (b.colors) {
+    addRow(rows, 'Siding color', b.colors.siding || '');
+    addRow(rows, 'Trim color', b.colors.trim || '');
+    addRow(rows, 'Roof color', b.colors.roof || '');
+  }
+  if (i.summary && !size) addRow(rows, 'Build', i.summary);
+
+  var contact = document.getElementById('modal-contact');
+  contact.innerHTML = '';
+  if (i.own) {
+    if (i.customer_phone) contact.innerHTML += '<p class="mono">Phone: <a href="tel:' + esc(i.customer_phone) + '">' + esc(i.customer_phone) + '</a></p>';
+    if (i.customer_email) contact.innerHTML += '<p class="mono">Email: <a href="mailto:' + esc(i.customer_email) + '">' + esc(i.customer_email) + '</a></p>';
+    if (i.address) contact.innerHTML += '<p class="mono">' + esc(i.address) + '</p>';
+    if (i.note) contact.innerHTML += '<p class="job-note">' + esc(i.note) + '</p>';
+  }
+
+  var td = document.getElementById('modal-3d');
+  if (i.design_url) {
+    td.hidden = false;
+    td.href = i.design_url;
+  } else {
+    td.hidden = true;
+    td.removeAttribute('href');
+  }
+
+  modal.hidden = false;
+  document.getElementById('modal-close').focus();
+}
+function closeJob() {
+  document.getElementById('job-modal').hidden = true;
+}
+document.getElementById('modal-close').onclick = closeJob;
+document.getElementById('modal-backdrop').onclick = closeJob;
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !document.getElementById('job-modal').hidden) closeJob();
+});
+
+var leadsStarted = false;
+function startLeads(){
+  if (leadsStarted) return;
+  leadsStarted = true;
+  CustomersList.start({
+    mode: "partner",
+    apiBase: API_BASE,
+    tokenKey: "potentia_portal_token",
+    loginHref: "portal-login.html",
+    listPath: "/portal/partner/leads",
+    listKey: "leads",
+    viewBase: "portal-partner-lead.html"
+  });
+  api('/portal/partner/leads').then(function(res){
+    var d = res.data || {};
+    if (d.team) document.getElementById('team').textContent = d.team + ' · Sales Partner';
+  }).catch(function(){});
+}
+
+if ((location.hash || '').toLowerCase().indexOf('sched') >= 0) show('schedule');
+else show('leads');
 </script>
 </body>
 </html>

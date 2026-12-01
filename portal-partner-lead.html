@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead — ShedPro Partner</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="shedpro-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syncopate:wght@400;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin-shell.css">
+<link rel="stylesheet" href="admin-customer.css">
+<style>
+/* Partner has no AdminNav menu, so Leads / Schedule must stay visible on a phone. */
+@media (max-width:1099px){
+  body.admin-shell.partner-shell .shell-tabs{
+    display:flex;flex:1 1 100%;width:100%;order:3;justify-content:flex-start;
+    gap:2px;padding:0;align-self:stretch;min-height:44px;
+  }
+}
+.info-item .iv a{color:var(--sp-blue);text-decoration:none}
+.info-item .iv a:hover{color:var(--bright)}
+.build-rows{display:grid;gap:8px;margin:0 0 14px}
+.build-row{display:grid;grid-template-columns:110px 1fr;gap:10px;border-bottom:1px solid rgba(42,45,56,0.55);padding-bottom:6px}
+.build-row .il{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim);padding-top:3px}
+.build-row .iv{font-size:16px;color:var(--bright);font-weight:300}
+.install-line{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);letter-spacing:0.06em;text-transform:uppercase;margin-top:4px}
+</style>
+</head>
+<body class="admin-shell partner-shell">
+
+<header class="shell">
+  <a class="h-brand" href="portal-partner.html">
+    <img src="shedpro-logo.png" alt="ShedPro">
+    <span class="h-brand-text">
+      <span class="h-title">SHEDPRO</span>
+      <span class="h-sub" id="team">Absolute Built &middot; Sales Partner</span>
+    </span>
+  </a>
+  <nav class="shell-tabs" aria-label="Partner">
+    <a class="shell-tab current" href="portal-partner.html#leads" id="tab-leads">Leads</a>
+    <a class="shell-tab" href="portal-partner.html#schedule" id="tab-sched">Schedule</a>
+  </nav>
+  <div class="h-actions">
+    <button class="logout" id="logout-btn">Log Out</button>
+  </div>
+</header>
+
+<main>
+  <p class="sec-label">Customer</p>
+  <h2 id="customer-name">Loading…</h2>
+  <div class="info-grid">
+    <div class="info-item"><div class="il">Email</div><div class="iv" id="c-email">—</div></div>
+    <div class="info-item"><div class="il">Phone</div><div class="iv" id="c-phone">—</div></div>
+    <div class="info-item"><div class="il">Address</div><div class="iv" id="c-address">—</div></div>
+    <div class="info-item"><div class="il">Location</div><div class="iv" id="c-location">—</div></div>
+    <div class="info-item"><div class="il">Customer Since</div><div class="iv" id="c-since">—</div></div>
+    <div class="info-item"><div class="il">Status</div><div class="iv" id="c-status">—</div></div>
+  </div>
+
+  <div id="focus-builds"></div>
+
+  <section id="history-section">
+    <p class="sec-label">History</p>
+    <h2>Order History</h2>
+    <div id="orders-list"><p class="empty">Loading…</p></div>
+  </section>
+
+  <section>
+    <p class="sec-label">Interactions</p>
+    <h2>Call Log</h2>
+    <div class="call-count" id="call-count"></div>
+    <div id="calls-list"><p class="empty">Loading…</p></div>
+  </section>
+
+  <section>
+    <p class="sec-label">Interactions</p>
+    <h2>Notes</h2>
+    <div id="notes-list"><p class="empty">Loading…</p></div>
+  </section>
+</main>
+
+<script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
+<script>
+var TOKEN = localStorage.getItem('potentia_portal_token');
+if (!TOKEN) location.href = 'portal-login.html';
+
+var ITEM_LABEL = { prep: 'Site prep', pour: 'Pour', gravel: 'Gravel pad', materials: 'Materials', shop: 'Shop build',
+  shed: 'Install', concrete: 'Concrete' };
+var CALL_OUTCOME = { connected: 'Connected', voicemail: 'Voicemail', no_answer: 'No answer', busy: 'Busy', other: 'Other' };
+
+document.getElementById('logout-btn').addEventListener('click', function () {
+  try { fetch(API_BASE + '/portal/logout', { method: 'POST', keepalive: true, headers: { 'Authorization': 'Bearer ' + TOKEN } }).catch(function () {}); } catch (e) {}
+  localStorage.removeItem('potentia_portal_token');
+  location.href = 'portal-login.html';
+});
+
+function api(path){
+  return fetch(API_BASE+path,{headers:{'Authorization':'Bearer '+TOKEN}}).then(function(r){
+    if(r.status===401||r.status===403){localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';throw new Error('signed out');}
+    return r.json().then(function(data){ return { ok:r.ok, status:r.status, data:data }; });
+  });
+}
+function fmtWhen(s){
+  if (!s) return '';
+  var d = new Date(s);
+  if (isNaN(d.getTime())) return String(s);
+  return d.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function locLine(c){
+  return [c.city, [c.state, c.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—';
+}
+function setTextOrLink(el, value, href){
+  el.innerHTML = '';
+  if (!value) { el.textContent = '—'; return; }
+  if (!href) { el.textContent = value; return; }
+  var a = document.createElement('a');
+  a.href = href;
+  a.textContent = value;
+  el.appendChild(a);
+}
+function addBuildRow(host, label, value){
+  if (!value) return;
+  var row = document.createElement('div');
+  row.className = 'build-row';
+  row.innerHTML = '<div class="il"></div><div class="iv"></div>';
+  row.querySelector('.il').textContent = label;
+  row.querySelector('.iv').textContent = value;
+  host.appendChild(row);
+}
+function orderCard(s, installs){
+  var card = document.createElement('div');
+  card.className = 'order-card' + (s.status === 'won' ? ' won-card' : ' focus-card');
+  var top = document.createElement('div');
+  top.className = 'order-top';
+  var date = document.createElement('div');
+  date.className = 'order-date';
+  date.textContent = fmtWhen(s.created_at);
+  var st = document.createElement('div');
+  st.innerHTML = '<span class="status-dot status-' + (s.status || 'new') + '"></span>';
+  st.appendChild(document.createTextNode(s.status || 'new'));
+  top.appendChild(date);
+  top.appendChild(st);
+  card.appendChild(top);
+  if (s.summary) {
+    var sum = document.createElement('div');
+    sum.className = 'order-summary';
+    sum.textContent = s.summary;
+    card.appendChild(sum);
+  }
+  var b = s.build || {};
+  var rows = document.createElement('div');
+  rows.className = 'build-rows';
+  var size = (b.w && b.l) ? (b.w + 'x' + b.l + ' ft') : '';
+  addBuildRow(rows, 'Size', size);
+  addBuildRow(rows, 'Style', b.style_label || b.style || '');
+  addBuildRow(rows, 'Siding', b.siding || '');
+  addBuildRow(rows, 'Roof', b.roof || '');
+  if (b.colors) {
+    addBuildRow(rows, 'Siding color', b.colors.siding || '');
+    addBuildRow(rows, 'Trim color', b.colors.trim || '');
+    addBuildRow(rows, 'Roof color', b.colors.roof || '');
+  }
+  if (rows.childNodes.length) card.appendChild(rows);
+  (installs || []).forEach(function (i) {
+    if (Number(i.submission_id) !== Number(s.id)) return;
+    var line = document.createElement('div');
+    line.className = 'install-line';
+    var bits = [ITEM_LABEL[i.item] || i.item, i.install_date || ''];
+    if (i.done_at) bits.push('done');
+    if (i.note) bits.push(i.note);
+    line.textContent = bits.filter(Boolean).join(' · ');
+    card.appendChild(line);
+  });
+  if (s.design_url) {
+    var acts = document.createElement('div');
+    acts.className = 'order-actions';
+    var a = document.createElement('a');
+    a.className = 'order-link';
+    a.href = s.design_url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'View 3D Design ↗';
+    acts.appendChild(a);
+    card.appendChild(acts);
+  }
+  return card;
+}
+
+var params = new URLSearchParams(location.search);
+var id = params.get('id');
+if (!id) { location.replace('portal-partner.html#leads'); }
+else {
+  api('/portal/partner/leads/' + encodeURIComponent(id)).then(function (res) {
+    if (!res.ok) {
+      location.replace('portal-partner.html#leads');
+      return;
+    }
+    var d = res.data || {};
+    if (d.team) document.getElementById('team').textContent = d.team + ' · Sales Partner';
+    var c = d.customer || {};
+    document.title = (c.name || 'Lead') + ' — ShedPro Partner';
+    document.getElementById('customer-name').textContent = c.name || 'Lead';
+    setTextOrLink(document.getElementById('c-email'), c.email, c.email ? 'mailto:' + c.email : null);
+    setTextOrLink(document.getElementById('c-phone'), c.phone, c.phone ? 'tel:' + c.phone : null);
+    document.getElementById('c-address').textContent = c.address || '—';
+    document.getElementById('c-location').textContent = locLine(c);
+    document.getElementById('c-since').textContent = c.created_at ? fmtWhen(c.created_at) : '—';
+    var subs = d.submissions || [];
+    var latest = subs[0];
+    var stEl = document.getElementById('c-status');
+    stEl.innerHTML = '';
+    if (latest) {
+      var dot = document.createElement('span');
+      dot.className = 'status-dot status-' + (latest.status || 'new');
+      stEl.appendChild(dot);
+      stEl.appendChild(document.createTextNode(latest.status || 'new'));
+    } else {
+      stEl.textContent = 'new';
+    }
+
+    var focus = document.getElementById('focus-builds');
+    focus.innerHTML = '';
+    var list = document.getElementById('orders-list');
+    list.innerHTML = '';
+    if (!subs.length) {
+      list.innerHTML = '<p class="empty">No designs yet.</p>';
+    } else {
+      var lab = document.createElement('p');
+      lab.className = 'focus-label';
+      lab.textContent = 'Current design';
+      focus.appendChild(lab);
+      var track = document.createElement('div');
+      track.className = 'est-track';
+      track.appendChild(orderCard(subs[0], d.installs || []));
+      focus.appendChild(track);
+      if (subs.length === 1) {
+        list.innerHTML = '<p class="empty">This is the only design on file.</p>';
+      } else {
+        subs.slice(1).forEach(function (s) { list.appendChild(orderCard(s, d.installs || [])); });
+      }
+    }
+
+    var calls = d.calls || [];
+    var callBox = document.getElementById('calls-list');
+    var callCount = document.getElementById('call-count');
+    callBox.innerHTML = '';
+    if (!calls.length) {
+      callCount.textContent = '';
+      callBox.innerHTML = '<p class="empty">No calls logged yet.</p>';
+    } else {
+      callCount.textContent = calls.length + (calls.length === 1 ? ' call' : ' calls');
+      calls.forEach(function (call) {
+        var row = document.createElement('div');
+        row.className = 'call-row';
+        var dir = document.createElement('span');
+        dir.className = 'call-dir ' + (call.direction || '');
+        dir.textContent = call.direction === 'inbound' ? 'In' : 'Out';
+        var body = document.createElement('div');
+        body.className = 'call-body';
+        var top = document.createElement('div');
+        top.className = 'call-top';
+        var outcome = document.createElement('span');
+        outcome.className = 'call-outcome';
+        outcome.textContent = CALL_OUTCOME[call.outcome] || call.outcome || '';
+        top.appendChild(outcome);
+        var when = document.createElement('span');
+        when.className = 'note-time';
+        when.textContent = fmtWhen(call.called_at);
+        top.appendChild(when);
+        body.appendChild(top);
+        if (call.notes) {
+          var n = document.createElement('div');
+          n.className = 'note-text';
+          n.textContent = call.notes;
+          body.appendChild(n);
+        }
+        row.appendChild(dir);
+        row.appendChild(body);
+        callBox.appendChild(row);
+      });
+    }
+
+    var notes = d.notes || [];
+    var wrap = document.getElementById('notes-list');
+    wrap.innerHTML = '';
+    if (!notes.length) {
+      wrap.innerHTML = '<p class="empty">No notes yet.</p>';
+    } else {
+      notes.forEach(function (n, i) {
+        var item = document.createElement('div');
+        item.className = 'note-item' + (i === 0 ? ' latest' : '');
+        var text = document.createElement('div');
+        text.className = 'note-text';
+        text.textContent = n.text;
+        var time = document.createElement('div');
+        time.className = 'note-time';
+        time.textContent = (i === 0 ? 'Latest — ' : '') + fmtWhen(n.created_at);
+        item.appendChild(text);
+        item.appendChild(time);
+        wrap.appendChild(item);
+      });
+    }
+  }).catch(function (err) {
+    if (err && err.message === 'signed out') return;
+    location.replace('portal-partner.html#leads');
+  });
+}
+</script>
+</body>
+</html>

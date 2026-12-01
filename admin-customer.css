@@ -1,0 +1,343 @@
+/* Shared customer-detail styles, extracted from admin-customer.html.
+   Used by the admin customer page and the partner lead page. */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --black:#040407;--deep:#08080f;--chrome:#c8cdd6;--silver:#8a909e;--bright:#e8ecf4;--dim:#2a2d38;
+  --sp-blue:#2cc0fd;--sp-blue-deep:#1c8fc2;--sp-orange:#f6941f;
+}
+body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond',serif;min-height:100vh}
+
+header{border-bottom:1px solid var(--dim);border-image:linear-gradient(90deg,var(--sp-blue),var(--sp-orange)) 1;padding:20px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.h-brand{display:flex;align-items:center;gap:14px}
+.h-brand img{width:34px;height:34px;object-fit:contain}
+.h-brand-text{display:flex;flex-direction:column;gap:2px}
+.h-title{font-family:'Syncopate',sans-serif;font-size:12px;letter-spacing:0.2em;color:var(--bright)}
+.h-sub{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:var(--silver);text-transform:uppercase}
+.h-actions{display:flex;gap:12px;align-items:center}
+.back-link{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.15em;color:var(--silver);text-decoration:none;text-transform:uppercase}
+.back-link:hover{color:var(--bright)}
+.act-badge{display:inline-block;margin-left:6px;font-family:'DM Mono',monospace;font-size:9px;line-height:1;color:var(--black);background:var(--sp-orange);border-radius:20px;padding:3px 6px;vertical-align:top}
+.logout{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.15em;color:var(--silver);text-transform:uppercase;background:none;border:1px solid var(--dim);padding:9px 18px;cursor:pointer;transition:all 0.3s}
+.logout:hover{border-color:var(--sp-blue);color:var(--bright)}
+
+main{max-width:1100px;margin:0 auto;padding:48px 40px 100px}
+.sec-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.4em;color:var(--dim);text-transform:uppercase;margin-bottom:8px}
+h2{font-size:30px;font-weight:300;color:var(--bright);margin-bottom:8px}
+
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:28px 0 56px;padding:24px 0;border-top:1px solid var(--dim);border-bottom:1px solid var(--dim)}
+.info-item .il{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:var(--dim);text-transform:uppercase;margin-bottom:6px}
+.info-item .iv{font-size:18px;color:var(--bright);font-weight:300}
+
+section{margin-bottom:56px}
+
+/* follow-up controls */
+.followup{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:0 0 44px;padding:20px 22px;border:1px solid var(--dim);background:rgba(255,255,255,0.02)}
+.followup .fu-field{display:flex;flex-direction:column;gap:7px}
+.followup label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:var(--dim);text-transform:uppercase}
+.followup select,.followup input[type="date"]{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:12px;padding:9px 11px;outline:none}
+.followup select:focus,.followup input[type="date"]:focus{border-color:var(--sp-blue)}
+.followup .fu-hint{flex:1 1 220px;font-size:13px;color:var(--silver);line-height:1.5;min-width:200px}
+.followup .fu-msg{font-family:'DM Mono',monospace;font-size:11px;color:#5fd08a}
+
+/* order history */
+.order-card{border:1px solid var(--dim);margin-bottom:16px;padding:20px 24px}
+/* SHOP VIEW (13 Oct 2026): the page opens on the build that matters (chosen,
+   else won, else newest) and keeps everything else one big tap away. */
+#focus-builds{margin:0 0 28px}
+#focus-builds:empty{display:none}
+.focus-label{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.15em;color:var(--sp-blue);text-transform:uppercase;margin:0 0 10px}
+.focus-card{border-color:var(--sp-blue);border-width:2px}
+.show-all-btn{display:block;width:100%;min-height:56px;margin:0 0 28px;font-family:'DM Mono',monospace;font-size:14px;letter-spacing:0.08em;text-transform:uppercase;font-weight:700;color:var(--bright);background:transparent;border:2px solid var(--sp-blue);cursor:pointer;padding:14px 16px}
+.show-all-btn:hover{background:rgba(255,255,255,0.04)}
+#history-section.collapsed{display:none}
+.fold{margin-top:16px;border:1px solid var(--dim)}
+.fold-head{cursor:pointer;list-style:none;min-height:52px;display:flex;align-items:center;padding:12px 16px;font-family:'DM Mono',monospace;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:var(--bright);user-select:none}
+.fold-head::-webkit-details-marker{display:none}
+.fold-head::before{content:'\25B8';margin-right:10px;color:var(--sp-blue);transition:transform .15s}
+.fold[open]>.fold-head::before{transform:rotate(90deg)}
+.fold>.adj-block,.fold>.install-block{margin-top:0;padding:4px 16px 16px;border-top:none}
+.est-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:6px;scrollbar-width:thin}
+.est-track>.order-card{flex:0 0 88%;max-width:88%;scroll-snap-align:start;margin-bottom:0;min-width:0;box-sizing:border-box}
+.est-track>.order-card:only-child{flex-basis:100%;max-width:100%}
+.won-card{border-color:#3fb47a}
+.focus-card{border-color:var(--sp-blue)}
+.est-ind{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);text-align:center;margin:10px 0 0;pointer-events:none;user-select:none}
+.order-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.order-date{font-family:'DM Mono',monospace;font-size:11px;color:var(--dim)}
+.order-price{font-size:24px;color:var(--bright);font-weight:300}
+.order-summary{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver);margin-bottom:14px;line-height:1.6}
+.order-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.order-link{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.1em;color:var(--sp-blue);text-decoration:none;text-transform:uppercase}
+.order-link:hover{color:var(--bright)}
+select{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:12px;padding:7px 10px;outline:none}
+select:focus{border-color:var(--sp-blue)}
+.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+.status-new{background:var(--sp-blue)}
+.status-contacted,.status-quoted{background:var(--sp-orange)}
+.status-won{background:#5fd08a}
+.status-lost{background:var(--dim)}
+
+.btn{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.1em;color:var(--black);background:var(--sp-blue);padding:8px 16px;border:none;text-transform:uppercase;cursor:pointer;transition:background 0.2s;font-weight:700;text-decoration:none;display:inline-block}
+.btn:hover{background:#5ad0ff}
+
+/* price adjustment */
+.adj-block{margin-top:14px;padding-top:14px;border-top:1px solid var(--dim)}
+.adj-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;margin-bottom:10px}
+.adj-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.adj-form input{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:12px;padding:7px 9px;outline:none}
+.adj-form input:focus{border-color:var(--sp-blue)}
+.adj-form input.adj-amt{width:110px}
+.adj-form input.adj-days{width:80px}
+.adj-form input.adj-rate{width:110px}
+.adj-kind.adj-override{color:var(--sp-blue);border:1px solid rgba(44,192,253,0.45);background:rgba(44,192,253,0.1)}
+.adj-kind.adj-travel{color:#f6941f;border:1px solid rgba(246,148,31,0.55);background:rgba(246,148,31,0.16)}
+.adj-travel-calc{font-family:'DM Mono',monospace;font-size:12px;color:var(--bright)}
+.adj-form input.adj-note{flex:1;min-width:150px;font-family:'Cormorant Garamond',serif;font-size:15px}
+.adj-form select{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:12px;padding:7px 9px;outline:none}
+.adj-form select:focus{border-color:var(--sp-blue)}
+.adj-form select.adj-item-sel{max-width:260px}
+.adj-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.adj-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.adj-kind{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;padding:3px 8px;border-radius:20px;flex-shrink:0}
+.adj-kind.adj-comp{color:#5fd08a;border:1px solid rgba(95,208,138,0.45);background:rgba(95,208,138,0.12)}
+.adj-kind.adj-percent{color:var(--sp-blue);border:1px solid rgba(44,192,253,0.45);background:rgba(44,192,253,0.1)}
+.adj-kind.adj-amount{color:var(--sp-orange);border:1px solid rgba(246,148,31,0.45);background:rgba(246,148,31,0.1)}
+/* Direction beats kind on the chip. Whether a line ADDS to the price is the
+   thing you need to see at a glance; whether it was a percent or a flat
+   amount is the detail. Declared after the kind colours so it wins. */
+.adj-kind.adj-up{color:#f6941f;border:1px solid rgba(246,148,31,0.55);background:rgba(246,148,31,0.16)}
+.adj-kind.adj-down{color:#5fd08a;border:1px solid rgba(95,208,138,0.45);background:rgba(95,208,138,0.12)}
+.adj-dir-hint{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);line-height:1.6;margin-top:8px;flex-basis:100%}
+.adj-text{font-size:15px;color:var(--bright)}
+.adj-form button{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--black);background:var(--sp-blue);padding:7px 12px;border:none;text-transform:uppercase;cursor:pointer;font-weight:700}
+.adj-form button:hover{background:#5ad0ff}
+.adj-current{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+.adj-amt-shown{font-size:18px;font-weight:300}
+.adj-amt-shown.down{color:#e0684f}
+.adj-amt-shown.up{color:#5fd08a}
+.adj-note-shown{font-size:14px;color:var(--silver)}
+.adj-net{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);text-transform:uppercase;letter-spacing:0.05em}
+.adj-net strong{font-family:'Cormorant Garamond',serif;font-size:16px;color:var(--bright);text-transform:none;letter-spacing:normal}
+.adj-clear{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--dim);text-transform:uppercase;background:none;border:1px solid var(--dim);padding:6px 10px;cursor:pointer}
+.adj-clear:hover{border-color:#e0684f;color:#e0684f}
+
+/* call log */
+.call-form{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;align-items:flex-end}
+.call-form .cf{display:flex;flex-direction:column;gap:6px}
+.call-form label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:var(--dim);text-transform:uppercase}
+.call-form select,.call-form input{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:12px;padding:9px 11px;outline:none}
+.call-form select:focus,.call-form input:focus{border-color:var(--sp-blue)}
+.call-form input[type="text"]{font-family:'Cormorant Garamond',serif;font-size:15px}
+.call-form .grow{flex:1 1 200px;min-width:160px}
+.call-row{display:flex;gap:14px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--dim)}
+.call-dir{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;padding:4px 8px;border:1px solid var(--dim);border-radius:20px;flex-shrink:0;margin-top:2px}
+.call-dir.outbound{color:var(--sp-blue);border-color:rgba(44,192,253,0.4)}
+.call-dir.inbound{color:var(--sp-orange);border-color:rgba(246,148,31,0.4)}
+.call-body{flex:1;min-width:0}
+.call-top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.call-outcome{font-size:16px;color:var(--bright);font-weight:300}
+.call-when{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:0.05em}
+.call-notes{font-size:14px;color:var(--silver);line-height:1.5;white-space:pre-wrap}
+.call-count{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px}
+
+/* notes */
+.note-form{display:flex;gap:10px;margin-bottom:28px}
+.note-form textarea{flex:1;background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'Cormorant Garamond',serif;font-size:16px;padding:12px 14px;outline:none;resize:vertical;min-height:44px}
+.note-form textarea:focus{border-color:var(--sp-blue)}
+.note-item{padding:14px 0;border-bottom:1px solid var(--dim)}
+.note-item:first-child{padding-top:0}
+.note-item.latest{border-left:2px solid var(--sp-orange);padding-left:16px}
+.note-text{font-size:16px;color:var(--chrome);font-weight:300;line-height:1.5;margin-bottom:6px}
+.note-time{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);text-transform:uppercase}
+
+.empty{font-family:'DM Mono',monospace;font-size:12px;color:var(--dim)}
+
+/* payments */
+.payment-form{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap}
+.payment-form input,.payment-form select{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'Cormorant Garamond',serif;font-size:15px;padding:10px 12px;outline:none}
+.payment-form input:focus,.payment-form select:focus{border-color:var(--sp-blue)}
+.payment-form #pay-amount{width:110px}
+.payment-form #pay-method{width:140px;font-family:'DM Mono',monospace;font-size:12px}
+.payment-form #pay-date{width:150px;font-family:'DM Mono',monospace;font-size:12px}
+.payment-form #pay-submission,.payment-form #pay-phase{width:190px;font-family:'DM Mono',monospace;font-size:12px}
+.payment-job{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--silver)}
+.payment-job.unset{color:#ffd970}
+.payment-assign{font-family:'DM Mono',monospace;font-size:10px;background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);padding:4px 6px;margin-top:4px}
+.payment-form #pay-note{flex:1;min-width:160px}
+.payment-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--dim)}
+.payment-row:first-child{padding-top:0}
+.payment-main{display:flex;flex-direction:column;gap:3px}
+.payment-amt{font-size:18px;color:var(--bright);font-weight:300}
+.payment-meta{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);text-transform:uppercase;letter-spacing:0.05em}
+.payment-note{font-size:13px;color:var(--silver);margin-top:2px}
+.payment-del{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--dim);text-transform:uppercase;background:none;border:1px solid var(--dim);padding:6px 10px;cursor:pointer;flex-shrink:0}
+.payment-del:hover{border-color:#e0684f;color:#e0684f}
+.payment-total{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver);margin-bottom:16px;text-transform:uppercase;letter-spacing:0.05em}
+
+.install-block{margin-top:16px;padding-top:14px;border-top:1px solid var(--dim)}
+.install-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;margin-bottom:10px}
+.install-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.install-row:last-child{margin-bottom:0}
+.install-item{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver);text-transform:uppercase;letter-spacing:0.05em;width:70px;flex-shrink:0}
+.install-done{font-size:14px;color:var(--bright);flex:1}
+.install-del{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--dim);text-transform:uppercase;background:none;border:1px solid var(--dim);padding:5px 9px;cursor:pointer;flex-shrink:0}
+.install-del:hover{border-color:#e0684f;color:#e0684f}
+.install-form{display:flex;gap:8px;align-items:center;flex:1;flex-wrap:wrap}
+.install-form input{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:12px;padding:7px 9px;outline:none}
+.install-form input:focus{border-color:var(--sp-blue)}
+.install-form input[type="date"]{width:140px}
+.install-form input[type="number"]{width:80px}
+.install-form button{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--black);background:var(--sp-blue);padding:7px 12px;border:none;text-transform:uppercase;cursor:pointer;font-weight:700}
+.install-form button:hover{background:#5ad0ff}
+.install-form button.ghost{background:none;border:1px solid var(--sp-blue);color:var(--sp-blue)}
+.install-form button.ghost:hover{background:rgba(43,181,232,0.12)}
+.plan-wrap{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(42,45,56,0.7)}
+.plan-out:empty{display:none}
+.plan-list{margin-top:10px;border:1px solid rgba(43,181,232,0.4);background:rgba(43,181,232,0.06);padding:10px 12px}
+.plan-row{display:flex;justify-content:space-between;gap:14px;font-size:14px;color:var(--fg);padding:3px 0}
+.plan-what{color:var(--bright)}
+.plan-when{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver);white-space:nowrap}
+.plan-warn{margin-top:8px;font-size:12px;color:var(--sp-orange);line-height:1.5}
+.plan-err{margin-top:8px;font-size:12px;color:#e0684f;line-height:1.5}
+/* The state a job is actually in, spelled out rather than left to be inferred
+   from a date. Derived from the install date every time it renders, so it
+   cannot drift out of step with the schedule the way a second stored field
+   would. */
+.install-state{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;padding:3px 8px;border-radius:20px;flex-shrink:0}
+.install-state.pending{color:var(--dim);border:1px solid var(--dim)}
+.install-state.scheduled{color:var(--sp-blue);border:1px solid rgba(43,181,232,0.5);background:rgba(43,181,232,0.1)}
+.install-state.installed{color:#5fd08a;border:1px solid rgba(95,208,138,0.5);background:rgba(95,208,138,0.1)}
+.sep-btn{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--sp-blue);background:none;border:1px solid rgba(43,181,232,0.5);padding:5px 9px;cursor:pointer;text-transform:uppercase;margin-left:10px}
+.sep-btn:hover{background:rgba(43,181,232,0.12)}
+
+/* Invoicing. Amounts here are shown to the penny, unlike the rounded prices
+   elsewhere on this page: this is the figure a customer is actually asked to
+   pay, and rounding it would put the CRM and their invoice out of step. */
+.inv-block{margin-top:16px;padding-top:14px;border-top:1px solid var(--dim)}
+.inv-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;margin-bottom:10px}
+.inv-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.inv-row:last-child{margin-bottom:0}
+.inv-kind{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver);text-transform:uppercase;letter-spacing:0.05em;width:70px;flex-shrink:0}
+.inv-amt{font-size:14px;color:var(--bright)}
+.inv-state{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;padding:3px 8px;border-radius:20px;flex-shrink:0}
+.inv-state.open{color:var(--sp-blue);border:1px solid rgba(43,181,232,0.5);background:rgba(43,181,232,0.1)}
+.inv-state.paid{color:#5fd08a;border:1px solid rgba(95,208,138,0.5);background:rgba(95,208,138,0.1)}
+.inv-state.void{color:var(--dim);border:1px solid var(--dim)}
+.inv-btn{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:6px 10px;cursor:pointer;background:none;border:1px solid rgba(43,181,232,0.5);color:var(--sp-blue)}
+.inv-btn:hover{background:rgba(43,181,232,0.12)}
+.inv-btn[disabled]{opacity:0.45;pointer-events:none}
+.inv-btn.send{background:var(--sp-blue);color:var(--black);border-color:var(--sp-blue);font-weight:700}
+.inv-btn.send:hover{background:#5ad0ff}
+.inv-btn.quiet{border-color:var(--dim);color:var(--dim)}
+.inv-btn.quiet:hover{border-color:#e0684f;color:#e0684f;background:none}
+.inv-link{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--sp-blue);text-decoration:none;border-bottom:1px solid rgba(43,181,232,0.4)}
+.inv-paychoice{margin:0 0 10px;padding:8px 10px;border:1px dashed rgba(43,181,232,0.45);border-radius:6px}
+.inv-paylabel{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--silver,#9aa);margin-bottom:6px}
+.inv-payopt{display:block;font-size:13px;margin:3px 0;cursor:pointer}
+.inv-pline.inv-fee{color:#f0b44c}
+.inv-feetag{font-size:11px;color:#f0b44c;margin:0 6px}
+.inv-disctag{font-size:11px;color:#6fcf97;margin:0 6px}
+.bal-disc span{color:#6fcf97}
+.inv-pline.inv-disc span{color:#6fcf97}
+.inv-preview{margin:4px 0 10px;padding:12px 14px;border:1px solid rgba(43,181,232,0.45);background:rgba(43,181,232,0.06);border-radius:8px}
+.inv-pline{display:flex;justify-content:space-between;gap:14px;font-size:13px;color:var(--fg);margin-bottom:4px}
+.inv-ptotal{display:flex;justify-content:space-between;gap:14px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(43,181,232,0.35);font-size:15px;color:var(--bright)}
+.inv-note{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.5}
+.inv-doc{margin-top:10px;border-top:1px solid rgba(43,181,232,0.25);padding-top:8px}
+.inv-doc summary{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--sp-blue);cursor:pointer}
+.inv-memo{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);white-space:pre-wrap;margin:8px 0 0;line-height:1.6;overflow-x:auto}
+.inv-warn{margin-top:10px;padding:9px 11px;border:1px solid rgba(224,180,79,0.5);background:rgba(224,180,79,0.08);color:#e0b44f;font-size:12px;line-height:1.5;border-radius:6px}
+.inv-err{margin-top:8px;color:#e0684f;font-size:12px;line-height:1.5}
+/* Where the job stands, above the Stripe buttons: total, what came in, what is left. */
+.bal-box{margin:0 0 12px;padding:12px 14px;border:1px solid var(--dim);border-radius:8px;background:rgba(255,255,255,0.02)}
+.bal-line{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:14px;color:var(--fg);margin-bottom:4px}
+.bal-line span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bal-sub{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);margin:8px 0 4px}
+.bal-pay{display:flex;justify-content:space-between;gap:14px;font-size:12px;color:var(--silver);padding:2px 0 2px 10px;border-left:2px solid rgba(95,208,138,0.4);margin-bottom:3px}
+.bal-pay span:last-child{color:#5fd08a;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bal-none{font-size:12px;color:var(--dim);padding-left:10px}
+.bal-due{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--dim);font-size:17px;color:var(--bright)}
+.bal-due strong{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bal-full{color:#5fd08a}
+.inv-done{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5fd08a}
+.payment-edit{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.payment-edit input,.payment-edit select{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:12px;padding:6px 8px}
+.payment-edit input[type=number]{width:110px}
+.payment-btns{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+/* Bill by phase: tick the parts, see the total, one Stripe bill. */
+.ph-panel{margin:0 0 14px;padding:12px 14px;border:1px solid rgba(43,181,232,0.45);border-radius:8px;background:rgba(43,181,232,0.04)}
+.ph-head{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--sp-blue);margin-bottom:4px}
+.ph-explain{font-size:12px;color:var(--silver);line-height:1.5;margin-bottom:10px}
+.ph-phase{padding:8px 0;border-top:1px solid var(--dim)}
+.ph-title{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--bright);margin-bottom:4px}
+.ph-title span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--silver)}
+.ph-part{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:4px 8px;font-size:12px;color:var(--fg);padding:4px 0 4px 4px;cursor:pointer}
+.ph-part input{width:16px;height:16px;accent-color:#2bb5e8;margin:0}
+.ph-part.off{opacity:0.5;cursor:default}
+.ph-what{line-height:1.4}
+.ph-nums{grid-column:2;font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:0.03em}
+.ph-left{grid-row:1/span 2;grid-column:3;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.ph-left.done{color:#5fd08a;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase}
+.ph-auto{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#e0b44f;border:1px solid rgba(224,180,79,0.5);border-radius:10px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.ph-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(43,181,232,0.35);font-size:16px;color:var(--bright)}
+.ph-total strong{font-variant-numeric:tabular-nums}
+.ph-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tg-panel{margin:0 0 18px}
+.tg-panel>summary{cursor:pointer;list-style-position:inside}
+.tg-builds{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 8px}
+.tg-build{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg);cursor:pointer}
+.tg-build input{width:16px;height:16px;accent-color:#2bb5e8;margin:0}
+.tg-per div{line-height:1.5}
+.inv-other{margin-top:4px}
+.inv-other summary{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);cursor:pointer;margin-bottom:8px}
+.payment-total strong{color:var(--bright);font-size:15px;font-family:'Cormorant Garamond',serif;letter-spacing:normal;text-transform:none}
+
+/* iPad (Oct 2026): the estimate's action row wrapped into a ragged second
+   line of 24-30px buttons, and the scope Save / Use standard buttons rendered
+   as unstyled browser buttons. Even 40px targets and one consistent style.
+   Tablet-only so phone and desktop are untouched. */
+@media (min-width:761px) and (max-width:1199px){
+  header{padding:18px 28px}
+  main{padding:40px 28px 90px}
+  .order-actions{gap:8px}
+  .order-actions > *{min-height:40px;box-sizing:border-box}
+  .order-actions .sep-btn{margin-left:0}
+  .order-actions .order-link,.order-actions .sep-btn,.order-actions button,.order-actions a{display:inline-flex;align-items:center;justify-content:center}
+  .sep-btn{padding:9px 12px}
+  .concrete-scope button{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--sp-blue);background:none;border:1px solid rgba(43,181,232,0.5);padding:9px 14px;min-height:40px;margin:8px 8px 0 0;cursor:pointer}
+  .concrete-scope button.ghost{color:var(--silver);border-color:var(--dim)}
+  main select,main input[type=date],main input[type=text],main input[type=number],main input:not([type]){min-height:40px;box-sizing:border-box}
+  main button{min-height:36px}
+}
+@media (max-width:760px){
+  header{padding:16px 20px}
+  .h-actions{gap:8px}
+  main{padding:32px 18px 80px}
+  h2{font-size:24px}
+  .info-grid{grid-template-columns:repeat(2,1fr);gap:20px;margin:22px 0 44px;padding:20px 0}
+  .order-card{padding:16px}
+  .order-price{font-size:20px}
+  .note-form{flex-direction:column}
+  .payment-form{flex-direction:column}
+  .payment-form input,.payment-form select{width:100%}
+  /* Phone overflow (13 Oct 2026): the phase-bill labels are set width:auto
+     inline and .inv-kind never shrinks, so a long "#7 + #38 · ALL OF PHASE 1 …"
+     line sized itself to one unbroken row and widened the whole page, which
+     iOS then zoomed out to fit. On a phone let them shrink and wrap, and let
+     the schedule rows wrap so the Remove buttons stay on screen. */
+  .inv-kind{flex-shrink:1;min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .install-row{flex-wrap:wrap}
+  .install-done{min-width:0;overflow-wrap:anywhere}
+}
+@media (max-width:420px){
+  .h-title{font-size:11px}
+  .back-link{font-size:10px}
+  .logout{padding:7px 12px;font-size:10px}
+}
+#sched-top{margin:10px 0 16px;padding:12px 14px;border:1px solid #2a2f3a;border-radius:10px;background:#12151c}
+#sched-top .st-h{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#9aa3b2;margin-bottom:8px}
+#sched-top .st-row{display:flex;flex-wrap:wrap;gap:8px}
+#sched-top .st{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:#1a1e27;font-size:14px}
+#sched-top .st i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid #555}
+#sched-top .k-shop{background:#f6941f}#sched-top .k-shed{background:#2cc0fd}#sched-top .k-prep{background:#fff}#sched-top .k-pour{background:#8a8f99}#sched-top .k-materials{background:#a78bfa}#sched-top .k-other{background:#3a4050}
+#sched-top .st.done{opacity:.55}#sched-top .warn{color:#ff8a72;margin-top:8px;font-size:13px}

@@ -15,17 +15,29 @@
  *              deposit is on it. Agreement, progress, warranties. Nothing else.
  */
 
+import { fullAddress } from "./address.js";
+import { shedStyleName } from "./quotelines.js";
+
 export const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
 
 /* PARTNER SALES TEAMS — outside companies that help sell sheds.
  *
  * A "partner" login belongs to exactly one team (portal_users.sales_team).
  * It may NOT use any /admin/* route (index.js only lets role "sales" through)
- * and sees nothing but /portal/partner/*, which returns only customers the
- * owner has explicitly shared with that team (customers.shared_team = team).
- * Nothing is shared by default, so a new partner login shows zero data.
- * More rep logins can be added under the same team later; they all see the
- * same shared list.
+ * and sees only /portal/partner/*:
+ *   GET /portal/partner/leads — customers the owner has shared with that team
+ *     (customers.shared_team = team). Contact, status, latest note, design
+ *     summary; no prices or payments.
+ *   GET /portal/partner/leads/:id — full contact, notes, calls, builds (style/
+ *     size/3D), installs; no prices, payments, invoices, or other customers.
+ *   GET /portal/partner/schedule — won-order installs. Shared (own) customers
+ *     get full contact plus what is being built (style, size, 3D preview).
+ *     Every other ShedPro job is a preview only: first name or "Job", style,
+ *     size, date, and 3D preview. No prices, payments, phone, email, address,
+ *     or notes on those jobs. Money is omitted for own jobs too.
+ * A new partner login has zero shared leads; other ShedPro jobs still show
+ * as previews on the schedule. More rep logins under the same team share
+ * the same list.
  *
  * `internal` is owner-only context (GET /portal/teams) — never sent to a
  * partner session. */
@@ -121,6 +133,154 @@ const SALES_ALLOW = [
 ].map(([m, r]) => [m, new RegExp(r)]);
 export function salesMayUse(method, path) {
   return SALES_ALLOW.some(([m, r]) => m === method && r.test(path));
+}
+
+
+/* Partner schedule names: own jobs keep the full name; everyone else is
+   first name only, or "Job" when there is no name to show. */
+export function firstNameOrJob(name) {
+  const t = String(name == null ? "" : name).trim();
+  if (!t) return "Job";
+  return t.split(/\s+/)[0] || "Job";
+}
+
+/* What is being built — size, style, siding, roof, colour names.
+   Never redline, prices, notes, or the rest of config. */
+function cleanLabel(s, max) {
+  const t = String(s == null ? "" : s).trim();
+  if (!t) return "";
+  return t.length <= (max || 80) ? t : t.slice(0, max || 80);
+}
+function roofLabel(t) {
+  const v = cleanLabel(t, 40);
+  if (!v) return "";
+  if (/^shingle/i.test(v)) return "Shingle";
+  if (/^metal/i.test(v)) return "Metal";
+  return v.charAt(0).toUpperCase() + v.slice(1);
+}
+export function partnerBuildPreview(config) {
+  if (!config || typeof config !== "object") return null;
+  const q = {};
+  if (config.w != null && config.w !== "") q.w = config.w;
+  if (config.l != null && config.l !== "") q.l = config.l;
+  if (config.style) {
+    q.style = config.style;
+    q.style_label = shedStyleName(config.style);
+  }
+  if (config.siding) q.siding = cleanLabel(config.siding);
+  if (config.roofType) q.roof = roofLabel(config.roofType);
+  const names = config.colorNames || {};
+  const colors = {};
+  if (names.siding) colors.siding = cleanLabel(names.siding);
+  if (names.trim) colors.trim = cleanLabel(names.trim);
+  if (names.roof) colors.roof = cleanLabel(names.roof);
+  if (Object.keys(colors).length) q.colors = colors;
+  return Object.keys(q).length ? q : null;
+}
+
+/* Shape one install for a partner. `team` is portal_users.sales_team.
+   Own = customers.shared_team matches that team. */
+export function partnerScheduleItem(r, team, deps) {
+  const own = !!(team && r.shared_team && r.shared_team === team);
+  let details = {};
+  try { details = JSON.parse(r.details) || {}; } catch (e) { details = {}; }
+  const summary = (deps && deps.configSummary) ? (deps.configSummary(details.config) || "") : "";
+  let design_url = null;
+  if (deps && deps.designLinkFor) {
+    const u = deps.designLinkFor(details);
+    if (u) design_url = u;
+  }
+  const item = {
+    id: r.id,
+    item: r.item,
+    install_date: r.install_date,
+    days: r.days == null || r.days === "" ? null : Number(r.days),
+    done_at: r.done_at || null,
+    own,
+    customer_name: own ? (r.customer_name || "Job") : firstNameOrJob(r.customer_name),
+    summary,
+    design_url,
+    build: partnerBuildPreview(details.config)
+  };
+  if (own) {
+    item.customer_id = r.customer_id;
+    item.submission_id = r.submission_id;
+    item.customer_phone = r.customer_phone || null;
+    item.customer_email = r.customer_email || null;
+    item.address = fullAddress(r) || null;
+    item.note = r.note || null;
+  }
+  return item;
+}
+
+
+const PARTNER_MONEY_KEY = /^(quoted_price|quotedPrice|latest_quoted_price|latest_consult_estimate|price|effective_price|redline|payments|payment|invoice|invoices|amount|total|balance|deposit|calendar_url)$/i;
+
+/* True when an object (recursively) carries a money or billing key.
+   Used by the partner lead/schedule payloads and their tests. */
+export function hasMoneyFields(value) {
+  let hit = false;
+  try {
+    JSON.stringify(value, (k, v) => { if (k && PARTNER_MONEY_KEY.test(k)) hit = true; return v; });
+  } catch (e) {}
+  return hit;
+}
+
+function parsePortalDetails(raw) {
+  try { return JSON.parse(raw || "{}") || {}; } catch (e) { return {}; }
+}
+
+export function partnerLeadListItem(row, deps) {
+  const details = parsePortalDetails(row.latest_details);
+  const config = details.config || null;
+  const summary = (deps && deps.configSummary && config) ? (deps.configSummary(config) || "") : "";
+  let design_url = null;
+  if (deps && deps.designLinkFor) {
+    const u = deps.designLinkFor(details);
+    if (u) design_url = u;
+  }
+  return {
+    id: row.id,
+    name: row.name || "",
+    email: row.email || null,
+    phone: row.phone || null,
+    address: row.address || null,
+    city: row.city || null,
+    state: row.state || null,
+    zip: row.zip || null,
+    created_at: row.created_at || null,
+    shared_at: row.shared_at || null,
+    latest_status: row.latest_status || "new",
+    latest_submission_at: row.latest_submission_at || null,
+    latest_submission_id: row.latest_submission_id || null,
+    submission_count: Number(row.submission_count) || 0,
+    latest_note: row.latest_note || null,
+    latest_note_at: row.latest_note_at || null,
+    latest_call_at: row.latest_call_at || null,
+    latest_is_consult: !!(details && details.consult === true),
+    latest_summary: summary,
+    latest_build: partnerBuildPreview(config),
+    design_url
+  };
+}
+
+export function partnerLeadSubmission(s, deps) {
+  const details = parsePortalDetails(s.details);
+  const config = details.config || null;
+  const summary = (deps && deps.configSummary && config) ? (deps.configSummary(config) || "") : "";
+  let design_url = null;
+  if (deps && deps.designLinkFor) {
+    const u = deps.designLinkFor(details);
+    if (u) design_url = u;
+  }
+  return {
+    id: s.id,
+    status: s.status || "new",
+    created_at: s.created_at || null,
+    summary,
+    design_url,
+    build: partnerBuildPreview(config)
+  };
 }
 
 /* deps: { json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin, orderHasDeposit, trackPayload } */
@@ -272,9 +432,10 @@ export async function handlePortal(request, env, origin, path, deps) {
 
   // ---------- partner sales team ----------
   /* Team is read from portal_users on every call (not the token), so
-     disabling the login or changing its team takes effect at once. Only
-     customers with shared_team = that team are ever returned; no prices,
-     payments, invoices or schedule. */
+     disabling the login or changing its team takes effect at once. Leads
+     are only customers with shared_team = that team. The schedule lists
+     every won-order install, but non-shared jobs are redacted to a preview
+     (no prices, payments, contact, or notes). */
   if (path.startsWith("/portal/partner/")) {
     if (role !== "partner") return json({ error: "Forbidden" }, 403, origin);
     const u = await env.DB.prepare("SELECT id, name, sales_team FROM portal_users WHERE id=? AND role='partner' AND disabled_at IS NULL").bind(sess.uid).first();
@@ -282,9 +443,82 @@ export async function handlePortal(request, env, origin, path, deps) {
     if (!team) return json({ error: "Forbidden" }, 403, origin);
     if (path === "/portal/partner/leads" && method === "GET") {
       const { results } = await env.DB.prepare(
-        "SELECT id, name, email, phone, address, city, state, zip, shared_at FROM customers WHERE shared_team = ? AND shared_team IS NOT NULL ORDER BY shared_at DESC, id DESC"
+        `SELECT c.id, c.name, c.email, c.phone, c.address, c.city, c.state, c.zip, c.created_at, c.shared_at,
+                (SELECT s.id FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_submission_id,
+                (SELECT s.details FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_details,
+                (SELECT s.status FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_status,
+                (SELECT s.created_at FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_submission_at,
+                (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id AND s.status != 'superseded') AS submission_count,
+                (SELECT n.text FROM notes n WHERE n.customer_id = c.id ORDER BY n.created_at DESC LIMIT 1) AS latest_note,
+                (SELECT n.created_at FROM notes n WHERE n.customer_id = c.id ORDER BY n.created_at DESC LIMIT 1) AS latest_note_at,
+                (SELECT cl.called_at FROM calls cl WHERE cl.customer_id = c.id ORDER BY cl.called_at DESC LIMIT 1) AS latest_call_at
+         FROM customers c
+         WHERE c.shared_team = ? AND c.shared_team IS NOT NULL
+         ORDER BY c.shared_at DESC, c.id DESC`
       ).bind(team).all();
-      return json({ team: SALES_TEAMS[team].label, leads: results || [] }, 200, origin);
+      const leads = (results || []).map((row) => partnerLeadListItem(row, deps));
+      return json({ team: SALES_TEAMS[team].label, leads }, 200, origin);
+    }
+    const leadM = path.match(/^\/portal\/partner\/leads\/(\d+)$/);
+    if (leadM && method === "GET") {
+      const cid = Number(leadM[1]);
+      const c = await env.DB.prepare(
+        "SELECT id, name, email, phone, address, city, state, zip, created_at, shared_at, shared_team FROM customers WHERE id = ? AND shared_team = ? AND shared_team IS NOT NULL"
+      ).bind(cid, team).first();
+      if (!c) return json({ error: "Not found" }, 404, origin);
+      const { results: subs } = await env.DB.prepare(
+        "SELECT id, status, created_at, details FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+      ).bind(cid).all();
+      const submissions = (subs || []).map((s) => partnerLeadSubmission(s, deps));
+      let notes = [], calls = [], installs = [];
+      try {
+        notes = (await env.DB.prepare(
+          "SELECT id, text, created_at FROM notes WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      } catch (e) { notes = []; }
+      try {
+        calls = (await env.DB.prepare(
+          "SELECT id, direction, outcome, duration_min, notes, called_at FROM calls WHERE customer_id = ? ORDER BY called_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      } catch (e) { calls = []; }
+      try {
+        installs = (await env.DB.prepare(
+          `SELECT i.id, i.submission_id, i.item, i.install_date, i.days, i.note, i.done_at, i.created_at
+           FROM installs i JOIN submissions s ON i.submission_id = s.id
+           WHERE s.customer_id = ? ORDER BY i.install_date DESC, i.id DESC`
+        ).bind(cid).all()).results || [];
+      } catch (e) { installs = []; }
+      const customer = {
+        id: c.id, name: c.name || "", email: c.email || null, phone: c.phone || null,
+        address: c.address || null, city: c.city || null, state: c.state || null, zip: c.zip || null,
+        created_at: c.created_at || null, shared_at: c.shared_at || null
+      };
+      return json({ team: SALES_TEAMS[team].label, customer, submissions, notes, calls, installs }, 200, origin);
+    }
+    if (path === "/portal/partner/schedule" && method === "GET") {
+      /* Same won-order filter as /admin/schedule: an install row can outlive
+         a lost or replaced quote, and those must not appear here either. */
+      const url = new URL(request.url);
+      const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
+      const from = day(url.searchParams.get("from"));
+      const to = day(url.searchParams.get("to"));
+      const where = ["s.status = 'won'"];
+      const args = [];
+      if (from) { where.push("i.install_date >= ?"); args.push(from); }
+      if (to) { where.push("i.install_date <= ?"); args.push(to); }
+      const sql =
+        `SELECT i.id, i.submission_id, i.item, i.install_date, i.days, i.note, i.created_at, i.done_at,
+                c.id AS customer_id, c.name AS customer_name, c.email AS customer_email,
+                c.phone AS customer_phone, c.address, c.city, c.state, c.zip, c.shared_team,
+                s.details
+         FROM installs i
+         JOIN submissions s ON i.submission_id = s.id
+         JOIN customers c ON s.customer_id = c.id` +
+        " WHERE " + where.join(" AND ") +
+        " ORDER BY i.install_date ASC, i.id ASC";
+      const { results } = await env.DB.prepare(sql).bind(...args).all();
+      const installs = (results || []).map((r) => partnerScheduleItem(r, team, deps));
+      return json({ team: SALES_TEAMS[team].label, installs }, 200, origin);
     }
     return json({ error: "Not found" }, 404, origin);
   }

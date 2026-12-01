@@ -100,6 +100,12 @@ for (const [sub, item, offset, days, note] of BOOKED) {
 const env = { DB: makeD1(db), ADMIN_PASSWORD: 'pw', ADMIN_SESSION_SECRET: 'k' };
 
 let page = readFileSync(path.join(here, '..', 'admin-schedule.html'), 'utf8');
+const partnerPage = readFileSync(path.join(here, '..', 'portal-partner.html'), 'utf8');
+check('admin-schedule.html uses the shared stylesheet', /href="admin-schedule\.css"/.test(page));
+check('admin-schedule.html uses the shared script', /src="admin-schedule\.js"/.test(page));
+check('portal-partner.html uses the shared stylesheet', /href="admin-schedule\.css"/.test(partnerPage));
+check('portal-partner.html uses the shared script', /src="admin-schedule\.js"/.test(partnerPage));
+check('portal-partner.html uses the admin shell', /href="admin-shell\.css"/.test(partnerPage));
 let report = null;
 
 const srv = http.createServer(async (req, res) => {
@@ -117,9 +123,21 @@ const srv = http.createServer(async (req, res) => {
   /* Both shared scripts. Letting either 404 hands the page back as a script,
      the global comes out undefined, the page throws and EVERY assertion fails
      for one reason that has nothing to do with what is being tested. */
-  if (req.url === '/admin-nav.js' || req.url === '/admin-voice.js') {
-    res.writeHead(200, { 'Content-Type': 'text/javascript' });
-    return res.end(readFileSync(path.join(here, '..', req.url.slice(1)), 'utf8'));
+  const staticFiles = {
+    '/admin-nav.js': 'text/javascript',
+    '/admin-voice.js': 'text/javascript',
+    '/admin-activity.js': 'text/javascript',
+    '/admin-shell.js': 'text/javascript',
+    '/admin-schedule.js': 'text/javascript',
+    '/admin-shell.css': 'text/css',
+    '/admin-schedule.css': 'text/css',
+    '/shedpro-logo.png': 'image/png'
+  };
+  if (staticFiles[req.url]) {
+    const type = staticFiles[req.url];
+    const buf = readFileSync(path.join(here, '..', req.url.slice(1)));
+    res.writeHead(200, { 'Content-Type': type });
+    return res.end(buf);
   }
   if (req.url === '/' || req.url.startsWith('/?')) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -285,7 +303,7 @@ function pressBtn(label){
   /* The fixture's dates, handed to the page so the test looks cells up by
      date rather than counting squares — which would depend on what day of
      the month it happens to be run. */
-  .replace('<body>', `<body><script>
+  .replace(/<body[^>]*>/, (m) => m + `<script>
     var DAY0=${JSON.stringify(localDay(0))}, DAY1=${JSON.stringify(localDay(1))},
         DAY0B=${JSON.stringify(localDay(5))}, DAY0_PLUS1=${JSON.stringify(localDay(1))};
   </script>`);
