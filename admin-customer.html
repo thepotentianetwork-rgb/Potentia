@@ -1521,13 +1521,15 @@ function partnerIncentiveAdminBlock(s) {
         box.style.cssText = 'border:1px solid rgba(245,165,36,0.5);padding:10px 12px;margin:0 0 8px';
         var title = document.createElement('div');
         title.style.cssText = 'font-family:DM Mono,monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#f5a524;margin:0 0 6px';
-        title.textContent = 'Incentive approval needed';
+        title.textContent = (req.scope === 'percent' || (req.payload && req.payload.scope === 'percent')) ? 'Percent-discount approval needed' : (req.scope === 'free' || (req.payload && req.payload.scope === 'free')) ? 'Free-item incentive approval needed' : 'Incentive approval needed';
         var body = document.createElement('p');
         body.style.margin = '0 0 8px';
         var pay = req.payload || {};
-        var bits = (pay.free || []).map(function (it) { return (it.label || it.item) + ' ($' + Math.round(it.amount || 0) + ')'; });
-        if (pay.percent) bits.push(Math.abs(pay.percent) + '% off');
-        body.textContent = (req.actor_name || 'Partner') + ' requested: ' + (bits.join(', ') || 'incentive') + '. This applies to quote #' + s.id + ' only. Cash/check 2.9% is not part of these caps.';
+        var bits = (pay.free || []).map(function (it) { return (it.label || it.item) + ' included free ($' + Math.round(it.amount || 0) + ')'; });
+        if (pay.percent) bits.push(Math.abs(pay.percent) + '% partner off');
+        if (pay.local_job) bits.push('Local job (within 25 mi of Logan) — 2% off' + (pay.local_reason ? ' — ' + pay.local_reason : ''));
+        else if (pay.local && pay.local.reason) bits.push('Local job reason: ' + pay.local.reason);
+        body.textContent = (req.actor_name || 'Partner') + ' requested ' + ((req.scope || pay.scope) === 'percent' ? 'a percent discount' : (req.scope || pay.scope) === 'free' ? 'free items' : 'an incentive') + ': ' + (bits.join(', ') || 'incentive') + '. This applies to quote #' + s.id + ' only, and is separate from the other incentive type. Cash/check 2.9% is not part of these caps.';
         box.appendChild(title);
         box.appendChild(body);
         if (localStorage.getItem('potentia_role') !== 'sales') {
@@ -1562,49 +1564,99 @@ function partnerIncentiveAdminBlock(s) {
 function salesIncentiveControls(s, data) {
   var panel = document.createElement('div');
   panel.style.margin = '8px 0';
-  var catalog = (data.catalog || []).filter(function (c) { return c.enabled; });
-  catalog.forEach(function (c) {
+  var help = document.createElement('p');
+  help.className = 'adj-note-shown';
+  help.textContent = 'Free items (up to $250) and percent discounts (up to 5%, plus local 2%) are separate. Apply or request them separately. Cash/check 2.9% is also separate.';
+  panel.appendChild(help);
+
+  var freeBox = document.createElement('div');
+  freeBox.style.margin = '8px 0 12px';
+  var freeH = document.createElement('div');
+  freeH.className = 'adj-label';
+  freeH.textContent = 'Free items — up to $250';
+  freeBox.appendChild(freeH);
+  var eligible = (data.on_quote || data.catalog || []).filter(function (c) { return c.eligible || c.enabled; });
+  eligible.forEach(function (c) {
     var lab = document.createElement('label');
     lab.style.cssText = 'display:flex;gap:8px;align-items:center;margin:0 0 4px';
     var cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.dataset.key = c.key;
+    cb.type = 'checkbox'; cb.dataset.key = c.key; cb.dataset.item = c.item || c.label || c.key;
     lab.appendChild(cb);
-    lab.appendChild(document.createTextNode(c.label + ' — $' + Math.round(c.unit)));
-    panel.appendChild(lab);
+    lab.appendChild(document.createTextNode((c.label || c.item) + ' — $' + Math.round(c.amount || c.unit || 0) + ' already on this quote'));
+    freeBox.appendChild(lab);
   });
-  var pct = document.createElement('input');
-  pct.type = 'number'; pct.min = '0'; pct.max = '100'; pct.step = '0.1'; pct.value = '0';
-  pct.style.cssText = 'width:70px;margin:6px 8px 6px 0';
-  var pctLab = document.createElement('label');
-  pctLab.textContent = 'Percent off (max 5 without approval) ';
-  pctLab.appendChild(pct);
-  panel.appendChild(pctLab);
-  var help = document.createElement('p');
-  help.className = 'adj-note-shown';
-  help.textContent = 'Up to $250 in free items and 5% off. Cash/check 2.9% is separate.';
-  panel.appendChild(help);
-  function body() {
-    var free = [];
-    panel.querySelectorAll('input[type=checkbox]').forEach(function (cb) { if (cb.checked) free.push({ key: cb.dataset.key }); });
-    return { submission_id: s.id, free: free, percent: Number(pct.value || 0) };
+  if (!eligible.length) {
+    var none = document.createElement('p');
+    none.className = 'adj-note-shown';
+    none.textContent = 'No optional add-on lines on this quote can be included free.';
+    freeBox.appendChild(none);
   }
-  var apply = document.createElement('button');
-  apply.type = 'button'; apply.className = 'ghost'; apply.textContent = 'Apply incentive';
-  apply.addEventListener('click', function () {
-    authFetch('/admin/customers/' + customerId + '/incentives/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })
+  function freeBody() {
+    var free = [];
+    freeBox.querySelectorAll('input[type=checkbox]').forEach(function (cb) { if (cb.checked) free.push({ key: cb.dataset.key, item: cb.dataset.item }); });
+    return { submission_id: s.id, scope: 'free', free: free };
+  }
+  function postIncentive(path, body) {
+    return authFetch('/admin/customers/' + customerId + '/incentives/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) {
         if (r.ok) { loadCustomer(); return; }
-        if (r.data && r.data.code === 'partner_incentive_needs_approval') {
+        if (r.data && (r.data.code === 'partner_incentive_needs_approval' || r.data.code === 'partner_incentive_local_needs_approval')) {
           if (confirm((r.data.error || 'This needs approval') + '\n\nRequest approval for this quote only?')) {
-            return authFetch('/admin/customers/' + customerId + '/incentives/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })
+            return authFetch('/admin/customers/' + customerId + '/incentives/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
               .then(function (res) { if (!res.ok) alert((res.data && res.data.error) || 'Could not request approval.'); else loadCustomer(); });
           }
           return;
         }
         alert((r.data && r.data.error) || 'Could not apply that incentive.');
       });
+  }
+  var applyFree = document.createElement('button');
+  applyFree.type = 'button'; applyFree.className = 'ghost'; applyFree.textContent = 'Apply free items';
+  applyFree.addEventListener('click', function () { var b = freeBody(); if (!b.free.length) return; postIncentive('apply', b); });
+  freeBox.appendChild(applyFree);
+  panel.appendChild(freeBox);
+
+  var pctBox = document.createElement('div');
+  var pctH = document.createElement('div');
+  pctH.className = 'adj-label';
+  pctH.textContent = 'Percent off — up to 5%, plus local 2%';
+  pctBox.appendChild(pctH);
+  var pct = document.createElement('input');
+  pct.type = 'number'; pct.min = '0'; pct.max = '100'; pct.step = '0.1'; pct.value = '0';
+  pct.style.cssText = 'width:70px;margin:6px 8px 6px 0';
+  var pctLab = document.createElement('label');
+  pctLab.textContent = 'Partner percent off (max 5 without approval) ';
+  pctLab.appendChild(pct);
+  pctBox.appendChild(pctLab);
+  var local = data.local_job || {};
+  var localLab = document.createElement('label');
+  localLab.style.cssText = 'display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px';
+  var localCb = document.createElement('input');
+  localCb.type = 'checkbox';
+  localLab.appendChild(localCb);
+  localLab.appendChild(document.createTextNode(local.message || (local.available
+    ? 'Local job within 25 mi of Logan — 2% off, auto-approved'
+    : 'Local job (within 25 mi of Logan) — 2% off is not auto-approved. You can request approval instead.')));
+  pctBox.appendChild(localLab);
+  var reason = document.createElement('input');
+  reason.type = 'text';
+  reason.maxLength = 200;
+  reason.placeholder = 'Why the customer needs the local 2% (required, shown to Fernando)';
+  reason.style.cssText = 'display:block;width:100%;max-width:420px;margin:4px 0 8px;padding:6px 8px';
+  pctBox.appendChild(reason);
+  function pctBody() {
+    return { submission_id: s.id, scope: 'percent', percent: Number(pct.value || 0), local_job: !!localCb.checked, local_reason: String(reason.value || '').trim() };
+  }
+  var applyPct = document.createElement('button');
+  applyPct.type = 'button'; applyPct.className = 'ghost'; applyPct.textContent = 'Apply percent off';
+  applyPct.addEventListener('click', function () {
+    var b = pctBody();
+    if (!(b.percent || b.local_job)) return;
+    if (b.local_job && !b.local_reason) { alert('A short note is required explaining why the customer needs the local-job incentive.'); return; }
+    postIncentive('apply', b);
   });
-  panel.appendChild(apply);
+  pctBox.appendChild(applyPct);
+  panel.appendChild(pctBox);
   return panel;
 }
 

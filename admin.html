@@ -701,7 +701,9 @@ function renderCustomers(list, searching) {
       var pay = req.payload || {};
       var bits = (pay.free || []).map(function (it) { return it.label || it.item; });
       if (pay.percent) bits.push(Math.abs(pay.percent) + '% off');
-      row.textContent = (req.actor_name || 'Partner') + ' · quote #' + req.submission_id + ' · ' + (bits.join(', ') || 'incentive') + ' — applies to that quote only.';
+      if (pay.local_job) bits.push('local 2%' + (pay.local_reason ? ' — ' + pay.local_reason : ''));
+      var kind = (req.scope || pay.scope) === 'percent' ? 'percent discount' : (req.scope || pay.scope) === 'free' ? 'free items' : 'incentive';
+      row.textContent = (req.actor_name || 'Partner') + ' · quote #' + req.submission_id + ' · ' + kind + ' · ' + (bits.join(', ') || 'incentive') + ' — applies to that quote only.';
       var open = document.createElement('a');
       open.href = 'admin-customer.html?id=' + req.customer_id;
       open.textContent = ' Review';

@@ -1,5 +1,6 @@
-/* Partner incentives: $250 free allow-list + 5% off, approval for anything
- * more, cash/check 2.9% separate and not in the caps.
+/* Partner incentives: value-based free items (on-quote only, $250 cap)
+ * separate from percent discounts (5% + local 2%), approval when over
+ * a cap, cash/check 2.9% separate and not in the caps.
  * Run: node --test tests/partner-incentives.test.mjs
  */
 import assert from "node:assert/strict";
@@ -10,17 +11,25 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { computePricing } from "../worker/pricing.js";
 import { quoteLines } from "../worker/quotelines.js";
-import { handlePartnerBilling } from "../worker/partnerbilling.js";
+import { handlePartnerBilling, partnerPriceOverrideField } from "../worker/partnerbilling.js";
 import {
   PARTNER_INCENTIVE_FREE_CAP,
   PARTNER_INCENTIVE_PERCENT_CAP,
+  LOCAL_JOB_PERCENT,
+  LOCAL_JOB_MAX_MILES,
+  LOGAN_ORIGIN,
+  INCENTIVE_MATH,
+  INCENTIVE_EXCLUDED_CATEGORIES,
   partnerAllowsCashCheck,
   incentiveCapsOf,
   resolveIncentiveFree,
   incentiveKeyFromLineName,
+  incentiveExcludeReason,
+  inferIncentiveScope,
+  localJobFromMiles,
+  milesBetween,
   handleAdminIncentiveRoutes
 } from "../worker/partnerincentives.js";
-import { partnerPriceOverrideField } from "../worker/partnerbilling.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCHEMA = fs.readFileSync(path.join(root, "worker/schema.sql"), "utf8");
@@ -52,7 +61,7 @@ function json(data, status = 200) {
   };
 }
 
-function makeDb() {
+function makeDb(mutate) {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   try { db.exec("ALTER TABLE customers ADD COLUMN shared_team TEXT"); } catch (e) {}
@@ -69,30 +78,44 @@ function makeDb() {
     windows: [{ w: 24, h: 36 }, { w: 24, h: 36 }],
     vents: [{ w: 16, h: 8 }]
   };
-  const { redline } = computePricing(cfg);
-  const details = JSON.stringify({
-    redline, config: cfg, quotedPrice: redline.customerPrice,
-    permalink: "https://example.test/design/1"
-  });
+  const priced = computePricing(cfg);
+  let redline = priced.redline;
+  if (typeof mutate === "function") redline = mutate(JSON.parse(JSON.stringify(redline))) || redline;
+  const details = { redline, config: cfg, quotedPrice: redline.customerPrice, permalink: "https://example.test/design/1" };
   db.prepare(
     "INSERT INTO customers (id,name,email,phone,created_at,updated_at,shared_team,shared_at) VALUES (?,?,?,?,?,?,?,?)"
   ).run(7, "Jordan Example", "jordan@example.com", "4355550100", now, now, "absolute_built", now);
   db.prepare(
     "INSERT INTO submissions (id,customer_id,name,email,details,status,created_at,adjustments) VALUES (?,?,?,?,?,?,?,?)"
-  ).run(58, 7, "Jordan Example", "jordan@example.com", details, "quoted", now,
+  ).run(58, 7, "Jordan Example", "jordan@example.com", JSON.stringify(details), "quoted", now,
     JSON.stringify([{ kind: "percent", value: -10, note: "Loyalty already on the quote" }]));
-  // A second quote for "applies to that quote only"
   db.prepare(
     "INSERT INTO submissions (id,customer_id,name,email,details,status,created_at) VALUES (?,?,?,?,?,?,?)"
-  ).run(59, 7, "Jordan Example", "jordan@example.com", details, "quoted", now);
-  // Unshared customer
+  ).run(59, 7, "Jordan Example", "jordan@example.com", JSON.stringify(details), "quoted", now);
   db.prepare(
     "INSERT INTO customers (id,name,email,phone,created_at,updated_at) VALUES (?,?,?,?,?,?)"
   ).run(99, "Unshared", "unshared@example.com", "4355550199", now, now);
   db.prepare(
     "INSERT INTO submissions (id,customer_id,name,email,details,status,created_at) VALUES (?,?,?,?,?,?,?)"
-  ).run(100, 99, "Unshared", "unshared@example.com", details, "quoted", now);
+  ).run(100, 99, "Unshared", "unshared@example.com", JSON.stringify(details), "quoted", now);
   return { db, redline, cfg };
+}
+
+function setJobGeo(db, lat, lng, sid = 58) {
+  const row = db.prepare("SELECT details FROM submissions WHERE id = ?").get(sid);
+  const d = JSON.parse(row.details);
+  if (lat == null) delete d.geo;
+  else d.geo = { lat, lng, city: "Test", region: "UT" };
+  db.prepare("UPDATE submissions SET details = ? WHERE id = ?").run(JSON.stringify(d), sid);
+  return d.redline;
+}
+
+function setWindows(db, windows, sid = 58) {
+  const row = db.prepare("SELECT details FROM submissions WHERE id = ?").get(sid);
+  const d = JSON.parse(row.details);
+  d.redline.windowSellLines = windows;
+  db.prepare("UPDATE submissions SET details = ? WHERE id = ?").run(JSON.stringify(d), sid);
+  return d.redline;
 }
 
 function envOf(db) { return { DB: makeD1(db), ADMIN_SESSION_SECRET: "admin-secret-for-tests" }; }
@@ -125,6 +148,8 @@ test("cash/check is allowed when chosen and is not an incentive cap", () => {
   assert.equal(partnerAllowsCashCheck(), true);
   assert.equal(PARTNER_INCENTIVE_FREE_CAP, 250);
   assert.equal(PARTNER_INCENTIVE_PERCENT_CAP, 5);
+  assert.equal(LOCAL_JOB_PERCENT, 2);
+  assert.equal(LOCAL_JOB_MAX_MILES, 25);
   assert.equal(partnerPriceOverrideField({ pay_by: "bank" }, "invoice"), null);
   assert.equal(partnerPriceOverrideField({ pay_by: "card" }, "invoice"), null);
   assert.equal(partnerPriceOverrideField({ cash_discount: true }, "payment"), null);
@@ -132,178 +157,288 @@ test("cash/check is allowed when chosen and is not an incentive cap", () => {
   assert.equal(partnerPriceOverrideField({ adjustments: [] }, "invoice"), "adjustments");
 });
 
-test("caps treat cash as separate and flag overages", () => {
-  const within = incentiveCapsOf([{ amount: 180 }, { amount: 60 }], 5);
-  assert.equal(within.withinCaps, true);
-  assert.equal(within.freeValue, 240);
-  assert.equal(within.cashCheckSeparate, true);
-  const overFree = incentiveCapsOf([{ amount: 300 }], 5);
-  assert.equal(overFree.withinCaps, false);
-  assert.equal(overFree.freeOver, 50);
-  const overPct = incentiveCapsOf([{ amount: 60 }], 6);
-  assert.equal(overPct.withinCaps, false);
-  assert.ok(overPct.percentOver > 0);
+test("caps are evaluated separately for free items and percentages", () => {
+  const freeOk = incentiveCapsOf([{ amount: 200 }], 0);
+  assert.equal(freeOk.withinCaps, true);
+  assert.equal(freeOk.freeValue, 200);
+  const freeOver = incentiveCapsOf([{ amount: 300 }], 0);
+  assert.equal(freeOver.withinCaps, false);
+  assert.equal(freeOver.freeOver, 50);
+  const pctOk = incentiveCapsOf([], 5);
+  assert.equal(pctOk.withinCaps, true);
+  const pctOver = incentiveCapsOf([], 6);
+  assert.equal(pctOver.withinCaps, false);
+  const localOnTop = incentiveCapsOf([], 5, { wanted: true, auto: true });
+  assert.equal(localOnTop.withinCaps, true);
+  assert.equal(localOnTop.localPercent, 2);
+  const localBlocked = incentiveCapsOf([], 5, { wanted: true, auto: false });
+  assert.equal(localBlocked.withinCaps, false);
+  assert.equal(localBlocked.cashCheckSeparate, true);
+  assert.deepEqual(inferIncentiveScope({ free: [{ key: "shutters" }], percent: 5 }).mixed, true);
+  assert.equal(inferIncentiveScope({ free: [{ key: "shutters" }] }).scope, "free");
+  assert.equal(inferIncentiveScope({ percent: 5 }).scope, "percent");
+  assert.equal(INCENTIVE_MATH.order, "comps_then_percent_on_remaining");
+  assert.ok(INCENTIVE_EXCLUDED_CATEGORIES.some((c) => c.id === "base_shed"));
 });
 
-test("line names map onto the confirmed allow-list", () => {
-  assert.equal(incentiveKeyFromLineName("Flowerboxes \u00d72"), "flowerboxes");
+test("line names still map, but eligibility is not an allow-list", () => {
+  assert.equal(incentiveKeyFromLineName("Flowerboxes ×2"), "flowerboxes");
   assert.equal(incentiveKeyFromLineName("Shutters"), "shutters");
-  assert.equal(incentiveKeyFromLineName("Gable/Wall Vent 16x8 \u00d71"), "gable_vent");
-  assert.equal(incentiveKeyFromLineName("Roof Ridge Vent 16 ft \u00d7 $15"), "ridge_vent");
-  assert.equal(incentiveKeyFromLineName("Roof Vent"), "roof_vent");
-  assert.equal(incentiveKeyFromLineName("Skylight"), "skylight");
-  assert.equal(incentiveKeyFromLineName("Concrete Pad (4\" slab)"), null);
-});
-
-test("proposed items are off and cannot be resolved", () => {
-  const { errors, items } = resolveIncentiveFree({}, {}, [{ key: "skylight", add: true }]);
+  assert.equal(incentiveExcludeReason("Base Shed"), "base_shed");
+  assert.equal(incentiveExcludeReason("Concrete Pad (4\" slab)", { foundName: "Concrete Pad (4\" slab)" }), "foundation");
+  assert.equal(incentiveExcludeReason("Casement Window"), null);
+  const { errors, items, error_code } = resolveIncentiveFree({}, {}, [{ key: "skylight", add: true }]);
   assert.equal(items.length, 0);
-  assert.match(errors[0], /not on the allowed list/);
+  assert.equal(error_code, "partner_incentive_not_on_quote");
+  assert.match(errors[0], /not a line on this quote/);
 });
 
-test("GET incentives returns caps, catalog, and items already on the quote", async () => {
-  const { db, redline } = makeDb();
-  const names = (redline.addonLines || []).map((l) => l.name).join(" | ");
-  assert.match(names, /Shutters/);
-  assert.match(names, /Flowerboxes/);
+test("GET incentives lists on-quote optional items, local-job availability, and math", async () => {
+  const { db } = makeDb();
   const res = await bill(envOf(db), "GET", "/portal/partner/leads/7/incentives?submission_id=58");
   assert.equal(res.status, 200);
   const d = await res.json();
   assert.equal(d.caps.freeCap, 250);
   assert.equal(d.caps.percentCap, 5);
-  assert.equal(d.caps.cashCheckSeparate, true);
-  assert.equal(d.cash_check.allowed, true);
+  assert.equal(d.caps.localPercent, 2);
+  assert.equal(d.math.order, "comps_then_percent_on_remaining");
   assert.equal(d.cash_check.not_in_caps, true);
-  const enabled = d.catalog.filter((c) => c.enabled).map((c) => c.key);
-  assert.ok(enabled.includes("flowerboxes") && enabled.includes("shutters") && enabled.includes("gable_vent"));
-  const proposed = d.catalog.filter((c) => !c.enabled).map((c) => c.key);
-  assert.ok(proposed.includes("skylight") && proposed.includes("ramp"));
-  const on = d.on_quote.map((x) => x.key);
+  const on = d.on_quote.filter((x) => x.eligible).map((x) => x.key);
   assert.ok(on.includes("shutters") && on.includes("flowerboxes"));
+  assert.ok(d.on_quote.some((x) => x.excluded === "foundation"));
+  assert.equal(d.local_job.status, "unknown");
+  assert.equal(d.local_job.available, false);
+  assert.match(d.local_job.message, /could not be determined/i);
+  assert.match(d.local_job.message, /request approval/i);
+
+  setJobGeo(db, 41.80, -111.83);
+  const inr = await bill(envOf(db), "GET", "/portal/partner/leads/7/incentives?submission_id=58");
+  const id = await inr.json();
+  assert.equal(id.local_job.status, "in_range");
+  assert.equal(id.local_job.available, true);
+  assert.match(id.local_job.message, /Local job within 25 mi of Logan — 2% off, auto-approved/);
+
+  setJobGeo(db, 40.56, -111.86);
+  const out = await bill(envOf(db), "GET", "/portal/partner/leads/7/incentives?submission_id=58");
+  const od = await out.json();
+  assert.equal(od.local_job.status, "out_of_range");
+  assert.equal(od.local_job.available, false);
+  assert.match(od.local_job.message, /request approval/i);
 });
 
-test("applying shutters + 5% within caps writes tagged adjustments and shows them honestly on the quote", async () => {
-  const { db, redline } = makeDb();
-  const env = envOf(db);
-  const prev = await bill(env, "POST", "/portal/partner/leads/7/incentives/preview", {
-    body: { submission_id: 58, free: [{ key: "shutters" }], percent: 5 }
-  });
-  assert.equal(prev.status, 200);
-  const p = await prev.json();
-  assert.equal(p.within_caps, true);
-  const applied = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
-    body: { submission_id: 58, free: [{ key: "shutters" }], percent: 5 }
-  });
-  assert.equal(applied.status, 200);
-  const a = await applied.json();
-  assert.equal(a.applied, true);
-  const row = db.prepare("SELECT adjustments, effective_price FROM submissions WHERE id = 58").get();
-  const list = JSON.parse(row.adjustments);
-  const ours = list.filter((x) => x.source === "partner_incentive");
-  const loyalty = list.filter((x) => x.kind === "percent" && x.source !== "partner_incentive");
-  assert.equal(loyalty.length, 1);
-  assert.equal(loyalty[0].value, -10);
-  assert.ok(ours.some((x) => x.kind === "comp" && x.item === "Shutters"));
-  assert.ok(ours.some((x) => x.kind === "percent" && x.value === -5));
-  const bd = quoteLines(redline, list);
-  const disc = JSON.stringify(bd.discounts || bd);
-  assert.match(JSON.stringify(bd), /included free/i);
-  assert.ok((bd.discounts || []).some((d) => /Shutters/i.test(d.label || d.item || "") && /free/i.test(d.label || "")));
-  const ev = db.prepare("SELECT action FROM partner_incentive_events ORDER BY id").all();
-  assert.ok(ev.some((e) => e.action === "preview") && ev.some((e) => e.action === "apply"));
-});
-
-test("adding an allow-listed item that is not on the design appears at regular price and is included free (net zero)", async () => {
-  const db = new DatabaseSync(":memory:");
-  db.exec(SCHEMA);
-  try { db.exec("ALTER TABLE customers ADD COLUMN shared_team TEXT"); } catch (e) {}
-  try { db.exec("ALTER TABLE customers ADD COLUMN shared_at TEXT"); } catch (e) {}
-  try { db.exec("ALTER TABLE submissions ADD COLUMN adjustments TEXT"); } catch (e) {}
-  try { db.exec("ALTER TABLE submissions ADD COLUMN price_adjustment REAL"); } catch (e) {}
-  try { db.exec("ALTER TABLE submissions ADD COLUMN adjustment_note TEXT"); } catch (e) {}
-  try { db.exec("ALTER TABLE submissions ADD COLUMN effective_price REAL"); } catch (e) {}
-  try { db.exec("ALTER TABLE submissions ADD COLUMN adjustments_updated_at TEXT"); } catch (e) {}
-  const now = "2026-11-20T18:00:00.000Z";
-  const cfg = { style: "gable", w: 10, l: 12, h: 8, foundation: "pad" };
-  const { redline } = computePricing(cfg);
-  assert.equal((redline.addonLines || []).some((l) => l.name === "Shutters"), false);
-  const before = quoteLines(redline, []).total;
-  db.prepare("INSERT INTO customers (id,name,email,phone,created_at,updated_at,shared_team,shared_at) VALUES (?,?,?,?,?,?,?,?)")
-    .run(7, "Jordan Example", "jordan@example.com", "4355550100", now, now, "absolute_built", now);
-  db.prepare("INSERT INTO submissions (id,customer_id,name,email,details,status,created_at) VALUES (?,?,?,?,?,?,?)")
-    .run(58, 7, "Jordan Example", "jordan@example.com", JSON.stringify({ redline, config: cfg, quotedPrice: redline.customerPrice }), "quoted", now);
-  const env = envOf(db);
-  const res = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
-    body: { submission_id: 58, free: [{ key: "shutters", add: true }] }
-  });
-  assert.equal(res.status, 200, JSON.stringify(await res.json().catch(() => ({}))));
-  const row = db.prepare("SELECT adjustments FROM submissions WHERE id = 58").get();
-  const list = JSON.parse(row.adjustments);
-  const comp = list.find((x) => x.kind === "comp");
-  assert.equal(comp.add, true);
-  assert.equal(comp.amount, 60);
-  const bd = quoteLines(redline, list);
-  assert.equal(Math.round(bd.total), Math.round(before));
-  assert.ok((bd.discounts || []).some((d) => /Shutters/i.test(d.label) && /free/i.test(d.label)));
-});
-
-test("anything over $250 or 5% is refused on apply and can be requested for approval", async () => {
+test("a window at $200 can be included free; a window at $300 needs approval; a base shed cannot", async () => {
   const { db } = makeDb();
   const env = envOf(db);
+  setWindows(db, [{ label: "Casement Window", price: 200 }]);
+  const ok = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "free", free: [{ item: "Casement Window" }] }
+  });
+  assert.equal(ok.status, 200, JSON.stringify(await ok.json().catch(() => ({}))));
+  const a = await ok.json();
+  assert.equal(a.scope, "free");
+  assert.equal(a.applied, true);
+
+  setWindows(db, [{ label: "Picture Window", price: 300 }]);
   const over = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
-    body: { submission_id: 58, free: [{ key: "shutters" }, { key: "flowerboxes" }, { key: "gable_vent" }, { key: "ridge_vent" }], percent: 5 }
+    body: { submission_id: 58, scope: "free", free: [{ item: "Picture Window" }] }
   });
   assert.equal(over.status, 403);
   const o = await over.json();
   assert.equal(o.code, "partner_incentive_needs_approval");
-  assert.equal(o.within_caps, false);
-  const adj = db.prepare("SELECT adjustments FROM submissions WHERE id = 58").get().adjustments;
-  assert.ok(!String(adj).includes("partner_incentive"));
+  assert.ok(o.caps.freeOver > 0);
+
+  const shed = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "free", free: [{ item: "Base Shed" }] }
+  });
+  assert.equal(shed.status, 400);
+  const s = await shed.json();
+  assert.equal(s.code, "partner_incentive_excluded");
+
+  const found = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "free", free: [{ item: "Concrete Pad (4\" slab)" }] }
+  });
+  assert.equal(found.status, 400);
+  assert.equal((await found.json()).code, "partner_incentive_excluded");
+});
+
+test("items not already on the quote cannot be added or requested", async () => {
+  const { db } = makeDb();
+  const env = envOf(db);
+  const apply = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "free", free: [{ key: "skylight", add: true }] }
+  });
+  assert.equal(apply.status, 400);
+  assert.equal((await apply.json()).code, "partner_incentive_not_on_quote");
+  const req = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
+    body: { submission_id: 58, scope: "free", free: [{ key: "skylight", add: true }] }
+  });
+  assert.equal(req.status, 400);
+  assert.equal((await req.json()).code, "partner_incentive_not_on_quote");
+});
+
+test("free items and percent discounts must be applied separately, with separate logs and discount lines", async () => {
+  const { db, redline } = makeDb();
+  const env = envOf(db);
+  const mixed = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, free: [{ key: "shutters" }], percent: 5 }
+  });
+  assert.equal(mixed.status, 400);
+  assert.equal((await mixed.json()).code, "partner_incentive_mixed_scopes");
+
+  const free = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "free", free: [{ key: "shutters" }] }
+  });
+  assert.equal(free.status, 200, JSON.stringify(await free.json().catch(() => ({}))));
+  const pct = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "percent", percent: 5 }
+  });
+  assert.equal(pct.status, 200, JSON.stringify(await pct.json().catch(() => ({}))));
+
+  const row = db.prepare("SELECT adjustments FROM submissions WHERE id = 58").get();
+  const list = JSON.parse(row.adjustments);
+  const loyalty = list.filter((x) => x.kind === "percent" && x.source !== "partner_incentive");
+  assert.equal(loyalty.length, 1);
+  assert.equal(loyalty[0].value, -10);
+  assert.ok(list.some((x) => x.source === "partner_incentive" && x.kind === "comp" && x.item === "Shutters"));
+  assert.ok(list.some((x) => x.source === "partner_incentive" && x.kind === "percent" && x.value === -5 && !x.local_job));
+
+  const bd = quoteLines(redline, list);
+  const discounts = bd.discounts || [];
+  const freeLine = discounts.filter((d) => /Shutters/i.test(d.label || "") && /free/i.test(d.label || ""));
+  const pctLine = discounts.filter((d) => d.kind === "percent" && /5%/.test(d.label || "") && /partner incentive/i.test(d.label || ""));
+  assert.equal(freeLine.length, 1);
+  assert.equal(pctLine.length, 1);
+  assert.notEqual(freeLine[0].label, pctLine[0].label);
+
+  const ev = db.prepare("SELECT action, details FROM partner_incentive_events ORDER BY id").all();
+  const applies = ev.filter((e) => e.action === "apply");
+  assert.equal(applies.length, 2);
+  const scopes = applies.map((e) => JSON.parse(e.details).scope);
+  assert.deepEqual(scopes, ["free", "percent"]);
+});
+
+test("percentages apply to the remaining subtotal after comps, and are additive with each other", async () => {
+  const { db } = makeDb();
+  const env = envOf(db);
+  const redline = setWindows(db, [{ label: "Casement Window", price: 200 }]);
+  setJobGeo(db, 41.80, -111.83);
+  const before = quoteLines(redline, []);
+  const afterFree = quoteLines(redline, [{ kind: "comp", item: "Casement Window", source: "partner_incentive" }]);
+  const both = quoteLines(redline, [
+    { kind: "comp", item: "Casement Window", source: "partner_incentive" },
+    { kind: "percent", value: -5, source: "partner_incentive", note: "5% partner incentive" },
+    { kind: "percent", value: -2, source: "partner_incentive", local_job: true, note: "Local job (within 25 mi of Logan)" }
+  ]);
+  const compedOff = Math.round((before.subtotal - afterFree.subtotal) * 100) / 100;
+  assert.equal(compedOff, 200);
+  /* quoteLines.subtotal is post-comp, pre-percent. Percentages change adjustedSubtotal. */
+  const percentOff = Math.round((afterFree.adjustedSubtotal - both.adjustedSubtotal) * 100) / 100;
+  const expectedPct = Math.round((afterFree.percentBase * 0.07) * 100) / 100;
+  assert.ok(Math.abs(percentOff - expectedPct) < 0.02, "got " + percentOff + " expected ~" + expectedPct + " base " + afterFree.percentBase);
+  assert.ok((both.discounts || []).some((d) => /Casement Window/i.test(d.label) && /free/i.test(d.label)));
+  assert.ok((both.discounts || []).some((d) => d.kind === "percent" && /5%/.test(d.label)));
+  assert.ok((both.discounts || []).some((d) => d.kind === "percent" && /Local job/i.test(d.label) && /2%/.test(d.label)));
+
+  await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "free", free: [{ item: "Casement Window" }] }
+  });
+  const local = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "percent", percent: 5, local_job: true, local_reason: "Customer asked for help closing" }
+  });
+  assert.equal(local.status, 200, JSON.stringify(await local.json().catch(() => ({}))));
+});
+
+test("local 2% is rejected when out of range or unknown, and requires a reason; approval is a separate percent request", async () => {
+  const { db } = makeDb();
+  const env = envOf(db);
+
+  const noReason = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "percent", local_job: true }
+  });
+  assert.equal(noReason.status, 400);
+  assert.equal((await noReason.json()).code, "partner_incentive_reason_required");
+
+  const unknown = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "percent", local_job: true, local_reason: "Needs the deal" }
+  });
+  assert.equal(unknown.status, 403);
+  const u = await unknown.json();
+  assert.equal(u.code, "partner_incentive_local_needs_approval");
+  assert.match(u.error, /could not be determined/i);
+
+  setJobGeo(db, 40.56, -111.86);
+  const far = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "percent", local_job: true, local_reason: "Needs the deal" }
+  });
+  assert.equal(far.status, 403);
+  const f = await far.json();
+  assert.equal(f.code, "partner_incentive_local_needs_approval");
+  assert.match(f.error, /outside the 25-mile/i);
 
   const req = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
-    body: { submission_id: 58, free: [{ key: "shutters" }, { key: "flowerboxes" }, { key: "gable_vent" }, { key: "ridge_vent" }], percent: 5 }
+    body: { submission_id: 58, scope: "percent", local_job: true, local_reason: "Needs the deal" }
   });
   assert.equal(req.status, 200, JSON.stringify(await req.json().catch(() => ({}))));
   const r = await req.json();
-  assert.equal(r.requested, true);
-  assert.equal(r.request.status, "pending");
+  assert.equal(r.request.scope, "percent");
+  assert.equal(r.request.payload.local_reason, "Needs the deal");
 
-  const withinReq = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
-    body: { submission_id: 58, free: [{ key: "shutters" }], percent: 5 }
+  // A free-item request can still be opened while a percent request is pending.
+  const freeReq = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
+    body: { submission_id: 58, scope: "free", free: [{ key: "flowerboxes" }, { key: "ridge_vent" }] }
   });
-  // already pending on this quote, and also within caps — either is a 4xx
-  assert.ok(withinReq.status >= 400);
+  assert.equal(freeReq.status, 200, JSON.stringify(await freeReq.json().catch(() => ({}))));
+  assert.equal((await freeReq.json()).request.scope, "free");
+
+  const miles = milesBetween(LOGAN_ORIGIN, { lat: 40.56, lng: -111.86 });
+  assert.ok(miles > 25);
+  assert.equal(localJobFromMiles(miles).status, "out_of_range");
 });
 
-test("Nando can approve a request; the approved amount applies to that quote only", async () => {
+test("over-cap free items and over-cap percent are requested and approved separately; approval applies to that quote only", async () => {
   const { db } = makeDb();
   const env = envOf(db);
-  const req = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
-    body: { submission_id: 58, percent: 8 }
+  const overPct = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "percent", percent: 8 }
   });
-  assert.equal(req.status, 200);
-  const r = await req.json();
-  const id = r.request.id;
-  const deniedSales = await adminRoute(env, "POST", "/admin/incentive-requests/" + id + "/approve", {
+  assert.equal(overPct.status, 403);
+  assert.equal((await overPct.json()).code, "partner_incentive_needs_approval");
+
+  const reqPct = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
+    body: { submission_id: 58, scope: "percent", percent: 8 }
+  });
+  assert.equal(reqPct.status, 200);
+  const pctId = (await reqPct.json()).request.id;
+
+  const reqFree = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
+    body: { submission_id: 58, scope: "free", free: [{ key: "flowerboxes" }, { key: "ridge_vent" }] }
+  });
+  assert.equal(reqFree.status, 200);
+  const freeId = (await reqFree.json()).request.id;
+  assert.notEqual(pctId, freeId);
+
+  const deniedSales = await adminRoute(env, "POST", "/admin/incentive-requests/" + pctId + "/approve", {
     who: { role: "sales", name: "A sales rep" }
   });
   assert.equal(deniedSales.status, 403);
 
-  assert.ok(id, "request id is present: " + JSON.stringify(r));
-  const ok = await adminRoute(env, "POST", "/admin/incentive-requests/" + id + "/approve", {
+  const okPct = await adminRoute(env, "POST", "/admin/incentive-requests/" + pctId + "/approve", {
     body: { note: "OK for this quote" }
   });
-  assert.ok(ok, "approve route should return a response for id " + id);
-  const a = await ok.json();
-  assert.equal(ok.status, 200, JSON.stringify(a));
-  assert.equal(a.approved, true);
+  const a = await okPct.json();
+  assert.equal(okPct.status, 200, JSON.stringify(a));
   const one = JSON.parse(db.prepare("SELECT adjustments FROM submissions WHERE id = 58").get().adjustments);
-  const two = db.prepare("SELECT adjustments FROM submissions WHERE id = 59").get().adjustments;
   assert.ok(one.some((x) => x.source === "partner_incentive" && x.kind === "percent" && x.value === -8));
-  assert.ok(!two || two === null);
-  const pending = await adminRoute(env, "GET", "/admin/incentive-requests?status=pending");
-  const list = await pending.json();
-  assert.equal((list.requests || []).length, 0);
+  assert.ok(!one.some((x) => x.source === "partner_incentive" && x.kind === "comp"));
+  assert.ok(!db.prepare("SELECT adjustments FROM submissions WHERE id = 59").get().adjustments);
+
+  const okFree = await adminRoute(env, "POST", "/admin/incentive-requests/" + freeId + "/approve", {
+    body: { note: "OK free items" }
+  });
+  assert.equal(okFree.status, 200, JSON.stringify(await okFree.json().catch(() => ({}))));
+  const after = JSON.parse(db.prepare("SELECT adjustments FROM submissions WHERE id = 58").get().adjustments);
+  assert.ok(after.some((x) => x.source === "partner_incentive" && x.kind === "percent" && x.value === -8));
+  assert.ok(after.some((x) => x.source === "partner_incentive" && x.kind === "comp"));
 });
 
 test("a denied request leaves the quote unchanged", async () => {
@@ -311,7 +446,7 @@ test("a denied request leaves the quote unchanged", async () => {
   const env = envOf(db);
   const before = db.prepare("SELECT adjustments FROM submissions WHERE id = 58").get().adjustments;
   const req = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
-    body: { submission_id: 58, percent: 10 }
+    body: { submission_id: 58, scope: "percent", percent: 10 }
   });
   const id = (await req.json()).request.id;
   const den = await adminRoute(env, "POST", "/admin/incentive-requests/" + id + "/deny", {
@@ -324,19 +459,21 @@ test("a denied request leaves the quote unchanged", async () => {
 
 test("unshared leads cannot apply or request incentives", async () => {
   const { db } = makeDb();
-  const env = envOf(db);
-  const res = await bill(env, "POST", "/portal/partner/leads/99/incentives/apply", {
-    body: { submission_id: 100, percent: 5 }
+  const res = await bill(envOf(db), "POST", "/portal/partner/leads/99/incentives/apply", {
+    body: { submission_id: 100, scope: "percent", percent: 5 }
   });
   assert.equal(res.status, 403);
 });
 
-test("every incentive action is logged", async () => {
+test("every incentive action is logged with its scope", async () => {
   const { db } = makeDb();
   const env = envOf(db);
   await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
-    body: { submission_id: 58, percent: 5 }
+    body: { submission_id: 58, scope: "percent", percent: 5 }
   });
-  const ev = db.prepare("SELECT action, submission_id, actor_name FROM partner_incentive_events").all();
-  assert.ok(ev.some((e) => e.action === "apply" && e.submission_id === 58 && e.actor_name === "Kayden"));
+  const ev = db.prepare("SELECT action, submission_id, actor_name, details FROM partner_incentive_events").all();
+  assert.ok(ev.some((e) => {
+    const d = JSON.parse(e.details || "{}");
+    return e.action === "apply" && e.submission_id === 58 && e.actor_name === "Kayden" && d.scope === "percent";
+  }));
 });

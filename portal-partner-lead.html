@@ -54,6 +54,16 @@
 .inc-pct input{width:70px;padding:6px 8px;background:#0e1015;border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace}
 .inc-pending{color:#f5a524;font-size:13px;margin:8px 0}
 .inc-on{font-size:13px;margin:0 0 8px;color:var(--bright)}
+.inc-section{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--dim)}
+.inc-section.inc-first{border-top:0;padding-top:0;margin-top:0}
+.inc-section h4{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--silver);margin:0 0 8px;font-weight:500}
+.inc-local{margin:8px 0 10px;padding:10px;border:1px solid var(--dim)}
+.inc-local.available{border-color:rgba(80,180,120,0.55)}
+.inc-local.unavailable{border-color:var(--dim)}
+.inc-local-msg{font-size:14px;color:var(--bright);margin:0 0 6px;line-height:1.45}
+.inc-local-why{display:block;margin:8px 0 0}
+.inc-local-why span{display:block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);margin:0 0 4px}
+.inc-local-why textarea{width:100%;min-height:56px;padding:6px 8px;background:#0e1015;border:1px solid var(--dim);color:var(--bright);font-family:inherit;font-size:13px;box-sizing:border-box}
 </style>
 </head>
 <body class="admin-shell partner-shell">
@@ -1178,68 +1188,36 @@ function paintIncentives(panel, q, data) {
   panel.appendChild(h);
   var help = document.createElement('p');
   help.className = 'inc-help';
-  help.textContent = 'You can include planter boxes, window shutters, and vents for free, up to $250 of regular price, plus up to 5% off. The 2.9% cash/check discount is separate and does not count toward those caps. Anything more needs Fernando’s approval, and only applies to this quote.';
+  help.textContent = 'Free items and percentage discounts are separate. You can include optional add-on lines that are already on this quote for free, up to $250 of regular price. Percent off is a separate discount: up to 5%, plus a labeled local 2% when the job is within 25 miles of Logan. The 2.9% cash/check discount is also separate and does not count toward these caps. Anything over a cap needs Fernando’s approval, and only applies to this quote. On the official quote, each included-free item is its own discount line, and each percentage is its own labeled line, listed just above the total. Line-item comps come off first; percentages then apply to the remaining subtotal (travel not included).';
   panel.appendChild(help);
-  var pending = (data.requests || []).filter(function (x) { return x.status === 'pending'; })[0];
-  if (pending) {
+
+  var requests = data.requests || [];
+  var pendingFree = requests.filter(function (x) { return x.status === 'pending' && (x.scope === 'free' || (x.payload && x.payload.scope === 'free')); })[0];
+  var pendingPct = requests.filter(function (x) { return x.status === 'pending' && (x.scope === 'percent' || (x.payload && x.payload.scope === 'percent') || (!x.scope && !(x.payload && x.payload.scope) && x.payload && x.payload.percent)); })[0];
+  function pendingNote(which) {
     var p = document.createElement('p');
     p.className = 'inc-pending';
-    p.textContent = 'An approval request is waiting for Fernando on this quote.';
-    panel.appendChild(p);
+    p.textContent = which === 'free'
+      ? 'A free-item approval request is waiting for Fernando on this quote.'
+      : 'A percent-discount approval request is waiting for Fernando on this quote.';
+    return p;
   }
-  var current = data.current || [];
-  if (current.length) {
+
+  var currentFree = data.current_free || (data.current || []).filter(function (a) { return a.kind === 'comp'; });
+  var currentPct = data.current_percent || (data.current || []).filter(function (a) { return a.kind === 'percent'; });
+  if (currentFree.length || currentPct.length) {
     var on = document.createElement('p');
     on.className = 'inc-on';
-    on.textContent = 'On this quote now: ' + current.map(function (a) {
-      return a.kind === 'comp' ? ((a.item || 'item') + ' included free') : (a.kind === 'percent' ? (Math.abs(a.value) + '% off') : a.kind);
-    }).join(', ') + '.';
+    var bits = [];
+    if (currentFree.length) bits.push('Free items: ' + currentFree.map(function (a) { return (a.item || 'item') + ' included free'; }).join(', '));
+    if (currentPct.length) bits.push('Percent off: ' + currentPct.map(function (a) {
+      if (a.local_job) return 'Local job (within 25 mi of Logan) — 2% off' + (a.reason ? ' (' + a.reason + ')' : '');
+      return Math.abs(a.value) + '% off';
+    }).join(', '));
+    on.textContent = 'On this quote now: ' + bits.join('. ') + '.';
     panel.appendChild(on);
   }
-  var catalog = (data.catalog || []).filter(function (c) { return c.enabled; });
-  var list = document.createElement('div');
-  list.className = 'inc-list';
-  catalog.forEach(function (c) {
-    var lab = document.createElement('label');
-    var cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.dataset.key = c.key;
-    var already = (data.on_quote || []).some(function (x) { return x.key === c.key; });
-    var applied = current.some(function (a) { return a.kind === 'comp' && data.on_quote && data.on_quote.some(function (x) { return x.key === c.key && x.item === a.item; }); });
-    if (applied) cb.checked = true;
-    var hint = already ? 'already on this design — include free' : ('add at ' + incMoney(c.unit) + (c.per === 'window' ? ' per window' : c.per === 'linft' ? ' per foot' : ' each') + ' and include free');
-    lab.appendChild(cb);
-    lab.appendChild(document.createTextNode(c.label + ' (' + hint + ')'));
-    list.appendChild(lab);
-  });
-  panel.appendChild(list);
-  var pctRow = document.createElement('div');
-  pctRow.className = 'inc-pct';
-  var pctLab = document.createElement('span');
-  pctLab.textContent = 'Percent off (max 5 without approval)';
-  var pct = document.createElement('input');
-  pct.type = 'number';
-  pct.min = '0';
-  pct.max = '100';
-  pct.step = '0.1';
-  var curPct = current.filter(function (a) { return a.kind === 'percent'; })[0];
-  pct.value = curPct ? String(Math.abs(curPct.value)) : '0';
-  pctRow.appendChild(pctLab);
-  pctRow.appendChild(pct);
-  panel.appendChild(pctRow);
-  var caps = document.createElement('div');
-  caps.className = 'inc-caps';
-  caps.textContent = 'Caps: $' + (data.caps && data.caps.freeCap || 250) + ' free items and ' + (data.caps && data.caps.percentCap || 5) + '% off. Cash/check 2.9% is separate.';
-  panel.appendChild(caps);
-  var row = document.createElement('div');
-  row.className = 'inv-row';
-  function collect() {
-    var free = [];
-    list.querySelectorAll('input[type=checkbox]').forEach(function (cb) {
-      if (cb.checked) free.push({ key: cb.dataset.key });
-    });
-    return { submission_id: q.submission_id, free: free, percent: Number(pct.value || 0) };
-  }
+
   function run(path, body) {
     return api(leadPath('/incentives/' + path), {
       method: 'POST',
@@ -1251,51 +1229,219 @@ function paintIncentives(panel, q, data) {
       return r.data;
     });
   }
-  var applyBtn = document.createElement('button');
-  applyBtn.type = 'button';
-  applyBtn.className = 'inv-btn send';
-  applyBtn.textContent = 'Apply incentive';
-  applyBtn.addEventListener('click', function () {
-    var body = collect();
-    if (!(body.free.length || body.percent)) return;
+  function afterNeedsApproval(e, body, title) {
+    if (/approval/i.test(e.message)) {
+      return openConfirm({
+        title: title || 'This needs Fernando’s approval',
+        meta: e.message,
+        body: 'Submit a request? Nothing will change on the quote until he approves it, and an approval applies to this quote only.',
+        confirmLabel: 'Request approval',
+        onConfirm: function () { return run('request', body); }
+      });
+    }
+    throw e;
+  }
+
+  /* ── Free items (line-item comps) ── */
+  var freeSec = document.createElement('div');
+  freeSec.className = 'inc-section inc-first';
+  var freeH = document.createElement('h4');
+  freeH.textContent = 'Free items — up to $250';
+  freeSec.appendChild(freeH);
+  if (pendingFree) freeSec.appendChild(pendingNote('free'));
+  var list = document.createElement('div');
+  list.className = 'inc-list';
+  var eligible = (data.on_quote || data.catalog || []).filter(function (c) { return c.eligible || c.enabled; });
+  if (!eligible.length) {
+    var none = document.createElement('p');
+    none.className = 'inc-help';
+    none.textContent = 'No optional add-on lines on this quote can be included free. Partners may only comp lines that are already on the quote.';
+    freeSec.appendChild(none);
+  }
+  eligible.forEach(function (c) {
+    var lab = document.createElement('label');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.dataset.key = c.key;
+    cb.dataset.item = c.item || c.label || c.key;
+    var applied = currentFree.some(function (a) { return a.kind === 'comp' && (a.item === c.item || a.item === c.label); });
+    if (applied) cb.checked = true;
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode((c.label || c.item) + ' — $' + Math.round(c.amount || c.unit || 0) + ' already on this quote, include free'));
+    list.appendChild(lab);
+  });
+  if (eligible.length) freeSec.appendChild(list);
+  var freeCaps = document.createElement('div');
+  freeCaps.className = 'inc-caps';
+  freeCaps.textContent = 'Cap: $' + (data.caps && data.caps.freeCap || 250) + ' of regular price. Core structure, foundation, labor, travel, permits, tax, existing discounts, and deposits cannot be included free.';
+  freeSec.appendChild(freeCaps);
+  function collectFree() {
+    var free = [];
+    list.querySelectorAll('input[type=checkbox]').forEach(function (cb) {
+      if (cb.checked) free.push({ key: cb.dataset.key, item: cb.dataset.item });
+    });
+    return { submission_id: q.submission_id, scope: 'free', free: free };
+  }
+  var freeRow = document.createElement('div');
+  freeRow.className = 'inv-row';
+  var applyFree = document.createElement('button');
+  applyFree.type = 'button';
+  applyFree.className = 'inv-btn send';
+  applyFree.textContent = 'Apply free items';
+  applyFree.addEventListener('click', function () {
+    var body = collectFree();
+    if (!body.free.length) return;
     openConfirm({
-      title: 'Apply this incentive to this quote only?',
-      meta: 'Free items and percent off will show at regular price, then as discounts, on the official quote and invoices. The 2.9% cash/check discount is separate.',
-      body: (body.free.map(function (f) { return f.key; }).join(', ') || 'No free items') + (body.percent ? ('\n' + body.percent + '% off') : ''),
-      confirmLabel: 'Apply',
+      title: 'Include these items free on this quote only?',
+      meta: 'Each item will show at regular price, then as its own “included free” discount line, just above the total. This is separate from any percent off. The 2.9% cash/check discount is also separate.',
+      body: body.free.map(function (f) { return f.item || f.key; }).join(', '),
+      confirmLabel: 'Apply free items',
       onConfirm: function () {
-        return run('apply', body).catch(function (e) {
-          if (/approval/i.test(e.message)) {
-            return openConfirm({
-              title: 'This needs Fernando’s approval',
-              meta: e.message,
-              body: 'Submit a request? Nothing will change on the quote until he approves it, and an approval applies to this quote only.',
-              confirmLabel: 'Request approval',
-              onConfirm: function () { return run('request', body); }
-            });
-          }
-          throw e;
-        });
+        return run('apply', body).catch(function (e) { return afterNeedsApproval(e, body, 'These free items need Fernando’s approval'); });
       }
     });
   });
-  var reqBtn = document.createElement('button');
-  reqBtn.type = 'button';
-  reqBtn.className = 'inv-btn';
-  reqBtn.textContent = 'Request approval';
-  reqBtn.addEventListener('click', function () {
-    var body = collect();
+  var reqFree = document.createElement('button');
+  reqFree.type = 'button';
+  reqFree.className = 'inv-btn';
+  reqFree.textContent = 'Request approval for free items';
+  reqFree.addEventListener('click', function () {
+    var body = collectFree();
     openConfirm({
-      title: 'Request approval for this quote?',
-      meta: 'Fernando will see this in the CRM and can approve or deny it. An approval applies to this quote only.',
+      title: 'Request approval for these free items?',
+      meta: 'Fernando will see this in the CRM as a free-item request, separate from any percent-discount request. An approval applies to this quote only.',
       confirmLabel: 'Request approval',
       onConfirm: function () { return run('request', body); }
     });
   });
-  row.appendChild(applyBtn);
-  row.appendChild(reqBtn);
-  panel.appendChild(row);
+  freeRow.appendChild(applyFree);
+  freeRow.appendChild(reqFree);
+  freeSec.appendChild(freeRow);
+  panel.appendChild(freeSec);
+
+  /* ── Percentage discounts ── */
+  var pctSec = document.createElement('div');
+  pctSec.className = 'inc-section';
+  var pctH = document.createElement('h4');
+  pctH.textContent = 'Percent off — up to 5%, plus local 2%';
+  pctSec.appendChild(pctH);
+  if (pendingPct) pctSec.appendChild(pendingNote('percent'));
+  var pctRow = document.createElement('div');
+  pctRow.className = 'inc-pct';
+  var pctLab = document.createElement('span');
+  pctLab.textContent = 'Partner percent off (max 5 without approval)';
+  var pct = document.createElement('input');
+  pct.type = 'number';
+  pct.min = '0';
+  pct.max = '100';
+  pct.step = '0.1';
+  var curPct = currentPct.filter(function (a) { return !a.local_job; })[0];
+  pct.value = curPct ? String(Math.abs(curPct.value)) : '0';
+  pctRow.appendChild(pctLab);
+  pctRow.appendChild(pct);
+  pctSec.appendChild(pctRow);
+
+  var local = data.local_job || {};
+  var localBox = document.createElement('div');
+  localBox.className = 'inc-local ' + (local.available ? 'available' : 'unavailable');
+  var localLab = document.createElement('label');
+  var localCb = document.createElement('input');
+  localCb.type = 'checkbox';
+  var curLocal = currentPct.filter(function (a) { return a.local_job; })[0];
+  if (curLocal) localCb.checked = true;
+  localLab.appendChild(localCb);
+  var localMsg = document.createElement('span');
+  localMsg.className = 'inc-local-msg';
+  localMsg.textContent = local.message || (local.available
+    ? 'Local job within 25 mi of Logan — 2% off, auto-approved'
+    : 'Local job (within 25 mi of Logan) — 2% off is not auto-approved for this job. You can request approval instead.');
+  localLab.appendChild(localMsg);
+  localBox.appendChild(localLab);
+  if (!local.available) {
+    var whyNot = document.createElement('p');
+    whyNot.className = 'inc-help';
+    whyNot.style.margin = '6px 0 0';
+    whyNot.textContent = local.status === 'out_of_range' && local.miles != null
+      ? ('Unavailable for auto-approval: this job is about ' + Math.round(local.miles) + ' miles from Logan. Use Request approval if the customer needs it.')
+      : 'Unavailable for auto-approval: distance from Logan could not be determined. Use Request approval if the customer needs it.';
+    localBox.appendChild(whyNot);
+  }
+  var reasonWrap = document.createElement('label');
+  reasonWrap.className = 'inc-local-why';
+  var reasonLab = document.createElement('span');
+  reasonLab.textContent = 'Why the customer needs this incentive (required for the local 2%)';
+  var reason = document.createElement('textarea');
+  reason.maxLength = 200;
+  reason.placeholder = 'Short note — this is logged and shown to Fernando';
+  if (curLocal && curLocal.reason) reason.value = curLocal.reason;
+  reasonWrap.appendChild(reasonLab);
+  reasonWrap.appendChild(reason);
+  localBox.appendChild(reasonWrap);
+  pctSec.appendChild(localBox);
+
+  var pctCaps = document.createElement('div');
+  pctCaps.className = 'inc-caps';
+  pctCaps.textContent = 'Caps: ' + (data.caps && data.caps.percentCap || 5) + '% partner off, plus 2% local when eligible. These are separate from the $250 free-item cap. Cash/check 2.9% is also separate. The 5% and 2% each appear as their own line and are both taken after free items, on the remaining subtotal.';
+  pctSec.appendChild(pctCaps);
+
+  function collectPercent() {
+    return {
+      submission_id: q.submission_id,
+      scope: 'percent',
+      percent: Number(pct.value || 0),
+      local_job: !!localCb.checked,
+      local_reason: String(reason.value || '').trim()
+    };
+  }
+  var pctBtns = document.createElement('div');
+  pctBtns.className = 'inv-row';
+  var applyPct = document.createElement('button');
+  applyPct.type = 'button';
+  applyPct.className = 'inv-btn send';
+  applyPct.textContent = 'Apply percent off';
+  applyPct.addEventListener('click', function () {
+    var body = collectPercent();
+    if (!(body.percent || body.local_job)) return;
+    if (body.local_job && !body.local_reason) {
+      openConfirm({ title: 'A short note is required', meta: 'Please explain why the customer needs the local-job 2% incentive.', confirmLabel: 'OK', onConfirm: function () { return Promise.resolve(); } });
+      return;
+    }
+    var bits = [];
+    if (body.percent) bits.push(body.percent + '% partner off');
+    if (body.local_job) bits.push('Local job within 25 mi of Logan — 2% off' + (body.local_reason ? ' (' + body.local_reason + ')' : ''));
+    openConfirm({
+      title: 'Apply these percent discounts to this quote only?',
+      meta: 'Each percentage is its own labeled discount line, just above the total, separate from any included-free items. Percentages apply after free items, on the remaining subtotal. The 2.9% cash/check discount is also separate.',
+      body: bits.join('\n'),
+      confirmLabel: 'Apply percent off',
+      onConfirm: function () {
+        return run('apply', body).catch(function (e) { return afterNeedsApproval(e, body, 'This percent discount needs Fernando’s approval'); });
+      }
+    });
+  });
+  var reqPct = document.createElement('button');
+  reqPct.type = 'button';
+  reqPct.className = 'inv-btn';
+  reqPct.textContent = 'Request approval for percent off';
+  reqPct.addEventListener('click', function () {
+    var body = collectPercent();
+    if (body.local_job && !body.local_reason) {
+      openConfirm({ title: 'A short note is required', meta: 'Please explain why the customer needs the local-job 2% incentive.', confirmLabel: 'OK', onConfirm: function () { return Promise.resolve(); } });
+      return;
+    }
+    openConfirm({
+      title: 'Request approval for these percent discounts?',
+      meta: 'Fernando will see this as a percent-discount request, separate from any free-item request. An approval applies to this quote only.',
+      confirmLabel: 'Request approval',
+      onConfirm: function () { return run('request', body); }
+    });
+  });
+  pctBtns.appendChild(applyPct);
+  pctBtns.appendChild(reqPct);
+  pctSec.appendChild(pctBtns);
+  panel.appendChild(pctSec);
 }
+
 function closeConfirm() {
   var root = document.getElementById('confirm-root');
   root.hidden = true;

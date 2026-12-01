@@ -2978,6 +2978,8 @@ function validateAdjustments(raw) {
       if (kind === "percent" && (v > 100 || v < -100)) return { error: "percent must be between -100 and 100" };
       const rest = { kind: kind, value: Math.round(v * 100) / 100, note: note };
       if (a.source) rest.source = String(a.source).trim().slice(0, 40);
+      if (kind === "percent" && a.local_job) rest.local_job = true;
+      if (kind === "percent" && a.reason) rest.reason = String(a.reason).trim().slice(0, 200);
       out.push(rest);
     }
   }
