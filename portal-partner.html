@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shared Leads — ShedPro</title>
+<title>Shared Leads &amp; Schedule — ShedPro</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="shedpro-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,18 +45,45 @@ body{display:block;align-items:initial}
 .lead h3{font-weight:400;color:var(--bright);font-size:22px;margin-bottom:6px}
 .lead a{color:var(--sp-blue)}
 .empty{border:1px dashed var(--dim);padding:36px 24px;text-align:center}
+
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tab{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--silver);background:transparent;border:1px solid var(--dim);padding:8px 12px;cursor:pointer}
+.tab.on{color:var(--black);background:var(--sp-blue);border-color:var(--sp-blue)}
+.job{border:1px solid var(--dim);background:var(--deep);padding:18px 20px;margin-bottom:12px}
+.job h3{font-weight:400;color:var(--bright);font-size:22px;margin-bottom:6px}
+.job a{color:var(--sp-blue)}
+.tag{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--sp-orange);margin-bottom:8px}
+.tag.own{color:var(--sp-blue)}
 </style>
 </head>
 <body>
 <div class="wide"><div class="top"><div class="brand" style="margin:0"><img src="shedpro-logo.png" alt="ShedPro"><div class="brand-text"><span class="brand-name">SHEDPRO</span><span class="brand-sub" id="team">Sales partner</span></div></div><button class="btn" id="logout">Log out</button></div>
-<p class="label">Leads shared with your team</p><div id="leads"><p class="mono">Loading…</p></div></div>
+<div class="tabs"><button type="button" class="tab on" id="tab-leads">Leads</button><button type="button" class="tab" id="tab-sched">Schedule</button></div>
+<div id="panel-leads"><p class="label">Leads shared with your team</p><div id="leads"><p class="mono">Loading…</p></div></div>
+<div id="panel-sched" hidden><p class="label">Build schedule</p><p class="mono" style="margin-bottom:16px">Your leads show full contact. Other ShedPro jobs show only what is being built.</p><div id="schedule"><p class="mono">Loading…</p></div></div></div>
 <script>
 var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";
 var TOKEN = localStorage.getItem('potentia_portal_token');
 if (!TOKEN) location.href = 'portal-login.html';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function api(path){return fetch(API_BASE+path,{headers:{'Authorization':'Bearer '+TOKEN}}).then(function(r){if(r.status===401||r.status===403){localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';throw new Error('signed out');}return r.json();});}
+function show(which){
+  var leads = which === 'leads';
+  document.getElementById('panel-leads').hidden = !leads;
+  document.getElementById('panel-sched').hidden = leads;
+  document.getElementById('tab-leads').className = 'tab' + (leads ? ' on' : '');
+  document.getElementById('tab-sched').className = 'tab' + (leads ? '' : ' on');
+  try { location.hash = leads ? 'leads' : 'schedule'; } catch (e) {}
+}
+document.getElementById('tab-leads').onclick = function(){ show('leads'); };
+document.getElementById('tab-sched').onclick = function(){ show('schedule'); };
 document.getElementById('logout').onclick=function(){fetch(API_BASE+'/portal/logout',{method:'POST',keepalive:true,headers:{'Authorization':'Bearer '+TOKEN}}).catch(function(){});localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';};
+function prettyItem(t){ t=String(t||''); return t ? t.charAt(0).toUpperCase()+t.slice(1) : 'Job'; }
+function localDay(s){
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));
+  if (!m) return '';
+  return new Date(Number(m[1]), Number(m[2])-1, Number(m[3])).toLocaleDateString();
+}
 api('/portal/partner/leads').then(function(d){
   if (d.team) document.getElementById('team').textContent = d.team + ' · Sales partner';
   var L = d.leads || [], el = document.getElementById('leads');
@@ -70,6 +97,26 @@ api('/portal/partner/leads').then(function(d){
       +(c.shared_at?'<p class="mono" style="margin-top:6px">Shared '+esc(new Date(c.shared_at).toLocaleDateString())+'</p>':'')+'</div>';
   }).join('');
 }).catch(function(){});
+api('/portal/partner/schedule').then(function(d){
+  if (d.team) document.getElementById('team').textContent = d.team + ' · Sales partner';
+  var J = d.installs || [], el = document.getElementById('schedule');
+  if (!J.length) { el.innerHTML = '<div class="empty"><p class="mono">Nothing is on the schedule yet.</p></div>'; return; }
+  el.innerHTML = J.map(function(j){
+    var title = (j.customer_name || 'Job') + ' · ' + prettyItem(j.item);
+    var html = '<div class="job"><p class="tag'+(j.own?' own':'')+'">'+(j.own?'Your lead':'ShedPro job')+'</p><h3>'+esc(title)+'</h3>'
+      +'<p class="mono">'+esc(localDay(j.install_date) || j.install_date || '')+(j.days?' · '+esc(String(j.days))+(Number(j.days)===1?' day':' days'):'')+'</p>'
+      +(j.summary?'<p class="mono">'+esc(j.summary)+'</p>':'')
+      +(j.design_url?'<p class="mono"><a href="'+esc(j.design_url)+'" target="_blank" rel="noopener">View 3D design</a></p>':'');
+    if (j.own) {
+      html += (j.customer_phone?'<p class="mono">Phone: <a href="tel:'+esc(j.customer_phone)+'">'+esc(j.customer_phone)+'</a></p>':'')
+        +(j.customer_email?'<p class="mono">Email: <a href="mailto:'+esc(j.customer_email)+'">'+esc(j.customer_email)+'</a></p>':'')
+        +(j.address?'<p class="mono">'+esc(j.address)+'</p>':'')
+        +(j.note?'<p class="mono">Note: '+esc(j.note)+'</p>':'');
+    }
+    return html+'</div>';
+  }).join('');
+}).catch(function(){});
+if ((location.hash || '').toLowerCase().indexOf('sched') >= 0) show('schedule');
 </script>
 </body>
 </html>
