@@ -43,6 +43,17 @@
 .pay-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
 .pay-form label{display:flex;flex-direction:column;gap:4px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)}
 .pay-form input,.pay-form select{font-family:'DM Mono',monospace;font-size:12px;padding:6px 8px;background:#0e1015;border:1px solid var(--dim);color:var(--bright)}
+.inc-panel{margin:12px 0 4px;padding:12px 14px;border:1px solid var(--dim);border-radius:2px}
+.inc-panel h3{font-family:'Cormorant Garamond',serif;font-size:20px;margin:0 0 6px;color:var(--bright);font-weight:500}
+.inc-help{color:var(--dim);font-size:13px;line-height:1.45;margin:0 0 10px}
+.inc-list{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.inc-list label{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--bright)}
+.inc-list input{margin-top:3px}
+.inc-caps{font-family:'DM Mono',monospace;font-size:11px;color:var(--dim);margin:0 0 8px}
+.inc-pct{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--dim)}
+.inc-pct input{width:70px;padding:6px 8px;background:#0e1015;border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace}
+.inc-pending{color:#f5a524;font-size:13px;margin:8px 0}
+.inc-on{font-size:13px;margin:0 0 8px;color:var(--bright)}
 </style>
 </head>
 <body class="admin-shell partner-shell">
@@ -961,6 +972,7 @@ function renderBilling(data) {
       row.appendChild(bal);
     }
     card.appendChild(row);
+    renderIncentives(card, q);
     box.appendChild(card);
   });
 
@@ -1120,11 +1132,12 @@ function previewInvoice(submissionId, kind, dueDate) {
         + (data.due_date ? '\nDue: ' + data.due_date : ''),
       body: (previewText || (data.error || '')) + extra,
       dueDate: dueNeeded,
+      payBy: true,
       confirmLabel: 'Send invoice',
       onConfirm: function (opts) {
         var due = opts && opts.due_date;
         if (dueNeeded && !due) throw new Error('Enter a due date first.');
-        var sendBody = { confirm: true, submission_id: submissionId, kind: kind };
+        var sendBody = { confirm: true, submission_id: submissionId, kind: kind, pay_by: (opts && opts.pay_by) || 'card' };
         if (due) sendBody.due_date = due;
         return api(leadPath('/invoices'), {
           method: 'POST',
@@ -1144,6 +1157,144 @@ function syncInvoice(invoiceId) {
     if (!r.ok) { alert((r.data && r.data.error) || 'Sync failed.'); return; }
     loadBilling();
   });
+}
+
+function incMoney(n) { return '$' + Math.round(Number(n) || 0).toLocaleString(); }
+function renderIncentives(card, q) {
+  var panel = document.createElement('div');
+  panel.className = 'inc-panel';
+  panel.innerHTML = '<p class="empty">Loading incentives…</p>';
+  card.appendChild(panel);
+  if (!q || !q.submission_id) { panel.innerHTML = ''; return; }
+  api(leadPath('/incentives?submission_id=' + q.submission_id)).then(function (r) {
+    if (!r.ok) { panel.innerHTML = '<p class="inv-err">Could not load incentives.</p>'; return; }
+    paintIncentives(panel, q, r.data || {});
+  }).catch(function () { panel.innerHTML = '<p class="inv-err">Could not load incentives.</p>'; });
+}
+function paintIncentives(panel, q, data) {
+  panel.innerHTML = '';
+  var h = document.createElement('h3');
+  h.textContent = 'Incentives';
+  panel.appendChild(h);
+  var help = document.createElement('p');
+  help.className = 'inc-help';
+  help.textContent = 'You can include planter boxes, window shutters, and vents for free, up to $250 of regular price, plus up to 5% off. The 2.9% cash/check discount is separate and does not count toward those caps. Anything more needs Fernando’s approval, and only applies to this quote.';
+  panel.appendChild(help);
+  var pending = (data.requests || []).filter(function (x) { return x.status === 'pending'; })[0];
+  if (pending) {
+    var p = document.createElement('p');
+    p.className = 'inc-pending';
+    p.textContent = 'An approval request is waiting for Fernando on this quote.';
+    panel.appendChild(p);
+  }
+  var current = data.current || [];
+  if (current.length) {
+    var on = document.createElement('p');
+    on.className = 'inc-on';
+    on.textContent = 'On this quote now: ' + current.map(function (a) {
+      return a.kind === 'comp' ? ((a.item || 'item') + ' included free') : (a.kind === 'percent' ? (Math.abs(a.value) + '% off') : a.kind);
+    }).join(', ') + '.';
+    panel.appendChild(on);
+  }
+  var catalog = (data.catalog || []).filter(function (c) { return c.enabled; });
+  var list = document.createElement('div');
+  list.className = 'inc-list';
+  catalog.forEach(function (c) {
+    var lab = document.createElement('label');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.dataset.key = c.key;
+    var already = (data.on_quote || []).some(function (x) { return x.key === c.key; });
+    var applied = current.some(function (a) { return a.kind === 'comp' && data.on_quote && data.on_quote.some(function (x) { return x.key === c.key && x.item === a.item; }); });
+    if (applied) cb.checked = true;
+    var hint = already ? 'already on this design — include free' : ('add at ' + incMoney(c.unit) + (c.per === 'window' ? ' per window' : c.per === 'linft' ? ' per foot' : ' each') + ' and include free');
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(c.label + ' (' + hint + ')'));
+    list.appendChild(lab);
+  });
+  panel.appendChild(list);
+  var pctRow = document.createElement('div');
+  pctRow.className = 'inc-pct';
+  var pctLab = document.createElement('span');
+  pctLab.textContent = 'Percent off (max 5 without approval)';
+  var pct = document.createElement('input');
+  pct.type = 'number';
+  pct.min = '0';
+  pct.max = '100';
+  pct.step = '0.1';
+  var curPct = current.filter(function (a) { return a.kind === 'percent'; })[0];
+  pct.value = curPct ? String(Math.abs(curPct.value)) : '0';
+  pctRow.appendChild(pctLab);
+  pctRow.appendChild(pct);
+  panel.appendChild(pctRow);
+  var caps = document.createElement('div');
+  caps.className = 'inc-caps';
+  caps.textContent = 'Caps: $' + (data.caps && data.caps.freeCap || 250) + ' free items and ' + (data.caps && data.caps.percentCap || 5) + '% off. Cash/check 2.9% is separate.';
+  panel.appendChild(caps);
+  var row = document.createElement('div');
+  row.className = 'inv-row';
+  function collect() {
+    var free = [];
+    list.querySelectorAll('input[type=checkbox]').forEach(function (cb) {
+      if (cb.checked) free.push({ key: cb.dataset.key });
+    });
+    return { submission_id: q.submission_id, free: free, percent: Number(pct.value || 0) };
+  }
+  function run(path, body) {
+    return api(leadPath('/incentives/' + path), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw new Error((r.data && r.data.error) || 'Could not save the incentive');
+      loadBilling();
+      return r.data;
+    });
+  }
+  var applyBtn = document.createElement('button');
+  applyBtn.type = 'button';
+  applyBtn.className = 'inv-btn send';
+  applyBtn.textContent = 'Apply incentive';
+  applyBtn.addEventListener('click', function () {
+    var body = collect();
+    if (!(body.free.length || body.percent)) return;
+    openConfirm({
+      title: 'Apply this incentive to this quote only?',
+      meta: 'Free items and percent off will show at regular price, then as discounts, on the official quote and invoices. The 2.9% cash/check discount is separate.',
+      body: (body.free.map(function (f) { return f.key; }).join(', ') || 'No free items') + (body.percent ? ('\n' + body.percent + '% off') : ''),
+      confirmLabel: 'Apply',
+      onConfirm: function () {
+        return run('apply', body).catch(function (e) {
+          if (/approval/i.test(e.message)) {
+            return openConfirm({
+              title: 'This needs Fernando’s approval',
+              meta: e.message,
+              body: 'Submit a request? Nothing will change on the quote until he approves it, and an approval applies to this quote only.',
+              confirmLabel: 'Request approval',
+              onConfirm: function () { return run('request', body); }
+            });
+          }
+          throw e;
+        });
+      }
+    });
+  });
+  var reqBtn = document.createElement('button');
+  reqBtn.type = 'button';
+  reqBtn.className = 'inv-btn';
+  reqBtn.textContent = 'Request approval';
+  reqBtn.addEventListener('click', function () {
+    var body = collect();
+    openConfirm({
+      title: 'Request approval for this quote?',
+      meta: 'Fernando will see this in the CRM and can approve or deny it. An approval applies to this quote only.',
+      confirmLabel: 'Request approval',
+      onConfirm: function () { return run('request', body); }
+    });
+  });
+  row.appendChild(applyBtn);
+  row.appendChild(reqBtn);
+  panel.appendChild(row);
 }
 function closeConfirm() {
   var root = document.getElementById('confirm-root');
@@ -1183,6 +1334,19 @@ function openConfirm(opts) {
     lab.appendChild(dueInput);
     card.appendChild(lab);
   }
+  var payInput = null;
+  if (opts.payBy) {
+    var plab = document.createElement('label');
+    plab.style.cssText = 'display:block;margin:0 0 12px;font-family:DM Mono,monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)';
+    plab.textContent = 'How they will pay';
+    payInput = document.createElement('select');
+    payInput.style.cssText = 'display:block;margin-top:6px;padding:6px 8px;background:#0e1015;border:1px solid var(--dim);color:var(--bright)';
+    ;[{v:'card',t:'Card (regular price)'},{v:'bank',t:'Cash, check, or bank transfer (2.9% off — not part of the $250 / 5% caps)'}].forEach(function (o) {
+      var opt = document.createElement('option'); opt.value = o.v; opt.textContent = o.t; payInput.appendChild(opt);
+    });
+    plab.appendChild(payInput);
+    card.appendChild(plab);
+  }
   var err = document.createElement('div');
   err.className = 'inv-err';
   card.appendChild(err);
@@ -1200,7 +1364,8 @@ function openConfirm(opts) {
   ok.addEventListener('click', function () {
     err.textContent = '';
     var due = dueInput && dueInput.value;
-    Promise.resolve().then(function () { return opts.onConfirm({ due_date: due }); }).catch(function (e) {
+    var payBy = payInput && payInput.value;
+    Promise.resolve().then(function () { return opts.onConfirm({ due_date: due, pay_by: payBy }); }).catch(function (e) {
       err.textContent = (e && e.message) || 'Could not complete that.';
     });
   });

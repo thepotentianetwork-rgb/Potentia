@@ -276,8 +276,9 @@ test("invoice send reuses CRM createInvoice, requires confirm, rejects price edi
     createInvoice: async (req) => {
       const body = await req.json();
       calls.push(body);
-      if (body.preview) return json({ ok: true, preview: true, invoice: { amount: 4500, lines: [{ description: "Deposit", amount: 4500 }] }, cash_discount: { amount_bank: 4000 } });
-      return json({ ok: true, id: 44, amount: 4500, hosted_url: "https://stripe.test/i/44", sent_to: "jordan@example.com", cash_discount: { amount_bank: 4000 }, pay_by: "bank" });
+      const payBy = body.pay_by || "card";
+      if (body.preview) return json({ ok: true, preview: true, invoice: { amount: 4500, lines: [{ description: "Deposit", amount: 4500 }] }, cash_discount: { amount_bank: 4000 }, pay_by: payBy });
+      return json({ ok: true, id: 44, amount: 4500, hosted_url: "https://stripe.test/i/44", sent_to: "jordan@example.com", cash_discount: { amount_bank: 4000 }, pay_by: payBy });
     }
   };
   const noConfirm = await bill(env, "POST", "/portal/partner/leads/7/invoices", {
@@ -299,7 +300,6 @@ test("invoice send reuses CRM createInvoice, requires confirm, rejects price edi
   assert.equal(preview.status, 200);
   assert.equal(preview.data.confirm_required, true);
   assert.equal(preview.data.sent_by_stripe, true);
-  assert.equal(preview.data.cash_discount, undefined);
   assert.equal(calls[0].preview, true);
   assert.equal(calls[0].draft, false);
   assert.equal(calls[0].pay_by, "card");
@@ -313,7 +313,6 @@ test("invoice send reuses CRM createInvoice, requires confirm, rejects price edi
   assert.equal(sent.status, 200);
   assert.equal(sent.data.ok, true);
   assert.equal(sent.data.signatory, "Kayden, ShedPro");
-  assert.equal(sent.data.cash_discount, undefined);
   assert.equal(sent.data.pay_by, "card");
   const create = calls[1];
   assert.equal(create.preview, false);
@@ -346,7 +345,6 @@ test("mark paid requires confirm and stays on the shared lead", async () => {
   assert.equal(ok.status, 200);
   assert.equal(seen[0].customerId, 7);
   assert.equal(seen[0].body.amount, 500);
-  assert.equal(seen[0].body.cash_discount, false);
 });
 
 test("tokenized quote doc is share-safe: valid token loads only that order, forged/expired 404", async () => {

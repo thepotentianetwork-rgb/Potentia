@@ -83,7 +83,7 @@ test("cash/check discount is the 3% card uplift reversed, labeled 2.9%", () => {
   assert.deepEqual([...PARTNER_ALLOWED_DISCOUNTS], []);
 });
 
-test("sales invoice preview cannot apply cash/check or amount overrides; owner still can", async () => {
+test("sales invoice preview cannot apply amount overrides; default is card; cash/check is allowed when chosen", async () => {
   const { env, admin, sales, redline } = await setup();
   const full = quoteLines(redline, []);
   assert.ok(full.cashDiscount, "fixture quote should carry the automatic cash option");
@@ -106,8 +106,15 @@ test("sales invoice preview cannot apply cash/check or amount overrides; owner s
   });
   assert.equal(salesOk.status, 200, salesOk.data && salesOk.data.error);
   assert.equal(salesOk.data.pay_by, "card");
-  assert.equal(salesOk.data.cash_discount, undefined);
   assert.equal(salesOk.data.amount, Math.round(full.depositTotal * 100) / 100);
+
+  const salesBank = await call(env, "POST", "/admin/invoices", {
+    token: sales, body: { submission_id: 10, kind: "deposit", preview: true, pay_by: "bank" }
+  });
+  assert.equal(salesBank.status, 200, salesBank.data && salesBank.data.error);
+  assert.equal(salesBank.data.pay_by, "bank");
+  assert.ok(salesBank.data.cash_discount, "sales may choose the 2.9% cash/check discount");
+  assert.ok(salesBank.data.cash_discount.amount_bank < salesBank.data.cash_discount.amount_card);
 
   const owner = await call(env, "POST", "/admin/invoices", {
     token: admin, body: { submission_id: 10, kind: "deposit", preview: true, pay_by: "bank" }
@@ -118,7 +125,7 @@ test("sales invoice preview cannot apply cash/check or amount overrides; owner s
   assert.ok(owner.data.cash_discount.amount_bank < owner.data.cash_discount.amount_card);
 });
 
-test("sales payment recording cannot attach a cash or manual discount; owner can", async () => {
+test("sales payment recording cannot attach a manual discount; cash/check 2.9% may apply when the method is cash", async () => {
   const { env, admin, sales } = await setup();
   const hack = await call(env, "POST", "/admin/customers/1/payments", {
     token: sales,
@@ -131,7 +138,7 @@ test("sales payment recording cannot attach a cash or manual discount; owner can
     token: sales, body: { amount: 500, method: "cash", submission_id: 10 }
   });
   assert.equal(ok.status, 200, ok.data && ok.data.error);
-  assert.equal(ok.data.discount_amount, null);
+  assert.ok(ok.data.discount_amount > 0, "cash/check payment earns the 2.9% discount, which is not an incentive cap");
 
   const owner = await call(env, "POST", "/admin/customers/1/payments", {
     token: admin, body: { amount: 400, method: "cash", submission_id: 10 }

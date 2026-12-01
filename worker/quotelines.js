@@ -220,13 +220,36 @@ function removalTotal(redline) {
    Returns null for a redline it cannot read, exactly as taxBreakdown does — a
    caller that treats null as "no charge" would be a bug either way, but this
    keeps the two identical. */
+/* Partner (and limited sales) incentives may ADD an allow-listed item that
+   was not on the design, at its regular price, then include it free. The
+   line must exist on the redline so the quote and the invoice both show it
+   honestly; the matching comp then takes the same amount back off. Net
+   change to the total is zero unless other adjustments also apply. */
+export function withIncentiveAdds(redline, adjustments) {
+  if (!redline || typeof redline !== 'object') return redline;
+  const extra = [];
+  const have = {};
+  (redline.addonLines || []).forEach(function (l) { if (l && l.name) have[l.name] = true; });
+  (adjustments || []).forEach(function (a) {
+    if (!a || a.kind !== 'comp' || !a.add || !a.item) return;
+    if (have[a.item]) return;
+    const amt = Math.round((Number(a.amount) || 0) * 100) / 100;
+    if (!(amt > 0)) return;
+    have[a.item] = true;
+    extra.push({ name: a.item, amt: amt, incentiveAdd: true });
+  });
+  if (!extra.length) return redline;
+  return Object.assign({}, redline, { addonLines: (redline.addonLines || []).concat(extra) });
+}
+
 export function quoteLines(redline, adjustments) {
   if (!redline || typeof redline !== 'object') return null;
+  const rl = withIncentiveAdds(redline, adjustments);
   /* Fixed-dollar discounts at their sheet value (Nando, 12 Oct 2026), only
      on redlines stamped discountsAtSheet; every quote priced before (and
      Lee O'Shields, grandfathered) keeps the old uniform markup. */
-  if (redline.discountsAtSheet && cardUpliftOf(redline)) return sheetDiscountLines(redline, adjustments);
-  return withCardPrice(redline, quoteLinesCore(redline, adjustments));
+  if (rl.discountsAtSheet && cardUpliftOf(rl)) return sheetDiscountLines(rl, adjustments);
+  return withCardPrice(rl, quoteLinesCore(rl, adjustments));
 }
 function quoteLinesCore(redline, adjustments) {
   const COMPED = compedMap(redline, adjustments);

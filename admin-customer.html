@@ -1262,6 +1262,7 @@ function planAdjustmentCopy(source, current, compItems) {
   var apply = [], skipped = [];
   (source || []).forEach(function (a) {
     if (!a || !a.kind) return;
+    if (a.source === 'partner_incentive') { skipped.push({ a: a, why: 'partner incentive applies to its own quote only' }); return; }
     var key = JSON.stringify(a);
     if (a.kind === 'comp' || a.kind === 'override') {
       if (!names[a.item]) { skipped.push({ a: a, why: 'not on this quote' }); return; }
@@ -1505,6 +1506,108 @@ function colorEditBlock(s, details) {
   return wrap;
 }
 
+
+function partnerIncentiveAdminBlock(s) {
+  var wrap = document.createElement('div');
+  wrap.className = 'inc-admin';
+  wrap.style.margin = '0 0 12px';
+  authFetch('/admin/customers/' + customerId + '/incentives?submission_id=' + s.id).then(function (r) {
+    if (!r.ok || !r.data) return;
+    var pending = (r.data.requests || []).filter(function (x) { return x.status === 'pending'; });
+    if (!pending.length && localStorage.getItem('potentia_role') !== 'sales') return;
+    if (pending.length) {
+      pending.forEach(function (req) {
+        var box = document.createElement('div');
+        box.style.cssText = 'border:1px solid rgba(245,165,36,0.5);padding:10px 12px;margin:0 0 8px';
+        var title = document.createElement('div');
+        title.style.cssText = 'font-family:DM Mono,monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#f5a524;margin:0 0 6px';
+        title.textContent = 'Incentive approval needed';
+        var body = document.createElement('p');
+        body.style.margin = '0 0 8px';
+        var pay = req.payload || {};
+        var bits = (pay.free || []).map(function (it) { return (it.label || it.item) + ' ($' + Math.round(it.amount || 0) + ')'; });
+        if (pay.percent) bits.push(Math.abs(pay.percent) + '% off');
+        body.textContent = (req.actor_name || 'Partner') + ' requested: ' + (bits.join(', ') || 'incentive') + '. This applies to quote #' + s.id + ' only. Cash/check 2.9% is not part of these caps.';
+        box.appendChild(title);
+        box.appendChild(body);
+        if (localStorage.getItem('potentia_role') !== 'sales') {
+          var row = document.createElement('div');
+          row.style.display = 'flex';
+          row.style.gap = '8px';
+          var ok = document.createElement('button');
+          ok.type = 'button'; ok.className = 'ghost'; ok.textContent = 'Approve';
+          ok.addEventListener('click', function () {
+            if (!confirm('Approve this incentive for quote #' + s.id + ' only?')) return;
+            authFetch('/admin/incentive-requests/' + req.id + '/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+              .then(function (res) { if (!res.ok) alert((res.data && res.data.error) || 'Could not approve.'); else loadCustomer(); });
+          });
+          var no = document.createElement('button');
+          no.type = 'button'; no.className = 'ghost'; no.textContent = 'Deny';
+          no.addEventListener('click', function () {
+            if (!confirm('Deny this incentive request?')) return;
+            authFetch('/admin/incentive-requests/' + req.id + '/deny', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+              .then(function (res) { if (!res.ok) alert((res.data && res.data.error) || 'Could not deny.'); else loadCustomer(); });
+          });
+          row.appendChild(ok); row.appendChild(no); box.appendChild(row);
+        }
+        wrap.appendChild(box);
+      });
+    }
+    if (localStorage.getItem('potentia_role') === 'sales') {
+      wrap.appendChild(salesIncentiveControls(s, r.data));
+    }
+  }).catch(function () {});
+  return wrap;
+}
+function salesIncentiveControls(s, data) {
+  var panel = document.createElement('div');
+  panel.style.margin = '8px 0';
+  var catalog = (data.catalog || []).filter(function (c) { return c.enabled; });
+  catalog.forEach(function (c) {
+    var lab = document.createElement('label');
+    lab.style.cssText = 'display:flex;gap:8px;align-items:center;margin:0 0 4px';
+    var cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.dataset.key = c.key;
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(c.label + ' — $' + Math.round(c.unit)));
+    panel.appendChild(lab);
+  });
+  var pct = document.createElement('input');
+  pct.type = 'number'; pct.min = '0'; pct.max = '100'; pct.step = '0.1'; pct.value = '0';
+  pct.style.cssText = 'width:70px;margin:6px 8px 6px 0';
+  var pctLab = document.createElement('label');
+  pctLab.textContent = 'Percent off (max 5 without approval) ';
+  pctLab.appendChild(pct);
+  panel.appendChild(pctLab);
+  var help = document.createElement('p');
+  help.className = 'adj-note-shown';
+  help.textContent = 'Up to $250 in free items and 5% off. Cash/check 2.9% is separate.';
+  panel.appendChild(help);
+  function body() {
+    var free = [];
+    panel.querySelectorAll('input[type=checkbox]').forEach(function (cb) { if (cb.checked) free.push({ key: cb.dataset.key }); });
+    return { submission_id: s.id, free: free, percent: Number(pct.value || 0) };
+  }
+  var apply = document.createElement('button');
+  apply.type = 'button'; apply.className = 'ghost'; apply.textContent = 'Apply incentive';
+  apply.addEventListener('click', function () {
+    authFetch('/admin/customers/' + customerId + '/incentives/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })
+      .then(function (r) {
+        if (r.ok) { loadCustomer(); return; }
+        if (r.data && r.data.code === 'partner_incentive_needs_approval') {
+          if (confirm((r.data.error || 'This needs approval') + '\n\nRequest approval for this quote only?')) {
+            return authFetch('/admin/customers/' + customerId + '/incentives/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })
+              .then(function (res) { if (!res.ok) alert((res.data && res.data.error) || 'Could not request approval.'); else loadCustomer(); });
+          }
+          return;
+        }
+        alert((r.data && r.data.error) || 'Could not apply that incentive.');
+      });
+  });
+  panel.appendChild(apply);
+  return panel;
+}
+
 function renderAdjustBlock(card, s, details) {
   var quoted = details.quotedPrice != null ? Number(details.quotedPrice) : null;
   var list = Array.isArray(s.adjustment_list) ? s.adjustment_list.slice() : [];
@@ -1518,6 +1621,7 @@ function renderAdjustBlock(card, s, details) {
   label.className = 'adj-label';
   label.textContent = 'Adjustments';
   block.appendChild(label);
+  block.appendChild(partnerIncentiveAdminBlock(s));
   block.appendChild(copyAdjustmentsButton(s, list));
   var rmAdd = removeAddonBlock(s, details);
   if (rmAdd) block.appendChild(rmAdd);
@@ -1787,8 +1891,15 @@ function renderAdjustBlock(card, s, details) {
   form.appendChild(noteIn);
   form.appendChild(btn);
   form.appendChild(hint);
-  block.appendChild(form);
-  syncKind();
+  if (localStorage.getItem('potentia_role') === 'sales') {
+    var salesNote = document.createElement('p');
+    salesNote.className = 'adj-note-shown';
+    salesNote.textContent = 'Sales incentives are limited to planter boxes, shutters, and vents up to $250, plus up to 5% off. Cash/check 2.9% is separate. Anything more needs Fernando’s approval.';
+    block.appendChild(salesNote);
+  } else {
+    block.appendChild(form);
+    syncKind();
+  }
   card.appendChild(collapsibleBlock(block, 'adj-' + s.id, adjustSummary(list, quoted, s.effective_price)));
 }
 

@@ -26,7 +26,7 @@ import { runLeadPipeline, ensureLeadPipelineTables, listSegments, setSegmentEnab
 import { crawlSite } from "./intlcrawl.js";
 import { analyzeIntlLead } from "./intlaudit.js";
 import { listTemplates, saveTemplate, createDraftCampaign, listCampaigns, getCampaign, editMessage, setCampaignStatus, listSuppressions, addSuppression, handleUnsubscribe, runOutreachTick, nandoApprove, setDryRun, resumeCampaign, sendStatus, dryRunReport, handleResendWebhook } from "./intlcampaigns.js";
-import { quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure } from "./quotelines.js";
+import { quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure, withIncentiveAdds } from "./quotelines.js";
 import { fullAddress } from "./address.js";
 import { buildSpecLines, designLinkFor } from "./buildspec.js";
 import { planBuild, foundationKind, anchorLabel, STAGE_LABELS } from "./schedule.js";
@@ -51,6 +51,7 @@ import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
 import { listPartnerActivity } from "./partnercrm.js";
 import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS } from "./partnerbilling.js";
+import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
 
 // Every (style, width) combination the designer's DOOR_SIZES catalog offers
 // a tile for — kept in sync with that catalog by hand, same as WINDOW_CATALOG
@@ -903,7 +904,7 @@ async function handleGetCustomer(request, env, origin, id) {
       parsed = JSON.parse(sub.details);
       redline = parsed && parsed.redline;
     } catch (e) {}
-    sub.comp_items = compItemsFromRedline(redline);
+    sub.comp_items = compItemsFromRedline(withIncentiveAdds(redline, sub.adjustment_list));
     // Backfill the electrical contents for orders taken before they existed.
     if (parsed && withElecIncludes(redline)) sub.details = JSON.stringify(parsed);
   });
@@ -1769,7 +1770,8 @@ async function handleCreateInvoice(request, env, origin, actor) {
     }
     const denied = rejectLimitedSellerPricing(actor, body, "invoice", origin);
     if (denied) return denied;
-    if (!partnerAllowsDiscount("cash")) body.pay_by = "card";
+    if (!partnerAllowsCashCheck()) body.pay_by = "card";
+    else if (!body.pay_by) body.pay_by = "card";
   }
   const submissionId = Number(body.submission_id);
   const kind = String(body.kind || "").toLowerCase();
@@ -1947,7 +1949,7 @@ async function handleCreateInvoice(request, env, origin, actor) {
     note: note || null,
     warnings
   };
-  if (isLimitedSeller(actor) && !partnerAllowsDiscount("cash")) {
+  if (isLimitedSeller(actor) && !partnerAllowsCashCheck()) {
     delete shape.cash_discount;
     if (shape.pay_by && String(shape.pay_by).toLowerCase() !== "card") shape.pay_by = "card";
   }
@@ -2170,9 +2172,11 @@ async function handleAddPayment(request, env, origin, customerId, actor) {
   }
 
   const now = new Date().toISOString();
-  const wantCash = (isLimitedSeller(actor) && !partnerAllowsDiscount("cash"))
-    ? false
-    : (body.cash_discount === false ? false : true);
+  let wantCash = body.cash_discount === false ? false : true;
+  if (isLimitedSeller(actor)) {
+    if (!partnerAllowsCashCheck()) wantCash = false;
+    else if (String(method || body.method || "").toLowerCase() === "card") wantCash = false;
+  }
   const discount = await manualDiscountFor(env, submissionId, method, amount, 0, wantCash);
   const res = tag
     ? await env.DB.prepare(
@@ -2847,6 +2851,16 @@ function applyAdjustments(subtotal, adjustments, compItems) {
   const list = Array.isArray(adjustments) ? adjustments : [];
   const priceOf = {}, promoOf = {};
   (compItems || []).forEach((i) => { priceOf[i.name] = i.amt; if (i.promo > 0) promoOf[i.name] = i.promo; });
+  /* Partner incentive adds: the item is not on the original quote, so it is
+     added to the subtotal at its regular price and then comped (net zero). */
+  let addTotal = 0;
+  list.filter((a) => a && a.kind === "comp" && a.add).forEach((a) => {
+    const amt = Math.round((Number(a.amount) || 0) * 100) / 100;
+    if (a.item && amt > 0 && priceOf[a.item] == null) {
+      priceOf[a.item] = amt;
+      addTotal += amt;
+    }
+  });
 
   const comped = [];
   let compTotal = 0;
@@ -2872,7 +2886,7 @@ function applyAdjustments(subtotal, adjustments, compItems) {
     overrideDelta += was - overridePays(amt, promoOf[a.item] || 0);
   });
 
-  let running = subtotal - compTotal - overrideDelta;
+  let running = subtotal + addTotal - compTotal - overrideDelta;
   if (running < 0) running = 0;
   const afterComps = running;
 
@@ -2921,7 +2935,15 @@ function validateAdjustments(raw) {
     if (kind === "comp") {
       const item = String(a.item || "").trim().slice(0, 200);
       if (!item) return { error: "comp needs an item" };
-      out.push({ kind: kind, item: item, note: note });
+      const entry = { kind: kind, item: item, note: note };
+      if (a.source) entry.source = String(a.source).trim().slice(0, 40);
+      if (a.add) {
+        const amount = Number(a.amount);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) return { error: "an added free item needs its regular price" };
+        entry.add = true;
+        entry.amount = Math.round(amount * 100) / 100;
+      }
+      out.push(entry);
     } else if (kind === "override") {
       /* A new price for one line. Zero is allowed (though "Include free" says
          it better); negative is not. One per line. */
@@ -2935,6 +2957,7 @@ function validateAdjustments(raw) {
          stays `item`, so a rename cannot orphan the override. */
       const label = String(a.label || "").trim().slice(0, 200);
       if (label && label !== item) entry.label = label;
+      if (a.source) entry.source = String(a.source).trim().slice(0, 40);
       out.push(entry);
     } else if (kind === "travel") {
       /* Days can be a half day; the amount is per day, in dollars. Both have
@@ -2944,14 +2967,18 @@ function validateAdjustments(raw) {
       if (!Number.isFinite(days) || days <= 0 || days > 60) return { error: "travel needs a number of days between 0 and 60" };
       if (!Number.isFinite(rate) || rate <= 0 || rate > 10000) return { error: "travel needs a per-day amount" };
       if (out.some((x) => x.kind === "travel")) return { error: "only one travel surcharge per quote" };
-      out.push({ kind: kind, days: Math.round(days * 2) / 2, rate: Math.round(rate * 100) / 100, note: note });
+      const travel = { kind: kind, days: Math.round(days * 2) / 2, rate: Math.round(rate * 100) / 100, note: note };
+      if (a.source) travel.source = String(a.source).trim().slice(0, 40);
+      out.push(travel);
     } else {
       const v = Number(a.value);
       if (!Number.isFinite(v) || v === 0) return { error: kind + " needs a non-zero value" };
       // A percentage past 100 either zeroes the quote or doubles it by
       // accident; both are far likelier to be a typo than an intention.
       if (kind === "percent" && (v > 100 || v < -100)) return { error: "percent must be between -100 and 100" };
-      out.push({ kind: kind, value: Math.round(v * 100) / 100, note: note });
+      const rest = { kind: kind, value: Math.round(v * 100) / 100, note: note };
+      if (a.source) rest.source = String(a.source).trim().slice(0, 40);
+      out.push(rest);
     }
   }
   return { list: out };
@@ -3324,14 +3351,16 @@ async function handleSetAdjustments(request, env, origin, id) {
     }
   } catch (e) {}
 
-  const compItems = compItemsFromRedline(redline);
+  const compItems = compItemsFromRedline(withIncentiveAdds(redline, v.list));
   // A comp naming a line this quote does not have would silently do nothing,
   // so it is refused rather than stored as a no-op the CRM would still display.
   const names = {};
   compItems.forEach((i) => { names[i.name] = true; });
   for (const a of v.list) {
     if ((a.kind === "comp" || a.kind === "override") && !names[a.item]) {
-      return json({ error: "This quote has no line called \"" + a.item + "\"" }, 400, origin);
+      if (!(a.kind === "comp" && a.add && a.amount > 0)) {
+        return json({ error: "This quote has no line called \"" + a.item + "\"" }, 400, origin);
+      }
     }
     if (a.kind === "override" && v.list.some((x) => x.kind === "comp" && x.item === a.item)) {
       return json({ error: "\"" + a.item + "\" is already included free" }, 400, origin);
@@ -6619,6 +6648,15 @@ export default {
       if (path === "/admin/schedule" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleSchedule(request, env, origin);
+      }
+      {
+        const incWho = await requireAuth(request, env);
+        if (incWho && (path.startsWith("/admin/incentive-requests") || /\/admin\/customers\/\d+\/incentives/.test(path))) {
+          const inc = await handleAdminIncentiveRoutes(request, env, origin, path, request.method, {
+            json, sess: incWho
+          });
+          if (inc) return inc;
+        }
       }
       if (path === "/admin/invoices" && request.method === "POST") {
         const who = await requireAuth(request, env);

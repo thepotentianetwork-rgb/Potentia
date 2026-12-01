@@ -9,9 +9,11 @@
  *  sales    -> may use an ALLOW-LIST of /admin/* routes (leads, calls, notes,
  *              status, designs, shop/install dates) plus assign-builder. Money
  *              routes (pricing, dashboard, void/refund, adjustments) answer 403.
- *              Invoice create and payment recording are allowed, but sales
- *              cannot apply cash/check or other discount overrides (same
- *              limits as a partner; owner/admin is unchanged).
+ *              Invoice create and payment recording are allowed. Sales may
+ *              apply the same limited partner incentives (free allow-listed
+ *              items up to $250 and up to 5% off) and may choose cash/check
+ *              2.9% on an invoice or payment; other discount overrides stay
+ *              403. Owner/admin is unchanged.
  *  builder  -> /portal/builder/*: only jobs assigned to them; clock in/out,
  *              expense photos, notes, install-date changes / delays.
  *  customer -> /portal/customer/*: only their own won order, and only once a
@@ -162,7 +164,9 @@ const SALES_ALLOW = [
   ["DELETE", `^/admin/installs/${N}$`],
   ["GET", `^/admin/customers/${N}/(invoices|balances)$`],
   ["POST", `^/admin/invoices$`], ["POST", `^/admin/invoices/${N}/sync$`],
-  ["POST", `^/admin/customers/${N}/payments$`]
+  ["POST", `^/admin/customers/${N}/payments$`],
+  ["GET", `^/admin/customers/${N}/incentives$`],
+  ["POST", `^/admin/customers/${N}/incentives/(preview|apply|request)$`]
 ].map(([m, r]) => [m, new RegExp(r)]);
 export function salesMayUse(method, path) {
   return SALES_ALLOW.some(([m, r]) => m === method && r.test(path));
