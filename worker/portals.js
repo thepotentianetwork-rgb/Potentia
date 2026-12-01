@@ -282,6 +282,20 @@ export function partnerConsultPreview(details) {
   return q;
 }
 
+
+/** https-only render URLs from a saved design, for the partner payload.
+ *  Same preference/keys as the admin/dashboard thumb. Never includes data
+ *  URLs, http, or the rest of details (prices, redlines, etc.). */
+export function partnerSafeRenders(details) {
+  const r = details && details.renders;
+  if (!r || typeof r !== "object") return null;
+  const out = {};
+  for (const key of ["perspective", "front", "left", "right", "back"]) {
+    const url = r[key];
+    if (typeof url === "string" && /^https:\/\//i.test(url)) out[key] = url;
+  }
+  return Object.keys(out).length ? out : null;
+}
 export function partnerLeadListItem(row, deps) {
   const details = parsePortalDetails(row.latest_details);
   const config = details.config || null;
@@ -346,6 +360,8 @@ export function partnerLeadSubmission(s, deps) {
     heard_about_other: details.heardAboutOther || (consult && consult.heard_about_other) || null
   };
   if (consult) Object.assign(item, consult);
+  const renders = partnerSafeRenders(details);
+  if (renders) item.renders = renders;
   return item;
 }
 
