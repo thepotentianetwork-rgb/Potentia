@@ -142,3 +142,258 @@ test("shared CSS reuses list temperature and status-dot classes", () => {
     assert.match(css, new RegExp(cls.replaceAll(".", "\\.")));
   }
 });
+
+test("leadFromDetail includes latest_submission_id and payload helpers match existing endpoints", () => {
+  const ctx = loadHelper();
+  const lead = ctx.leadFromDetail(
+    { temp_override: "warm", follow_up_at: "2027-01-15" },
+    [
+      { id: 1, status: "superseded", created_at: "2026-12-01T00:00:00.000Z" },
+      { id: 22, status: "quoted", created_at: "2026-11-20T00:00:00.000Z" }
+    ]
+  );
+  assert.equal(lead.latest_submission_id, 22);
+  assert.equal(ctx.statusPath("admin", 9), "/admin/submissions/status");
+  assert.equal(ctx.statusPath("partner", 9), "/portal/partner/leads/9/status");
+  assert.equal(ctx.followupPath("admin", 9), "/admin/customers/9/followup");
+  assert.equal(ctx.followupPath("partner", 9), "/portal/partner/leads/9/followup");
+  const eq = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
+  eq(ctx.buildStatusBody("admin", lead, "contacted"), { id: 22, status: "contacted" });
+  eq(ctx.buildStatusBody("partner", lead, "won"), { submission_id: 22, status: "won" });
+  eq(ctx.buildStatusBody("admin", lead, "lost", { lost_reason: "timing", lost_note: "later", lost_competitor: "X" }), {
+    id: 22, status: "lost", lost_reason: "timing", lost_note: "later", lost_competitor: "X"
+  });
+  eq(ctx.buildFollowupBody(lead, "hot"), { temperature: "hot", follow_up_at: "2027-01-15" });
+  eq(ctx.buildFollowupBody(lead, ""), { temperature: null, follow_up_at: "2027-01-15" });
+  eq(ctx.EDITABLE_STATUSES, ["new", "contacted", "quoted", "dormant", "won", "lost"]);
+  eq(ctx.WARMTH_PINS, ["hot", "warm", "cold", "dormant"]);
+});
+
+function richDom(ctx) {
+  const listeners = [];
+  function make(tag) {
+    const kids = [];
+    const attrs = {};
+    const evs = {};
+    const node = {
+      tagName: (tag || "SPAN").toUpperCase(),
+      className: "",
+      title: "",
+      hidden: false,
+      disabled: false,
+      childNodes: kids,
+      parentNode: null,
+      ownerDocument: null,
+      type: "",
+      _attrs: attrs,
+      _evs: evs
+    };
+    Object.defineProperty(node, "textContent", {
+      get() { return this._t != null ? this._t : kids.map((k) => k._text || k.textContent || "").join(""); },
+      set(v) { this._t = v; if (v === "") kids.length = 0; },
+      configurable: true
+    });
+    node.setAttribute = function (k, v) { attrs[k] = String(v); };
+    node.getAttribute = function (k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; };
+    node.appendChild = function (n) {
+      if (typeof n === "string") n = { _text: n, textContent: n, parentNode: node };
+      n.parentNode = node;
+      if (n.ownerDocument == null) n.ownerDocument = node.ownerDocument;
+      kids.push(n);
+      return n;
+    };
+    node.addEventListener = function (type, fn) {
+      evs[type] = evs[type] || [];
+      evs[type].push(fn);
+    };
+    node.click = function () {
+      const ev = { type: "click", target: node, preventDefault() {}, stopPropagation() { this._stopped = true; } };
+      let cur = node;
+      while (cur) {
+        const evs2 = cur._evs || (cur === node ? evs : null);
+        if (evs2 && evs2.click) evs2.click.forEach((fn) => fn(ev));
+        if (ev._stopped) break;
+        cur = cur.parentNode;
+      }
+    };
+    node.querySelector = function (sel) { return query(node, sel, false); };
+    node.querySelectorAll = function (sel) { return query(node, sel, true); };
+    return node;
+  }
+  function match(node, sel) {
+    if (!node || !node.tagName) return false;
+    if (sel.startsWith(".")) return (" " + (node.className || "") + " ").includes(" " + sel.slice(1).split(".")[0] + " ")
+      && (sel.split(".").slice(2).every((c) => (" " + node.className + " ").includes(" " + c + " ")) || sel.split(".").length <= 2);
+    if (sel.startsWith("[") && sel.includes("data-value")) {
+      const want = sel.match(/data-value="?([^\]"]+)/);
+      return node.getAttribute && node.getAttribute("data-value") === (want ? want[1] : "");
+    }
+    if (sel.startsWith("[data-kind")) {
+      const want = sel.match(/data-kind="?([^\]"]+)/);
+      return node.getAttribute && node.getAttribute("data-kind") === (want ? want[1] : "");
+    }
+    return (node.tagName === sel.toUpperCase());
+  }
+  function walk(node, acc) {
+    acc.push(node);
+    (node.childNodes || []).forEach((k) => walk(k, acc));
+    return acc;
+  }
+  function query(root, sel, all) {
+    const found = [];
+    const list = [];
+    (root.childNodes || []).forEach((k) => walk(k, list));
+    // also include descendants more carefully
+    const parts = sel.split(" ").filter(Boolean);
+    const want = parts[parts.length - 1];
+    for (const n of list) if (match(n, want)) found.push(n);
+    return all ? found : (found[0] || null);
+  }
+  const doc = {
+    _custHeaderDdBound: false,
+    createElement: make,
+    createTextNode(t) { return { _text: t, textContent: t, nodeType: 3 }; },
+    addEventListener(type, fn) { listeners.push([type, fn]); },
+    querySelectorAll(sel) { return query(doc.documentElement, sel, true); }
+  };
+  doc.documentElement = make("html");
+  doc.documentElement.ownerDocument = doc;
+  const host = make("div");
+  host.ownerDocument = doc;
+  host.id = "cust-header-badges";
+  host.className = "cust-header-badges";
+  ctx.document = doc;
+  return { doc, host, query, listeners };
+}
+
+test("editable badges post through mocked APIs and show saved or error; Auto clears the pin", async () => {
+  const ctx = loadHelper();
+  const { host } = richDom(ctx);
+  const calls = [];
+  const fetchFn = (path, init) => {
+    const body = JSON.parse(init.body);
+    calls.push({ path, body });
+    if (body.status === "quoted" && path.includes("/status")) return Promise.resolve({ ok: false, status: 500, data: { error: "Nope" } });
+    return Promise.resolve({ ok: true, status: 200, data: { ok: true } });
+  };
+  const lead = {
+    latest_status: "new",
+    latest_submission_id: 22,
+    latest_submission_at: new Date().toISOString(),
+    temp_override: "warm",
+    follow_up_at: "2027-02-01"
+  };
+  ctx.renderCustHeaderBadges(host, lead, { mode: "admin", customerId: 9, fetchFn });
+  const statusBtn = host.querySelector(".cust-status-badge");
+  assert.equal(statusBtn.tagName, "BUTTON");
+  assert.match(statusBtn.className, /cust-dd-btn/);
+  const warmthBtn = host.querySelector(".temp");
+  assert.equal(warmthBtn.tagName, "BUTTON");
+  assert.ok(host.querySelector("[data-kind=\"status\"]"));
+  assert.ok(host.querySelector("[data-kind=\"warmth\"]"));
+
+  statusBtn.click();
+  const contacted = host.querySelector('[data-value="contacted"]');
+  assert.ok(contacted);
+  contacted.click();
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].path, "/admin/submissions/status");
+  assert.deepEqual(calls[0].body, { id: 22, status: "contacted" });
+  const msg = host.querySelector(".cust-header-badge-msg");
+  assert.equal(msg.textContent, "Saved.");
+  assert.match(msg.className, /is-ok/);
+
+  // warmth Auto keeps the revisit date and sends null temperature
+  const before = calls.length;
+  const warmthWrap = host.querySelector('[data-kind="warmth"]');
+  const warmBtn = warmthWrap && warmthWrap.querySelector(".cust-dd-btn");
+  assert.ok(warmBtn, "warmth button after status save");
+  warmBtn.click();
+  const warmthOpts = (warmthWrap.querySelectorAll(".cust-dd-opt") || []);
+  const auto = warmthOpts.find((n) => n.getAttribute("data-value") === "");
+  assert.ok(auto, "auto option should exist, had " + warmthOpts.length + " opts, menuHidden=" + (warmthWrap.querySelector(".cust-dd-menu") && warmthWrap.querySelector(".cust-dd-menu").hidden));
+  auto.click();
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(calls.length, before + 1, "expected followup POST, calls=" + JSON.stringify(calls));
+  assert.equal(calls[before].path, "/admin/customers/9/followup");
+  assert.equal(JSON.stringify(calls[before].body), JSON.stringify({ temperature: null, follow_up_at: "2027-02-01" }));
+  assert.equal(lead.temp_override, null);
+
+  // partner status payload + error state
+  const { host: host2 } = richDom(ctx);
+  const lead2 = { latest_status: "contacted", latest_submission_id: 7, latest_submission_at: new Date().toISOString(), temp_override: null, follow_up_at: null };
+  ctx.renderCustHeaderBadges(host2, lead2, { mode: "partner", customerId: 58, fetchFn });
+  host2.querySelector(".cust-status-badge").click();
+  host2.querySelector('[data-value="quoted"]').click();
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  const last = calls[calls.length - 1];
+  assert.equal(last.path, "/portal/partner/leads/58/status");
+  assert.deepEqual(last.body, { submission_id: 7, status: "quoted" });
+  const err = host2.querySelector(".cust-header-badge-msg");
+  assert.equal(err.textContent, "Nope");
+  assert.match(err.className, /is-err/);
+  // badge should still show contacted (not mutated on failure)
+  assert.match(host2.querySelector(".cust-status-badge").textContent, /Contacted/);
+});
+
+test("lost uses askLostReason; won hides warmth after a successful change; no prices in helper", async () => {
+  const ctx = loadHelper();
+  const src = fs.readFileSync(path.join(root, "customer-header-badges.js"), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "");
+  assert.doesNotMatch(src, /quotedPrice|quoted_price|deposit|invoice|balance|payment/i);
+  assert.doesNotMatch(src, /\bprice\b/i);
+
+  const { host } = richDom(ctx);
+  const calls = [];
+  const fetchFn = (path, init) => {
+    calls.push({ path, body: JSON.parse(init.body) });
+    return Promise.resolve({ ok: true, status: 200, data: { ok: true } });
+  };
+  let asked = 0;
+  const lead = { latest_status: "quoted", latest_submission_id: 3, latest_submission_at: new Date().toISOString(), temp_override: "hot", follow_up_at: null };
+  ctx.renderCustHeaderBadges(host, lead, {
+    mode: "admin",
+    customerId: 1,
+    fetchFn,
+    askLostReason(cur, cb) { asked += 1; cb({ lost_reason: "money" }); }
+  });
+  assert.ok(host.querySelector("[data-kind=\"warmth\"]"));
+  host.querySelector(".cust-status-badge").click();
+  host.querySelector('[data-value="lost"]').click();
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(asked, 1);
+  assert.deepEqual(calls[0].body, { id: 3, status: "lost", lost_reason: "money" });
+  assert.equal(lead.latest_status, "lost");
+  assert.equal(host.querySelector("[data-kind=\"warmth\"]"), null);
+  assert.match(host.querySelector(".cust-status-badge").textContent, /Lost/);
+});
+
+test("admin and partner pages wire paintHeaderBadges to the existing status and followup endpoints", () => {
+  for (const file of ["admin-customer.html", "portal-partner-lead.html"]) {
+    const html = fs.readFileSync(path.join(root, file), "utf8");
+    assert.match(html, /function paintHeaderBadges/);
+    assert.match(html, /paintHeaderBadges\(/);
+    if (file.startsWith("admin")) {
+      assert.match(html, /mode: 'admin'/);
+      assert.match(html, /fetchFn: authFetch/);
+      assert.match(html, /\/admin\/submissions\/status/);
+      assert.match(html, /\/admin\/customers\/' \+ customerId \+ '\/followup/);
+    } else {
+      assert.match(html, /mode: 'partner'/);
+      assert.match(html, /silentWrite/);
+      assert.match(html, /leadPath\('\/status'\)/);
+      assert.match(html, /leadPath\('\/followup'\)/);
+    }
+    assert.match(html, /askLostReason/);
+  }
+  const css = fs.readFileSync(path.join(root, "customer-header-badges.css"), "utf8");
+  for (const cls of [".cust-dd-btn", ".cust-dd-menu", ".cust-dd-opt", ".cust-header-badge-msg", ".cust-dd-caret"]) {
+    assert.match(css, new RegExp(cls.replaceAll(".", "\\.")));
+  }
+});

@@ -337,6 +337,12 @@ document.getElementById('fu-save').addEventListener('click', function () {
     }
     msg.style.color = '#5fd08a';
     msg.textContent = 'Saved.';
+    if (typeof reloadLead === 'function') reloadLead();
+    else if (CUSTOMER_REC) {
+      CUSTOMER_REC.temp_override = document.getElementById('fu-temp').value || null;
+      CUSTOMER_REC.follow_up_at = document.getElementById('fu-date').value || null;
+      paintHeaderBadges(CUSTOMER_REC, []);
+    }
     setTimeout(function () { msg.textContent = ''; }, 2500);
   }).catch(function (err) {
     btn.disabled = false;
@@ -911,15 +917,36 @@ function orderCard(s, installs){
   return card;
 }
 
+
+function paintHeaderBadges(customer, submissions) {
+  if (typeof renderCustHeaderBadges !== 'function') return;
+  renderCustHeaderBadges(document.getElementById('cust-header-badges'), leadFromDetail(customer, submissions || []), {
+    mode: 'partner',
+    customerId: id,
+    fetchFn: function (path, init) { return silentWrite(path, JSON.parse(init.body)); },
+    askLostReason: window.askLostReason,
+    onForbidden: function () { location.replace('portal-partner.html#leads'); },
+    onSaved: function (kind, lead) {
+      if (CUSTOMER_REC && lead) {
+        CUSTOMER_REC.temp_override = lead.temp_override || null;
+        CUSTOMER_REC.follow_up_at = lead.follow_up_at || null;
+      }
+      if (kind === 'warmth') {
+        var sel = document.getElementById('fu-temp');
+        if (sel) sel.value = (lead && lead.temp_override) || '';
+      }
+      if (kind === 'status' && typeof reloadLead === 'function') reloadLead();
+    }
+  });
+}
+
 function paintLead(d) {
     if (d.team) document.getElementById('team').textContent = d.team + ' \u00b7 Sales Partner';
     var c = d.customer || {};
     CUSTOMER_REC = c;
     document.title = (c.name || 'Lead') + ' \u2014 ShedPro Partner';
     document.getElementById('customer-name').textContent = c.name || 'Lead';
-    if (typeof renderCustHeaderBadges === 'function') {
-      renderCustHeaderBadges(document.getElementById('cust-header-badges'), leadFromDetail(c, d.submissions || []));
-    }
+    paintHeaderBadges(c, d.submissions || []);
     setTextOrLink(document.getElementById('c-email'), c.email, c.email ? 'mailto:' + c.email : null);
     renderPhoneCell(document.getElementById('c-phone'), c.phone);
     document.getElementById('c-address').textContent = c.address || '\u2014';

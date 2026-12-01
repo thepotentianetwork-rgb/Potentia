@@ -4053,6 +4053,28 @@ var CUSTOMER_EMAIL = '';
 function el(id) { return document.getElementById(id); }
 
 // ---- follow-up controls ----
+
+function paintHeaderBadges(customer, submissions) {
+  if (typeof renderCustHeaderBadges !== 'function') return;
+  renderCustHeaderBadges(document.getElementById('cust-header-badges'), leadFromDetail(customer, submissions || []), {
+    mode: 'admin',
+    customerId: customerId,
+    fetchFn: authFetch,
+    askLostReason: window.askLostReason,
+    onSaved: function (kind, lead) {
+      if (CUSTOMER_REC && lead) {
+        CUSTOMER_REC.temp_override = lead.temp_override || null;
+        CUSTOMER_REC.follow_up_at = lead.follow_up_at || null;
+      }
+      if (kind === 'warmth') {
+        var sel = document.getElementById('fu-temp');
+        if (sel) sel.value = (lead && lead.temp_override) || '';
+      }
+      if (kind === 'status' && typeof loadCustomer === 'function') loadCustomer();
+    }
+  });
+}
+
 function fillFollowUp(c) {
   el('fu-temp').value = c.temp_override || '';
   el('fu-date').value = c.follow_up_at || '';
@@ -4086,9 +4108,7 @@ document.getElementById('fu-save').addEventListener('click', function () {
       CUSTOMER_REC.temp_override = el('fu-temp').value || null;
       CUSTOMER_REC.follow_up_at = el('fu-date').value || null;
     }
-    if (typeof renderCustHeaderBadges === 'function') {
-      renderCustHeaderBadges(document.getElementById('cust-header-badges'), leadFromDetail(CUSTOMER_REC, typeof SUBMISSIONS !== 'undefined' ? SUBMISSIONS : []));
-    }
+    paintHeaderBadges(CUSTOMER_REC, typeof SUBMISSIONS !== 'undefined' ? SUBMISSIONS : []);
     setTimeout(function () { msg.textContent = ''; }, 2500);
   }).catch(function () {
     btn.disabled = false;
@@ -4246,9 +4266,7 @@ function loadCustomer() {
     CUSTOMER_NAME = c.name || '';
     CUSTOMER_EMAIL = c.email || '';
     document.getElementById('customer-name').textContent = c.name || 'Unnamed customer';
-    if (typeof renderCustHeaderBadges === 'function') {
-      renderCustHeaderBadges(document.getElementById('cust-header-badges'), leadFromDetail(c, r.data.submissions || []));
-    }
+    paintHeaderBadges(c, r.data.submissions || []);
     document.title = (c.name || 'Customer') + ' — ShedPro Admin';
     document.getElementById('c-email').textContent = c.email || '—';
     renderPhoneCell(document.getElementById('c-phone'), c.phone);
