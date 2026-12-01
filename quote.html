@@ -750,7 +750,7 @@ function render(submission, customer) {
   var totalDue = breakdown ? breakdown.total
     : (details.quotedPrice != null && isFinite(Number(details.quotedPrice)) ? Number(details.quotedPrice) * (1 + TAX_RATE) : null);
 
-  syncEmailBtn(customer, config, totalDue, designUrl);
+  syncEmailBtn(customer, config, BUILDER_VIEW ? null : totalDue, designUrl);
 
   var html = ''
     + '<div class="doc-header">'
@@ -790,15 +790,17 @@ function render(submission, customer) {
     + '<div class="doc-section" id="renders-section"></div>'
     + '<div class="doc-section" id="floorplan-section"></div>'
 
-    + buildBreakdown(breakdown)
+    + (BUILDER_VIEW ? '' : buildBreakdown(breakdown))
 
-    + priceBox(breakdown, totalDue)
+    + (BUILDER_VIEW ? '' : priceBox(breakdown, totalDue))
 
     + (details.notes ? '<div class="doc-section"><div class="doc-label">Customer Notes</div><div class="fv" style="font-size:15px">' + esc(details.notes) + '</div></div>' : '')
 
     + '<div class="doc-footer">'
-    +   'Pricing is reviewed and confirmed by a ShedPro representative before order. Current promotions will be included in your final quote. Travel or fuel charges may apply for locations outside our standard service area.<br>'
-    +   'Questions? Call or text ' + SHEDPRO_PHONE + ', or email ' + SHEDPRO_EMAIL + '.'
+    +   (BUILDER_VIEW
+        ? 'Shop / build details only. Prices are not shown on this copy.<br>Questions? Call or text ' + SHEDPRO_PHONE + ', or email ' + SHEDPRO_EMAIL + '.'
+        : 'Pricing is reviewed and confirmed by a ShedPro representative before order. Current promotions will be included in your final quote. Travel or fuel charges may apply for locations outside our standard service area.<br>'
+          + 'Questions? Call or text ' + SHEDPRO_PHONE + ', or email ' + SHEDPRO_EMAIL + '.')
     + '</div>';
 
   document.getElementById('doc').innerHTML = html;
