@@ -268,7 +268,7 @@ test("unshared quote/invoice/payment writes 403 and do not call Stripe or change
   assert.equal(db.prepare("SELECT status FROM submissions WHERE id=58").get().status, "contacted");
 });
 
-test("invoice send reuses CRM createInvoice, requires confirm, strips price edits, never voids", async () => {
+test("invoice send reuses CRM createInvoice, requires confirm, rejects price edits, never voids", async () => {
   const db = makeDb();
   const calls = [];
   const env = envOf(db);
@@ -276,39 +276,51 @@ test("invoice send reuses CRM createInvoice, requires confirm, strips price edit
     createInvoice: async (req) => {
       const body = await req.json();
       calls.push(body);
-      if (body.preview) return json({ ok: true, preview: true, invoice: { amount: 4500, lines: [{ description: "Deposit", amount: 4500 }] } });
-      return json({ ok: true, id: 44, amount: 4500, hosted_url: "https://stripe.test/i/44", sent_to: "jordan@example.com" });
+      if (body.preview) return json({ ok: true, preview: true, invoice: { amount: 4500, lines: [{ description: "Deposit", amount: 4500 }] }, cash_discount: { amount_bank: 4000 } });
+      return json({ ok: true, id: 44, amount: 4500, hosted_url: "https://stripe.test/i/44", sent_to: "jordan@example.com", cash_discount: { amount_bank: 4000 }, pay_by: "bank" });
     }
   };
   const noConfirm = await bill(env, "POST", "/portal/partner/leads/7/invoices", {
-    body: { submission_id: 58, kind: "deposit", amount: 1, lines: [{ label: "hack", amount: 1 }] }, deps
+    body: { submission_id: 58, kind: "deposit" }, deps
   });
   assert.equal(noConfirm.status, 400);
   assert.equal(calls.length, 0);
 
-  const preview = await bill(env, "POST", "/portal/partner/leads/7/invoices/preview", {
+  const rejected = await bill(env, "POST", "/portal/partner/leads/7/invoices/preview", {
     body: { submission_id: 58, kind: "deposit", amount: 1, discount: 999, lines: [{ amount: 1 }] }, deps
+  });
+  assert.equal(rejected.status, 403);
+  assert.equal(rejected.data.code, "partner_discounts_forbidden");
+  assert.equal(calls.length, 0);
+
+  const preview = await bill(env, "POST", "/portal/partner/leads/7/invoices/preview", {
+    body: { submission_id: 58, kind: "deposit" }, deps
   });
   assert.equal(preview.status, 200);
   assert.equal(preview.data.confirm_required, true);
   assert.equal(preview.data.sent_by_stripe, true);
+  assert.equal(preview.data.cash_discount, undefined);
   assert.equal(calls[0].preview, true);
   assert.equal(calls[0].draft, false);
+  assert.equal(calls[0].pay_by, "card");
   assert.equal(calls[0].amount, undefined);
   assert.equal(calls[0].discount, undefined);
   assert.equal(calls[0].lines, undefined);
 
   const sent = await bill(env, "POST", "/portal/partner/leads/7/invoices", {
-    body: { confirm: true, submission_id: 58, kind: "deposit", draft: true, replace_voided: true, amount: 1 }, deps
+    body: { confirm: true, submission_id: 58, kind: "deposit", draft: true, replace_voided: true }, deps
   });
   assert.equal(sent.status, 200);
   assert.equal(sent.data.ok, true);
   assert.equal(sent.data.signatory, "Kayden, ShedPro");
+  assert.equal(sent.data.cash_discount, undefined);
+  assert.equal(sent.data.pay_by, "card");
   const create = calls[1];
   assert.equal(create.preview, false);
   assert.equal(create.draft, false);
   assert.equal(create.replace_voided, undefined);
   assert.equal(create.amount, undefined);
+  assert.equal(create.pay_by, "card");
   const log = db.prepare("SELECT kind, signatory FROM partner_sends").get();
   assert.equal(log.kind, "invoice:deposit");
   assert.equal(log.signatory, "Kayden, ShedPro");
@@ -334,6 +346,7 @@ test("mark paid requires confirm and stays on the shared lead", async () => {
   assert.equal(ok.status, 200);
   assert.equal(seen[0].customerId, 7);
   assert.equal(seen[0].body.amount, 500);
+  assert.equal(seen[0].body.cash_discount, false);
 });
 
 test("tokenized quote doc is share-safe: valid token loads only that order, forged/expired 404", async () => {

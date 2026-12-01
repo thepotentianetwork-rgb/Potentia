@@ -3,7 +3,10 @@
  * Reuses the admin invoice/payment/quote-math helpers passed in as deps,
  * after checking the lead is still shared with this partner's team on every
  * call. Never voids or refunds. Partner cannot edit prices or discounts —
- * invoices are built from CRM pricing only.
+ * invoices and quotes use CRM standard pricing and automatic rules only.
+ * Existing discounts already stored on a quote are kept and shown as-is.
+ * PARTNER_ALLOWED_DISCOUNTS (default none) is the single switch Nando can
+ * later use to permit a limited set (for example "cash").
  */
 
 import { quoteLines } from "./quotelines.js";
@@ -12,6 +15,67 @@ import { sendShedProEmail } from "./shedpromail.js";
 
 const QUOTE_PAGE = "https://www.potentianetwork.com/quote.html";
 const DOC_TTL_SEC = 90 * 24 * 3600;
+
+/* Discount kinds a partner may apply on top of standard CRM pricing.
+ * Empty means none. Existing discounts already on the quote still apply
+ * read-only. Later entries might include "cash" (cash/check/ACH discount). */
+export const PARTNER_ALLOWED_DISCOUNTS = Object.freeze([]);
+
+export const PARTNER_INVOICE_KINDS = Object.freeze(["deposit", "balance"]);
+
+const ALWAYS_FORBIDDEN_PRICE_KEYS = Object.freeze([
+  "discount", "discounts", "discount_amount", "discount_cents",
+  "adjustments", "adjustment", "price_adjustment", "adjustment_note",
+  "effective_price", "deposit_rate", "deposit_percent", "deposit_total",
+  "promo", "promo_code", "loyalty", "loyalty_discount",
+  "copy_adjustments", "copy_from",
+  "price", "total", "subtotal", "override", "uplift", "cardUplift",
+  "card_uplift", "quoted_price", "quotedPrice", "custom_amount",
+  "percent", "rate"
+]);
+const QUOTE_INVOICE_FORBIDDEN_KEYS = Object.freeze(["amount", "lines", "parts"]);
+
+export function partnerAllowsDiscount(kind) {
+  return PARTNER_ALLOWED_DISCOUNTS.indexOf(String(kind || "").toLowerCase()) !== -1;
+}
+
+/* Returns the first body field that would let a partner change price or
+ * apply a discount they are not allowed to use. surface is "quote",
+ * "invoice", or "payment" (payments may set amount, but not discounts). */
+export function partnerPriceOverrideField(body, surface) {
+  if (!body || typeof body !== "object") return null;
+  const keys = surface === "payment"
+    ? ALWAYS_FORBIDDEN_PRICE_KEYS
+    : ALWAYS_FORBIDDEN_PRICE_KEYS.concat(QUOTE_INVOICE_FORBIDDEN_KEYS);
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined) return key;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "cash_discount") && body.cash_discount !== undefined) {
+    if (body.cash_discount === false || body.cash_discount === "false") return null;
+    if (!partnerAllowsDiscount("cash")) return "cash_discount";
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "pay_by") && body.pay_by != null && String(body.pay_by) !== "") {
+    const v = String(body.pay_by).toLowerCase();
+    if (v === "card") return null;
+    if (!partnerAllowsDiscount("cash")) return "pay_by";
+  }
+  return null;
+}
+
+function partnerPricingDenied(field, json, origin) {
+  return json({
+    error: "Partners cannot apply or change discounts or prices. Quotes and invoices use standard CRM pricing. Existing discounts already on the quote are kept as-is.",
+    code: "partner_discounts_forbidden",
+    field
+  }, 403, origin);
+}
+
+function partnerKindDenied(json, origin) {
+  return json({
+    error: "Partners can send a deposit or balance invoice only, at the quote's standard amounts.",
+    code: "partner_invoice_kind"
+  }, 403, origin);
+}
 
 export async function ensurePartnerSends(env) {
   await env.DB.prepare(
@@ -307,6 +371,8 @@ async function buildQuoteDraft(env, customer, sub, deps) {
 }
 
 async function quotePreview(env, origin, customer, body, json, deps) {
+  const blocked = partnerPriceOverrideField(body, "quote");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
   const team = customer.shared_team;
   const sub = await pickSubmission(env, team, customer, body);
   if (!sub) return json({ error: "No submission to quote" }, 400, origin);
@@ -328,6 +394,8 @@ async function quotePreview(env, origin, customer, body, json, deps) {
 
 async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
   if (body.confirm !== true) return json({ error: "confirm required", code: "confirm_required" }, 400, origin);
+  const blocked = partnerPriceOverrideField(body, "quote");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
   const sub = await pickSubmission(env, team, customer, body);
   if (!sub) return json({ error: "No submission to quote" }, 400, origin);
   if (!customer.email) return json({ error: "This lead has no email address on file" }, 400, origin);
@@ -365,14 +433,49 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
 }
 
 function invoiceBody(customer, body, extra) {
-  const out = Object.assign({}, body, extra || {});
-  /* Partner cannot invent prices, void, or leave an unsent draft sitting. */
-  delete out.replace_voided;
-  delete out.lines;
-  delete out.amount;
-  delete out.discount;
-  delete out.adjustments;
-  out.draft = false;
+  /* Allow-list only. Denylisting a few price keys was not enough: createInvoice
+     defaults pay_by to "bank" whenever a cash/check discount is available, which
+     would apply that discount on a partner send that never mentioned it. */
+  const kind = String(body.kind || "").toLowerCase();
+  const out = {
+    submission_id: Number(body.submission_id),
+    kind,
+    draft: false
+  };
+  if (body.due_date != null && body.due_date !== "") out.due_date = body.due_date;
+  if (body.note != null && String(body.note).trim()) out.note = body.note;
+  if (partnerAllowsDiscount("cash")) {
+    if (body.pay_by) out.pay_by = body.pay_by;
+  } else {
+    out.pay_by = "card";
+  }
+  return Object.assign(out, extra || {});
+}
+
+function sanitizeInvoiceResult(data) {
+  if (!data || typeof data !== "object") return data;
+  if (!partnerAllowsDiscount("cash")) {
+    delete data.cash_discount;
+    if (data.pay_by && String(data.pay_by).toLowerCase() !== "card") data.pay_by = "card";
+  }
+  return data;
+}
+
+function paymentBody(body) {
+  const out = {
+    amount: body.amount,
+    method: body.method,
+    note: body.note,
+    paid_at: body.paid_at,
+    submission_id: body.submission_id,
+    confirm: body.confirm
+  };
+  if (body.phase !== undefined) out.phase = body.phase;
+  if (partnerAllowsDiscount("cash")) {
+    if (body.cash_discount !== undefined) out.cash_discount = body.cash_discount;
+  } else {
+    out.cash_discount = false;
+  }
   return out;
 }
 
@@ -391,6 +494,10 @@ async function assertOwnedSubmission(env, team, customer, body) {
 }
 
 async function invoicePreview(env, origin, customer, body, json, deps) {
+  const kind = String(body.kind || "").toLowerCase();
+  if (!PARTNER_INVOICE_KINDS.includes(kind)) return partnerKindDenied(json, origin);
+  const blocked = partnerPriceOverrideField(body, "invoice");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
   const gate = await assertOwnedSubmission(env, customer.shared_team, customer, body);
   if (gate.error) return json({ error: gate.error }, gate.status, origin);
   if (!deps.createInvoice) return json({ error: "Not available" }, 501, origin);
@@ -399,6 +506,7 @@ async function invoicePreview(env, origin, customer, body, json, deps) {
   const data = await cloneJson(res);
   const status = res.status || (data.error ? 400 : 200);
   if (data && !data.error) {
+    sanitizeInvoiceResult(data);
     data.confirm_required = true;
     data.signatory = PARTNER_EMAIL_SIGNATORY;
     data.from = SHEDPRO_FROM;
@@ -410,6 +518,10 @@ async function invoicePreview(env, origin, customer, body, json, deps) {
 
 async function invoiceSend(env, origin, customer, body, json, deps, sess, team) {
   if (body.confirm !== true) return json({ error: "confirm required", code: "confirm_required" }, 400, origin);
+  const kind = String(body.kind || "").toLowerCase();
+  if (!PARTNER_INVOICE_KINDS.includes(kind)) return partnerKindDenied(json, origin);
+  const blocked = partnerPriceOverrideField(body, "invoice");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
   const gate = await assertOwnedSubmission(env, team, customer, body);
   if (gate.error) return json({ error: gate.error }, gate.status, origin);
   if (!deps.createInvoice) return json({ error: "Not available" }, 501, origin);
@@ -418,6 +530,7 @@ async function invoiceSend(env, origin, customer, body, json, deps, sess, team) 
   const data = await cloneJson(res);
   const status = res.status || (data.error ? 400 : 200);
   if (data && data.ok) {
+    sanitizeInvoiceResult(data);
     await logSend(env, {
       customer_id: customer.id, submission_id: gate.sub.id, kind: "invoice:" + (body.kind || "invoice"),
       partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
@@ -442,12 +555,14 @@ async function invoiceSync(env, origin, customer, invoiceId, json, deps) {
 
 async function markPaid(env, origin, customer, body, json, deps, sess, team) {
   if (body.confirm !== true) return json({ error: "confirm required", code: "confirm_required" }, 400, origin);
+  const blocked = partnerPriceOverrideField(body, "payment");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
   if (body.submission_id) {
     const sub = await sharedSubmission(env, team, body.submission_id, customer.id);
     if (!sub) return json({ error: "Forbidden" }, 403, origin);
   }
   if (!deps.addPayment) return json({ error: "Not available" }, 501, origin);
-  const res = await deps.addPayment(jsonReq("/admin/customers/" + customer.id + "/payments", body), env, origin, customer.id);
+  const res = await deps.addPayment(jsonReq("/admin/customers/" + customer.id + "/payments", paymentBody(body)), env, origin, customer.id);
   const data = await cloneJson(res);
   const status = res.status || (data.error ? 400 : 200);
   if (data && data.ok) {

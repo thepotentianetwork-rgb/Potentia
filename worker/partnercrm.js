@@ -4,7 +4,7 @@
  * adjustments, customer delete, void/refund, and admin settings stay out.
  */
 
-import { sharedCustomer, sharedSubmission } from "./partnerbilling.js";
+import { sharedCustomer, sharedSubmission, partnerPriceOverrideField } from "./partnerbilling.js";
 
 export async function handlePartnerCrm(request, env, origin, path, method, ctx) {
   const { team, sess, json, deps } = ctx;
@@ -64,6 +64,12 @@ export async function handlePartnerCrm(request, env, origin, path, method, ctx) 
     }
     if (action === "customer-notes") {
       if (!deps.editCustomerNotes) return json({ error: "Not available" }, 501, origin);
+      const blocked = partnerPriceOverrideField(body, "quote");
+      if (blocked) return json({
+        error: "Partners cannot apply or change discounts or prices. Quotes and invoices use standard CRM pricing. Existing discounts already on the quote are kept as-is.",
+        code: "partner_discounts_forbidden",
+        field: blocked
+      }, 403, origin);
       if (!body.editor) body.editor = (sess && sess.name) || "partner";
       const r = await deps.editCustomerNotes(env, sub.id, body);
       return json(r.body || r, r.status || 200, origin);
