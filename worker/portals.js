@@ -26,7 +26,10 @@ export const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
  * It may NOT use any /admin/* route (index.js only lets role "sales" through)
  * and sees only /portal/partner/*:
  *   GET /portal/partner/leads — customers the owner has shared with that team
- *     (customers.shared_team = team). Name, phone, email, address; no money.
+ *     (customers.shared_team = team). Contact, status, latest note, design
+ *     summary; no prices or payments.
+ *   GET /portal/partner/leads/:id — full contact, notes, calls, builds (style/
+ *     size/3D), installs; no prices, payments, invoices, or other customers.
  *   GET /portal/partner/schedule — won-order installs. Shared (own) customers
  *     get full contact plus what is being built (style, size, 3D preview).
  *     Every other ShedPro job is a preview only: first name or "Job", style,
@@ -210,6 +213,76 @@ export function partnerScheduleItem(r, team, deps) {
   return item;
 }
 
+
+const PARTNER_MONEY_KEY = /^(quoted_price|quotedPrice|latest_quoted_price|latest_consult_estimate|price|effective_price|redline|payments|payment|invoice|invoices|amount|total|balance|deposit|calendar_url)$/i;
+
+/* True when an object (recursively) carries a money or billing key.
+   Used by the partner lead/schedule payloads and their tests. */
+export function hasMoneyFields(value) {
+  let hit = false;
+  try {
+    JSON.stringify(value, (k, v) => { if (k && PARTNER_MONEY_KEY.test(k)) hit = true; return v; });
+  } catch (e) {}
+  return hit;
+}
+
+function parseDetails(raw) {
+  try { return JSON.parse(raw || "{}") || {}; } catch (e) { return {}; }
+}
+
+export function partnerLeadListItem(row, deps) {
+  const details = parseDetails(row.latest_details);
+  const config = details.config || null;
+  const summary = (deps && deps.configSummary && config) ? (deps.configSummary(config) || "") : "";
+  let design_url = null;
+  if (deps && deps.designLinkFor) {
+    const u = deps.designLinkFor(details);
+    if (u) design_url = u;
+  }
+  return {
+    id: row.id,
+    name: row.name || "",
+    email: row.email || null,
+    phone: row.phone || null,
+    address: row.address || null,
+    city: row.city || null,
+    state: row.state || null,
+    zip: row.zip || null,
+    created_at: row.created_at || null,
+    shared_at: row.shared_at || null,
+    latest_status: row.latest_status || "new",
+    latest_submission_at: row.latest_submission_at || null,
+    latest_submission_id: row.latest_submission_id || null,
+    submission_count: Number(row.submission_count) || 0,
+    latest_note: row.latest_note || null,
+    latest_note_at: row.latest_note_at || null,
+    latest_call_at: row.latest_call_at || null,
+    latest_is_consult: !!(details && details.consult === true),
+    latest_summary: summary,
+    latest_build: partnerBuildPreview(config),
+    design_url
+  };
+}
+
+export function partnerLeadSubmission(s, deps) {
+  const details = parseDetails(s.details);
+  const config = details.config || null;
+  const summary = (deps && deps.configSummary && config) ? (deps.configSummary(config) || "") : "";
+  let design_url = null;
+  if (deps && deps.designLinkFor) {
+    const u = deps.designLinkFor(details);
+    if (u) design_url = u;
+  }
+  return {
+    id: s.id,
+    status: s.status || "new",
+    created_at: s.created_at || null,
+    summary,
+    design_url,
+    build: partnerBuildPreview(config)
+  };
+}
+
 /* deps: { json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin, orderHasDeposit, trackPayload } */
 export async function handlePortal(request, env, origin, path, deps) {
   const { json } = deps;
@@ -370,9 +443,57 @@ export async function handlePortal(request, env, origin, path, deps) {
     if (!team) return json({ error: "Forbidden" }, 403, origin);
     if (path === "/portal/partner/leads" && method === "GET") {
       const { results } = await env.DB.prepare(
-        "SELECT id, name, email, phone, address, city, state, zip, shared_at FROM customers WHERE shared_team = ? AND shared_team IS NOT NULL ORDER BY shared_at DESC, id DESC"
+        `SELECT c.id, c.name, c.email, c.phone, c.address, c.city, c.state, c.zip, c.created_at, c.shared_at,
+                (SELECT s.id FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_submission_id,
+                (SELECT s.details FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_details,
+                (SELECT s.status FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_status,
+                (SELECT s.created_at FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_submission_at,
+                (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id AND s.status != 'superseded') AS submission_count,
+                (SELECT n.text FROM notes n WHERE n.customer_id = c.id ORDER BY n.created_at DESC LIMIT 1) AS latest_note,
+                (SELECT n.created_at FROM notes n WHERE n.customer_id = c.id ORDER BY n.created_at DESC LIMIT 1) AS latest_note_at,
+                (SELECT cl.called_at FROM calls cl WHERE cl.customer_id = c.id ORDER BY cl.called_at DESC LIMIT 1) AS latest_call_at
+         FROM customers c
+         WHERE c.shared_team = ? AND c.shared_team IS NOT NULL
+         ORDER BY c.shared_at DESC, c.id DESC`
       ).bind(team).all();
-      return json({ team: SALES_TEAMS[team].label, leads: results || [] }, 200, origin);
+      const leads = (results || []).map((row) => partnerLeadListItem(row, deps));
+      return json({ team: SALES_TEAMS[team].label, leads }, 200, origin);
+    }
+    const leadM = path.match(/^\/portal\/partner\/leads\/(\d+)$/);
+    if (leadM && method === "GET") {
+      const cid = Number(leadM[1]);
+      const c = await env.DB.prepare(
+        "SELECT id, name, email, phone, address, city, state, zip, created_at, shared_at, shared_team FROM customers WHERE id = ? AND shared_team = ? AND shared_team IS NOT NULL"
+      ).bind(cid, team).first();
+      if (!c) return json({ error: "Not found" }, 404, origin);
+      const { results: subs } = await env.DB.prepare(
+        "SELECT id, status, created_at, details FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+      ).bind(cid).all();
+      const submissions = (subs || []).map((s) => partnerLeadSubmission(s, deps));
+      let notes = [], calls = [], installs = [];
+      try {
+        notes = (await env.DB.prepare(
+          "SELECT id, text, created_at FROM notes WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      } catch (e) { notes = []; }
+      try {
+        calls = (await env.DB.prepare(
+          "SELECT id, direction, outcome, duration_min, notes, called_at FROM calls WHERE customer_id = ? ORDER BY called_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      } catch (e) { calls = []; }
+      try {
+        installs = (await env.DB.prepare(
+          `SELECT i.id, i.submission_id, i.item, i.install_date, i.days, i.note, i.done_at, i.created_at
+           FROM installs i JOIN submissions s ON i.submission_id = s.id
+           WHERE s.customer_id = ? ORDER BY i.install_date DESC, i.id DESC`
+        ).bind(cid).all()).results || [];
+      } catch (e) { installs = []; }
+      const customer = {
+        id: c.id, name: c.name || "", email: c.email || null, phone: c.phone || null,
+        address: c.address || null, city: c.city || null, state: c.state || null, zip: c.zip || null,
+        created_at: c.created_at || null, shared_at: c.shared_at || null
+      };
+      return json({ team: SALES_TEAMS[team].label, customer, submissions, notes, calls, installs }, 200, origin);
     }
     if (path === "/portal/partner/schedule" && method === "GET") {
       /* Same won-order filter as /admin/schedule: an install row can outlive

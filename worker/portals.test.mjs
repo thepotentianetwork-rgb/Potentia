@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import worker from "./index.js";
-import { firstNameOrJob, partnerBuildPreview, partnerScheduleItem } from "./portals.js";
+import { firstNameOrJob, partnerBuildPreview, partnerScheduleItem, hasMoneyFields } from "./portals.js";
 const SCHEMA = fs.readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
 
 function makeD1(db) {
@@ -193,6 +193,64 @@ test("partner sales team: zero data until owner shares; only shared leads; no /a
   const uid = db.prepare("SELECT id FROM portal_users WHERE login='lead@absolutebuilt.com'").get().id;
   await call(env, "POST", `/portal/users/${uid}/disable`, { token: admin });
   assert.equal((await call(env, "GET", "/portal/partner/leads", { token: t })).status, 403);
+});
+
+
+test("partner lead list and detail: assigned lead opens with contact, design, notes; no money; others 404", async () => {
+  const { env, admin, db } = await setup();
+  const r = await mk(env, admin, { role: "partner", login: "rep@ab.com", name: "Rep", sales_team: "absolute_built" });
+  const t = (await call(env, "POST", "/portal/login", { body: { portal: "team", login: "rep@ab.com", password: r.password } })).data.token;
+  const now = new Date().toISOString();
+  db.exec(`UPDATE customers SET address='100 Example Lane', city='Preview', state='UT', zip='00000', phone='555-010-0142' WHERE id=1`);
+  const details = JSON.stringify({
+    quotedPrice: 99999,
+    redline: { total: 111 },
+    permalink: "https://www.shedpro-utah.com/designer.html?d=previewAna",
+    config: { w: 10, l: 16, style: "aframe", siding: "LP SmartSide", roofType: "shingle",
+      colorNames: { siding: "Cyberspace", trim: "Alabaster", roof: "Black Asphalt" } }
+  });
+  db.prepare("UPDATE submissions SET details=? WHERE id=10").run(details);
+  db.exec(`INSERT INTO notes (customer_id, text, created_at) VALUES (1, 'Park in the driveway (preview note)', '${now}')`);
+  db.exec(`INSERT INTO notes (customer_id, text, created_at) VALUES (2, 'Bo secret note must not leak', '${now}')`);
+  assert.equal((await call(env, "POST", "/portal/share/1", { token: admin, body: { team: "absolute_built" } })).status, 200);
+
+  const list = await call(env, "GET", "/portal/partner/leads", { token: t });
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.data.leads.map((c) => c.id), [1]);
+  const row = list.data.leads[0];
+  assert.equal(row.name, "Ana Buyer");
+  assert.equal(row.phone, "555-010-0142");
+  assert.equal(row.latest_status, "won");
+  assert.equal(row.latest_note, "Park in the driveway (preview note)");
+  assert.match(String(row.latest_summary || ""), /10x16/);
+  assert.equal(row.latest_build && row.latest_build.style_label, "Gable / A-Frame");
+  assert.equal(hasMoneyFields(list.data), false);
+  assert.equal("latest_quoted_price" in row, false);
+  assert.equal("payments" in row, false);
+  assert.ok(row.design_url && /designer\.html\?d=/.test(row.design_url));
+  assert.equal(JSON.stringify(list.data).includes("99999"), false);
+  assert.equal(JSON.stringify(list.data).includes("Bo secret"), false);
+
+  const detail = await call(env, "GET", "/portal/partner/leads/1", { token: t });
+  assert.equal(detail.status, 200);
+  assert.equal(detail.data.customer.name, "Ana Buyer");
+  assert.equal(detail.data.customer.address, "100 Example Lane");
+  assert.equal(detail.data.customer.phone, "555-010-0142");
+  assert.equal((detail.data.notes || []).some((n) => n.text === "Park in the driveway (preview note)"), true);
+  assert.equal((detail.data.notes || []).some((n) => /Bo secret/.test(n.text)), false);
+  assert.equal(detail.data.submissions.length, 1);
+  assert.equal(detail.data.submissions[0].status, "won");
+  assert.equal(detail.data.submissions[0].build.w, 10);
+  assert.equal(detail.data.submissions[0].build.l, 16);
+  assert.ok(detail.data.submissions[0].design_url);
+  assert.equal(hasMoneyFields(detail.data), false);
+  assert.equal(JSON.stringify(detail.data).includes("99999"), false);
+  assert.equal("payments" in detail.data, false);
+  assert.equal("quotedPrice" in (detail.data.submissions[0] || {}), false);
+  assert.ok(!("details" in (detail.data.submissions[0] || {})));
+
+  assert.equal((await call(env, "GET", "/portal/partner/leads/2", { token: t })).status, 404);
+  assert.equal((await call(env, "GET", "/admin/customers/1", { token: t })).status, 403);
 });
 
 test("firstNameOrJob: first name, or Job when empty", () => {

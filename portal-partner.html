@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Schedule — ShedPro Partner</title>
+<title>Leads — ShedPro Partner</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="shedpro-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syncopate:wght@400;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="admin-shell.css">
+<link rel="stylesheet" href="admin-customers.css">
 <link rel="stylesheet" href="admin-schedule.css">
 <style>
 /* Leads list + job detail panel only. The calendar itself is admin-schedule.css. */
@@ -42,6 +43,13 @@
   .modal-sheet{border-radius:4px;border-bottom:1px solid var(--dim);max-height:86vh}
 }
 
+/* Keep each panel at the width its admin page was designed for.
+   Both CSS files set `main` and `h2`, so the last one would win without these. */
+#panel-leads{max-width:1200px}
+#panel-leads h2{margin-bottom:24px}
+#panel-sched{max-width:1000px}
+#panel-sched h2{margin-bottom:6px}
+
 /* Partner has no AdminNav menu, so Leads / Schedule must stay visible on a phone. */
 @media (max-width:1099px){
   body.admin-shell.partner-shell .shell-tabs{
@@ -71,10 +79,22 @@
 </header>
 
 <main id="panel-leads">
-  <p class="sec-label">Leads shared with your team</p>
-  <h2>Shared leads</h2>
-  <p class="lede">Only leads ShedPro has shared with your team. Tap Schedule to see the build calendar.</p>
-  <div id="leads"><p class="empty">Loading…</p></div>
+  <p class="sec-label">ShedPro Partner</p>
+  <h2>Customers</h2>
+  <p class="lede">Only leads ShedPro has shared with your team. Tap a name or View to open the lead. There are no prices or payments here.</p>
+  <input type="search" id="cust-search" class="cust-search" placeholder="Search name, email, phone or address" autocomplete="off" aria-label="Search leads">
+  <div class="search-count" id="search-count"></div>
+  <nav class="grp-jump" id="grp-jump" aria-label="Jump to section"></nav>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Last Activity</th><th>Name</th><th>Email</th><th>Phone</th><th>Design</th><th>Status</th><th>Latest Note</th><th></th></tr>
+    </thead>
+    <tbody id="customers-body">
+      <tr><td class="empty" colspan="8">Loading…</td></tr>
+    </tbody>
+  </table>
+  </div>
 </main>
 
 <main id="panel-sched" hidden>
@@ -116,6 +136,7 @@
 
 <script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
 <script src="admin-schedule.js"></script>
+<script src="admin-customers.js"></script>
 <script>
 var TOKEN = localStorage.getItem('potentia_portal_token');
 if (!TOKEN) location.href = 'portal-login.html';
@@ -136,7 +157,7 @@ function show(which){
   document.getElementById('tab-leads').className = 'shell-tab' + (leads ? ' current' : '');
   document.getElementById('tab-sched').className = 'shell-tab' + (leads ? '' : ' current');
   try { location.hash = leads ? 'leads' : 'schedule'; } catch (e) {}
-  if (leads) closeJob();
+  if (leads) { closeJob(); startLeads(); }
   if (!leads && !started) {
     started = true;
     SchedulePage.start({
@@ -231,20 +252,24 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && !document.getElementById('job-modal').hidden) closeJob();
 });
 
-api('/portal/partner/leads').then(function(res){
-  var d = res.data || {};
-  if (d.team) document.getElementById('team').textContent = d.team + ' · Sales Partner';
-  var L = d.leads || [], el = document.getElementById('leads');
-  if (!L.length) { el.innerHTML = '<p class="empty">No leads have been shared with your team yet.<br>ShedPro will share leads here as they become available.</p>'; return; }
-  el.innerHTML = L.map(function(c){
-    var loc=[c.address,[c.city,[c.state,c.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-    return '<div class="lead"><h3>'+esc(c.name||'Lead')+'</h3>'
-      +(c.phone?'<p class="mono">Phone: <a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></p>':'')
-      +(c.email?'<p class="mono">Email: <a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a></p>':'')
-      +(loc?'<p class="mono">'+esc(loc)+'</p>':'')
-      +(c.shared_at?'<p class="mono" style="margin-top:6px">Shared '+esc(new Date(c.shared_at).toLocaleDateString())+'</p>':'')+'</div>';
-  }).join('');
-}).catch(function(){});
+var leadsStarted = false;
+function startLeads(){
+  if (leadsStarted) return;
+  leadsStarted = true;
+  CustomersList.start({
+    mode: "partner",
+    apiBase: API_BASE,
+    tokenKey: "potentia_portal_token",
+    loginHref: "portal-login.html",
+    listPath: "/portal/partner/leads",
+    listKey: "leads",
+    viewBase: "portal-partner-lead.html"
+  });
+  api('/portal/partner/leads').then(function(res){
+    var d = res.data || {};
+    if (d.team) document.getElementById('team').textContent = d.team + ' · Sales Partner';
+  }).catch(function(){});
+}
 
 if ((location.hash || '').toLowerCase().indexOf('sched') >= 0) show('schedule');
 else show('leads');
