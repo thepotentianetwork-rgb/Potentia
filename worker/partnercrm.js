@@ -4,7 +4,7 @@
  * adjustments, customer delete, void/refund, and admin settings stay out.
  */
 
-import { sharedCustomer, sharedSubmission, partnerPriceOverrideField } from "./partnerbilling.js";
+import { sharedCustomer, sharedSubmission, partnerPriceOverrideField, jsonReq, readBody } from "./partnerbilling.js";
 
 export async function handlePartnerCrm(request, env, origin, path, method, ctx) {
   const { team, sess, json, deps } = ctx;
@@ -149,21 +149,6 @@ async function installOnSharedLead(env, team, installId) {
   } catch (e) { return null; }
 }
 
-async function readBody(request) {
-  try { return await request.json(); } catch (e) { return {}; }
-}
-function jsonReq(path, body) {
-  return new Request("https://api.test" + path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body || {})
-  });
-}
-async function cloneJson(res) {
-  try { return await res.clone().json(); } catch (e) {
-    try { return await res.json(); } catch (e2) { return {}; }
-  }
-}
 
 /** Scoped activity for one partner team — same event shape as admin. */
 export async function listPartnerActivity(env, team, { limit = 60 } = {}) {

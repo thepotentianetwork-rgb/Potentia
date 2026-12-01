@@ -19,12 +19,12 @@ export const ADMIN_EMAIL_SIGNATORY = "Fernando, ShedPro";
 /** Default copy for Nando whenever a partner sends a quote or invoice. */
 export const NANDO_NOTIFY_BCC = "info@shedpro-utah.com";
 
-export function firstName(full) {
+function quoteFirstName(full) {
   const n = String(full || "").trim().split(/\s+/)[0] || "";
   return /^[A-Za-z'\-]+$/.test(n) ? n : "";
 }
 
-function porchAddsSize(c) {
+function quotePorchAddsSize(c) {
   if (!c || typeof c !== "object") return null;
   if (!(c.porchAdds === 1 || c.porchAdds === true)) return null;
   const sw = Number(c.shedW), sl = Number(c.shedL), d = Number(c.porchDepth);
@@ -35,7 +35,7 @@ function porchAddsSize(c) {
 
 export function buildPhrase(config) {
   const c = config || {};
-  const pa = porchAddsSize(c);
+  const pa = quotePorchAddsSize(c);
   const size = pa ? (pa.w + "x" + pa.l + " ft + " + pa.porch) : (c.w && c.l) ? (c.w + "x" + c.l + " ft") : "";
   const style = shedStyleName(c.style);
   return [size, style].filter(Boolean).join(" ");
@@ -56,7 +56,7 @@ function money(n) {
 export function partnerQuoteEmail({ customer, config, totalDue, designUrl, quoteUrl, lines } = {}) {
   const to = String((customer && customer.email) || "").trim();
   if (!to) return null;
-  const who = firstName(customer && customer.name);
+  const who = quoteFirstName(customer && customer.name);
   const what = buildPhrase(config);
   const subject = "Your ShedPro quote" + (what ? " — " + what : "");
   const body = [];
@@ -104,7 +104,7 @@ export function partnerQuoteEmail({ customer, config, totalDue, designUrl, quote
 export function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate } = {}) {
   const to = String((customer && customer.email) || "").trim();
   if (!to) return null;
-  const who = firstName(customer && customer.name);
+  const who = quoteFirstName(customer && customer.name);
   const kindLabel = kind === "deposit" ? "deposit" : kind === "phase" ? "progress payment" : "invoice";
   const subject = "Your ShedPro " + kindLabel;
   const body = [];

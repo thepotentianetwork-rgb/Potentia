@@ -158,11 +158,11 @@ export async function readQuoteDocToken(env, token) {
   return payload;
 }
 
-function parseDetails(raw) {
+function parseSubmissionDetails(raw) {
   try { return JSON.parse(raw || "{}") || {}; } catch (e) { return {}; }
 }
 
-function adjustmentsOf(sub) {
+function partnerAdjustmentsOf(sub) {
   try {
     if (sub.adjustment_list) return sub.adjustment_list;
     if (sub.adjustments) {
@@ -174,9 +174,9 @@ function adjustmentsOf(sub) {
 }
 
 function quoteBreakdown(sub) {
-  const details = parseDetails(sub.details);
+  const details = parseSubmissionDetails(sub.details);
   let bd = null;
-  try { bd = quoteLines(details.redline, adjustmentsOf(sub)); } catch (e) { bd = null; }
+  try { bd = quoteLines(details.redline, partnerAdjustmentsOf(sub)); } catch (e) { bd = null; }
   return { details, bd };
 }
 
@@ -201,7 +201,7 @@ async function logSend(env, row) {
   ).run();
 }
 
-function jsonReq(path, body) {
+export function jsonReq(path, body) {
   return new Request("https://api.test" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -285,7 +285,7 @@ export async function handlePartnerBilling(request, env, origin, path, method, c
   return null;
 }
 
-async function readBody(request) {
+export async function readBody(request) {
   try { return await request.json(); } catch (e) { return {}; }
 }
 

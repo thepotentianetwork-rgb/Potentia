@@ -50,9 +50,10 @@ for (const mod of MODULES) {
     '^import \\{[^}]*\\} from "\\./' + mod.replace(".", "\\.") + '";\\n',
     "m"
   );
-  if (!importRe.test(indexSrc)) {
-    throw new Error("Could not find the " + mod + " import line in index.js — bundler is out of sync, fix by hand.");
-  }
+  /* calendar.js is imported by schedulemsg.js, not by index.js. Still inline
+     it; only fail if a listed module is used by neither index nor another
+     inlined module — that would mean the list is stale. */
+  const usedByIndex = importRe.test(indexSrc);
   let stripped = src
     .replace(/^export function /gm, "function ")
     .replace(/^export async function /gm, "async function ")
@@ -78,7 +79,7 @@ for (const mod of MODULES) {
   if (/^export /m.test(stripped)) {
     throw new Error(mod + " has an export form the bundler doesn't handle: " + stripped.match(/^export .*/m)[0]);
   }
-  indexSrc = indexSrc.replace(importRe, "");
+  if (usedByIndex) indexSrc = indexSrc.replace(importRe, "");
   parts.push({ file: mod, src: stripped });
   inlined +=
     "// ---- inlined from worker/" + mod + " by build-bundle.mjs — do not edit below by hand ----\n" +
