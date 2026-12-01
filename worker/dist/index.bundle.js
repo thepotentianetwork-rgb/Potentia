@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "0c148a8";
-const WORKER_BUILT_AT = "2026-11-25T23:24:12.433Z";
+const WORKER_BUILD = "ce99093-dirty";
+const WORKER_BUILT_AT = "2026-12-01T07:25:17.487Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -4584,8 +4584,8 @@ async function resolveIntlDuplicate(env, id, action) {
 // ---- inlined from worker/quotelines.js by build-bundle.mjs — do not edit below by hand ----
 /* THE QUOTE'S OWN ARITHMETIC, LIFTED OUT OF THE PAGE.
  *
- * Every figure a customer is billed — the phase rows, the 7.25% tax, the 30%
- * deposit against each phase, and the way a discount scales through those
+ * Every figure a customer is billed — the phase rows, the 7.25% tax, the deposit (DEPOSIT_RATE, currently 50%)
+ * against each phase, and the way a discount scales through those
  * deposits — was computed in quote.html and nowhere else. That was fine while
  * the only thing that needed it was the page rendering it. It stops being fine
  * the moment a Stripe invoice has to carry the same numbers: the server cannot
@@ -4610,13 +4610,27 @@ async function resolveIntlDuplicate(env, id, action) {
 /* Utah sales tax — applied to the shed and to each separately-billed item
    (concrete, interior finishing) since each is invoiced as its own sale. */
 const TAX_RATE = 0.0725;
-/* 30% of each phase's tax-included price, collected before THAT phase begins;
+/* 50% of each phase's tax-included price, collected before THAT phase begins;
    the rest of the phase is due once it is complete (billed by phase from the
    CRM — see buildPhaseInvoice in invoices.js). The quote's note says exactly
    this, and invoices.test.mjs fails if the two drift apart again. The
    whole-job deposit invoice still exists for a job someone wants billed in
-   one go. */
-const DEPOSIT_RATE = 0.30;
+   one go. Existing phases that already had a deposit billed or paid keep the
+   rate they were billed at (see inferPhaseDepositRates in invoices.js). */
+const DEPOSIT_RATE = 0.50;
+/* The split used before 30 Nov 2026. Kept so a phase that already has a
+   deposit billed or paid can be grandfathered without restating 0.30 in
+   every caller. New unbilled phases use DEPOSIT_RATE. */
+const LEGACY_DEPOSIT_RATE = 0.30;
+
+/* Rate for one phase: an explicit per-phase map, else a quote-level override,
+   else the current default. */
+function depositRateForPhase(phase, opts) {
+  const map = opts && opts.phaseDepositRates;
+  if (map && map[phase] != null && isFinite(Number(map[phase]))) return Number(map[phase]);
+  if (opts && opts.depositRate != null && isFinite(Number(opts.depositRate))) return Number(opts.depositRate);
+  return DEPOSIT_RATE;
+}
 
 /* What the base shed price covers, named under the Base Shed line. NAMES ONLY,
    no figures: the shed line is a SELL price and the money behind these headings
@@ -4804,15 +4818,38 @@ function removalTotal(redline) {
    Returns null for a redline it cannot read, exactly as taxBreakdown does — a
    caller that treats null as "no charge" would be a bug either way, but this
    keeps the two identical. */
-function quoteLines(redline, adjustments) {
+/* Partner (and limited sales) incentives may ADD an allow-listed item that
+   was not on the design, at its regular price, then include it free. The
+   line must exist on the redline so the quote and the invoice both show it
+   honestly; the matching comp then takes the same amount back off. Net
+   change to the total is zero unless other adjustments also apply. */
+function withIncentiveAdds(redline, adjustments) {
+  if (!redline || typeof redline !== 'object') return redline;
+  const extra = [];
+  const have = {};
+  (redline.addonLines || []).forEach(function (l) { if (l && l.name) have[l.name] = true; });
+  (adjustments || []).forEach(function (a) {
+    if (!a || a.kind !== 'comp' || !a.add || !a.item) return;
+    if (have[a.item]) return;
+    const amt = Math.round((Number(a.amount) || 0) * 100) / 100;
+    if (!(amt > 0)) return;
+    have[a.item] = true;
+    extra.push({ name: a.item, amt: amt, incentiveAdd: true });
+  });
+  if (!extra.length) return redline;
+  return Object.assign({}, redline, { addonLines: (redline.addonLines || []).concat(extra) });
+}
+
+function quoteLines(redline, adjustments, opts) {
   if (!redline || typeof redline !== 'object') return null;
+  const rl = withIncentiveAdds(redline, adjustments);
   /* Fixed-dollar discounts at their sheet value (Nando, 12 Oct 2026), only
      on redlines stamped discountsAtSheet; every quote priced before (and
      Lee O'Shields, grandfathered) keeps the old uniform markup. */
-  if (redline.discountsAtSheet && cardUpliftOf(redline)) return sheetDiscountLines(redline, adjustments);
-  return withCardPrice(redline, quoteLinesCore(redline, adjustments));
+  if (rl.discountsAtSheet && cardUpliftOf(rl)) return sheetDiscountLines(rl, adjustments, opts);
+  return withCardPrice(rl, quoteLinesCore(rl, adjustments, opts));
 }
-function quoteLinesCore(redline, adjustments) {
+function quoteLinesCore(redline, adjustments, opts) {
   const COMPED = compedMap(redline, adjustments);
   const OVR = overrideMap(redline, adjustments);
   const ADJUSTMENTS = adjustments || [];
@@ -5061,7 +5098,8 @@ function quoteLinesCore(redline, adjustments) {
   rows.forEach(function (r) {
     r.tax = r.amt * TAX_RATE;
     r.total = r.amt + r.tax;
-    r.deposit = r.total * DEPOSIT_RATE;
+    r.depositRate = depositRateForPhase(r.phase, opts);
+    r.deposit = r.total * r.depositRate;
   });
   const subtotal = rows.reduce((t, r) => t + r.amt, 0);
   const percentBase = subtotal - travelTotal;
@@ -5088,7 +5126,8 @@ function quoteLinesCore(redline, adjustments) {
     rows.forEach(function (r) {
       r.tax = r.amt * ratio * TAX_RATE;
       r.total = r.amt * ratio + r.tax;
-      r.deposit = r.total * DEPOSIT_RATE;
+      r.depositRate = depositRateForPhase(r.phase, opts);
+    r.deposit = r.total * r.depositRate;
     });
   }
 
@@ -5166,7 +5205,7 @@ function quoteLinesCore(redline, adjustments) {
     const share = ratio < 1 ? r.amt * (1 - ratio) : 0;
     r.discountTotal = (own + share) * (1 + TAX_RATE);
     r.regularTotal = r.total + r.discountTotal;
-    r.regularDeposit = r.regularTotal * DEPOSIT_RATE;
+    r.regularDeposit = r.regularTotal * depositRateForPhase(r.phase, opts);
     r.discountNames = r.discounts.map(function (d) { return d.label; })
       .concat(share > 0 ? adjDiscounts.map(function (d) { return d.label; }) : []);
     if (!r.regularSubLines && r.subLines) r.regularSubLines = r.subLines.map(function (l) { return Object.assign({}, l); });
@@ -5343,10 +5382,10 @@ function markUpAdjustments(redline, adjustments, k) {
     return a;
   });
 }
-function sheetDiscountLines(redline, adjustments) {
+function sheetDiscountLines(redline, adjustments, opts) {
   const u = cardUpliftOf(redline), k = 1 + u;
-  const cash = quoteLinesCore(redline, adjustments);
-  const card = quoteLinesCore(markUpRegular(redline, k), markUpAdjustments(redline, adjustments, k));
+  const cash = quoteLinesCore(redline, adjustments, opts);
+  const card = quoteLinesCore(markUpRegular(redline, k), markUpAdjustments(redline, adjustments, k), opts);
   if (!cash || !card) return card;
   const eff = cash.total > 0 ? card.total / cash.total - 1 : u;
   /* Charges typed by staff are marked up; discounts typed by staff are not. */
@@ -5602,7 +5641,7 @@ function supplierDoorLabel(dd) {
  *    reconciled against the total, and a test asserts they sum to it exactly.
  *
  * 2. The amounts are TAX-INCLUSIVE. The quote computes Utah sales tax itself,
- *    and a phase's deposit is 30% of its tax-included figure. So Stripe must
+ *    and a phase's deposit is a share of its tax-included figure (DEPOSIT_RATE, currently 50%). So Stripe must
  *    not add tax on top — no tax rates on the items, Stripe Tax off for these
  *    invoices. Sending a tax-inclusive amount to a tax-computing invoice is a
  *    7.25% overcharge that nothing in the code would flag.
@@ -5655,7 +5694,7 @@ function reconcile(lines, totalCents) {
  * The quote a customer already read shows: each phase at its pre-tax price,
  * then each adjustment on its own line with the note that was written for it,
  * then sales tax. So that is what the invoice shows. Re-stating the same job
- * in a different shape — a single "30% deposit" line, say — makes a customer
+ * in a different shape — a single deposit line, say — makes a customer
  * check one document against the other, and the one place they must never
  * have to do that is the one asking for money.
  *
@@ -5861,7 +5900,7 @@ function depositInvoice(bd, adjustments, payments) {
    quote's figure written beside it, as a $0 line: they describe the job, and
    only the deposits are charged. The single "Less balance due on completion"
    line is replaced by the quote's own "Deposits due": one line per phase,
-   "Phase 1 Deposit (30%)" and so on, collected together on this one invoice.
+   "Phase 1 Deposit (50%)" and so on, collected together on this one invoice.
    Payment credits stay as money lines. Same total as before. */
 function depositAsQuote(inv, bd) {
   if (!inv || !Array.isArray(inv.lines) || !bd) return inv;
@@ -5937,7 +5976,7 @@ function methodLabel(m) { return METHOD_LABELS[m] || m; }
  *
  *   balanceCents   — never below zero. Overpayment is reported separately
  *                    rather than shown as a negative "balance due".
- *   depositDueCents — the 30% deposit less everything paid so far, never below
+ *   depositDueCents — the deposit less everything paid so far, never below
  *                    zero. A check that covered the deposit makes this 0.
  */
 function balanceSummary(breakdown, payments) {
@@ -6196,11 +6235,12 @@ function buildInvoice(breakdown, kind, payments, opts = {}) {
  *
  * The quote already splits every job into phases (quoteLines rows: Phase 1 —
  * Concrete Pad, Phase 2 — Shed, Phase 3 — Interior, with site clearance first
- * when there is any) and prints a 30% deposit per phase. Billing by phase uses
+ * when there is any) and prints a deposit per phase (DEPOSIT_RATE, currently 50%;
+ * already-billed phases keep the split they were billed at). Billing by phase uses
  * exactly those figures — nothing here invents a percentage:
  *
- *   each phase = its 30% DEPOSIT (collected before the phase starts)
- *              + its REMAINDER   (the other 70%, due once the phase is done)
+ *   each phase = its DEPOSIT   (collected before the phase starts)
+ *              + its REMAINDER (the rest, due once the phase is done)
  *
  * and the schedule is: Phase 1 deposit; then Phase 2 deposit + what is left of
  * Phase 1; then Phase 3 deposit + what is left of Phase 2; then what is left of
@@ -6230,6 +6270,7 @@ function phaseParts(bd) {
     const discDeposit = r.regularDeposit != null ? Math.min(discTotal, Math.max(0, toCents(r.regularDeposit) - depositCents)) : 0;
     return { phase: r.phase || i + 1, kind: r.kind || null, name: phaseName(r), promo: promoNote(r, true), totalCents, depositCents,
              remainderCents: totalCents - depositCents,
+             depositRate: r.depositRate != null ? r.depositRate : (totalCents ? depositCents / totalCents : DEPOSIT_RATE),
              discount: { depositCents: discDeposit, remainderCents: discTotal - discDeposit, names: (r.discountNames || []).slice() } };
   });
   const drift = toCents(bd.total) - out.reduce((t, p) => t + p.totalCents, 0);
@@ -6259,6 +6300,108 @@ function parseAlloc(v) {
   }
   if (Number(o.phase) > 0) return { phase: Number(o.phase) };
   return null;
+}
+
+/* Covers ride on the first stored line of a phase invoice (lines is JSON). */
+function coversOfLines(lines) {
+  let arr = lines;
+  if (typeof lines === 'string') { try { arr = JSON.parse(lines); } catch (e) { arr = []; } }
+  const holder = (Array.isArray(arr) ? arr : []).find((l) => l && Array.isArray(l.covers));
+  return holder ? holder.covers : [];
+}
+function invoiceLabelText(inv) {
+  let arr = inv && inv.lines;
+  if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
+  const labels = (Array.isArray(arr) ? arr : []).map((l) => (l && (l.label || l.description)) || '');
+  if (inv && inv.description) labels.push(String(inv.description));
+  return labels.join('\n');
+}
+function rateFromInvoiceText(text) {
+  const s = String(text || '');
+  /* depositAsQuote prints "Phase 1 Deposit (50%)" (capital D). Matching must
+     be case-insensitive or a paid 50% whole-job deposit is mis-read as 30%
+     and the remainder suggestion jumps to Phase 2. */
+  if (/\b50%\s*deposit\b|\bdeposit\s*\(\s*50%\s*\)|\b50%\s*of each phase\b|\b50%\s*of the phase\b/i.test(s)) return DEPOSIT_RATE;
+  if (/\b30%\s*deposit\b|\bdeposit\s*\(\s*30%\s*\)|\b70%\s*of each phase\b|\b70%\s*of the phase\b/i.test(s)) return LEGACY_DEPOSIT_RATE;
+  return null;
+}
+
+/* Which deposit rate each phase of a build should use.
+ *
+ * New / never-billed phases use DEPOSIT_RATE (50%). A phase that already has
+ * a non-void invoice, or a payment tagged to it, keeps the rate it was
+ * billed at — stamped on the cover as deposit_rate, or read from the line
+ * wording, or LEGACY_DEPOSIT_RATE (30%) for invoices issued before the
+ * stamp existed. A whole-job deposit or balance invoice locks every phase
+ * of that build, because that bill collected the printed deposit share of
+ * each phase together.
+ *
+ * Returns a map of phase number → rate for the grandfathered phases only.
+ * Unlisted phases stay on the default. */
+function inferPhaseDepositRates(bd, { invoices = [], payments = [], submissionId } = {}) {
+  const rates = {};
+  const phases = (bd && bd.rows) || [];
+  const sid = Number(submissionId);
+  const lock = (phase, rate) => {
+    const n = Number(phase);
+    if (!n || rate == null || !isFinite(Number(rate))) return;
+    if (rates[n] == null) rates[n] = Number(rate);
+  };
+  const lockAll = (rate) => { phases.forEach((r) => lock(r.phase, rate)); };
+
+  (invoices || []).forEach((inv) => {
+    if (!inv || ['void', 'draft_failed', 'uncollectible'].includes(inv.status)) return;
+    const textRate = rateFromInvoiceText(invoiceLabelText(inv));
+    if ((inv.kind === 'deposit' || inv.kind === 'balance') && Number(inv.submission_id) === sid) {
+      lockAll(textRate != null ? textRate : LEGACY_DEPOSIT_RATE);
+      return;
+    }
+    if (inv.kind !== 'phase') return;
+    coversOfLines(inv.lines).forEach((c) => {
+      const sub = c.sub != null ? Number(c.sub) : Number(inv.submission_id);
+      if (sub !== sid) return;
+      const stamped = c.deposit_rate != null ? Number(c.deposit_rate) : (c.rate != null ? Number(c.rate) : null);
+      lock(c.phase, stamped != null && isFinite(stamped) ? stamped : (textRate != null ? textRate : LEGACY_DEPOSIT_RATE));
+    });
+  });
+
+  const totalOf = (phase) => {
+    const row = phases.find((r) => Number(r.phase) === Number(phase));
+    return row ? Number(row.total) || 0 : 0;
+  };
+  const looksLikeLegacy = (cents, phase, part) => {
+    const totalC = toCents(totalOf(phase));
+    if (!(totalC > 0) || cents == null) return false;
+    const dep30 = toCents(totalOf(phase) * LEGACY_DEPOSIT_RATE);
+    const dep50 = toCents(totalOf(phase) * DEPOSIT_RATE);
+    const want30 = part === 'remainder' ? (totalC - dep30) : dep30;
+    const want50 = part === 'remainder' ? (totalC - dep50) : dep50;
+    return Math.abs(cents - want30) <= Math.abs(cents - want50) && Math.abs(cents - want30) <= 2;
+  };
+  (payments || []).forEach((p) => {
+    const a = parseAlloc(p.phase_alloc);
+    if (!a) return;
+    /* A tag or allocation alone does not mean 30%. After the 50/50 change, new
+       payments are tagged too. Only lock a phase when the stored cents look
+       like the old 30/70 split (Stephanie's Invoice2go concrete deposit, etc.). */
+    if (Array.isArray(a.parts)) {
+      a.parts.forEach((part) => {
+        if (looksLikeLegacy(part.cents, part.phase, part.part)) lock(part.phase, LEGACY_DEPOSIT_RATE);
+      });
+    } else if (a.phase && looksLikeLegacy(toCents(p.amount), a.phase, 'deposit')) {
+      lock(a.phase, LEGACY_DEPOSIT_RATE);
+    }
+  });
+  return rates;
+}
+
+/* quoteLines, with any already-billed phases kept on their original split. */
+function quoteLinesForBuild(redline, adjustments, ctx) {
+  const bd = quoteLines(redline, adjustments);
+  if (!bd) return null;
+  const rates = inferPhaseDepositRates(bd, ctx || {});
+  if (!Object.keys(rates).length) return bd;
+  return quoteLines(redline, adjustments, { phaseDepositRates: rates });
 }
 
 /* WHICH PART OF WHICH PHASE EACH PAYMENT PAID.
@@ -6335,7 +6478,7 @@ function phaseStatus(bd, payments, openParts) {
                remainingCents: Math.max(0, cents - (paid[k] || 0)), openInvoice: open[k] || null };
     };
     return { phase: p.phase, kind: p.kind, name: p.name, promo: p.promo || '', totalCents: p.totalCents,
-             deposit: part('deposit', p.depositCents), remainder: part('remainder', p.remainderCents),
+             depositRate: p.depositRate, deposit: part('deposit', p.depositCents), remainder: part('remainder', p.remainderCents),
              discount: p.discount || null };
   });
 
@@ -6406,7 +6549,7 @@ function togetherStatus(builds) {
     per.forEach(({ b, st }) => {
       const p = st.phases.find((x) => keyOf(x) === k);
       if (p) items.push({ sub: b.sub, build: b.name || null, phase: p.phase, kind: p.kind, name: p.name, promo: p.promo || '',
-                          totalCents: p.totalCents, deposit: p.deposit, remainder: p.remainder, discount: p.discount || null });
+                          totalCents: p.totalCents, depositRate: p.depositRate, deposit: p.deposit, remainder: p.remainder, discount: p.discount || null });
     });
     /* One build: its own numbers, exactly as its quote prints them. */
     const num = single ? items[0].phase : gi + 1;
@@ -6513,13 +6656,13 @@ function resolveSelection(ts, selected) {
  * line is what is LEFT to pay on that part, with anything already paid toward
  * it taken off inside the number, not shown as a separate minus line:
  *
- *   Phase 2: Shed (Gable / A-Frame) deposit (30%)                 $5,511.90
+ *   Phase 2: Shed (Gable / A-Frame) deposit (50%)                 $5,511.90
  *   Remainder of Phase 1: Concrete Pad (4" slab), due after
  *     completion                                                  $2,252.25
  *
  * and the memo says what was applied ("Your $965.25 deposit (Invoice2go,
  * 9/1/2026) has been applied."). Several builds: one line per build per part,
- * the build named at the end ("Phase 2: Shed deposit (30%) — 10x20 Gable /
+ * the build named at the end ("Phase 2: Shed deposit (50%) — 10x20 Gable /
  * A-Frame"), so each number can be found on that build's own quote.
  *
  * Every payment on a build folds into one of its parts (allocatePhases never
@@ -6575,8 +6718,14 @@ function buildTogetherInvoice(builds, selected, opts = {}) {
        line at the end of the bill. */
     const head = 'Phase ' + p.g.phase + ': ' + nm;
     const less = (paidC) => (paidC > 0 ? ', less ' + usd(fromCents(paidC)) + ' already paid' : '');
+    const partRate = (part) => {
+      if (it.depositRate != null) return part === 'deposit' ? it.depositRate : (1 - it.depositRate);
+      if (!(it.totalCents > 0)) return part === 'deposit' ? DEPOSIT_RATE : (1 - DEPOSIT_RATE);
+      const amt = part === 'deposit' ? it.deposit.amountCents : it.remainder.amountCents;
+      return amt / it.totalCents;
+    };
     const cover = (part, cents) => covers.push(Object.assign(it.sub != null ? { sub: it.sub } : {},
-                                                 { phase: it.phase, part, cents }));
+                                                 { phase: it.phase, part, cents, deposit_rate: it.depositRate != null ? it.depositRate : (it.totalCents ? it.deposit.amountCents / it.totalCents : DEPOSIT_RATE) }));
     if (p.cents != null) {
       /* Partial: a progress payment toward the part. No discount line — the
          amount typed is exactly what is asked for. */
@@ -6600,16 +6749,16 @@ function buildTogetherInvoice(builds, selected, opts = {}) {
     }
     if (p.part === 'deposit') {
       const dc = discOf(it, 'deposit');
-      lines.push({ label: head + ' deposit (30%)' + tag + less(it.deposit.paidCents), amountCents: it.deposit.remainingCents + dc });
+      lines.push({ label: head + ' deposit (' + pct(partRate('deposit')) + '%)' + tag + less(it.deposit.paidCents), amountCents: it.deposit.remainingCents + dc });
       addDisc(it, 'Phase ' + p.g.phase + ' deposit', tag, dc);
       cover('deposit', it.deposit.remainingCents);
       return;
     }
     /* The rest of a phase whose deposit is in reads simply as what is left.
        If the deposit is still owed and not on this bill, say this is the 70%. */
-    const seventy = it.deposit.remainingCents > 0 ? ' — 70% of the phase' : '';
+    const restShare = it.deposit.remainingCents > 0 ? ' — ' + pct(partRate('remainder')) + '% of the phase' : '';
     const dcr = discOf(it, 'remainder');
-    lines.push({ label: 'Remainder of ' + head + ', due after completion' + seventy + tag + less(it.remainder.paidCents),
+    lines.push({ label: 'Remainder of ' + head + ', due after completion' + restShare + tag + less(it.remainder.paidCents),
                  amountCents: it.remainder.remainingCents + dcr });
     addDisc(it, 'the rest of Phase ' + p.g.phase, tag, dcr);
     cover('remainder', it.remainder.remainingCents);
@@ -6738,8 +6887,16 @@ function togetherMemo(ts, picks, what, builds, opts) {
     ? 'How payment works: your ' + (builds.length === 2 ? 'two sheds' : builds.length + ' sheds') + ' (' +
       builds.map((b) => shortBuild(b.name)).filter(Boolean).join(' and ') + ') are billed together, in phases: ' + list() + '. '
     : 'How payment works: your build is done in phases (' + list() + '). ';
-  const rule = 'Before each phase starts we collect a 30% deposit on that phase. ' +
-    'The rest of a phase is due once that phase is complete, and is added to the next invoice.';
+  const ruleRates = [];
+  ts.groups.forEach((g) => g.items.forEach((i) => {
+    const r = i.depositRate != null ? i.depositRate : DEPOSIT_RATE;
+    if (ruleRates.indexOf(r) === -1) ruleRates.push(r);
+  }));
+  const rule = ruleRates.length <= 1
+    ? ('Before each phase starts we collect a ' + pct(ruleRates[0] != null ? ruleRates[0] : DEPOSIT_RATE) + '% deposit on that phase. ' +
+       'The rest of a phase is due once that phase is complete, and is added to the next invoice.')
+    : ('Before each phase starts we collect a deposit on that phase (the share shown for that phase). ' +
+       'The rest of a phase is due once that phase is complete, and is added to the next invoice.');
   const applied = appliedSentence(ts, picks, many);
   const tail = what ? 'This invoice: ' + what + '.' : '';
   const tries = [
@@ -7300,183 +7457,20 @@ async function verifyStripeSignature(rawBody, header, secret, opts = {}) {
 // ---- end inlined stripewebhook.js ----
 
 // ---- inlined from worker/calendar.js by build-bundle.mjs — do not edit below by hand ----
-/* THE INSTALL DATE, AS A CALENDAR INVITE THE CUSTOMER GETS.
+/* STAGES THAT HAPPEN AT THE CUSTOMER'S PLACE.
  *
- * No API, no OAuth, no key. A Google Calendar "template" link carries the
- * whole event in its query string: title, dates, location, description, and
- * — the part that makes this worth building — a guest list. Opening it puts a
- * filled-in event in front of whoever clicked, and the moment they press Save
- * Google emails the invite to the guests. So the customer gets a real invite
- * on their own calendar without us running a mail server or holding a token.
+ * Used by the build-schedule message so shop and materials days do not say
+ * "at your place". Google Calendar invites were removed: customers now see
+ * their dates on the portal instead.
  *
- * THE ONE THAT WILL BITE: for an all-day event the end date is EXCLUSIVE. A
- * one-day install on the 15th is 20261015/20261016. Getting that wrong is not
- * a crash — it is an invite that quietly says the wrong days to a customer who
- * then turns up, or doesn't, on the wrong one. Every boundary case in here has
- * a test.
- *
- * All the date arithmetic is in UTC on purpose. install_date is a plain
- * calendar day with no time in it, and running it through local time is how
- * "the 15th" becomes "the 14th" for half the world on a date near a daylight
- * saving change.
+ * Listing the site days (rather than "everything except shop") means a new
+ * stage defaults to off-site. A missing "at your place" is noticed by the
+ * crew; a wrong one is noticed by the customer standing outside.
  */
-
-const GOOGLE_CALENDAR_BASE = 'https://calendar.google.com/calendar/render';
-
-/* Titles the install rows already use, so the calendar says what the CRM
-   says. Kept here rather than imported: the bundler inlines every module at
-   top level and these must not collide with the CRM's own copy. */
-const CAL_ITEM_LABELS = {
-  prep: 'Site prep',
-  pour: 'Concrete pour',
-  gravel: 'Gravel pad',
-  materials: 'Materials',
-  shop: 'Shop build',
-  shed: 'Shed install',
-  concrete: 'Concrete pour'
-};
-
-/* WHICH STAGES HAPPEN AT THE CUSTOMER'S PLACE.
- *
- * A shop day is a day in your own shop. Inviting the customer to it puts an
- * appointment on their calendar for a day when nothing happens at their
- * house, which is worse than not inviting them at all — they will either turn
- * up or stop trusting the invites. Only site days get the customer; the crew
- * list goes on everything, because the crew need to know about both.
- *
- * NAMED THE OTHER WAY ROUND ON PURPOSE. This was `item !== 'shop'`, so every
- * stage was on site unless it was listed — and the day a 'materials' stage was
- * added, gathering materials at a supplier became a day the customer was
- * invited to their own house for. Listing the site days instead means a new
- * stage defaults to NOT inviting the customer, and the two mistakes are not
- * equal: a missing crew invite is noticed by the crew that morning, a wrong
- * customer invite is noticed by the customer standing outside. */
 const CAL_ON_SITE = ['prep', 'pour', 'gravel', 'shed', 'concrete'];
 
 function isOnSite(item) {
   return CAL_ON_SITE.indexOf(item) !== -1;
-}
-
-function pad2(n) { return (n < 10 ? '0' : '') + n; }
-
-/* A stored install_date, as a UTC calendar day. Accepts the YYYY-MM-DD the
-   form sends and the full ISO string older rows may carry; anything else is
-   null, and the caller offers no invite rather than a wrong one. */
-function parseDay(value) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
-  if (!m) return null;
-  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
-  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-  const t = Date.UTC(y, mo - 1, d);
-  const dt = new Date(t);
-  /* Rejects the 31st of a 30-day month and the 29th of a common February,
-     which Date.UTC would silently roll forward into the next month. */
-  if (dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-  return dt;
-}
-
-function ymd(date) {
-  return String(date.getUTCFullYear()) + pad2(date.getUTCMonth() + 1) + pad2(date.getUTCDate());
-}
-
-/* How many calendar days an install occupies. Half a day still takes a day
-   off someone's calendar, and a missing figure means one day rather than
-   none — an event that ends before it starts is not a useful default. */
-function calendarDays(days) {
-  const n = Number(days);
-  if (!isFinite(n) || n <= 0) return 1;
-  return Math.max(1, Math.ceil(n));
-}
-
-/* start inclusive, end EXCLUSIVE — Google's format for all-day events. */
-function dayRange(installDate, days) {
-  const start = parseDay(installDate);
-  if (!start) return null;
-  const end = new Date(start.getTime() + calendarDays(days) * 86400000);
-  return { start: ymd(start), end: ymd(end) };
-}
-
-/* Google accepts unencoded commas between guests, but encoding each address
-   and joining is the version that cannot be broken by a stray character in an
-   address someone typed into the CRM. */
-function guestList(guests) {
-  return (guests || [])
-    .map((g) => String(g || '').trim())
-    .filter((g) => g.indexOf('@') > 0)
-    .map(encodeURIComponent)
-    .join(',');
-}
-
-/* The link. Returns null rather than a half-built URL when there is no usable
-   date: a button that opens an empty calendar entry is worse than no button,
-   because it looks like it worked. */
-function googleCalendarUrl({ title, installDate, days, details, location, guests }) {
-  const range = dayRange(installDate, days);
-  if (!range) return null;
-  const parts = [
-    'action=TEMPLATE',
-    'text=' + encodeURIComponent(title || 'Install'),
-    'dates=' + range.start + '/' + range.end,
-  ];
-  if (details) parts.push('details=' + encodeURIComponent(details));
-  if (location) parts.push('location=' + encodeURIComponent(location));
-  const add = guestList(guests);
-  if (add) parts.push('add=' + add);
-  return GOOGLE_CALENDAR_BASE + '?' + parts.join('&');
-}
-
-/* What the event is called. The customer's name is in it because this lands
-   on a calendar beside twenty other things and "Shed install" alone tells you
-   nothing at 6am. */
-function installTitle(item, customerName) {
-  const what = CAL_ITEM_LABELS[item] || 'Install';
-  const who = String(customerName || '').trim();
-  return who ? what + ' — ' + who : what;
-}
-
-/* Everything worth having on the phone when you are already in the truck. */
-/* HOW LONG THE DESCRIPTION MAY RUN.
-   This goes into the QUERY STRING of a Google Calendar template link, where
-   every newline costs three characters encoded. A loaded build's spec plus a
-   long note can run past what browsers and Google will carry, and the way
-   that fails is silent truncation — the link still opens, the event still
-   saves, and the back half of the spec is simply not there. Capped here, with
-   a line saying so, because a spec that stops mid-sentence looks like the
-   build stops there too. */
-const DETAILS_MAX = 1400;
-
-function installDetails({ summary, spec, designUrl, phone, note, days, orderId }) {
-  const lines = [];
-  /* The full spec replaces the one-line summary when there is one — the
-     summary IS its first line, so printing both repeats it. */
-  const body = (spec && spec.length) ? spec.slice() : (summary ? [summary] : []);
-  body.forEach((l) => { if (l) lines.push(l); });
-  if (orderId) lines.push('Order #' + orderId);
-  if (phone) lines.push('Phone: ' + phone);
-  const n = Number(days);
-  if (isFinite(n) && n > 0) lines.push('Scheduled: ' + n + (n === 1 ? ' day' : ' days'));
-  if (note) lines.push('Note: ' + note);
-  /* Last, so a long spec pushes the link off the bottom rather than burying
-     it — and so the cap below takes the spec's tail before it takes this. */
-  if (designUrl) lines.push('3D build: ' + designUrl);
-  return capped(lines.join('\n'));
-}
-
-/* Trims whole LINES off the end rather than cutting mid-word, and keeps the
-   design link if there was one: a truncated URL is worse than no URL. */
-function capped(text) {
-  if (text.length <= DETAILS_MAX) return text;
-  const lines = text.split('\n');
-  const link = lines[lines.length - 1].indexOf('3D build: ') === 0 ? lines.pop() : null;
-  const tail = (link ? '\n' + link : '');
-  const room = DETAILS_MAX - tail.length - 3;
-  const kept = [];
-  let used = 0;
-  for (const l of lines) {
-    if (used + l.length + 1 > room) break;
-    kept.push(l); used += l.length + 1;
-  }
-  return kept.join('\n') + '\n\u2026' + tail;
 }
 
 // ---- end inlined calendar.js ----
@@ -7683,9 +7677,8 @@ function anchorLabel(kind) {
 /* HOW AN ADDRESS IS WRITTEN DOWN, in one place.
  *
  * Four places composed one by hand and no two agreed. Three dropped the ZIP
- * entirely — including the location on the Google Calendar invite, which is
- * the address a crew types into a phone on the morning of an install. The
- * fourth kept it and punctuated it "Riverton, UT, 84065".
+ * entirely — including the address a crew types into a phone on the morning
+ * of an install. The fourth kept it and punctuated it "Riverton, UT, 84065".
  *
  * A US address takes a COMMA between the street and the city and between the
  * city and the state, and a SPACE before the ZIP. Not a comma: "UT, 84065"
@@ -7724,15 +7717,12 @@ function fullAddress(c) {
 // ---- inlined from worker/buildspec.js by build-bundle.mjs — do not edit below by hand ----
 /* WHAT TO BUILD, for the people building it.
  *
- * The install invite carried one line — "12x20 ft · gable · board-batten" —
- * which tells a crew where to go and nothing about what to make when they get
- * there. This turns the stored config into the spec a shop actually works
- * from: the specShell, then everything hung on it.
+ * A one-line summary — "12x20 ft · gable · board-batten" — tells a crew
+ * where to go and nothing about what to make when they get there. This turns
+ * the stored config into the spec a shop actually works from: the specShell,
+ * then everything hung on it.
  *
- * NO PRICES. The customer is a guest on every on-site day, the description is
- * the same for everyone on the event, and a calendar invite is the easiest
- * thing in the world to forward. The money lives behind the CRM login where
- * it already does.
+ * NO PRICES. The money lives behind the CRM login where it already does.
  *
  * Items are named through the SAME helpers the quote uses — doorDisplayName,
  * windowDisplayName, sidingDisplayName — so the shop reads "8' Roll-Up Garage
@@ -7922,14 +7912,12 @@ function buildSpecLines(config) {
   return out;
 }
 
-/* THE 3D BUILD, openable by anyone on the invite.
+/* THE 3D BUILD, as a short link.
  *
  * Only ever the SHORT ?d= code. The other thing a permalink can carry is the
  * whole config base64'd into the fragment, which runs to thousands of
- * characters — and this is going into the query string of a Google Calendar
- * template link, where it would push the URL past what browsers and Google
- * will carry and truncate the description with it. A missing link costs a
- * click; a truncated one silently eats the spec above it.
+ * characters. A missing link costs a click; a truncated one silently eats
+ * whatever it was attached to.
  */
 function designLinkFor(details, base) {
   const pl = sv(details && details.permalink);
@@ -8122,13 +8110,9 @@ function todayISO() {
  * by hand today and one sent by Twilio tomorrow say the same thing.
  *
  * WHAT GOES IN: the customer's first name, each booked stage in plain words
- * with its date ("Gravel pad: Wed Oct 7"), their private tracking link, and an
- * "add to your calendar" link for each day that happens AT THEIR PLACE.
- *
- * WHAT STAYS OUT: the shop's own calendar links. Those carry the crew's guest
- * list and the shop's internal notes; a customer who opened one and pressed
- * Save would invite the crew from their own account. The customer gets their
- * own links instead — no guests, no notes, just the day and the address.
+ * with its date ("Gravel pad: Wed Oct 7"), and their private tracking link.
+ * Dates also appear on the customer portal, so this message does not include
+ * calendar-invite links.
  *
  * PLAIN ASCII in the text body on purpose. One curly quote or bullet switches
  * a text message to a different encoding that fits 70 characters per segment
@@ -8208,7 +8192,7 @@ function smAscii(s) {
  *   firstName  greeting; optional
  *   installs   the order's install rows (item, install_date, days, done_at, id)
  *   trackUrl   their private tracking page
- *   address    where on-site days happen, for the calendar links
+ *   address    unused; kept so callers do not have to change
  *   shopPhone  how to reach the shop
  * Returns { stages, calendar, text, subject } — text is the same body for a
  * text message and an email. */
@@ -8216,23 +8200,9 @@ function scheduleMessage({ firstName, installs, trackUrl, address, shopPhone }) 
   const stages = smStages(installs);
   const name = String(firstName || '').trim();
 
-  /* Kept short: every character here is in the text message too, twice
-     over once encoded. The tracking link is already in the message body. */
-  const calendar = stages.filter((s) => s.on_site && !s.done).map((s) => ({
-    item: s.item,
-    label: s.label,
-    url: googleCalendarUrl({
-      title: 'ShedPro: ' + s.label,
-      installDate: s.date,
-      days: s.days,
-      details: smAscii((s.item === 'shed'
-        ? 'Our crew delivers and sets up your shed.'
-        : 'Our crew will be at your place for the ' + s.label.toLowerCase() + '.') +
-        (shopPhone ? '\nQuestions? ' + shopPhone : '')),
-      location: address || '',
-      guests: []
-    })
-  })).filter((c) => c.url);
+  /* Google Calendar invite links used to be appended here. Customers now
+     see their dates on the portal, so the message is just the schedule. */
+  const calendar = [];
 
   const lines = [];
   lines.push((name ? 'Hi ' + name + '! ' : 'Hi! ') + "Here's your ShedPro build schedule:");
@@ -8247,11 +8217,6 @@ function scheduleMessage({ firstName, installs, trackUrl, address, shopPhone }) 
   if (trackUrl) {
     lines.push('');
     lines.push('Follow your build anytime: ' + trackUrl);
-  }
-  if (calendar.length) {
-    lines.push('');
-    lines.push('Add to your calendar:');
-    calendar.forEach((c) => lines.push(c.label + ': ' + c.url));
   }
   lines.push('');
   lines.push('Dates can shift a day with weather; we will let you know.' +
@@ -9418,7 +9383,7 @@ function describeDesign(config) {
   if (cdStr(c.soffit)) lines.push("Soffit: " + (c.soffit === "trim" ? "matches trim" : c.soffit === "match" ? "matches siding" : c.soffit));
   if (c.addons && c.addons.ridgeVent === true) lines.push("Ridge vent: yes");
   /* Shop spec (siding type, doors, windows, porch, loft, add-ons...) from the
-     same helper the install invite uses, so names never drift. */
+     same helper the build spec uses, so names never drift. */
   /* Drop the shell line (said above) and the bare "Roof:" line (said with its
      colour above); keep only add-ons that are actually switched on —
      fbColor/shutterColor are colour settings, not add-ons. */
@@ -11436,6 +11401,2023 @@ async function runAutoDormant(db, { now = new Date(), dryRun = false } = {}) {
 
 // ---- end inlined dormant.js ----
 
+// ---- inlined from worker/quoteemail.js by build-bundle.mjs — do not edit below by hand ----
+/* Official ShedPro customer quote email copy.
+ *
+ * Admin today still composes a mailto/Gmail draft from quote.html (signed as
+ * that page already is). Partner sends go through the worker and MUST use
+ * these constants so the signature is easy to change in one place.
+ *
+ * From address is always info@shedpro-utah.com. Partner sign-off is Kayden;
+ * admin-sent mail is unchanged (Fernando, ShedPro) and is not rewritten here.
+ */
+
+
+const SHEDPRO_FROM = "info@shedpro-utah.com";
+const SHEDPRO_FROM_NAME = "ShedPro";
+/** Sign-off on anything sent through the partner / Kayden flow. */
+const PARTNER_EMAIL_SIGNATORY = "Kayden, ShedPro";
+/** Kept for reference; admin compose/copy is not changed by this module. */
+const ADMIN_EMAIL_SIGNATORY = "Fernando, ShedPro";
+/** Default copy for Nando whenever a partner sends a quote or invoice. */
+const NANDO_NOTIFY_BCC = "info@shedpro-utah.com";
+
+function quoteFirstName(full) {
+  const n = String(full || "").trim().split(/\s+/)[0] || "";
+  return /^[A-Za-z'\-]+$/.test(n) ? n : "";
+}
+
+function quotePorchAddsSize(c) {
+  if (!c || typeof c !== "object") return null;
+  if (!(c.porchAdds === 1 || c.porchAdds === true)) return null;
+  const sw = Number(c.shedW), sl = Number(c.shedL), d = Number(c.porchDepth);
+  const where = (c.porchLoc === "front" || c.porchLoc === "side") ? c.porchLoc : null;
+  if (!(sw > 0 && sl > 0 && d > 0 && where)) return null;
+  return { w: sw, l: sl, depth: d, loc: where, porch: d + "' " + where + " awning" };
+}
+
+function buildPhrase(config) {
+  const c = config || {};
+  const pa = quotePorchAddsSize(c);
+  const size = pa ? (pa.w + "x" + pa.l + " ft + " + pa.porch) : (c.w && c.l) ? (c.w + "x" + c.l + " ft") : "";
+  const style = shedStyleName(c.style);
+  return [size, style].filter(Boolean).join(" ");
+}
+
+function money(n) {
+  return "$" + Math.round(Number(n)).toLocaleString();
+}
+
+/**
+ * Partner quote email. No phone number, no "just reply / give us a call",
+ * no contact lines. Not needy. Signed PARTNER_EMAIL_SIGNATORY.
+ *
+ * Does not claim a PDF is attached unless attachNote is provided (the worker
+ * cannot render a PDF today). Prefer quoteUrl (tokenized native quote page)
+ * and/or itemised lines from the same quote engine.
+ */
+function partnerQuoteEmail({ customer, config, totalDue, designUrl, quoteUrl, lines } = {}) {
+  const to = String((customer && customer.email) || "").trim();
+  if (!to) return null;
+  const who = quoteFirstName(customer && customer.name);
+  const what = buildPhrase(config);
+  const subject = "Your ShedPro quote" + (what ? " — " + what : "");
+  const body = [];
+  body.push(who ? ("Hi " + who + ",") : "Hi,");
+  body.push("");
+  body.push(what
+    ? ("Thanks for your time — here is your quote for the " + what + ".")
+    : "Thanks for your time — here is your quote.");
+  if (totalDue != null && isFinite(Number(totalDue))) {
+    body.push("");
+    body.push("Total: " + money(totalDue) + " (including tax)");
+  }
+  if (Array.isArray(lines) && lines.length) {
+    body.push("");
+    body.push("Itemised quote:");
+    lines.forEach((ln) => {
+      const label = String(ln.label || "").trim();
+      if (!label) return;
+      const amt = ln.amount != null && isFinite(Number(ln.amount)) ? "  " + money(ln.amount) : "";
+      body.push("• " + label + amt);
+    });
+  }
+  if (quoteUrl) {
+    body.push("");
+    body.push("Your official itemised quote:");
+    body.push(quoteUrl);
+  }
+  if (designUrl) {
+    body.push("");
+    body.push("View your 3D design: " + designUrl);
+  }
+  body.push("");
+  body.push(PARTNER_EMAIL_SIGNATORY);
+  return {
+    from: SHEDPRO_FROM,
+    from_name: SHEDPRO_FROM_NAME,
+    to,
+    bcc: NANDO_NOTIFY_BCC,
+    subject,
+    body: body.join("\n"),
+    signatory: PARTNER_EMAIL_SIGNATORY
+  };
+}
+
+function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate } = {}) {
+  const to = String((customer && customer.email) || "").trim();
+  if (!to) return null;
+  const who = quoteFirstName(customer && customer.name);
+  const kindLabel = kind === "deposit" ? "deposit" : kind === "phase" ? "progress payment" : "invoice";
+  const subject = "Your ShedPro " + kindLabel;
+  const body = [];
+  body.push(who ? ("Hi " + who + ",") : "Hi,");
+  body.push("");
+  body.push("A " + kindLabel + " for your shed is ready"
+    + (amount != null && isFinite(Number(amount)) ? " for " + money(amount) : "") + ".");
+  if (dueDate) body.push("Due " + dueDate + ".");
+  if (hostedUrl) {
+    body.push("");
+    body.push("Pay securely here:");
+    body.push(hostedUrl);
+  }
+  body.push("");
+  body.push(PARTNER_EMAIL_SIGNATORY);
+  return {
+    from: SHEDPRO_FROM,
+    from_name: SHEDPRO_FROM_NAME,
+    to,
+    bcc: NANDO_NOTIFY_BCC,
+    subject,
+    body: body.join("\n"),
+    signatory: PARTNER_EMAIL_SIGNATORY
+  };
+}
+
+// ---- end inlined quoteemail.js ----
+
+// ---- inlined from worker/shedpromail.js by build-bundle.mjs — do not edit below by hand ----
+/* Pluggable ShedPro customer mailer (info@shedpro-utah.com).
+ *
+ * Tests and local previews MUST inject env.sendShedProEmail and never hit a
+ * live provider. Production stays silent unless that hook (or a future
+ * explicit SHEDPRO_MAILER binding) is configured — we do not fall through to
+ * Resend, Gmail, or Stripe just because a key happens to be on the worker.
+ */
+
+async function sendShedProEmail(env, msg) {
+  if (!msg || !msg.to || !msg.subject) {
+    return { ok: false, error: "to and subject required" };
+  }
+  if (typeof env.sendShedProEmail === "function") {
+    return env.sendShedProEmail(msg);
+  }
+  return { ok: false, skipped: true, error: "mailer_unconfigured" };
+}
+
+// ---- end inlined shedpromail.js ----
+
+// ---- inlined from worker/partnerincentives.js by build-bundle.mjs — do not edit below by hand ----
+/* Partner (and limited sales) incentives.
+ *
+ * Value-based, and only for lines already on that quote. Optional items
+ * already priced on the quote can be included free up to $250 of regular
+ * price, plus up to 5% off. An additional labeled 2% "Local job (within
+ * 25 mi of Logan)" is added automatically to the quote discounts when the
+ * job is within 25 miles of Logan — no checkbox or reason note required.
+ * Out of range or unknown distance: the 2% is not applied; the partner
+ * can request approval. Anything beyond the auto limits is a request for
+ * Nando to approve or deny; an approval applies to that quote only.
+ *
+ * The partner 5% stacks on top of discounts already on the quote; only
+ * the partner-applied percent counts toward the 5% cap. The local 2%
+ * does not count toward that cap.
+ *
+ * Core structure and fees cannot be included free: base shed, labor/build,
+ * concrete/foundation, travel/delivery, permits, tax, existing discounts,
+ * deposits / invoice-only lines, and site-prep (shed/concrete removal,
+ * sprinkler relocation).
+ *
+ * Items cannot be added to the quote just to be comped. Prices come from
+ * the quote line. Cash/check 2.9% is separate and is not counted in the caps.
+ */
+
+
+const PARTNER_INCENTIVE_FREE_CAP = 250;
+const PARTNER_INCENTIVE_PERCENT_CAP = 5;
+const PARTNER_INCENTIVE_SOURCE = "partner_incentive";
+const LOCAL_JOB_MAX_MILES = 25;
+const LOCAL_JOB_PERCENT = 2;
+
+/* ShedPro is based in Logan, UT. The CRM does not auto-compute a travel
+ * fee from miles — travel is a manual days × rate line staff add. Job
+ * location reuses the same Zippopotam.us ZIP/city geocode already stored
+ * as details.geo (see geocodeAddress in index.js). Distance is a statute-
+ * mile haversine to Logan's 84321 centroid, not a street-level shop pin.
+ * Confirm this origin with Nando if a yard address should be used instead. */
+const LOGAN_ORIGIN = Object.freeze({
+  zip: "84321",
+  city: "Logan",
+  state: "UT",
+  lat: 41.7355,
+  lng: -111.8344,
+  label: "Logan, UT (ZIP 84321 centroid)"
+});
+
+const INCENTIVE_SCOPE_FREE = "free";
+const INCENTIVE_SCOPE_PERCENT = "percent";
+
+/* Math order matches quoteLines in quotelines.js, which lists discounts
+ * at the end just above the total (Nando, 9 Oct 2026). Line-item comps
+ * (items included free) come off their phase first. Percentage discounts
+ * then each apply to that same remaining subtotal, excluding travel and
+ * delivery — they are additive (5% + 2% = 7% of the post-comp base), not
+ * compounded. Tax is computed on what they actually pay. Free-item caps
+ * and percentage caps are evaluated separately; each percentage is its
+ * own labeled discount line. */
+const INCENTIVE_MATH = Object.freeze({
+  order: "comps_then_percent_on_remaining",
+  percentBase: "remaining subtotal after included-free items, excluding travel and delivery",
+  percentsAdditive: true,
+  discountsPlacement: "end of the quote, just above the total",
+  summary: "Each included-free item is its own discount line at regular price. Each percentage discount is its own labeled line. Percentages are taken after comps, on the remaining subtotal (travel excluded), and are additive with each other."
+});
+
+const INCENTIVE_EXCLUDED_CATEGORIES = Object.freeze([
+  Object.freeze({ id: "base_shed", label: "Base shed (materials and the base price of the structure)" }),
+  Object.freeze({ id: "labor", label: "Labor, shop labor, and build / assembly" }),
+  Object.freeze({ id: "foundation", label: "Concrete, foundation, pad, and foundation finish / floor stain" }),
+  Object.freeze({ id: "travel", label: "Travel, fuel, and delivery fees" }),
+  Object.freeze({ id: "permits", label: "Permits" }),
+  Object.freeze({ id: "tax", label: "Tax" }),
+  Object.freeze({ id: "discounts", label: "Existing discounts, promos, and already-included-free lines" }),
+  Object.freeze({ id: "deposits", label: "Deposits and invoice-only lines" }),
+  Object.freeze({ id: "site_prep", label: "Site prep (shed removal, concrete removal, and sprinkler relocation)" })
+]);
+
+/* Cash/check 2.9% (card uplift reversed) may be chosen on a partner/sales
+ * invoice or recorded payment. It is not an incentive and is not capped.
+ * Default invoice pay_by stays "card" unless they explicitly choose cash,
+ * check, or bank — we do not silently default to bank. */
+const PARTNER_CASH_CHECK_ALLOWED = true;
+
+function partnerAllowsCashCheck() {
+  return PARTNER_CASH_CHECK_ALLOWED === true;
+}
+
+function milesBetween(a, b) {
+  if (!a || !b) return null;
+  const lat1 = Number(a.lat), lng1 = Number(a.lng);
+  const lat2 = Number(b.lat), lng2 = Number(b.lng);
+  if (![lat1, lng1, lat2, lng2].every(Number.isFinite)) return null;
+  const toR = function (d) { return d * Math.PI / 180; };
+  const R = 3958.7613;
+  const dLat = toR(lat2 - lat1), dLng = toR(lng2 - lng1);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(toR(lat1)) * Math.cos(toR(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round((2 * R * Math.asin(Math.min(1, Math.sqrt(s)))) * 10) / 10;
+}
+
+function localJobFromMiles(miles) {
+  if (miles == null || !Number.isFinite(Number(miles))) {
+    return {
+      available: false,
+      auto_approved: false,
+      status: "unknown",
+      miles: null,
+      label: "Local job (within 25 mi of Logan)",
+      message: "Distance from Logan could not be determined, so the local 2% is not auto-approved. You can request approval instead."
+    };
+  }
+  const n = Number(miles);
+  if (n <= LOCAL_JOB_MAX_MILES) {
+    return {
+      available: true,
+      auto_approved: true,
+      status: "in_range",
+      miles: n,
+      label: "Local job (within 25 mi of Logan)",
+      message: "Local job within 25 mi of Logan — 2% off, auto-applied"
+    };
+  }
+  return {
+    available: false,
+    auto_approved: false,
+    status: "out_of_range",
+    miles: n,
+    label: "Local job (within 25 mi of Logan)",
+    message: "This job is about " + Math.round(n) + " miles from Logan, which is outside the 25-mile local range. The 2% is not auto-approved. You can request approval instead."
+  };
+}
+
+function jobContactFrom(customer, details) {
+  const d = details || {};
+  const c = customer || {};
+  return {
+    address: d.address || c.address || "",
+    city: d.city || c.city || "",
+    state: d.state || c.state || "",
+    zip: d.zip || c.zip || "",
+    geo: (d.geo && d.geo.lat != null) ? d.geo : null
+  };
+}
+
+/* Same method as geocodeAddress in index.js: Zippopotam.us, zip then city+state.
+ * Prefer a stored details.geo so we do not invent a customer distance. */
+async function geocodeJobAddress(contact, fetchFn) {
+  const fetchImpl = fetchFn || (typeof fetch === "function" ? fetch : null);
+  if (!fetchImpl || !contact) return null;
+  const zip = String(contact.zip || "").trim().slice(0, 10);
+  const state = String(contact.state || "").trim().slice(0, 2);
+  const city = String(contact.city || "").trim();
+  try {
+    if (zip) {
+      const r = await fetchImpl("https://api.zippopotam.us/us/" + encodeURIComponent(zip));
+      if (r && r.ok) {
+        const data = await r.json();
+        const p = data.places && data.places[0];
+        if (p && p.latitude != null && p.longitude != null) {
+          return { lat: Number(p.latitude), lng: Number(p.longitude), city: p["place name"] || city || null, region: p["state abbreviation"] || state || null, country: "US" };
+        }
+      }
+    }
+    if (city && state) {
+      const r = await fetchImpl("https://api.zippopotam.us/us/" + encodeURIComponent(state) + "/" + encodeURIComponent(city));
+      if (r && r.ok) {
+        const data = await r.json();
+        const p = data.places && data.places[0];
+        if (p && p.latitude != null && p.longitude != null) {
+          return { lat: Number(p.latitude), lng: Number(p.longitude), city: data["place name"] || city, region: data["state abbreviation"] || state, country: "US" };
+        }
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function localJobEligibility(env, customer, sub) {
+  const details = parseIncentiveDetails(sub);
+  const contact = jobContactFrom(customer, details);
+  let geo = contact.geo;
+  if (!geo && env && typeof env.geocodeAddress === "function") {
+    try { geo = await env.geocodeAddress(contact); } catch (e) { geo = null; }
+  } else if (!geo && (contact.zip || (contact.city && contact.state))) {
+    geo = await geocodeJobAddress(contact, env && env.fetch);
+  }
+  const miles = milesBetween(geo, LOGAN_ORIGIN);
+  const out = localJobFromMiles(miles);
+  out.origin = LOGAN_ORIGIN.label;
+  return out;
+}
+
+function incentiveExcludeReason(name, redline) {
+  const n = String(name || "").trim();
+  if (!n) return "base_shed";
+  if (/^Base Shed\b/i.test(n)) return "base_shed";
+  if (/^Materials & lumber$/i.test(n)) return "base_shed";
+  if (/^Shop labor$/i.test(n) || /^Build labor\b/i.test(n) || /^Build labor & assembly$/i.test(n)) return "labor";
+  if (redline && (n === redline.foundName || n === redline.finishSellName)) return "foundation";
+  if (/^Concrete Pad\b/i.test(n) || /^Concrete Foundation\b/i.test(n) || /Floor Stain/i.test(n) || /foundation finish/i.test(n)) return "foundation";
+  if (/^Travel & fuel/i.test(n) || /^Fuel & delivery/i.test(n) || /delivery fee/i.test(n)) return "travel";
+  if (/\bpermit/i.test(n)) return "permits";
+  if (/^Tax\b/i.test(n) || /sales tax/i.test(n)) return "tax";
+  if (/^Concrete pad promo$/i.test(n) || /included free/i.test(n)) return "discounts";
+  if (/\bdeposit\b/i.test(n) || /^invoice\b/i.test(n)) return "deposits";
+  if (isSitePrep(n) || /^Site Prep\b/i.test(n) || /^Site Clearance\b/i.test(n)) return "site_prep";
+  return null;
+}
+
+function incentiveKeyFromLineName(name) {
+  const n = String(name || "");
+  if (/^Flowerboxes/i.test(n)) return "flowerboxes";
+  if (/^Shutters$/i.test(n)) return "shutters";
+  if (/Gable\/Wall Vent/i.test(n)) return "gable_vent";
+  if (/^Roof Ridge Vent/i.test(n)) return "ridge_vent";
+  if (/^Roof Vent/i.test(n)) return "roof_vent";
+  if (/^Skylight$/i.test(n)) return "skylight";
+  if (/^Stationary Ladder$/i.test(n)) return "stat_ladder";
+  if (/^Ramp$/i.test(n)) return "ramp";
+  if (/^Exterior Light$/i.test(n)) return "exterior_light";
+  return null;
+}
+
+function money2(n) {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+function existingLineForName(redline, raw) {
+  const prices = compItemPrices(redline || {});
+  if (prices[raw] != null) return { name: raw, amount: money2(prices[raw]) };
+  const key = String(raw || "");
+  for (const name of Object.keys(prices)) {
+    if (incentiveKeyFromLineName(name) === key) return { name, amount: money2(prices[name]) };
+  }
+  return null;
+}
+
+/* Resolve free items against lines already on this quote. Nothing is added. */
+function resolveIncentiveFree(redline, details, wanted) {
+  const errors = [];
+  const items = [];
+  const seen = {};
+  let error_code = null;
+  (Array.isArray(wanted) ? wanted : []).forEach((w, i) => {
+    const raw = String((w && (w.item || w.name || w.key)) || "").trim();
+    if (!raw) {
+      errors.push("Pick an item already on this quote");
+      error_code = error_code || "partner_incentive_not_on_quote";
+      return;
+    }
+    const excludedFirst = incentiveExcludeReason(raw, redline);
+    const existing = existingLineForName(redline, raw);
+    if (excludedFirst && (!existing || incentiveExcludeReason((existing && existing.name) || raw, redline))) {
+      errors.push((existing && existing.name ? existing.name : raw) + " cannot be included free as an incentive");
+      error_code = error_code || "partner_incentive_excluded";
+      return;
+    }
+    if (!existing) {
+      errors.push(raw + " is not a line on this quote");
+      error_code = error_code || "partner_incentive_not_on_quote";
+      return;
+    }
+    const excluded = incentiveExcludeReason(existing.name, redline);
+    if (excluded) {
+      errors.push(existing.name + " cannot be included free as an incentive");
+      error_code = error_code || "partner_incentive_excluded";
+      return;
+    }
+    if (seen[existing.name]) { errors.push("Each item can only be included once"); return; }
+    seen[existing.name] = true;
+    items.push({
+      key: incentiveKeyFromLineName(existing.name) || existing.name,
+      label: existing.name,
+      item: existing.name,
+      amount: existing.amount,
+      add: false,
+      on_quote: true
+    });
+  });
+  return { items, errors, error_code };
+}
+
+function incentiveCapsOf(items, percent, local) {
+  const freeValue = money2((items || []).reduce((t, it) => t + Number(it.amount || 0), 0));
+  const pct = Number(percent);
+  const percentOff = Number.isFinite(pct) ? Math.abs(pct) : 0;
+  const freeOver = money2(Math.max(0, freeValue - PARTNER_INCENTIVE_FREE_CAP));
+  const percentOver = money2(Math.max(0, percentOff - PARTNER_INCENTIVE_PERCENT_CAP));
+  const localWanted = !!(local && local.wanted);
+  const localAuto = !!(local && local.auto);
+  const localBlocked = localWanted && !localAuto;
+  return {
+    freeValue,
+    freeCap: PARTNER_INCENTIVE_FREE_CAP,
+    freeOver,
+    percentOff,
+    percentCap: PARTNER_INCENTIVE_PERCENT_CAP,
+    percentOver,
+    localPercent: localWanted ? LOCAL_JOB_PERCENT : 0,
+    localAuto: localAuto,
+    localBlocked: localBlocked,
+    withinCaps: freeOver <= 0 && percentOver <= 0 && !localBlocked,
+    cashCheckSeparate: true,
+    cashCheckLabel: "2.9"
+  };
+}
+
+function incentiveAdjustmentsFrom(items, percent, note, local) {
+  const out = [];
+  (items || []).forEach((it) => {
+    out.push({
+      kind: "comp",
+      item: it.item,
+      source: PARTNER_INCENTIVE_SOURCE,
+      note: note || "Partner incentive"
+    });
+  });
+  const pct = Number(percent);
+  if (Number.isFinite(pct) && pct !== 0) {
+    const value = -Math.abs(money2(pct));
+    out.push({
+      kind: "percent",
+      value,
+      source: PARTNER_INCENTIVE_SOURCE,
+      note: (note ? String(note).trim() + " — " : "") + Math.abs(value) + "% partner incentive"
+    });
+  }
+  if (local && local.apply) {
+    const reason = String(local.reason || "").trim().slice(0, 200);
+    out.push({
+      kind: "percent",
+      value: -LOCAL_JOB_PERCENT,
+      source: PARTNER_INCENTIVE_SOURCE,
+      local_job: true,
+      reason: reason || null,
+      note: "Local job (within 25 mi of Logan)" + (reason ? " — " + reason : "")
+    });
+  }
+  return out;
+}
+
+function isPartnerIncentiveAdj(a) {
+  return !!(a && a.source === PARTNER_INCENTIVE_SOURCE);
+}
+
+function incentiveScopeOfAdjustment(a) {
+  if (!isPartnerIncentiveAdj(a)) return null;
+  if (a.kind === "comp") return INCENTIVE_SCOPE_FREE;
+  if (a.kind === "percent") return INCENTIVE_SCOPE_PERCENT;
+  return null;
+}
+
+/* When scope is given, "ours" is only that scope (free items vs percentages).
+ * The other partner-incentive scope is kept, so applying 5% does not clear
+ * included-free items, and the other way around. */
+function splitIncentiveAdjustments(list, scope) {
+  const all = Array.isArray(list) ? list : [];
+  const kept = [], ours = [];
+  all.forEach((a) => {
+    const s = incentiveScopeOfAdjustment(a);
+    if (!s) kept.push(a);
+    else if (scope && s !== scope) kept.push(a);
+    else ours.push(a);
+  });
+  return { kept, ours };
+}
+
+
+function localJobAdjustment() {
+  return {
+    kind: "percent",
+    value: -LOCAL_JOB_PERCENT,
+    source: PARTNER_INCENTIVE_SOURCE,
+    local_job: true,
+    note: "Local job (within 25 mi of Logan)"
+  };
+}
+
+function hasLocalJobAdjustment(list) {
+  return (list || []).some((a) => isPartnerIncentiveAdj(a) && a.kind === "percent" && a.local_job);
+}
+
+/* When the job is within 25 mi of Logan, add the labeled 2% to this quote's
+ * discount list automatically. No checkbox or reason. Does not apply when
+ * distance is out of range or unknown. */
+async function ensureAutoLocalJobDiscount(env, customer, sub) {
+  const local = await localJobEligibility(env, customer, sub);
+  if (!sub) return { local, added: false, adjustments: [] };
+  let list = parseAdjustmentsField(sub.adjustments);
+  if (local.auto_approved && !hasLocalJobAdjustment(list)) {
+    list = list.concat([localJobAdjustment()]);
+    const written = await writeMergedAdjustments(env, sub, list);
+    sub.adjustments = written.adjustments ? JSON.stringify(written.adjustments) : JSON.stringify(list);
+    if (written.effective_price != null) sub.effective_price = written.effective_price;
+    try {
+      await logIncentiveEvent(env, {
+        actor_role: "system", actor_name: "auto", team: null,
+        customer_id: customer && customer.id, submission_id: sub.id, action: "apply",
+        details: { scope: INCENTIVE_SCOPE_PERCENT, auto_local: true, local_job: local, adjustments: [localJobAdjustment()] }
+      });
+    } catch (e) {}
+    return { local, added: true, adjustments: list };
+  }
+  return { local, added: false, adjustments: list };
+}
+
+function inferIncentiveScope(body) {
+  const wanted = (body && body.free) || (body && body.items) || [];
+  const hasFree = Array.isArray(wanted) && wanted.length > 0;
+  let percent = 0;
+  if (body && body.percent != null && body.percent !== "") percent = Number(body.percent);
+  const hasLocal = !!(body && (body.local_job === true || body.local_job === "true" || body.local_job === 1));
+  const hasPct = (Number.isFinite(percent) && percent !== 0) || hasLocal;
+  const declared = (body && (body.scope === INCENTIVE_SCOPE_FREE || body.scope === INCENTIVE_SCOPE_PERCENT))
+    ? body.scope
+    : null;
+  if (declared === INCENTIVE_SCOPE_FREE && hasPct) return { scope: null, mixed: true, hasFree, hasPct };
+  if (declared === INCENTIVE_SCOPE_PERCENT && hasFree) return { scope: null, mixed: true, hasFree, hasPct };
+  if (!declared && hasFree && hasPct) return { scope: null, mixed: true, hasFree, hasPct };
+  if (declared) return { scope: declared, mixed: false, hasFree, hasPct };
+  if (hasFree) return { scope: INCENTIVE_SCOPE_FREE, mixed: false, hasFree, hasPct };
+  if (hasPct) return { scope: INCENTIVE_SCOPE_PERCENT, mixed: false, hasFree, hasPct };
+  return { scope: (body && body.clear && body.scope) || null, mixed: false, hasFree, hasPct };
+}
+
+function parseAdjustmentsField(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  try {
+    const v = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
+
+async function ensurePartnerIncentiveTables(env) {
+  if (!env || !env.DB) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS partner_incentive_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created_at TEXT NOT NULL,
+      customer_id INTEGER NOT NULL,
+      submission_id INTEGER NOT NULL,
+      team TEXT,
+      actor_role TEXT,
+      actor_name TEXT,
+      actor_id INTEGER,
+      payload TEXT NOT NULL,
+      status TEXT NOT NULL,
+      scope TEXT,
+      reviewed_at TEXT,
+      reviewed_by TEXT,
+      review_note TEXT,
+      approved_payload TEXT
+    )`
+  ).run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS partner_incentive_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created_at TEXT NOT NULL,
+      actor_role TEXT,
+      actor_name TEXT,
+      actor_id INTEGER,
+      team TEXT,
+      customer_id INTEGER,
+      submission_id INTEGER,
+      request_id INTEGER,
+      action TEXT NOT NULL,
+      details TEXT
+    )`
+  ).run();
+  const { results: cols } = await env.DB.prepare("PRAGMA table_info(partner_incentive_requests)").all();
+  if (!(cols || []).some((c) => c.name === "scope")) {
+    await env.DB.prepare("ALTER TABLE partner_incentive_requests ADD COLUMN scope TEXT").run();
+  }
+}
+
+async function logIncentiveEvent(env, row) {
+  await ensurePartnerIncentiveTables(env);
+  await env.DB.prepare(
+    `INSERT INTO partner_incentive_events
+      (created_at, actor_role, actor_name, actor_id, team, customer_id, submission_id, request_id, action, details)
+     VALUES (?,?,?,?,?,?,?,?,?,?)`
+  ).bind(
+    new Date().toISOString(),
+    row.actor_role || null,
+    row.actor_name || null,
+    row.actor_id || null,
+    row.team || null,
+    row.customer_id || null,
+    row.submission_id || null,
+    row.request_id || null,
+    String(row.action || "event"),
+    row.details ? JSON.stringify(row.details) : null
+  ).run();
+}
+
+function actorOf(sess) {
+  if (!sess) return { role: null, name: null, id: null };
+  if (sess.admin === true && sess.role !== "sales") return { role: "admin", name: sess.name || "Fernando", id: sess.uid || null, owner: true };
+  return {
+    role: sess.role || "partner",
+    name: sess.name || null,
+    id: sess.uid || null,
+    owner: false
+  };
+}
+
+function parseIncentiveDetails(sub) {
+  let details = {};
+  try { details = sub && sub.details ? JSON.parse(sub.details) : {}; } catch (e) { details = {}; }
+  return details && typeof details === "object" ? details : {};
+}
+
+async function evaluateBody(env, customer, sub, body, opts) {
+  opts = opts || {};
+  const details = parseIncentiveDetails(sub);
+  const redline = details.redline || null;
+  const inferred = inferIncentiveScope(body);
+  const wanted = inferred.scope === INCENTIVE_SCOPE_PERCENT
+    ? []
+    : ((body && body.free) || (body && body.items) || []);
+  const resolved = resolveIncentiveFree(redline, details, wanted);
+  if (inferred.mixed) {
+    resolved.errors.push("Free items and percentage discounts are applied separately. Submit the free items in one request and the percent off (including the local 2%) in another.");
+    resolved.error_code = resolved.error_code || "partner_incentive_mixed_scopes";
+  }
+  let percent = 0;
+  if (inferred.scope !== INCENTIVE_SCOPE_FREE && body && body.percent != null && body.percent !== "") {
+    percent = Number(body.percent);
+    if (!Number.isFinite(percent)) resolved.errors.push("Percent must be a number");
+  }
+  const note = body && body.note ? String(body.note).trim().slice(0, 200) : "";
+  const askedLocal = !!(body && (body.local_job === true || body.local_job === "true" || body.local_job === 1));
+  const localReason = String((body && (body.local_reason || body.needs_reason)) || "").trim().slice(0, 200);
+  const localStatus = await localJobEligibility(env, customer, sub);
+  /* In range: the 2% is automatic — no checkbox or reason required.
+     Out of range / unknown: only if they asked, and only after approval. */
+  const localWanted = inferred.scope !== INCENTIVE_SCOPE_FREE && (askedLocal || !!localStatus.auto_approved);
+  const localAuto = inferred.scope !== INCENTIVE_SCOPE_FREE && (!!localStatus.auto_approved || (!!opts.approved && askedLocal));
+  const caps = incentiveCapsOf(resolved.items, percent, { wanted: localWanted, auto: localAuto });
+  const local = Object.assign({}, localStatus, {
+    wanted: localWanted,
+    reason: localReason || "",
+    apply: localAuto
+  });
+  return { details, redline, resolved, percent, note, caps, localWanted, localReason, localStatus, local, scope: inferred.scope, inferred };
+}
+
+function publicCatalog(redline) {
+  return quoteItemsForIncentives(redline).filter((i) => i.eligible);
+}
+
+function quoteItemsForIncentives(redline) {
+  const prices = compItemPrices(redline || {});
+  const out = [];
+  Object.keys(prices).forEach((name) => {
+    const excluded = incentiveExcludeReason(name, redline);
+    const amount = money2(prices[name]);
+    out.push({
+      key: incentiveKeyFromLineName(name) || name,
+      label: name,
+      item: name,
+      amount,
+      on_quote: true,
+      eligible: !excluded && amount > 0,
+      excluded: excluded || null,
+      enabled: !excluded && amount > 0
+    });
+  });
+  return out;
+}
+
+async function writeMergedAdjustments(env, sub, nextList) {
+  const details = parseIncentiveDetails(sub);
+  const redline = details.redline || null;
+  const quoted = details.quotedPrice != null ? Number(details.quotedPrice) : null;
+  const items = [];
+  const prices = compItemPrices(withIncentiveAdds(redline, nextList) || {});
+  Object.keys(prices).forEach((name) => items.push({ name, amt: prices[name] }));
+  let effective = null;
+  if (nextList.length && quoted != null && Number.isFinite(quoted)) {
+    /* Local effective-price math, matching applyAdjustments + add:true comps. */
+    const priceOf = {};
+    items.forEach((i) => { priceOf[i.name] = i.amt; });
+    let addTotal = 0;
+    nextList.forEach((a) => {
+      if (a && a.kind === "comp" && a.add && a.item && priceOf[a.item] == null) {
+        const amt = money2(a.amount);
+        if (amt > 0) { priceOf[a.item] = amt; addTotal += amt; }
+      }
+    });
+    let compTotal = 0;
+    nextList.forEach((a) => {
+      if (a && a.kind === "comp" && priceOf[a.item] != null) compTotal += priceOf[a.item];
+    });
+    let running = quoted + addTotal - compTotal;
+    if (running < 0) running = 0;
+    const afterComps = running;
+    nextList.forEach((a) => {
+      if (a && a.kind === "percent") {
+        const v = Number(a.value);
+        if (Number.isFinite(v)) running += afterComps * (v / 100);
+      }
+    });
+    nextList.forEach((a) => {
+      if (a && a.kind === "amount") {
+        const v = Number(a.value);
+        if (Number.isFinite(v)) running += v;
+      }
+    });
+    if (running < 0) running = 0;
+    effective = money2(running);
+  }
+  await env.DB.prepare(
+    "UPDATE submissions SET adjustments = ?, effective_price = ?, adjustments_updated_at = ? WHERE id = ?"
+  ).bind(
+    nextList.length ? JSON.stringify(nextList) : null,
+    effective,
+    new Date().toISOString(),
+    sub.id
+  ).run();
+  return { adjustments: nextList, effective_price: effective };
+}
+
+async function maybeNote(env, customerId, text) {
+  if (!customerId || !text) return;
+  try {
+    await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
+      .bind(customerId, text, new Date().toISOString()).run();
+  } catch (e) {}
+}
+
+function describePackage(items, percent, local) {
+  const bits = (items || []).map((it) => (it.label || it.item) + " included free ($" + Math.round(it.amount) + ")");
+  const pct = Number(percent);
+  if (Number.isFinite(pct) && pct !== 0) bits.push(Math.abs(pct) + "% off");
+  if (local && (local.apply || local.wanted)) {
+    bits.push("local job 2% off" + (local.reason ? " (" + local.reason + ")" : ""));
+  }
+  return bits.join(" and ") || "no partner incentive";
+}
+
+async function handlePartnerIncentiveRoutes(request, env, origin, path, method, ctx) {
+  path = String(path || "").split("?")[0];
+  const { team, sess, json, sharedCustomer, sharedSubmission, readBody } = ctx;
+  const actor = actorOf(sess);
+
+  const getOne = path.match(/^\/portal\/partner\/leads\/(\d+)\/incentives$/);
+  if (getOne && method === "GET") {
+    const c = await sharedCustomer(env, team, Number(getOne[1]));
+    if (!c) return json({ error: "Forbidden" }, 403, origin);
+    const url = new URL(request.url);
+    const sid = Number(url.searchParams.get("submission_id") || url.searchParams.get("id"));
+    return incentiveGet(env, origin, c, sid, json, team, sharedSubmission);
+  }
+
+  const preview = path.match(/^\/portal\/partner\/leads\/(\d+)\/incentives\/preview$/);
+  if (preview && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(preview[1]));
+    if (!c) return json({ error: "Forbidden" }, 403, origin);
+    const body = await readBody(request);
+    return incentivePreviewOrApply(env, origin, c, body, json, actor, team, "preview", sharedSubmission);
+  }
+  const apply = path.match(/^\/portal\/partner\/leads\/(\d+)\/incentives\/apply$/);
+  if (apply && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(apply[1]));
+    if (!c) return json({ error: "Forbidden" }, 403, origin);
+    const body = await readBody(request);
+    return incentivePreviewOrApply(env, origin, c, body, json, actor, team, "apply", sharedSubmission);
+  }
+  const reqPath = path.match(/^\/portal\/partner\/leads\/(\d+)\/incentives\/request$/);
+  if (reqPath && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(reqPath[1]));
+    if (!c) return json({ error: "Forbidden" }, 403, origin);
+    const body = await readBody(request);
+    return incentiveRequest(env, origin, c, body, json, actor, team, sharedSubmission);
+  }
+  return null;
+}
+
+async function loadSharedSub(env, team, customer, submissionId, sharedSubmission) {
+  const sid = Number(submissionId);
+  if (!sid) return { error: "submission_id required", status: 400 };
+  const sub = (team && sharedSubmission)
+    ? await sharedSubmission(env, team, sid, customer.id)
+    : await env.DB.prepare(
+        "SELECT id, customer_id, status, details, adjustments, price_adjustment, adjustment_note, created_at FROM submissions WHERE id = ? AND customer_id = ?"
+      ).bind(sid, customer.id).first();
+  if (!sub) return { error: "Forbidden", status: 403 };
+  return { sub };
+}
+
+async function incentiveGet(env, origin, customer, submissionId, json, team, sharedSubmission) {
+  await ensurePartnerIncentiveTables(env);
+  let sub = null;
+  if (submissionId) {
+    const gate = await loadSharedSub(env, team, customer, submissionId, sharedSubmission);
+    if (gate.error) return json({ error: gate.error }, gate.status, origin);
+    sub = gate.sub;
+  } else {
+    const { results } = await env.DB.prepare(
+      "SELECT id, customer_id, status, details, adjustments, created_at FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC LIMIT 1"
+    ).bind(customer.id).all();
+    sub = (results || [])[0] || null;
+  }
+  const details = sub ? parseIncentiveDetails(sub) : {};
+  const redline = details.redline || null;
+  if (sub) await ensureAutoLocalJobDiscount(env, customer, sub);
+  const existing = sub ? parseAdjustmentsField(sub.adjustments) : [];
+  const split = splitIncentiveAdjustments(existing);
+  const currentFree = splitIncentiveAdjustments(existing, INCENTIVE_SCOPE_FREE).ours;
+  const currentPercent = splitIncentiveAdjustments(existing, INCENTIVE_SCOPE_PERCENT).ours;
+  const { results: requests } = sub
+    ? await env.DB.prepare(
+        "SELECT * FROM partner_incentive_requests WHERE submission_id = ? ORDER BY id DESC"
+      ).bind(sub.id).all()
+    : { results: [] };
+  const local = await localJobEligibility(env, customer, sub);
+  return json({
+    ok: true,
+    caps: {
+      freeCap: PARTNER_INCENTIVE_FREE_CAP,
+      percentCap: PARTNER_INCENTIVE_PERCENT_CAP,
+      localPercent: LOCAL_JOB_PERCENT,
+      localMaxMiles: LOCAL_JOB_MAX_MILES,
+      localOrigin: LOGAN_ORIGIN.label,
+      cashCheckSeparate: true,
+      cashCheckLabel: "2.9",
+      cashCheckAllowed: partnerAllowsCashCheck()
+    },
+    excluded_categories: INCENTIVE_EXCLUDED_CATEGORIES,
+    catalog: publicCatalog(redline),
+    on_quote: quoteItemsForIncentives(redline),
+    math: INCENTIVE_MATH,
+    local_job: local,
+    current: split.ours,
+    current_free: currentFree,
+    current_percent: currentPercent,
+    other_adjustments: split.kept.length,
+    submission_id: sub ? sub.id : null,
+    requests: (requests || []).map(shapeRequest),
+    cash_check: {
+      allowed: partnerAllowsCashCheck(),
+      percent_label: "2.9",
+      not_in_caps: true,
+      default_pay_by: "card"
+    }
+  }, 200, origin);
+}
+
+function shapeRequest(row) {
+  let payload = null, approved = null;
+  try { payload = row.payload ? JSON.parse(row.payload) : null; } catch (e) {}
+  try { approved = row.approved_payload ? JSON.parse(row.approved_payload) : null; } catch (e) {}
+  return {
+    id: row.id,
+    submission_id: row.submission_id,
+    customer_id: row.customer_id,
+    status: row.status,
+    created_at: row.created_at,
+    actor_name: row.actor_name,
+    actor_role: row.actor_role,
+    scope: row.scope || (payload && payload.scope) || null,
+    payload,
+    approved_payload: approved,
+    reviewed_at: row.reviewed_at,
+    reviewed_by: row.reviewed_by,
+    review_note: row.review_note
+  };
+}
+
+async function incentivePreviewOrApply(env, origin, customer, body, json, actor, team, mode, sharedSubmission) {
+  await ensurePartnerIncentiveTables(env);
+  const gate = await loadSharedSub(env, team, customer, body && body.submission_id, sharedSubmission);
+  if (gate.error) return json({ error: gate.error }, gate.status, origin);
+  const ev = await evaluateBody(env, customer, gate.sub, body);
+  if (ev.resolved.errors.length) {
+    return json({ error: ev.resolved.errors[0], errors: ev.resolved.errors, code: ev.resolved.error_code || "partner_incentive_invalid" }, 400, origin);
+  }
+  if (!(ev.resolved.items.length || (Number(ev.percent) !== 0) || ev.localWanted)) {
+    if (mode === "apply" && body && body.clear) {
+      const existing = parseAdjustmentsField(gate.sub.adjustments);
+      const clearScope = ev.scope || body.scope || null;
+      const next = splitIncentiveAdjustments(existing, clearScope).kept;
+      gate.sub.adjustments = next.length ? JSON.stringify(next) : null;
+      const written = await writeMergedAdjustments(env, gate.sub, next);
+      await logIncentiveEvent(env, {
+        actor_role: actor.role, actor_name: actor.name, actor_id: actor.id, team,
+        customer_id: customer.id, submission_id: gate.sub.id, action: "remove",
+        details: { previous: splitIncentiveAdjustments(existing).ours }
+      });
+      /* In-range local 2% is automatic and comes back after a percent clear. */
+      const ensured = await ensureAutoLocalJobDiscount(env, customer, Object.assign({}, gate.sub, { adjustments: written.adjustments ? JSON.stringify(written.adjustments) : null }));
+      return json({ ok: true, cleared: true, ...written, local_job: ensured.local, adjustments: ensured.adjustments.length ? ensured.adjustments : written.adjustments }, 200, origin);
+    }
+    return json({ error: "Choose a free item, a percent off, or the local-job 2%", code: "partner_incentive_empty" }, 400, origin);
+  }
+  const adjustments = incentiveAdjustmentsFrom(ev.resolved.items, ev.percent, ev.note, ev.local);
+  const existing = parseAdjustmentsField(gate.sub.adjustments);
+  const next = splitIncentiveAdjustments(existing, ev.scope).kept.concat(adjustments);
+  const bd = ev.redline ? quoteLines(ev.redline, next) : null;
+  const payload = {
+    preview: true,
+    within_caps: ev.caps.withinCaps,
+    caps: ev.caps,
+    scope: ev.scope,
+    items: ev.resolved.items,
+    percent: ev.percent,
+    local_job: ev.local,
+    adjustments,
+    total: bd ? bd.total : null,
+    lines: bd && bd.discounts ? bd.discounts : [],
+    cash_check_not_in_caps: true
+  };
+  if (mode === "preview") {
+    await logIncentiveEvent(env, {
+      actor_role: actor.role, actor_name: actor.name, actor_id: actor.id, team,
+      customer_id: customer.id, submission_id: gate.sub.id, action: "preview",
+      details: { scope: ev.scope, caps: ev.caps, items: ev.resolved.items, percent: ev.percent, local_job: ev.local }
+    });
+    return json({ ok: true, ...payload }, 200, origin);
+  }
+  if (!ev.caps.withinCaps) {
+    const overFree = ev.scope === INCENTIVE_SCOPE_FREE && ev.caps.freeOver > 0;
+    const overPct = ev.scope === INCENTIVE_SCOPE_PERCENT && ev.caps.percentOver > 0;
+    const overCap = overFree || overPct;
+    const msg = overFree
+      ? "This goes beyond the $250 free-item cap, so it needs approval before it can be applied."
+      : overPct
+        ? "This goes beyond the 5% cap, so it needs approval before it can be applied."
+        : (ev.localStatus && ev.localStatus.message) || "The local 2% is not auto-approved for this job. You can request approval instead.";
+    return json({
+      error: msg,
+      code: overCap ? "partner_incentive_needs_approval" : "partner_incentive_local_needs_approval",
+      ...payload
+    }, 403, origin);
+  }
+  const written = await writeMergedAdjustments(env, gate.sub, next);
+  await logIncentiveEvent(env, {
+    actor_role: actor.role, actor_name: actor.name, actor_id: actor.id, team,
+    customer_id: customer.id, submission_id: gate.sub.id, action: "apply",
+    details: { scope: ev.scope, caps: ev.caps, items: ev.resolved.items, percent: ev.percent, local_job: ev.local, adjustments }
+  });
+  await maybeNote(env, customer.id,
+    "Partner incentive applied on quote #" + gate.sub.id + ": " + describePackage(ev.resolved.items, ev.percent, ev.local) + ".");
+  return json({ ok: true, applied: true, within_caps: true, scope: ev.scope, caps: ev.caps, items: ev.resolved.items, percent: ev.percent, local_job: ev.local, ...written, total: payload.total }, 200, origin);
+}
+
+async function incentiveRequest(env, origin, customer, body, json, actor, team, sharedSubmission) {
+  await ensurePartnerIncentiveTables(env);
+  const gate = await loadSharedSub(env, team, customer, body && body.submission_id, sharedSubmission);
+  if (gate.error) return json({ error: gate.error }, gate.status, origin);
+  const ev = await evaluateBody(env, customer, gate.sub, body);
+  if (ev.resolved.errors.length) {
+    return json({ error: ev.resolved.errors[0], errors: ev.resolved.errors, code: ev.resolved.error_code || "partner_incentive_invalid" }, 400, origin);
+  }
+  if (ev.caps.withinCaps) {
+    return json({
+      error: ev.scope === INCENTIVE_SCOPE_FREE
+        ? "This is already within the $250 free-item cap, so it can be applied without approval."
+        : "This is already within the auto-approval limits for percent discounts, so it can be applied without approval.",
+      code: "partner_incentive_within_caps",
+      caps: ev.caps,
+      items: ev.resolved.items,
+      percent: ev.percent,
+      local_job: ev.local
+    }, 400, origin);
+  }
+  if (!ev.scope) {
+    return json({ error: "Choose a free item or a percent off", code: "partner_incentive_empty" }, 400, origin);
+  }
+  const pending = await env.DB.prepare(
+    "SELECT id FROM partner_incentive_requests WHERE submission_id = ? AND status = 'pending' AND (scope = ? OR scope IS NULL) LIMIT 1"
+  ).bind(gate.sub.id, ev.scope).first();
+  if (pending) {
+    return json({ error: ev.scope === INCENTIVE_SCOPE_FREE
+      ? "This quote already has a free-item incentive request waiting for approval."
+      : "This quote already has a percent-discount incentive request waiting for approval.",
+      code: "partner_incentive_pending", request_id: pending.id, scope: ev.scope }, 409, origin);
+  }
+  const payload = {
+    scope: ev.scope,
+    free: ev.scope === INCENTIVE_SCOPE_FREE ? ev.resolved.items : [],
+    percent: ev.scope === INCENTIVE_SCOPE_PERCENT ? ev.percent : 0,
+    note: ev.note || "",
+    caps: ev.caps,
+    local_job: ev.scope === INCENTIVE_SCOPE_PERCENT ? ev.localWanted : false,
+    local_reason: ev.scope === INCENTIVE_SCOPE_PERCENT ? ev.localReason : "",
+    local: ev.localStatus
+  };
+  const now = new Date().toISOString();
+  const ins = await env.DB.prepare(
+    `INSERT INTO partner_incentive_requests
+      (created_at, customer_id, submission_id, team, actor_role, actor_name, actor_id, payload, status, scope)
+     VALUES (?,?,?,?,?,?,?,?,?,?)`
+  ).bind(now, customer.id, gate.sub.id, team || null, actor.role, actor.name, actor.id, JSON.stringify(payload), "pending", ev.scope).run();
+  const id = (ins && ins.meta && (ins.meta.last_row_id || ins.meta.lastRowId)) || null;
+  const row = await env.DB.prepare("SELECT * FROM partner_incentive_requests WHERE submission_id = ? AND created_at = ? ORDER BY id DESC").bind(gate.sub.id, now).first()
+    || (id ? await env.DB.prepare("SELECT * FROM partner_incentive_requests WHERE id = ?").bind(id).first() : null);
+  const requestId = row ? row.id : id;
+  await logIncentiveEvent(env, {
+    actor_role: actor.role, actor_name: actor.name, actor_id: actor.id, team,
+    customer_id: customer.id, submission_id: gate.sub.id, request_id: requestId,
+    action: "request", details: payload
+  });
+  await maybeNote(env, customer.id,
+    "Partner incentive approval requested on quote #" + gate.sub.id + ": " + describePackage(ev.resolved.items, ev.percent, ev.local)
+      + " (needs approval).");
+  return json({ ok: true, requested: true, request: row ? shapeRequest(row) : { id: requestId, status: "pending", payload }, caps: ev.caps }, 200, origin);
+}
+
+async function listIncentiveRequests(env, { status, customerId } = {}) {
+  await ensurePartnerIncentiveTables(env);
+  let sql = "SELECT * FROM partner_incentive_requests";
+  const args = [];
+  const where = [];
+  if (status) { where.push("status = ?"); args.push(status); }
+  if (customerId) { where.push("customer_id = ?"); args.push(Number(customerId)); }
+  if (where.length) sql += " WHERE " + where.join(" AND ");
+  sql += " ORDER BY id DESC LIMIT 200";
+  const stmt = env.DB.prepare(sql);
+  const { results } = args.length ? await stmt.bind(...args).all() : await stmt.all();
+  return (results || []).map(shapeRequest);
+}
+
+async function reviewIncentiveRequest(env, requestId, { approve, note, actor, payload: overridePayload }) {
+  await ensurePartnerIncentiveTables(env);
+  const row = await env.DB.prepare("SELECT * FROM partner_incentive_requests WHERE id = ?").bind(Number(requestId)).first();
+  if (!row) return { error: "Not found", status: 404 };
+  if (row.status !== "pending") return { error: "This request has already been reviewed", status: 409, request: shapeRequest(row) };
+  const now = new Date().toISOString();
+  const reviewer = (actor && (actor.name || actor.role)) || "admin";
+  if (!approve) {
+    await env.DB.prepare(
+      "UPDATE partner_incentive_requests SET status = ?, reviewed_at = ?, reviewed_by = ?, review_note = ? WHERE id = ?"
+    ).bind("denied", now, reviewer, note ? String(note).slice(0, 500) : null, row.id).run();
+    await logIncentiveEvent(env, {
+      actor_role: actor && actor.role, actor_name: reviewer, actor_id: actor && actor.id,
+      customer_id: row.customer_id, submission_id: row.submission_id, request_id: row.id,
+      action: "deny", details: { note: note || null }
+    });
+    await maybeNote(env, row.customer_id, "Partner incentive request #" + row.id + " on quote #" + row.submission_id + " was denied.");
+    const updated = await env.DB.prepare("SELECT * FROM partner_incentive_requests WHERE id = ?").bind(row.id).first();
+    return { ok: true, denied: true, request: shapeRequest(updated) };
+  }
+  let payload;
+  try { payload = overridePayload || JSON.parse(row.payload || "null"); } catch (e) { payload = null; }
+  if (!payload) return { error: "Could not read the requested incentive", status: 400 };
+  const sub = await env.DB.prepare(
+    "SELECT id, customer_id, status, details, adjustments, created_at FROM submissions WHERE id = ?"
+  ).bind(row.submission_id).first();
+  if (!sub || Number(sub.customer_id) !== Number(row.customer_id)) {
+    return { error: "That quote is no longer on file", status: 404 };
+  }
+  const customer = await env.DB.prepare("SELECT * FROM customers WHERE id = ?").bind(row.customer_id).first();
+  const ev = await evaluateBody(env, customer || { id: row.customer_id }, sub, {
+    scope: payload.scope || row.scope || null,
+    free: payload.free,
+    percent: payload.percent,
+    note: payload.note,
+    local_job: payload.local_job,
+    local_reason: payload.local_reason,
+    submission_id: sub.id
+  }, { approved: true });
+  if (ev.resolved.errors.length) return { error: ev.resolved.errors[0], errors: ev.resolved.errors, status: 400 };
+  const adjustments = incentiveAdjustmentsFrom(ev.resolved.items, ev.percent, ev.note || "Approved partner incentive", ev.local);
+  const existing = parseAdjustmentsField(sub.adjustments);
+  const next = splitIncentiveAdjustments(existing, ev.scope).kept.concat(adjustments);
+  const written = await writeMergedAdjustments(env, sub, next);
+  const approvedPayload = { free: ev.resolved.items, percent: ev.percent, note: ev.note || "", caps: ev.caps, local_job: ev.localWanted, local_reason: ev.localReason, local: ev.local };
+  await env.DB.prepare(
+    "UPDATE partner_incentive_requests SET status = ?, reviewed_at = ?, reviewed_by = ?, review_note = ?, approved_payload = ? WHERE id = ?"
+  ).bind("approved", now, reviewer, note ? String(note).slice(0, 500) : null, JSON.stringify(approvedPayload), row.id).run();
+  await logIncentiveEvent(env, {
+    actor_role: actor && actor.role, actor_name: reviewer, actor_id: actor && actor.id,
+    customer_id: row.customer_id, submission_id: row.submission_id, request_id: row.id,
+    action: "approve", details: approvedPayload
+  });
+  await maybeNote(env, row.customer_id,
+    "Partner incentive request #" + row.id + " approved on quote #" + row.submission_id + " only: " + describePackage(ev.resolved.items, ev.percent, ev.local) + ".");
+  const updated = await env.DB.prepare("SELECT * FROM partner_incentive_requests WHERE id = ?").bind(row.id).first();
+  return { ok: true, approved: true, request: shapeRequest(updated), ...written };
+}
+
+async function handleAdminIncentiveRoutes(request, env, origin, path, method, ctx) {
+  path = String(path || "").split("?")[0];
+  const { json, sess } = ctx;
+  const actor = actorOf(sess);
+  const url = new URL(request.url);
+
+  if (path === "/admin/incentive-requests" && method === "GET") {
+    if (!actor.owner) return json({ error: "Forbidden" }, 403, origin);
+    const list = await listIncentiveRequests(env, {
+      status: url.searchParams.get("status") || "pending",
+      customerId: url.searchParams.get("customer_id")
+    });
+    return json({ ok: true, requests: list }, 200, origin);
+  }
+  const review = path.match(/^\/admin\/incentive-requests\/(\d+)\/(approve|deny)$/);
+  if (review && method === "POST") {
+    if (!actor.owner) return json({ error: "Forbidden" }, 403, origin);
+    let body = {};
+    try { body = await request.json(); } catch (e) { body = {}; }
+    const out = await reviewIncentiveRequest(env, Number(review[1]), {
+      approve: review[2] === "approve",
+      note: body.note,
+      actor,
+      payload: body.payload
+    });
+    if (out.error) return json({ error: out.error, code: out.code, request: out.request, errors: out.errors }, out.status || 400, origin);
+    return json(out, 200, origin);
+  }
+
+  const getC = path.match(/^\/admin\/customers\/(\d+)\/incentives$/);
+  if (getC && method === "GET") {
+    const customer = await env.DB.prepare("SELECT * FROM customers WHERE id = ?").bind(Number(getC[1])).first();
+    if (!customer) return json({ error: "Not found" }, 404, origin);
+    return incentiveGet(env, origin, customer, Number(url.searchParams.get("submission_id") || 0), json, null, null);
+  }
+  const prev = path.match(/^\/admin\/customers\/(\d+)\/incentives\/preview$/);
+  const app = path.match(/^\/admin\/customers\/(\d+)\/incentives\/apply$/);
+  const reqp = path.match(/^\/admin\/customers\/(\d+)\/incentives\/request$/);
+  const m = prev || app || reqp;
+  if (m && method === "POST") {
+    const customer = await env.DB.prepare("SELECT * FROM customers WHERE id = ?").bind(Number(m[1])).first();
+    if (!customer) return json({ error: "Not found" }, 404, origin);
+    let body = {};
+    try { body = await request.json(); } catch (e) { body = {}; }
+    const mode = prev ? "preview" : app ? "apply" : "request";
+    if (mode === "request") return incentiveRequest(env, origin, customer, body, json, actor, null);
+    return incentivePreviewOrApply(env, origin, customer, body, json, actor, null, mode);
+  }
+  return null;
+}
+
+
+// ---- end inlined partnerincentives.js ----
+
+// ---- inlined from worker/partnerbilling.js by build-bundle.mjs — do not edit below by hand ----
+/* Partner quote + invoice + payment tools.
+ *
+ * Reuses the admin invoice/payment/quote-math helpers passed in as deps,
+ * after checking the lead is still shared with this partner's team on every
+ * call. Never voids or refunds. Partner cannot edit prices or discounts —
+ * invoices and quotes use CRM standard pricing, automatic rules, and the
+ * limited partner incentives in partnerincentives.js (free allow-listed
+ * items up to $250 and up to 5% off, with approval beyond those caps).
+ * Existing discounts already stored on a quote are kept and shown as-is.
+ * The 2.9% cash/check discount may be chosen on an invoice or recorded
+ * payment; it is not an incentive and is not counted in the caps. Default
+ * pay_by stays card unless cash/check/bank is chosen. PARTNER_ALLOWED_DISCOUNTS
+ * (default none) remains the switch for any other discount kinds.
+ */
+
+
+const QUOTE_PAGE = "https://www.potentianetwork.com/quote.html";
+const DOC_TTL_SEC = 90 * 24 * 3600;
+
+/* Discount kinds a partner may apply on top of standard CRM pricing.
+ * Empty means none. Existing discounts already on the quote still apply
+ * read-only. Later entries might include "cash" (cash/check/ACH discount). */
+const PARTNER_ALLOWED_DISCOUNTS = Object.freeze([]);
+
+const PARTNER_INVOICE_KINDS = Object.freeze(["deposit", "balance"]);
+
+const ALWAYS_FORBIDDEN_PRICE_KEYS = Object.freeze([
+  "discount", "discounts", "discount_amount", "discount_cents",
+  "adjustments", "adjustment", "price_adjustment", "adjustment_note",
+  "effective_price", "deposit_rate", "deposit_percent", "deposit_total",
+  "promo", "promo_code", "loyalty", "loyalty_discount",
+  "copy_adjustments", "copy_from",
+  "price", "total", "subtotal", "override", "uplift", "cardUplift",
+  "card_uplift", "quoted_price", "quotedPrice", "custom_amount",
+  "percent", "rate"
+]);
+const QUOTE_INVOICE_FORBIDDEN_KEYS = Object.freeze(["amount", "lines", "parts"]);
+
+function partnerAllowsDiscount(kind) {
+  return PARTNER_ALLOWED_DISCOUNTS.indexOf(String(kind || "").toLowerCase()) !== -1;
+}
+
+/* Returns the first body field that would let a partner change price or
+ * apply a discount they are not allowed to use. surface is "quote",
+ * "invoice", or "payment" (payments may set amount, but not discounts). */
+function partnerPriceOverrideField(body, surface) {
+  if (!body || typeof body !== "object") return null;
+  const keys = surface === "payment"
+    ? ALWAYS_FORBIDDEN_PRICE_KEYS
+    : ALWAYS_FORBIDDEN_PRICE_KEYS.concat(QUOTE_INVOICE_FORBIDDEN_KEYS);
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined) return key;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "cash_discount") && body.cash_discount !== undefined) {
+    if (body.cash_discount === false || body.cash_discount === "false") return null;
+    if (!(partnerAllowsCashCheck() || partnerAllowsDiscount("cash"))) return "cash_discount";
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "pay_by") && body.pay_by != null && String(body.pay_by) !== "") {
+    const v = String(body.pay_by).toLowerCase();
+    if (v === "card") return null;
+    if ((partnerAllowsCashCheck() || partnerAllowsDiscount("cash")) && (v === "bank" || v === "check" || v === "cash")) return null;
+    if (!partnerAllowsDiscount("cash")) return "pay_by";
+  }
+  return null;
+}
+
+function partnerPricingDenied(field, json, origin) {
+  return json({
+    error: "Partners cannot apply or change discounts or prices. Quotes and invoices use standard CRM pricing. Existing discounts already on the quote are kept as-is.",
+    code: "partner_discounts_forbidden",
+    field
+  }, 403, origin);
+}
+
+function partnerKindDenied(json, origin) {
+  return json({
+    error: "Partners can send a deposit or balance invoice only, at the quote's standard amounts.",
+    code: "partner_invoice_kind"
+  }, 403, origin);
+}
+
+async function ensurePartnerSends(env) {
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS partner_sends (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL,
+      submission_id INTEGER,
+      kind TEXT NOT NULL,
+      partner_user_id INTEGER,
+      partner_name TEXT,
+      team TEXT,
+      to_email TEXT,
+      bcc TEXT,
+      subject TEXT,
+      signatory TEXT,
+      meta TEXT,
+      created_at TEXT NOT NULL
+    )`
+  ).run();
+}
+
+async function sharedCustomer(env, team, customerId) {
+  const id = Number(customerId);
+  if (!id || !team) return null;
+  return env.DB.prepare(
+    "SELECT id, name, email, phone, address, city, state, zip, shared_team, shared_at FROM customers WHERE id = ? AND shared_team = ? AND shared_team IS NOT NULL"
+  ).bind(id, team).first();
+}
+
+async function sharedSubmission(env, team, submissionId, customerId) {
+  const sid = Number(submissionId);
+  if (!sid) return null;
+  const row = await env.DB.prepare(
+    `SELECT s.id, s.customer_id, s.status, s.details, s.adjustments, s.price_adjustment, s.adjustment_note, s.created_at
+     FROM submissions s JOIN customers c ON c.id = s.customer_id
+     WHERE s.id = ? AND c.shared_team = ? AND c.shared_team IS NOT NULL`
+  ).bind(sid, team).first();
+  if (!row) return null;
+  if (customerId && Number(row.customer_id) !== Number(customerId)) return null;
+  return row;
+}
+
+function b64url(bytes) {
+  const bin = typeof bytes === "string" ? bytes : String.fromCharCode(...new Uint8Array(bytes));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function unb64url(s) {
+  const pad = s + "=".repeat((4 - (s.length % 4)) % 4);
+  return atob(pad.replace(/-/g, "+").replace(/_/g, "/"));
+}
+
+async function hmac(secret, text) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
+  return b64url(sig);
+}
+
+async function mintQuoteDocToken(env, { submissionId, customerId }) {
+  const secret = env.ADMIN_SESSION_SECRET || env.SHEDPRO_DOC_SECRET;
+  if (!secret) return null;
+  const payload = { sid: Number(submissionId), cid: Number(customerId), exp: Math.floor(Date.now() / 1000) + DOC_TTL_SEC };
+  const body = b64url(JSON.stringify(payload));
+  const sig = await hmac(secret, body);
+  return body + "." + sig;
+}
+
+async function readQuoteDocToken(env, token) {
+  const secret = env.ADMIN_SESSION_SECRET || env.SHEDPRO_DOC_SECRET;
+  if (!secret || !token || String(token).indexOf(".") < 0) return null;
+  const [body, sig] = String(token).split(".");
+  if (!body || !sig) return null;
+  const expect = await hmac(secret, body);
+  if (expect.length !== sig.length) return null;
+  let diff = 0;
+  for (let i = 0; i < expect.length; i++) diff |= expect.charCodeAt(i) ^ sig.charCodeAt(i);
+  if (diff) return null;
+  let payload;
+  try { payload = JSON.parse(unb64url(body)); } catch (e) { return null; }
+  if (!payload || !payload.sid || !payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
+  return payload;
+}
+
+function parseSubmissionDetails(raw) {
+  try { return JSON.parse(raw || "{}") || {}; } catch (e) { return {}; }
+}
+
+function partnerAdjustmentsOf(sub) {
+  try {
+    if (sub.adjustment_list) return sub.adjustment_list;
+    if (sub.adjustments) {
+      const a = typeof sub.adjustments === "string" ? JSON.parse(sub.adjustments) : sub.adjustments;
+      return a;
+    }
+  } catch (e) {}
+  return [];
+}
+
+function quoteBreakdown(sub) {
+  const details = parseSubmissionDetails(sub.details);
+  let bd = null;
+  try { bd = quoteLines(details.redline, partnerAdjustmentsOf(sub)); } catch (e) { bd = null; }
+  return { details, bd };
+}
+
+function lineSummary(bd) {
+  if (!bd || !Array.isArray(bd.rows)) return [];
+  return bd.rows.map((r) => ({
+    label: r.label || r.name || ("Phase " + r.phase),
+    amount: r.total
+  }));
+}
+
+async function logSend(env, row) {
+  await ensurePartnerSends(env);
+  await env.DB.prepare(
+    `INSERT INTO partner_sends (customer_id, submission_id, kind, partner_user_id, partner_name, team, to_email, bcc, subject, signatory, meta, created_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
+  ).bind(
+    row.customer_id, row.submission_id || null, row.kind, row.partner_user_id || null,
+    row.partner_name || null, row.team || null, row.to_email || null, row.bcc || NANDO_NOTIFY_BCC,
+    row.subject || null, row.signatory || PARTNER_EMAIL_SIGNATORY,
+    row.meta ? JSON.stringify(row.meta) : null, new Date().toISOString()
+  ).run();
+}
+
+function jsonReq(path, body) {
+  return new Request("https://api.test" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {})
+  });
+}
+function getReq(path) {
+  return new Request("https://api.test" + path, { method: "GET" });
+}
+
+async function handlePartnerBilling(request, env, origin, path, method, ctx) {
+  const { team, sess, json, deps } = ctx;
+  const forbidden = () => json({ error: "Forbidden" }, 403, origin);
+  if (/\/incentives/.test(path)) {
+    const inc = await handlePartnerIncentiveRoutes(request, env, origin, path, method, {
+      team, sess, json, sharedCustomer, sharedSubmission, readBody
+    });
+    if (inc) return inc;
+  }
+
+  /* Public, tokenized native quote (no partner session). Used by the email link. */
+  if (path === "/portal/quote-doc" && method === "GET") {
+    const url = new URL(request.url);
+    const token = url.searchParams.get("doc") || url.searchParams.get("token");
+    const payload = await readQuoteDocToken(env, token);
+    if (!payload) return json({ error: "Not found" }, 404, origin);
+    if (!deps.getSubmission) return json({ error: "Not available" }, 501, origin);
+    const sub = await env.DB.prepare("SELECT id, customer_id FROM submissions WHERE id = ?").bind(payload.sid).first();
+    if (!sub || (payload.cid && Number(sub.customer_id) !== Number(payload.cid))) {
+      return json({ error: "Not found" }, 404, origin);
+    }
+    return deps.getSubmission(request, env, origin, payload.sid);
+  }
+
+  const quoteDoc = path.match(/^\/portal\/partner\/quotes\/(\d+)$/);
+  if (quoteDoc && method === "GET") {
+    const sub = await sharedSubmission(env, team, Number(quoteDoc[1]));
+    if (!sub) return forbidden();
+    if (!deps.getSubmission) return json({ error: "Not available" }, 501, origin);
+    return deps.getSubmission(request, env, origin, sub.id);
+  }
+
+  const bill = path.match(/^\/portal\/partner\/leads\/(\d+)\/billing$/);
+  if (bill && method === "GET") {
+    const c = await sharedCustomer(env, team, Number(bill[1]));
+    if (!c) return forbidden();
+    return billingGet(env, origin, c, json, deps);
+  }
+
+  const qPrev = path.match(/^\/portal\/partner\/leads\/(\d+)\/quote\/preview$/);
+  if (qPrev && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(qPrev[1]));
+    if (!c) return forbidden();
+    return quotePreview(env, origin, c, await readBody(request), json, deps);
+  }
+  const qSend = path.match(/^\/portal\/partner\/leads\/(\d+)\/quote\/send$/);
+  if (qSend && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(qSend[1]));
+    if (!c) return forbidden();
+    return quoteSend(env, origin, c, await readBody(request), json, deps, sess, team);
+  }
+
+  const invPrev = path.match(/^\/portal\/partner\/leads\/(\d+)\/invoices\/preview$/);
+  if (invPrev && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(invPrev[1]));
+    if (!c) return forbidden();
+    return invoicePreview(env, origin, c, await readBody(request), json, deps);
+  }
+  const invSend = path.match(/^\/portal\/partner\/leads\/(\d+)\/invoices$/);
+  if (invSend && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(invSend[1]));
+    if (!c) return forbidden();
+    return invoiceSend(env, origin, c, await readBody(request), json, deps, sess, team);
+  }
+  const invSync = path.match(/^\/portal\/partner\/leads\/(\d+)\/invoices\/(\d+)\/sync$/);
+  if (invSync && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(invSync[1]));
+    if (!c) return forbidden();
+    return invoiceSync(env, origin, c, Number(invSync[2]), json, deps);
+  }
+  const pay = path.match(/^\/portal\/partner\/leads\/(\d+)\/payments$/);
+  if (pay && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(pay[1]));
+    if (!c) return forbidden();
+    return markPaid(env, origin, c, await readBody(request), json, deps, sess, team);
+  }
+  return null;
+}
+
+async function readBody(request) {
+  try { return await request.json(); } catch (e) { return {}; }
+}
+
+async function billingGet(env, origin, customer, json, deps) {
+  await ensurePartnerSends(env);
+  const { results: subs } = await env.DB.prepare(
+    "SELECT id, status, details, adjustments, price_adjustment, adjustment_note, created_at FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+  ).bind(customer.id).all();
+  const list = subs || [];
+  for (const s of list) await ensureAutoLocalJobDiscount(env, customer, s);
+  const quotes = list.map((s) => {
+    const { details, bd } = quoteBreakdown(s);
+    return {
+      submission_id: s.id,
+      status: s.status || "new",
+      created_at: s.created_at,
+      total: bd ? bd.total : null,
+      deposit_total: bd ? bd.depositTotal : null,
+      summary: (bd && bd.rows) ? bd.rows.map((r) => r.label || r.name).filter(Boolean) : [],
+      lines: lineSummary(bd),
+      design_url: details && details.permalink ? details.permalink : null,
+      quote_path: "quote.html?id=" + s.id + "&portal=partner",
+      billable: !!(bd && bd.rows && bd.rows.length)
+    };
+  });
+  let invoices = { invoices: [] }, balances = {};
+  if (deps.listInvoices) {
+    const r = await deps.listInvoices(getReq("/admin/customers/" + customer.id + "/invoices"), env, origin, customer.id);
+    invoices = await cloneJson(r);
+  }
+  if (deps.customerBalances) {
+    const r = await deps.customerBalances(getReq("/admin/customers/" + customer.id + "/balances"), env, origin, customer.id);
+    balances = await cloneJson(r);
+  }
+  const hidden = new Set(["void", "refunded", "refund", "draft_failed"]);
+  const shown = (invoices.invoices || []).filter((i) => !hidden.has(String(i.status || "").toLowerCase()));
+  return json({
+    ok: true,
+    customer: { id: customer.id, name: customer.name, email: customer.email || null },
+    from: SHEDPRO_FROM,
+    signatory: PARTNER_EMAIL_SIGNATORY,
+    nando_copied: NANDO_NOTIFY_BCC,
+    quotes,
+    invoices: shown,
+    balances
+  }, 200, origin);
+}
+
+async function cloneJson(res) {
+  try { return await res.clone().json(); } catch (e) {
+    try { return await res.json(); } catch (e2) { return {}; }
+  }
+}
+
+async function pickSubmission(env, team, customer, body) {
+  const sid = Number(body.submission_id || body.id);
+  if (sid) return sharedSubmission(env, team, sid, customer.id);
+  const latest = await env.DB.prepare(
+    "SELECT id FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC LIMIT 1"
+  ).bind(customer.id).first();
+  if (!latest) return null;
+  return sharedSubmission(env, team, latest.id, customer.id);
+}
+
+function designUrlOf(details, deps) {
+  if (deps && deps.designLinkFor) {
+    try { return deps.designLinkFor(details) || null; } catch (e) {}
+  }
+  return details && details.permalink ? details.permalink : null;
+}
+
+async function buildQuoteDraft(env, customer, sub, deps) {
+  await ensureAutoLocalJobDiscount(env, customer, sub);
+  const { details, bd } = quoteBreakdown(sub);
+  const token = await mintQuoteDocToken(env, { submissionId: sub.id, customerId: customer.id });
+  const quoteUrl = token ? (QUOTE_PAGE + "?id=" + sub.id + "&doc=" + encodeURIComponent(token)) : null;
+  const draft = partnerQuoteEmail({
+    customer,
+    config: details.config || {},
+    totalDue: bd && bd.total != null ? bd.total : null,
+    designUrl: designUrlOf(details, deps),
+    quoteUrl,
+    lines: lineSummary(bd)
+  });
+  return { draft, details, bd, token, quoteUrl };
+}
+
+async function quotePreview(env, origin, customer, body, json, deps) {
+  const blocked = partnerPriceOverrideField(body, "quote");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
+  const team = customer.shared_team;
+  const sub = await pickSubmission(env, team, customer, body);
+  if (!sub) return json({ error: "No submission to quote" }, 400, origin);
+  if (!customer.email) return json({ error: "This lead has no email address on file" }, 400, origin);
+  const built = await buildQuoteDraft(env, customer, sub, deps);
+  if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
+  return json({
+    ok: true, preview: true,
+    submission_id: sub.id,
+    confirm_required: true,
+    signatory: PARTNER_EMAIL_SIGNATORY,
+    from: SHEDPRO_FROM,
+    nando_copied: NANDO_NOTIFY_BCC,
+    email: built.draft,
+    quote_url: built.quoteUrl,
+    total: built.bd ? built.bd.total : null
+  }, 200, origin);
+}
+
+async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
+  if (body.confirm !== true) return json({ error: "confirm required", code: "confirm_required" }, 400, origin);
+  const blocked = partnerPriceOverrideField(body, "quote");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
+  const sub = await pickSubmission(env, team, customer, body);
+  if (!sub) return json({ error: "No submission to quote" }, 400, origin);
+  if (!customer.email) return json({ error: "This lead has no email address on file" }, 400, origin);
+  const built = await buildQuoteDraft(env, customer, sub, deps);
+  if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
+  const sent = await sendShedProEmail(env, built.draft);
+  if (!sent || !sent.ok) {
+    return json({
+      ok: false,
+      error: (sent && sent.error) || "mailer_unconfigured",
+      code: "mailer_unconfigured",
+      preview: built.draft
+    }, 503, origin);
+  }
+  if (sub.status === "new" || sub.status === "contacted") {
+    await env.DB.prepare("UPDATE submissions SET status = ? WHERE id = ? AND customer_id = ?")
+      .bind("quoted", sub.id, customer.id).run();
+  }
+  await logSend(env, {
+    customer_id: customer.id, submission_id: sub.id, kind: "quote",
+    partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
+    to_email: built.draft.to, bcc: built.draft.bcc, subject: built.draft.subject,
+    signatory: built.draft.signatory, meta: { quote_url: built.quoteUrl }
+  });
+  return json({
+    ok: true,
+    submission_id: sub.id,
+    status: "quoted",
+    signatory: PARTNER_EMAIL_SIGNATORY,
+    from: SHEDPRO_FROM,
+    nando_copied: NANDO_NOTIFY_BCC,
+    sent_to: built.draft.to,
+    quote_url: built.quoteUrl
+  }, 200, origin);
+}
+
+function invoiceBody(customer, body, extra) {
+  /* Allow-list only. Denylisting a few price keys was not enough: createInvoice
+     defaults pay_by to "bank" whenever a cash/check discount is available, which
+     would apply that discount on a partner send that never mentioned it. */
+  const kind = String(body.kind || "").toLowerCase();
+  const out = {
+    submission_id: Number(body.submission_id),
+    kind,
+    draft: false
+  };
+  if (body.due_date != null && body.due_date !== "") out.due_date = body.due_date;
+  if (body.note != null && String(body.note).trim()) out.note = body.note;
+  if (partnerAllowsCashCheck() || partnerAllowsDiscount("cash")) {
+    const v = String(body.pay_by || "card").toLowerCase();
+    out.pay_by = (v === "bank" || v === "check" || v === "cash") ? "bank" : "card";
+  } else {
+    out.pay_by = "card";
+  }
+  return Object.assign(out, extra || {});
+}
+
+function sanitizeInvoiceResult(data) {
+  if (!data || typeof data !== "object") return data;
+  if (!(partnerAllowsCashCheck() || partnerAllowsDiscount("cash"))) {
+    delete data.cash_discount;
+    if (data.pay_by && String(data.pay_by).toLowerCase() !== "card") data.pay_by = "card";
+  }
+  return data;
+}
+
+function paymentBody(body) {
+  const out = {
+    amount: body.amount,
+    method: body.method,
+    note: body.note,
+    paid_at: body.paid_at,
+    submission_id: body.submission_id,
+    confirm: body.confirm
+  };
+  if (body.phase !== undefined) out.phase = body.phase;
+  if (partnerAllowsCashCheck() || partnerAllowsDiscount("cash")) {
+    const method = String(body.method || "").toLowerCase();
+    if (method === "card") out.cash_discount = false;
+    else if (body.cash_discount !== undefined) out.cash_discount = body.cash_discount;
+  } else {
+    out.cash_discount = false;
+  }
+  return out;
+}
+
+async function assertOwnedSubmission(env, team, customer, body) {
+  const sid = Number(body.submission_id);
+  if (!sid) return { error: "submission_id required", status: 400 };
+  const sub = await sharedSubmission(env, team, sid, customer.id);
+  if (!sub) return { error: "Forbidden", status: 403 };
+  if (Array.isArray(body.builds)) {
+    for (const b of body.builds) {
+      const other = await sharedSubmission(env, team, Number(b), customer.id);
+      if (!other) return { error: "Forbidden", status: 403 };
+    }
+  }
+  return { sub };
+}
+
+async function invoicePreview(env, origin, customer, body, json, deps) {
+  const kind = String(body.kind || "").toLowerCase();
+  if (!PARTNER_INVOICE_KINDS.includes(kind)) return partnerKindDenied(json, origin);
+  const blocked = partnerPriceOverrideField(body, "invoice");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
+  const gate = await assertOwnedSubmission(env, customer.shared_team, customer, body);
+  if (gate.error) return json({ error: gate.error }, gate.status, origin);
+  if (gate.sub) await ensureAutoLocalJobDiscount(env, customer, gate.sub);
+  if (!deps.createInvoice) return json({ error: "Not available" }, 501, origin);
+  const req = jsonReq("/admin/invoices", invoiceBody(customer, body, { preview: true }));
+  const res = await deps.createInvoice(req, env, origin, { name: "partner:" + (customer.shared_team || "team") });
+  const data = await cloneJson(res);
+  const status = res.status || (data.error ? 400 : 200);
+  if (data && !data.error) {
+    sanitizeInvoiceResult(data);
+    data.confirm_required = true;
+    data.signatory = PARTNER_EMAIL_SIGNATORY;
+    data.from = SHEDPRO_FROM;
+    data.nando_copied = NANDO_NOTIFY_BCC;
+    data.sent_by_stripe = true;
+  }
+  return json(data, status, origin);
+}
+
+async function invoiceSend(env, origin, customer, body, json, deps, sess, team) {
+  if (body.confirm !== true) return json({ error: "confirm required", code: "confirm_required" }, 400, origin);
+  const kind = String(body.kind || "").toLowerCase();
+  if (!PARTNER_INVOICE_KINDS.includes(kind)) return partnerKindDenied(json, origin);
+  const blocked = partnerPriceOverrideField(body, "invoice");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
+  const gate = await assertOwnedSubmission(env, team, customer, body);
+  if (gate.error) return json({ error: gate.error }, gate.status, origin);
+  if (gate.sub) await ensureAutoLocalJobDiscount(env, customer, gate.sub);
+  if (!deps.createInvoice) return json({ error: "Not available" }, 501, origin);
+  const req = jsonReq("/admin/invoices", invoiceBody(customer, body, { preview: false, draft: false }));
+  const res = await deps.createInvoice(req, env, origin, { name: "partner:" + ((sess && sess.name) || team) });
+  const data = await cloneJson(res);
+  const status = res.status || (data.error ? 400 : 200);
+  if (data && data.ok) {
+    sanitizeInvoiceResult(data);
+    await logSend(env, {
+      customer_id: customer.id, submission_id: gate.sub.id, kind: "invoice:" + (body.kind || "invoice"),
+      partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
+      to_email: data.sent_to || customer.email, bcc: NANDO_NOTIFY_BCC,
+      subject: "invoice " + (body.kind || ""), signatory: PARTNER_EMAIL_SIGNATORY,
+      meta: { invoice_id: data.id, hosted_url: data.hosted_url, amount: data.amount, kind: body.kind }
+    });
+    data.signatory = PARTNER_EMAIL_SIGNATORY;
+    data.from = SHEDPRO_FROM;
+    data.nando_copied = NANDO_NOTIFY_BCC;
+    data.sent_by_stripe = true;
+  }
+  return json(data, status, origin);
+}
+
+async function invoiceSync(env, origin, customer, invoiceId, json, deps) {
+  const row = await env.DB.prepare("SELECT id, customer_id FROM invoices WHERE id = ?").bind(invoiceId).first();
+  if (!row || Number(row.customer_id) !== Number(customer.id)) return json({ error: "Forbidden" }, 403, origin);
+  if (!deps.syncInvoice) return json({ error: "Not available" }, 501, origin);
+  return deps.syncInvoice(jsonReq("/admin/invoices/" + invoiceId + "/sync", {}), env, origin, invoiceId);
+}
+
+async function markPaid(env, origin, customer, body, json, deps, sess, team) {
+  if (body.confirm !== true) return json({ error: "confirm required", code: "confirm_required" }, 400, origin);
+  const blocked = partnerPriceOverrideField(body, "payment");
+  if (blocked) return partnerPricingDenied(blocked, json, origin);
+  if (body.submission_id) {
+    const sub = await sharedSubmission(env, team, body.submission_id, customer.id);
+    if (!sub) return json({ error: "Forbidden" }, 403, origin);
+  }
+  if (!deps.addPayment) return json({ error: "Not available" }, 501, origin);
+  const res = await deps.addPayment(jsonReq("/admin/customers/" + customer.id + "/payments", paymentBody(body)), env, origin, customer.id);
+  const data = await cloneJson(res);
+  const status = res.status || (data.error ? 400 : 200);
+  if (data && data.ok) {
+    await logSend(env, {
+      customer_id: customer.id, submission_id: body.submission_id || null, kind: "payment",
+      partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
+      to_email: customer.email, bcc: NANDO_NOTIFY_BCC,
+      subject: "payment recorded", signatory: PARTNER_EMAIL_SIGNATORY,
+      meta: { amount: body.amount, method: body.method }
+    });
+  }
+  return json(data, status, origin);
+}
+
+// ---- end inlined partnerbilling.js ----
+
+// ---- inlined from worker/partnercrm.js by build-bundle.mjs — do not edit below by hand ----
+/* Partner CRM parity helpers — the sales-side tools on a shared lead
+ * (notes edit/delete, call delete, choose quote, customer notes, install
+ * scheduling, scoped activity). Every call re-checks the share. Pricing
+ * adjustments, customer delete, void/refund, and admin settings stay out.
+ */
+
+
+async function handlePartnerCrm(request, env, origin, path, method, ctx) {
+  const { team, sess, json, deps } = ctx;
+  const forbidden = () => json({ error: "Forbidden" }, 403, origin);
+
+  if (path === "/portal/partner/activity" && method === "GET") {
+    const url = new URL(request.url);
+    const out = await listPartnerActivity(env, team, { limit: url.searchParams.get("limit") });
+    return json(out, 200, origin);
+  }
+
+  const noteEdits = path.match(/^\/portal\/partner\/leads\/(\d+)\/note-edits$/);
+  if (noteEdits && method === "GET") {
+    const c = await sharedCustomer(env, team, Number(noteEdits[1]));
+    if (!c) return forbidden();
+    if (!deps.listNoteEdits) return json({ error: "Not available" }, 501, origin);
+    const r = await deps.listNoteEdits(env, c.id);
+    return json(r.body || r, r.status || 200, origin);
+  }
+
+  const noteM = path.match(/^\/portal\/partner\/notes\/(\d+)$/);
+  if (noteM && (method === "POST" || method === "DELETE")) {
+    const noteId = Number(noteM[1]);
+    const owned = await noteOnSharedLead(env, team, noteId);
+    if (!owned) return forbidden();
+    const body = await readBody(request);
+    if (!body.editor) body.editor = (sess && sess.name) || "partner";
+    if (method === "POST") {
+      if (!deps.editCrmNote) return json({ error: "Not available" }, 501, origin);
+      const r = await deps.editCrmNote(env, noteId, body);
+      return json(r.body || r, r.status || 200, origin);
+    }
+    if (!deps.deleteCrmNote) return json({ error: "Not available" }, 501, origin);
+    const r = await deps.deleteCrmNote(env, noteId, body);
+    return json(r.body || r, r.status || 200, origin);
+  }
+
+  const callM = path.match(/^\/portal\/partner\/calls\/(\d+)$/);
+  if (callM && method === "DELETE") {
+    const callId = Number(callM[1]);
+    const owned = await callOnSharedLead(env, team, callId);
+    if (!owned) return forbidden();
+    if (!deps.deleteCall) return json({ error: "Not available" }, 501, origin);
+    return deps.deleteCall(request, env, origin, callId);
+  }
+
+  const subM = path.match(/^\/portal\/partner\/submissions\/(\d+)\/(choose|customer-notes|installs|plan|undelay)$/);
+  if (subM && method === "POST") {
+    const sub = await sharedSubmission(env, team, Number(subM[1]));
+    if (!sub) return forbidden();
+    const action = subM[2];
+    const body = await readBody(request);
+    if (action === "choose") {
+      if (!deps.chooseQuote) return json({ error: "Not available" }, 501, origin);
+      const r = await deps.chooseQuote(env, sub.id, body);
+      return json(r.body || r, r.status || 200, origin);
+    }
+    if (action === "customer-notes") {
+      if (!deps.editCustomerNotes) return json({ error: "Not available" }, 501, origin);
+      const blocked = partnerPriceOverrideField(body, "quote");
+      if (blocked) return json({
+        error: "Partners cannot apply or change discounts or prices. Quotes and invoices use standard CRM pricing. Existing discounts already on the quote are kept as-is.",
+        code: "partner_discounts_forbidden",
+        field: blocked
+      }, 403, origin);
+      if (!body.editor) body.editor = (sess && sess.name) || "partner";
+      const r = await deps.editCustomerNotes(env, sub.id, body);
+      return json(r.body || r, r.status || 200, origin);
+    }
+    if (action === "installs") {
+      if (!deps.addInstall) return json({ error: "Not available" }, 501, origin);
+      const req = jsonReq("/admin/submissions/" + sub.id + "/installs", body);
+      return deps.addInstall(req, env, origin, sub.id);
+    }
+    if (action === "plan") {
+      if (!deps.planBuild) return json({ error: "Not available" }, 501, origin);
+      const req = jsonReq("/admin/submissions/" + sub.id + "/plan", body);
+      return deps.planBuild(req, env, origin, sub.id);
+    }
+    if (action === "undelay") {
+      if (!deps.clearDelay) return json({ error: "Not available" }, 501, origin);
+      const out = await deps.clearDelay(env, sub.id, Number(body.note_id), (sess && sess.name) || "partner", "partner");
+      return json(out.error ? out : { ok: true, ...out }, out.error ? 400 : 200, origin);
+    }
+  }
+
+  const instM = path.match(/^\/portal\/partner\/installs\/(\d+)(?:\/(edit|done))?$/);
+  if (instM) {
+    const instId = Number(instM[1]);
+    const owned = await installOnSharedLead(env, team, instId);
+    if (!owned) return forbidden();
+    const action = instM[2] || (method === "DELETE" ? "delete" : null);
+    if (action === "edit" && method === "POST") {
+      if (!deps.editInstall) return json({ error: "Not available" }, 501, origin);
+      const b = await readBody(request);
+      const out = await deps.editInstall(env, {
+        installId: instId, date: b.date, days: b.days, reason: b.reason, delay: !!b.delay,
+        author: (sess && sess.name) || "partner", role: "partner"
+      });
+      return json(out.error ? out : { ok: true, ...out }, out.error ? 400 : 200, origin);
+    }
+    if (action === "done" && method === "POST") {
+      if (!deps.installDone) return json({ error: "Not available" }, 501, origin);
+      return deps.installDone(request, env, origin, instId);
+    }
+    if (action === "delete" && method === "DELETE") {
+      if (!deps.deleteInstall) return json({ error: "Not available" }, 501, origin);
+      return deps.deleteInstall(request, env, origin, instId);
+    }
+  }
+
+  return null;
+}
+
+async function noteOnSharedLead(env, team, noteId) {
+  if (!noteId || !team) return null;
+  try {
+    return await env.DB.prepare(
+      "SELECT n.id, n.customer_id FROM notes n JOIN customers c ON c.id = n.customer_id WHERE n.id = ? AND c.shared_team = ? AND c.shared_team IS NOT NULL"
+    ).bind(noteId, team).first();
+  } catch (e) { return null; }
+}
+
+async function callOnSharedLead(env, team, callId) {
+  if (!callId || !team) return null;
+  try {
+    return await env.DB.prepare(
+      "SELECT k.id, k.customer_id FROM calls k JOIN customers c ON c.id = k.customer_id WHERE k.id = ? AND c.shared_team = ? AND c.shared_team IS NOT NULL"
+    ).bind(callId, team).first();
+  } catch (e) { return null; }
+}
+
+async function installOnSharedLead(env, team, installId) {
+  if (!installId || !team) return null;
+  try {
+    return await env.DB.prepare(
+      `SELECT i.id, s.customer_id, s.id AS submission_id
+       FROM installs i JOIN submissions s ON s.id = i.submission_id
+       JOIN customers c ON c.id = s.customer_id
+       WHERE i.id = ? AND c.shared_team = ? AND c.shared_team IS NOT NULL`
+    ).bind(installId, team).first();
+  } catch (e) { return null; }
+}
+
+
+/** Scoped activity for one partner team — same event shape as admin. */
+async function listPartnerActivity(env, team, { limit = 60 } = {}) {
+  const cap = Math.min(Math.max(Number(limit) || 60, 1), 200);
+  const run = async (sql, ...args) => {
+    try { return await env.DB.prepare(sql).bind(...args).all(); }
+    catch (e) { return { results: [] }; }
+  };
+  const [pays, invs, subs] = await Promise.all([
+    run(
+      `SELECT p.id, p.amount, p.method, p.note, p.paid_at, p.created_at, p.submission_id,
+              c.id AS customer_id, c.name AS customer_name
+       FROM payments p JOIN customers c ON p.customer_id = c.id
+       WHERE c.shared_team = ? AND c.shared_team IS NOT NULL
+       ORDER BY p.paid_at DESC, p.id DESC LIMIT ?`,
+      team, cap),
+    run(
+      `SELECT i.id, i.kind, i.amount, i.status, i.created_at, i.paid_at, i.hosted_url,
+              i.submission_id, c.id AS customer_id, c.name AS customer_name
+       FROM invoices i JOIN customers c ON i.customer_id = c.id
+       WHERE c.shared_team = ? AND c.shared_team IS NOT NULL
+         AND i.status NOT IN ('void','refunded','draft_failed')
+       ORDER BY i.created_at DESC, i.id DESC LIMIT ?`,
+      team, cap),
+    run(
+      `SELECT s.id, s.details, s.created_at, s.status,
+              c.id AS customer_id, c.name AS customer_name
+       FROM submissions s JOIN customers c ON s.customer_id = c.id
+       WHERE c.shared_team = ? AND c.shared_team IS NOT NULL
+       ORDER BY s.created_at DESC, s.id DESC LIMIT ?`,
+      team, cap)
+  ]);
+  const events = [];
+  const at = (t) => String(t || "");
+  (pays.results || []).forEach((p) => {
+    events.push({
+      kind: "payment", at: at(p.paid_at || p.created_at), id: "pay:" + p.id,
+      customer_id: p.customer_id, customer_name: p.customer_name,
+      submission_id: p.submission_id, amount: Number(p.amount),
+      method: p.method, note: p.note || null
+    });
+  });
+  (invs.results || []).forEach((i) => {
+    events.push({
+      kind: "invoice_sent", at: at(i.created_at), id: "inv:" + i.id,
+      customer_id: i.customer_id, customer_name: i.customer_name,
+      submission_id: i.submission_id, amount: Number(i.amount),
+      invoice_kind: i.kind, status: i.status, hosted_url: i.hosted_url || null
+    });
+  });
+  (subs.results || []).forEach((s) => {
+    let details = {};
+    try { details = JSON.parse(s.details) || {}; } catch (e) {}
+    events.push({
+      kind: details.consult ? "consult" : "order",
+      at: at(s.created_at), id: "sub:" + s.id,
+      customer_id: s.customer_id, customer_name: s.customer_name,
+      submission_id: s.id,
+      summary: details.config && (details.config.w && details.config.l)
+        ? (details.config.w + "x" + details.config.l + (details.config.style ? " " + details.config.style : ""))
+        : null,
+      amount: details.quotedPrice != null ? Number(details.quotedPrice) : null,
+      best_time: details.bestTime || null,
+      question: details.question || null
+    });
+  });
+  events.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const sliced = events.slice(0, cap);
+  const latest = sliced.length ? sliced[0].at : null;
+  return { ok: true, events: sliced, latest, unseen: 0 };
+}
+
+// ---- end inlined partnercrm.js ----
+
 // ---- inlined from worker/portals.js by build-bundle.mjs — do not edit below by hand ----
 /* ROLE PORTALS — sales, builder, customer on the live ShedPro CRM data.
  *
@@ -11447,12 +13429,18 @@ async function runAutoDormant(db, { now = new Date(), dryRun = false } = {}) {
  *
  *  sales    -> may use an ALLOW-LIST of /admin/* routes (leads, calls, notes,
  *              status, designs, shop/install dates) plus assign-builder. Money
- *              routes (payments, invoices, pricing, dashboard) answer 403.
+ *              routes (pricing, dashboard, void/refund, adjustments) answer 403.
+ *              Invoice create and payment recording are allowed. Sales may
+ *              apply the same limited partner incentives (free allow-listed
+ *              items up to $250 and up to 5% off) and may choose cash/check
+ *              2.9% on an invoice or payment; other discount overrides stay
+ *              403. Owner/admin is unchanged.
  *  builder  -> /portal/builder/*: only jobs assigned to them; clock in/out,
  *              expense photos, notes, install-date changes / delays.
  *  customer -> /portal/customer/*: only their own won order, and only once a
  *              deposit is on it. Agreement, progress, warranties. Nothing else.
  */
+
 
 const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
 
@@ -11460,11 +13448,45 @@ const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
  *
  * A "partner" login belongs to exactly one team (portal_users.sales_team).
  * It may NOT use any /admin/* route (index.js only lets role "sales" through)
- * and sees nothing but /portal/partner/*, which returns only customers the
- * owner has explicitly shared with that team (customers.shared_team = team).
- * Nothing is shared by default, so a new partner login shows zero data.
- * More rep logins can be added under the same team later; they all see the
- * same shared list.
+ * and sees only /portal/partner/*:
+ *   GET /portal/partner/leads — customers the owner has shared with that team
+ *     (customers.shared_team = team). Contact, status, latest note, design
+ *     summary, temperature and follow-up date; no prices or payments.
+ *   GET /portal/partner/leads/:id — full contact, notes, calls, builds (style/
+ *     size/3D), installs, temperature and follow-up date; no prices, payments,
+ *     invoices, or other customers.
+ *   POST /portal/partner/leads/:id/followup — pin Hot/Warm/Cold/Dormant and/or
+ *     set a revisit date (same body as the sales follow-up control).
+ *   POST /portal/partner/leads/:id/notes — add a note.
+ *   POST /portal/partner/leads/:id/calls — log a call.
+ *   POST /portal/partner/leads/:id/status — set the latest (or named) submission
+ *     status (new/contacted/quoted/dormant/won/lost). No lost-reason admin
+ *     settings; optional lost_reason is stored when provided.
+ *   Every write re-checks that the lead is still shared with this partner's
+ *   team. Unshared leads return 403 and change nothing.
+ *   GET  /portal/partner/leads/:id/billing — this lead's quote totals, invoices
+ *     (void/refund hidden by default) and payment status only. No other
+ *     customers, no pricing admin, no discounts to edit.
+ *   POST /portal/partner/leads/:id/quote/preview|send — official quote email
+ *     from info@shedpro-utah.com, signed PARTNER_EMAIL_SIGNATORY (Kayden,
+ *     ShedPro). Confirm required before send. Successful send marks 'quoted'.
+ *   POST /portal/partner/leads/:id/invoices/preview|POST invoices — collect
+ *     payment with the same Stripe invoice flow as admin (preview, then confirm
+ *     to create+send). No void/refund, no price edits, no leftover drafts.
+ *   POST /portal/partner/leads/:id/invoices/:invId/sync
+ *   POST /portal/partner/leads/:id/payments — record a payment (confirm required).
+ *   GET  /portal/partner/quotes/:submissionId — native quote payload for
+ *     quote.html?portal=partner, share-checked.
+ *   GET  /portal/quote-doc?doc=TOKEN — public, tokenized native quote for the
+ *     customer (the email link). Expired or forged tokens 404.
+ *   GET /portal/partner/schedule — won-order installs. Shared (own) customers
+ *     get full contact plus what is being built (style, size, 3D preview).
+ *     Every other ShedPro job is a preview only: first name or "Job", style,
+ *     size, date, and 3D preview. No prices, payments, phone, email, address,
+ *     or notes on those jobs. Money is omitted for own jobs too.
+ * A new partner login has zero shared leads; other ShedPro jobs still show
+ * as previews on the schedule. More rep logins under the same team share
+ * the same list.
  *
  * `internal` is owner-only context (GET /portal/teams) — never sent to a
  * partner session. */
@@ -11540,7 +13562,7 @@ async function ensurePortalTables(env) {
     try { await env.DB.prepare("ALTER TABLE portal_users ADD COLUMN " + c).run(); } catch (e) {}
   }
   /* Partner sharing: NULL = not shared (the default for every customer). */
-  for (const c of ["shared_team TEXT", "shared_at TEXT"]) {
+  for (const c of ["shared_team TEXT", "shared_at TEXT", "temp_override TEXT", "follow_up_at TEXT"]) {
     try { await env.DB.prepare("ALTER TABLE customers ADD COLUMN " + c).run(); } catch (e) {}
   }
   ensured.add(env.DB);
@@ -11556,10 +13578,192 @@ const SALES_ALLOW = [
   ["POST", `^/admin/submissions/${N}/(customer-notes|design|colors|choose|track-link|installs|plan|schedule-message)$`],
   ["POST", `^/admin/submissions/(status|lost-reason)$`], ["POST", `^/admin/installs/${N}/(done|edit)$`],
   ["GET", `^/admin/submissions/${N}/schedule-view$`], ["POST", `^/admin/submissions/${N}/undelay$`],
-  ["DELETE", `^/admin/installs/${N}$`]
+  ["DELETE", `^/admin/installs/${N}$`],
+  ["GET", `^/admin/customers/${N}/(invoices|balances)$`],
+  ["POST", `^/admin/invoices$`], ["POST", `^/admin/invoices/${N}/sync$`],
+  ["POST", `^/admin/customers/${N}/payments$`],
+  ["GET", `^/admin/customers/${N}/incentives$`],
+  ["POST", `^/admin/customers/${N}/incentives/(preview|apply|request)$`]
 ].map(([m, r]) => [m, new RegExp(r)]);
 function salesMayUse(method, path) {
   return SALES_ALLOW.some(([m, r]) => m === method && r.test(path));
+}
+
+
+/* Partner schedule names: own jobs keep the full name; everyone else is
+   first name only, or "Job" when there is no name to show. */
+function firstNameOrJob(name) {
+  const t = String(name == null ? "" : name).trim();
+  if (!t) return "Job";
+  return t.split(/\s+/)[0] || "Job";
+}
+
+/* What is being built — size, style, siding, roof, colour names.
+   Never redline, prices, notes, or the rest of config. */
+function cleanLabel(s, max) {
+  const t = String(s == null ? "" : s).trim();
+  if (!t) return "";
+  return t.length <= (max || 80) ? t : t.slice(0, max || 80);
+}
+function roofLabel(t) {
+  const v = cleanLabel(t, 40);
+  if (!v) return "";
+  if (/^shingle/i.test(v)) return "Shingle";
+  if (/^metal/i.test(v)) return "Metal";
+  return v.charAt(0).toUpperCase() + v.slice(1);
+}
+function partnerBuildPreview(config) {
+  if (!config || typeof config !== "object") return null;
+  const q = {};
+  if (config.w != null && config.w !== "") q.w = config.w;
+  if (config.l != null && config.l !== "") q.l = config.l;
+  if (config.style) {
+    q.style = config.style;
+    q.style_label = shedStyleName(config.style);
+  }
+  if (config.siding) q.siding = cleanLabel(config.siding);
+  if (config.roofType) q.roof = roofLabel(config.roofType);
+  const names = config.colorNames || {};
+  const colors = {};
+  if (names.siding) colors.siding = cleanLabel(names.siding);
+  if (names.trim) colors.trim = cleanLabel(names.trim);
+  if (names.roof) colors.roof = cleanLabel(names.roof);
+  if (Object.keys(colors).length) q.colors = colors;
+  return Object.keys(q).length ? q : null;
+}
+
+/* Shape one install for a partner. `team` is portal_users.sales_team.
+   Own = customers.shared_team matches that team. */
+function partnerScheduleItem(r, team, deps) {
+  const own = !!(team && r.shared_team && r.shared_team === team);
+  let details = {};
+  try { details = JSON.parse(r.details) || {}; } catch (e) { details = {}; }
+  const summary = (deps && deps.configSummary) ? (deps.configSummary(details.config) || "") : "";
+  let design_url = null;
+  if (deps && deps.designLinkFor) {
+    const u = deps.designLinkFor(details);
+    if (u) design_url = u;
+  }
+  const item = {
+    id: r.id,
+    item: r.item,
+    install_date: r.install_date,
+    days: r.days == null || r.days === "" ? null : Number(r.days),
+    done_at: r.done_at || null,
+    own,
+    customer_name: own ? (r.customer_name || "Job") : firstNameOrJob(r.customer_name),
+    summary,
+    design_url,
+    build: partnerBuildPreview(details.config)
+  };
+  if (own) {
+    item.customer_id = r.customer_id;
+    item.submission_id = r.submission_id;
+    item.customer_phone = r.customer_phone || null;
+    item.customer_email = r.customer_email || null;
+    item.address = fullAddress(r) || null;
+    item.note = r.note || null;
+  }
+  return item;
+}
+
+
+const PARTNER_MONEY_KEY = /^(quoted_price|quotedPrice|latest_quoted_price|latest_consult_estimate|estimateAtRequest|estimate_at_request|price|effective_price|redline|payments|payment|invoice|invoices|amount|total|balance|deposit|calendar_url)$/i;
+
+/* True when an object (recursively) carries a money or billing key.
+   Used by the partner lead/schedule payloads and their tests. */
+function hasMoneyFields(value) {
+  let hit = false;
+  try {
+    JSON.stringify(value, (k, v) => { if (k && PARTNER_MONEY_KEY.test(k)) hit = true; return v; });
+  } catch (e) {}
+  return hit;
+}
+
+function parsePortalDetails(raw) {
+  try { return JSON.parse(raw || "{}") || {}; } catch (e) { return {}; }
+}
+
+
+/* Non-money fields from a consult / call-back request. Admin shows these on
+   the customer card; the partner must too. Never includes estimateAtRequest. */
+function partnerConsultPreview(details) {
+  if (!details || details.consult !== true) return null;
+  const q = { consult: true };
+  if (details.question) q.question = String(details.question);
+  if (details.bestTime) q.best_time = String(details.bestTime);
+  if (details.step) q.step = String(details.step);
+  if (details.trigger) q.trigger = String(details.trigger);
+  if (details.heardAbout) q.heard_about = String(details.heardAbout);
+  if (details.heardAboutOther) q.heard_about_other = String(details.heardAboutOther);
+  return q;
+}
+
+function partnerLeadListItem(row, deps) {
+  const details = parsePortalDetails(row.latest_details);
+  const config = details.config || null;
+  const summary = (deps && deps.configSummary && config) ? (deps.configSummary(config) || "") : "";
+  let design_url = null;
+  if (deps && deps.designLinkFor) {
+    const u = deps.designLinkFor(details);
+    if (u) design_url = u;
+  }
+  return {
+    id: row.id,
+    name: row.name || "",
+    email: row.email || null,
+    phone: row.phone || null,
+    address: row.address || null,
+    city: row.city || null,
+    state: row.state || null,
+    zip: row.zip || null,
+    created_at: row.created_at || null,
+    shared_at: row.shared_at || null,
+    latest_status: row.latest_status || "new",
+    latest_submission_at: row.latest_submission_at || null,
+    latest_submission_id: row.latest_submission_id || null,
+    submission_count: Number(row.submission_count) || 0,
+    latest_note: row.latest_note || null,
+    latest_note_at: row.latest_note_at || null,
+    latest_call_at: row.latest_call_at || null,
+    temp_override: row.temp_override || null,
+    follow_up_at: row.follow_up_at || null,
+    latest_is_consult: !!(details && details.consult === true),
+    latest_summary: summary,
+    latest_build: partnerBuildPreview(config),
+    design_url
+  };
+}
+
+function partnerLeadSubmission(s, deps) {
+  const details = parsePortalDetails(s.details);
+  const config = details.config || null;
+  const summary = (deps && deps.configSummary && config) ? (deps.configSummary(config) || "") : "";
+  let design_url = null;
+  if (deps && deps.designLinkFor) {
+    const u = deps.designLinkFor(details);
+    if (u) design_url = u;
+  }
+  const consult = partnerConsultPreview(details);
+  const item = {
+    id: s.id,
+    status: s.status || "new",
+    created_at: s.created_at || null,
+    chosen_at: s.chosen_at || null,
+    lost_reason: s.lost_reason || null,
+    lost_note: s.lost_note || null,
+    lost_competitor: s.lost_competitor || null,
+    summary,
+    design_url,
+    build: partnerBuildPreview(config),
+    customer_notes: details.notes || "",
+    customer_notes_edited_at: details.notesEditedAt || null,
+    customer_notes_edited_by: details.notesEditedBy || null,
+    heard_about: details.heardAbout || (consult && consult.heard_about) || null,
+    heard_about_other: details.heardAboutOther || (consult && consult.heard_about_other) || null
+  };
+  if (consult) Object.assign(item, consult);
+  return item;
 }
 
 /* deps: { json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin, orderHasDeposit, trackPayload } */
@@ -11676,6 +13880,12 @@ async function handlePortal(request, env, origin, path, deps) {
     }
   }
 
+  /* Customer-facing tokenized quote (no login). Only the signed submission. */
+  if (path === "/portal/quote-doc") {
+    const out = await handlePartnerBilling(request, env, origin, path, method, { json, deps });
+    if (out) return out;
+  }
+
   // everything below needs a portal session (or admin for assign/builders)
   const sess = await deps.verifySession(env, "portal", deps.bearerToken(request));
   const isAdmin = !sess && await deps.requireAdmin(request, env);
@@ -11711,9 +13921,10 @@ async function handlePortal(request, env, origin, path, deps) {
 
   // ---------- partner sales team ----------
   /* Team is read from portal_users on every call (not the token), so
-     disabling the login or changing its team takes effect at once. Only
-     customers with shared_team = that team are ever returned; no prices,
-     payments, invoices or schedule. */
+     disabling the login or changing its team takes effect at once. Leads
+     are only customers with shared_team = that team. The schedule lists
+     every won-order install, but non-shared jobs are redacted to a preview
+     (no prices, payments, contact, or notes). */
   if (path.startsWith("/portal/partner/")) {
     if (role !== "partner") return json({ error: "Forbidden" }, 403, origin);
     const u = await env.DB.prepare("SELECT id, name, sales_team FROM portal_users WHERE id=? AND role='partner' AND disabled_at IS NULL").bind(sess.uid).first();
@@ -11721,10 +13932,229 @@ async function handlePortal(request, env, origin, path, deps) {
     if (!team) return json({ error: "Forbidden" }, 403, origin);
     if (path === "/portal/partner/leads" && method === "GET") {
       const { results } = await env.DB.prepare(
-        "SELECT id, name, email, phone, address, city, state, zip, shared_at FROM customers WHERE shared_team = ? AND shared_team IS NOT NULL ORDER BY shared_at DESC, id DESC"
+        `SELECT c.id, c.name, c.email, c.phone, c.address, c.city, c.state, c.zip, c.created_at, c.shared_at,
+                c.temp_override, c.follow_up_at,
+                (SELECT s.id FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_submission_id,
+                (SELECT s.details FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_details,
+                (SELECT s.status FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_status,
+                (SELECT s.created_at FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_submission_at,
+                (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id AND s.status != 'superseded') AS submission_count,
+                (SELECT n.text FROM notes n WHERE n.customer_id = c.id ORDER BY n.created_at DESC LIMIT 1) AS latest_note,
+                (SELECT n.created_at FROM notes n WHERE n.customer_id = c.id ORDER BY n.created_at DESC LIMIT 1) AS latest_note_at,
+                (SELECT cl.called_at FROM calls cl WHERE cl.customer_id = c.id ORDER BY cl.called_at DESC LIMIT 1) AS latest_call_at
+         FROM customers c
+         WHERE c.shared_team = ? AND c.shared_team IS NOT NULL
+         ORDER BY c.shared_at DESC, c.id DESC`
       ).bind(team).all();
-      return json({ team: SALES_TEAMS[team].label, leads: results || [] }, 200, origin);
+      const leads = (results || []).map((row) => partnerLeadListItem(row, deps));
+      return json({ team: SALES_TEAMS[team].label, leads }, 200, origin);
     }
+    const leadM = path.match(/^\/portal\/partner\/leads\/(\d+)$/);
+    if (leadM && method === "GET") {
+      const cid = Number(leadM[1]);
+      const c = await env.DB.prepare(
+        "SELECT id, name, email, phone, address, city, state, zip, created_at, shared_at, shared_team, temp_override, follow_up_at FROM customers WHERE id = ? AND shared_team = ? AND shared_team IS NOT NULL"
+      ).bind(cid, team).first();
+      if (!c) return json({ error: "Not found" }, 404, origin);
+      let subs = [];
+      try {
+        subs = (await env.DB.prepare(
+          "SELECT id, status, created_at, details, chosen_at, lost_reason, lost_note, lost_competitor FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      } catch (e) {
+        subs = (await env.DB.prepare(
+          "SELECT id, status, created_at, details FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      }
+      const submissions = (subs || []).map((s) => partnerLeadSubmission(s, deps));
+      let notes = [], calls = [], installs = [];
+      try {
+        notes = (await env.DB.prepare(
+          "SELECT id, text, created_at, edited_at, edited_by FROM notes WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      } catch (e) {
+        try {
+          notes = (await env.DB.prepare(
+            "SELECT id, text, created_at FROM notes WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+          ).bind(cid).all()).results || [];
+        } catch (e2) { notes = []; }
+      }
+      try {
+        calls = (await env.DB.prepare(
+          "SELECT id, direction, outcome, duration_min, notes, called_at FROM calls WHERE customer_id = ? ORDER BY called_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      } catch (e) { calls = []; }
+      try {
+        installs = (await env.DB.prepare(
+          `SELECT i.id, i.submission_id, i.item, i.install_date, i.days, i.note, i.done_at, i.created_at
+           FROM installs i JOIN submissions s ON i.submission_id = s.id
+           WHERE s.customer_id = ? ORDER BY i.install_date DESC, i.id DESC`
+        ).bind(cid).all()).results || [];
+      } catch (e) { installs = []; }
+      const customer = {
+        id: c.id, name: c.name || "", email: c.email || null, phone: c.phone || null,
+        address: c.address || null, city: c.city || null, state: c.state || null, zip: c.zip || null,
+        created_at: c.created_at || null, shared_at: c.shared_at || null,
+        temp_override: c.temp_override || null, follow_up_at: c.follow_up_at || null
+      };
+      return json({ team: SALES_TEAMS[team].label, customer, submissions, notes, calls, installs }, 200, origin);
+    }
+    if (path === "/portal/partner/schedule" && method === "GET") {
+      /* Same won-order filter as /admin/schedule: an install row can outlive
+         a lost or replaced quote, and those must not appear here either. */
+      const url = new URL(request.url);
+      const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
+      const from = day(url.searchParams.get("from"));
+      const to = day(url.searchParams.get("to"));
+      const where = ["s.status = 'won'"];
+      const args = [];
+      if (from) { where.push("i.install_date >= ?"); args.push(from); }
+      if (to) { where.push("i.install_date <= ?"); args.push(to); }
+      const sql =
+        `SELECT i.id, i.submission_id, i.item, i.install_date, i.days, i.note, i.created_at, i.done_at,
+                c.id AS customer_id, c.name AS customer_name, c.email AS customer_email,
+                c.phone AS customer_phone, c.address, c.city, c.state, c.zip, c.shared_team,
+                s.details
+         FROM installs i
+         JOIN submissions s ON i.submission_id = s.id
+         JOIN customers c ON s.customer_id = c.id` +
+        " WHERE " + where.join(" AND ") +
+        " ORDER BY i.install_date ASC, i.id ASC";
+      const { results } = await env.DB.prepare(sql).bind(...args).all();
+      const installs = (results || []).map((r) => partnerScheduleItem(r, team, deps));
+      return json({ team: SALES_TEAMS[team].label, installs }, 200, origin);
+    }
+
+    /* Sales-side writes: same tools as /admin/customers/:id/(followup|notes|calls)
+       and status, but only for a lead still shared with this team. Unshared
+       ids return 403 and change nothing — the UI stays silent. */
+    const writeM = path.match(/^\/portal\/partner\/leads\/(\d+)\/(followup|notes|calls|status)$/);
+    if (writeM) {
+      if (method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
+      const cid = Number(writeM[1]);
+      const action = writeM[2];
+      const owned = await env.DB.prepare(
+        "SELECT id FROM customers WHERE id = ? AND shared_team = ? AND shared_team IS NOT NULL"
+      ).bind(cid, team).first();
+      if (!owned) return json({ error: "Forbidden" }, 403, origin);
+      const b = await body();
+
+      if (action === "followup") {
+        const LEAD_TEMPS = ["hot", "warm", "cold", "dormant"];
+        let temperature = null;
+        if (b.temperature !== null && b.temperature !== undefined && b.temperature !== "") {
+          const tmp = String(b.temperature).toLowerCase().trim();
+          if (LEAD_TEMPS.indexOf(tmp) === -1) return json({ error: "Invalid temperature" }, 400, origin);
+          temperature = tmp;
+        }
+        let followUpAt = null;
+        if (b.follow_up_at) {
+          const d = String(b.follow_up_at).trim().slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ error: "Invalid date" }, 400, origin);
+          followUpAt = d;
+        }
+        await env.DB.prepare("UPDATE customers SET temp_override = ?, follow_up_at = ?, updated_at = ? WHERE id = ? AND shared_team = ?")
+          .bind(temperature, followUpAt, now(), cid, team).run();
+        return json({ ok: true, temperature, follow_up_at: followUpAt }, 200, origin);
+      }
+
+      if (action === "notes") {
+        const text = String(b.text || "").trim().slice(0, 2000);
+        if (!text) return json({ error: "text required" }, 400, origin);
+        const created = now();
+        const res = await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
+          .bind(cid, text, created).run();
+        return json({ ok: true, id: res.meta.last_row_id, created_at: created }, 200, origin);
+      }
+
+      if (action === "calls") {
+        try {
+          await env.DB.prepare(
+            `CREATE TABLE IF NOT EXISTS calls (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              customer_id INTEGER NOT NULL,
+              direction TEXT NOT NULL,
+              outcome TEXT NOT NULL,
+              duration_min REAL,
+              notes TEXT,
+              called_at TEXT NOT NULL,
+              created_at TEXT NOT NULL
+            )`
+          ).run();
+        } catch (e) {}
+        const DIRECTIONS = ["outbound", "inbound"];
+        const OUTCOMES = ["connected", "voicemail", "no-answer", "callback", "wrong-number"];
+        const direction = String(b.direction || "").toLowerCase().trim();
+        const outcome = String(b.outcome || "").toLowerCase().trim();
+        if (DIRECTIONS.indexOf(direction) === -1) return json({ error: "valid direction required" }, 400, origin);
+        if (OUTCOMES.indexOf(outcome) === -1) return json({ error: "valid outcome required" }, 400, origin);
+        const durationRaw = Number(b.duration_min);
+        const duration = Number.isFinite(durationRaw) && durationRaw > 0 ? Math.min(durationRaw, 600) : null;
+        const notes = String(b.notes || "").trim().slice(0, 2000) || null;
+        const calledAt = b.called_at ? String(b.called_at).slice(0, 40) : now();
+        const created = now();
+        const res = await env.DB.prepare(
+          "INSERT INTO calls (customer_id, direction, outcome, duration_min, notes, called_at, created_at) VALUES (?,?,?,?,?,?,?)"
+        ).bind(cid, direction, outcome, duration, notes, calledAt, created).run();
+        return json({ ok: true, id: res.meta.last_row_id }, 200, origin);
+      }
+
+      if (action === "status") {
+        const PARTNER_STATUSES = ["new", "contacted", "quoted", "dormant", "won", "lost"];
+        const status = String(b.status || "").toLowerCase().trim();
+        if (PARTNER_STATUSES.indexOf(status) === -1) return json({ error: "Invalid status" }, 400, origin);
+        let sid = Number(b.submission_id || b.id);
+        if (!sid) {
+          const latest = await env.DB.prepare(
+            "SELECT id FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC LIMIT 1"
+          ).bind(cid).first();
+          sid = latest && latest.id;
+        }
+        if (!sid) return json({ error: "No submission to update" }, 400, origin);
+        const sub = await env.DB.prepare("SELECT id, customer_id FROM submissions WHERE id = ?").bind(sid).first();
+        if (!sub || Number(sub.customer_id) !== cid) return json({ error: "Forbidden" }, 403, origin);
+        const LOST_REASONS = ["money", "competitor", "timing", "scope", "other"];
+        let lostReason = null, lostNote = null, lostCompetitor = null;
+        if (status === "lost") {
+          const raw = b.lost_reason != null && b.lost_reason !== "" ? String(b.lost_reason).toLowerCase().trim() : null;
+          if (raw && LOST_REASONS.indexOf(raw) === -1) return json({ error: "Invalid lost_reason" }, 400, origin);
+          lostReason = raw;
+          const clip = (v, n) => (v == null || String(v).trim() === "" ? null : String(v).trim().slice(0, n));
+          lostNote = clip(b.lost_note, 1000);
+          lostCompetitor = clip(b.lost_competitor, 120);
+        }
+        const stamped = now();
+        await env.DB.prepare("UPDATE submissions SET status = ? WHERE id = ? AND customer_id = ?")
+          .bind(status, sid, cid).run();
+        try {
+          if (status === "won") {
+            await env.DB.prepare("UPDATE submissions SET won_at = COALESCE(won_at, ?) WHERE id = ?").bind(stamped, sid).run();
+          } else {
+            await env.DB.prepare("UPDATE submissions SET won_at = NULL WHERE id = ?").bind(sid).run();
+          }
+        } catch (e) {}
+        try {
+          if (status === "lost") {
+            await env.DB.prepare(
+              "UPDATE submissions SET lost_at = COALESCE(lost_at, ?), lost_reason = COALESCE(?, lost_reason), lost_note = COALESCE(?, lost_note), lost_competitor = COALESCE(?, lost_competitor) WHERE id = ?"
+            ).bind(stamped, lostReason, lostNote, lostCompetitor, sid).run();
+          } else {
+            await env.DB.prepare("UPDATE submissions SET lost_at = NULL WHERE id = ?").bind(sid).run();
+          }
+        } catch (e) {}
+        return json({ ok: true, status, submission_id: sid }, 200, origin);
+      }
+    }
+
+    const billed = await handlePartnerBilling(request, env, origin, path, method, {
+      team, sess, json, deps
+    });
+    if (billed) return billed;
+    const crm = await handlePartnerCrm(request, env, origin, path, method, {
+      team, sess, json, deps
+    });
+    if (crm) return crm;
+
     return json({ error: "Not found" }, 404, origin);
   }
 
@@ -12148,16 +14578,6 @@ const SESSION_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
    of the same lead, and nobody notices until someone asks whose it is. */
 const DEFAULT_CALLERS = "Fernando M, Alejandro A";
 
-/* WHO IS ON AN INSTALL INVITE, besides the customer.
-   Same shape as the caller roster above: a sensible default in the code,
-   overridden by INSTALL_CALENDAR_GUESTS so the crew can change without a
-   deploy. It was env-only and therefore EMPTY until someone set it — which
-   meant a shop day, where the customer is deliberately not invited, opened an
-   event with no guests on it at all and nothing to say why.
-   The customer is added separately, and only on days that happen at their
-   address — see isOnSite. */
-const DEFAULT_INSTALL_GUESTS = "shedprollc.utah@gmail.com, sandovalcristian64@gmail.com";
-
 /* HOW A CUSTOMER REACHES THE SHOP from their tracking page. Overridable,
    because a wrong phone number on a page a customer is already looking at is
    the most expensive typo in the building. */
@@ -12165,13 +14585,6 @@ const SHOP_EMAIL = "shedprollc.utah@gmail.com";
 const SHOP_PHONE = "435-277-0764";
 function shopEmail(env) { return String((env && env.SHOP_EMAIL) || SHOP_EMAIL); }
 function shopPhone(env) { return String((env && env.SHOP_PHONE) || SHOP_PHONE); }
-
-/* One reader, because there were two identical copies of this and a crew
-   added to one is a crew missing from the other half the time. */
-function installGuests(env) {
-  return String((env && env.INSTALL_CALENDAR_GUESTS) || DEFAULT_INSTALL_GUESTS)
-    .split(",").map((s) => s.trim()).filter(Boolean);
-}
 
 /* ---------------------------------------------------------------------------
    RATE LIMITING
@@ -12444,6 +14857,19 @@ async function requireAuth(request, env) {
 }
 async function requireOwner(request, env) {
   return verifySession(env, "admin", bearerToken(request));
+}
+function isLimitedSeller(actor) {
+  return !!(actor && actor.role === "sales");
+}
+function rejectLimitedSellerPricing(actor, body, surface, origin) {
+  if (!isLimitedSeller(actor)) return null;
+  const field = partnerPriceOverrideField(body, surface);
+  if (!field) return null;
+  return json({
+    error: "Sales accounts cannot apply or change discounts or prices. Quotes and invoices use standard CRM pricing. Existing discounts already on the quote are kept as-is.",
+    code: "discounts_forbidden",
+    field
+  }, 403, origin);
 }
 // Potentia's own client CRM session — see the CRM section further down.
 async function requireCrmAuth(request, env) {
@@ -12928,7 +15354,7 @@ async function handleGetCustomer(request, env, origin, id) {
       parsed = JSON.parse(sub.details);
       redline = parsed && parsed.redline;
     } catch (e) {}
-    sub.comp_items = compItemsFromRedline(redline);
+    sub.comp_items = compItemsFromRedline(withIncentiveAdds(redline, sub.adjustment_list));
     // Backfill the electrical contents for orders taken before they existed.
     if (parsed && withElecIncludes(redline)) sub.details = JSON.stringify(parsed);
   });
@@ -12964,35 +15390,6 @@ async function handleGetCustomer(request, env, origin, id) {
   )
     .bind(id)
     .all();
-
-  /* Each scheduled install carries a ready-made Google Calendar link, built
-     here rather than in the browser so the date arithmetic — where an all-day
-     event's end date is EXCLUSIVE — lives in one tested place. The customer
-     is on the guest list, so whoever opens the link and presses Save has
-     Google send them the invite. */
-  const calGuests = installGuests(env);
-  const subById = {};
-  submissions.forEach((s) => { subById[s.id] = s; });
-  installs.forEach((i) => {
-    let details = {};
-    try { details = JSON.parse((subById[i.submission_id] || {}).details) || {}; } catch (e) {}
-    i.calendar_url = googleCalendarUrl({
-      title: installTitle(i.item, customer.name),
-      installDate: i.install_date,
-      days: i.days,
-      details: installDetails({
-        summary: configSummary(details.config),
-        spec: buildSpecLines(details.config),
-        designUrl: designLinkFor(details),
-        phone: customer.phone,
-        note: i.note,
-        days: i.days,
-        orderId: i.submission_id,
-      }),
-      location: fullAddress(customer),
-      guests: (customer.email && isOnSite(i.item)) ? [customer.email].concat(calGuests) : calGuests,
-    });
-  });
 
   return json({ customer, submissions, notes, payments, installs, calls }, 200, origin);
 }
@@ -13237,9 +15634,9 @@ async function handlePlanBuild(request, env, origin, submissionId) {
     ).bind(submissionId, s.item, s.install_date, s.days, body.note ? String(body.note).slice(0, 500) : null, now).run();
   }
 
-  /* Planning a build is the other moment an order becomes a real job, and the
-     install invite is built straight after it — so the link has to exist by
-     now. Idempotent: an order won first already has one and keeps it. */
+  /* Planning a build is the other moment an order becomes a real job, so the
+     customer's tracking link has to exist by now. Idempotent: an order won
+     first already has one and keeps it. */
   await ensureTrackToken(env, submissionId);
   return json({ ok: true, booked: stages.length, replaced: (existing || []).length, ...shape }, 200, origin);
 }
@@ -13403,8 +15800,6 @@ async function handleSchedule(request, env, origin) {
 
   const { results } = await env.DB.prepare(sql).bind(...args).all();
 
-  const calGuests = installGuests(env);
-
   const installs = (results || []).map((r) => {
     let details = {};
     try { details = JSON.parse(r.details) || {}; } catch (e) {}
@@ -13427,17 +15822,6 @@ async function handleSchedule(request, env, origin) {
       /* The build's own price, not the customer's running total — this is a
          list of jobs, and what each one is worth is the useful figure. */
       quoted_price: details.quotedPrice != null ? Number(details.quotedPrice) : null,
-      calendar_url: googleCalendarUrl({
-        title: installTitle(r.item, r.customer_name),
-        installDate: r.install_date,
-        days: r.days,
-        details: installDetails({ summary, spec: buildSpecLines(details.config),
-                                  designUrl: designLinkFor(details),
-                                  phone: r.customer_phone, note: r.note,
-                                  days: r.days, orderId: r.submission_id }),
-        location,
-        guests: (r.customer_email && isOnSite(r.item)) ? [r.customer_email].concat(calGuests) : calGuests,
-      }),
     };
   });
 
@@ -13467,22 +15851,25 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
 
   let details = {};
   try { details = JSON.parse(sub.details) || {}; } catch (e) {}
-  const breakdown = quoteLines(details.redline, adjustmentsOf(sub));
-  if (!breakdown) throw Object.assign(new Error("this submission has no priced build to invoice"), { status: 400 });
-  const liveUplift = await liveCashUplift(env);
-  const uplift = invoiceCashUplift(details.redline, null, breakdown, liveUplift);
-
   const { results: payRows } = await env.DB.prepare(
     "SELECT id, amount, discount_amount, method, note, paid_at, submission_id, " + (await payCols(env)) + " FROM payments WHERE customer_id = ? ORDER BY paid_at, id"
   ).bind(sub.customer_id).all();
   const split = splitPayments(payRows || [], sub.id);
+  /* Needed for every kind: a paid whole-job deposit locks that build on its
+     original split, and a combined phase bill is stored against another build. */
+  const { results: invRows } = await env.DB.prepare(
+    "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
+  ).bind(sub.customer_id).all();
+  const breakdown = quoteLinesForBuild(details.redline, adjustmentsOf(sub), {
+    invoices: invRows || [], payments: split.applied, submissionId: sub.id
+  });
+  if (!breakdown) throw Object.assign(new Error("this submission has no priced build to invoice"), { status: 400 });
+  const liveUplift = await liveCashUplift(env);
+  const uplift = invoiceCashUplift(details.redline, null, breakdown, liveUplift);
 
   if (kind === "phase") {
     /* Every invoice of this customer, not just this build's: a combined bill
        is stored against its first build but covers parts of the others. */
-    const { results: invRows } = await env.DB.prepare(
-      "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
-    ).bind(sub.customer_id).all();
     const others = (together || []).map(Number).filter((n) => n && n !== Number(sub.id));
     const builds = [{ sub: sub.id, details, bd: breakdown, adjustments: adjustmentsOf(sub), payments: split.applied }];
     for (const id of others) {
@@ -13497,10 +15884,13 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
       }
       let d = {};
       try { d = JSON.parse(o.details) || {}; } catch (e) {}
-      const obd = quoteLines(d.redline, adjustmentsOf(o));
+      const opay = splitPayments(payRows || [], o.id).applied;
+      const obd = quoteLinesForBuild(d.redline, adjustmentsOf(o), {
+        invoices: invRows || [], payments: opay, submissionId: o.id
+      });
       if (!obd) throw Object.assign(new Error("order #" + id + " has no priced build to invoice"), { status: 400 });
       builds.push({ sub: o.id, details: d, bd: obd, adjustments: adjustmentsOf(o),
-                    payments: splitPayments(payRows || [], o.id).applied });
+                    payments: opay });
     }
     let invoice;
     try {
@@ -13826,6 +16216,19 @@ function parseInvoiceDueDate(v) {
 
 async function handleCreateInvoice(request, env, origin, actor) {
   const body = await request.json().catch(() => ({}));
+  if (isLimitedSeller(actor)) {
+    const k = String(body.kind || "").toLowerCase();
+    if (!PARTNER_INVOICE_KINDS.includes(k)) {
+      return json({
+        error: "Sales accounts can send a deposit or balance invoice only, at the quote's standard amounts.",
+        code: "sales_invoice_kind"
+      }, 403, origin);
+    }
+    const denied = rejectLimitedSellerPricing(actor, body, "invoice", origin);
+    if (denied) return denied;
+    if (!partnerAllowsCashCheck()) body.pay_by = "card";
+    else if (!body.pay_by) body.pay_by = "card";
+  }
   const submissionId = Number(body.submission_id);
   const kind = String(body.kind || "").toLowerCase();
   if (!submissionId) return json({ error: "submission_id required" }, 400, origin);
@@ -14002,6 +16405,10 @@ async function handleCreateInvoice(request, env, origin, actor) {
     note: note || null,
     warnings
   };
+  if (isLimitedSeller(actor) && !partnerAllowsCashCheck()) {
+    delete shape.cash_discount;
+    if (shape.pay_by && String(shape.pay_by).toLowerCase() !== "card") shape.pay_by = "card";
+  }
   if (body.preview) return json({ ok: true, preview: true, ...shape }, 200, origin);
 
   /* One live invoice of a kind per shed. Voiding is how you replace one, and
@@ -14185,8 +16592,10 @@ async function manualDiscountFor(env, submissionId, method, amount, excludeId, w
   return d ? fromCents(d) : null;
 }
 
-async function handleAddPayment(request, env, origin, customerId) {
+async function handleAddPayment(request, env, origin, customerId, actor) {
   const body = await request.json().catch(() => ({}));
+  const deniedPay = rejectLimitedSellerPricing(actor, body, "payment", origin);
+  if (deniedPay) return deniedPay;
   const amount = paymentAmount(body.amount);
   const method = String(body.method || "").toLowerCase().trim();
   const note = String(body.note || "").slice(0, 500);
@@ -14219,7 +16628,12 @@ async function handleAddPayment(request, env, origin, customerId) {
   }
 
   const now = new Date().toISOString();
-  const discount = await manualDiscountFor(env, submissionId, method, amount, 0, body.cash_discount === false ? false : true);
+  let wantCash = body.cash_discount === false ? false : true;
+  if (isLimitedSeller(actor)) {
+    if (!partnerAllowsCashCheck()) wantCash = false;
+    else if (String(method || body.method || "").toLowerCase() === "card") wantCash = false;
+  }
+  const discount = await manualDiscountFor(env, submissionId, method, amount, 0, wantCash);
   const res = tag
     ? await env.DB.prepare(
         "INSERT INTO payments (customer_id, amount, discount_amount, method, note, paid_at, created_at, submission_id, phase_alloc) VALUES (?,?,?,?,?,?,?,?,?)"
@@ -14386,10 +16800,14 @@ async function handleCustomerBalances(request, env, origin, customerId) {
   (subs || []).forEach((sub) => {
     let details = {};
     try { details = JSON.parse(sub.details) || {}; } catch (e) {}
-    let bd = null;
-    try { bd = quoteLines(details.redline, adjustmentsOf(sub)); } catch (e) { bd = null; }
-    if (!bd || !bd.rows || !bd.rows.length) return;          // consult / unpriced: nothing to bill
     const split = splitPayments(payRows || [], sub.id);
+    let bd = null;
+    try {
+      bd = quoteLinesForBuild(details.redline, adjustmentsOf(sub), {
+        invoices: invRows || [], payments: split.applied, submissionId: sub.id
+      });
+    } catch (e) { bd = null; }
+    if (!bd || !bd.rows || !bd.rows.length) return;          // consult / unpriced: nothing to bill
     const sum = balanceSummary(bd, split.applied);
     const open = (invRows || []).filter((i) => invoiceSubs(i).indexOf(Number(sub.id)) > -1 && i.status !== "paid");
     const ps = phaseStatus(bd, split.applied, openPhaseParts(invRows, sub.id));
@@ -14426,9 +16844,10 @@ async function handleCustomerBalances(request, env, origin, customerId) {
                  /* Where the money actually landed, tagged or not. */
                  applied_to: used.map((u) => ({ phase: u.phase, part: u.part, amount: money(u.cents) })) };
       }),
-      /* Per phase: the 30% deposit and the rest, each with what is paid and
+      /* Per phase: the deposit and the rest, each with what is paid and
          what is left, and the parts the CRM suggests billing next. */
       phases: ps.phases.map((p) => ({ phase: p.phase, kind: p.kind, name: p.name, total: money(p.totalCents),
+                                      deposit_rate: p.depositRate,
                                       deposit: cents(p.deposit), remainder: cents(p.remainder) })),
       suggested: ps.suggested,
       /* Sent on Stripe and not paid yet. Not subtracted — it is not money in
@@ -14457,7 +16876,8 @@ async function handleCustomerBalances(request, env, origin, customerId) {
       phases: ts.groups.map((g) => ({
         phase: g.phase, kind: g.kind, name: g.name,
         items: g.items.map((i) => ({ submission_id: i.sub, build: i.build, phase: i.phase, name: i.name,
-                                     total: money(i.totalCents), deposit: cents(i.deposit), remainder: cents(i.remainder) }))
+                                     total: money(i.totalCents), deposit_rate: i.depositRate,
+                                     deposit: cents(i.deposit), remainder: cents(i.remainder) }))
       })),
       suggested: ts.suggested,
     };
@@ -14559,7 +16979,28 @@ async function handleGetSubmission(request, env, origin, id) {
   } catch (e) {}
   /* The quote prints the card-surcharge disclosure only while it is on. */
   try { submission.card_fee_percent = cardFeeSettings().enabled ? cardFeeSettings().percent : 0; } catch (e) { submission.card_fee_percent = 0; }
+  /* Already-billed phases keep their original deposit split on the quote
+     and the PDF, so a 30% deposit already collected is not redrawn as 50%. */
+  try { submission.phase_deposit_rates = await phaseDepositRatesForSub(env, submission); } catch (e) { submission.phase_deposit_rates = null; }
   return json({ submission, customer: customer || null }, 200, origin);
+}
+
+async function phaseDepositRatesForSub(env, sub) {
+  if (!sub || !sub.customer_id) return null;
+  await ensurePaymentsTable(env);
+  await ensureInvoicesTable(env);
+  const { results: invRows } = await env.DB.prepare(
+    "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
+  ).bind(sub.customer_id).all();
+  const { results: payRows } = await env.DB.prepare(
+    "SELECT id, amount, method, submission_id, " + (await payCols(env)) + " FROM payments WHERE submission_id = ?"
+  ).bind(sub.id).all();
+  let details = {};
+  try { details = typeof sub.details === 'string' ? JSON.parse(sub.details) || {} : (sub.details || {}); } catch (e) {}
+  const bd = quoteLines(details.redline, adjustmentsOf(sub));
+  if (!bd) return null;
+  const rates = inferPhaseDepositRates(bd, { invoices: invRows || [], payments: payRows || [], submissionId: sub.id });
+  return Object.keys(rates).length ? rates : null;
 }
 
 // ---- one-time cleanup: for every customer, any "new" submission that
@@ -14893,6 +17334,16 @@ function applyAdjustments(subtotal, adjustments, compItems) {
   const list = Array.isArray(adjustments) ? adjustments : [];
   const priceOf = {}, promoOf = {};
   (compItems || []).forEach((i) => { priceOf[i.name] = i.amt; if (i.promo > 0) promoOf[i.name] = i.promo; });
+  /* Partner incentive adds: the item is not on the original quote, so it is
+     added to the subtotal at its regular price and then comped (net zero). */
+  let addTotal = 0;
+  list.filter((a) => a && a.kind === "comp" && a.add).forEach((a) => {
+    const amt = Math.round((Number(a.amount) || 0) * 100) / 100;
+    if (a.item && amt > 0 && priceOf[a.item] == null) {
+      priceOf[a.item] = amt;
+      addTotal += amt;
+    }
+  });
 
   const comped = [];
   let compTotal = 0;
@@ -14918,7 +17369,7 @@ function applyAdjustments(subtotal, adjustments, compItems) {
     overrideDelta += was - overridePays(amt, promoOf[a.item] || 0);
   });
 
-  let running = subtotal - compTotal - overrideDelta;
+  let running = subtotal + addTotal - compTotal - overrideDelta;
   if (running < 0) running = 0;
   const afterComps = running;
 
@@ -14967,7 +17418,15 @@ function validateAdjustments(raw) {
     if (kind === "comp") {
       const item = String(a.item || "").trim().slice(0, 200);
       if (!item) return { error: "comp needs an item" };
-      out.push({ kind: kind, item: item, note: note });
+      const entry = { kind: kind, item: item, note: note };
+      if (a.source) entry.source = String(a.source).trim().slice(0, 40);
+      if (a.add) {
+        const amount = Number(a.amount);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) return { error: "an added free item needs its regular price" };
+        entry.add = true;
+        entry.amount = Math.round(amount * 100) / 100;
+      }
+      out.push(entry);
     } else if (kind === "override") {
       /* A new price for one line. Zero is allowed (though "Include free" says
          it better); negative is not. One per line. */
@@ -14981,6 +17440,7 @@ function validateAdjustments(raw) {
          stays `item`, so a rename cannot orphan the override. */
       const label = String(a.label || "").trim().slice(0, 200);
       if (label && label !== item) entry.label = label;
+      if (a.source) entry.source = String(a.source).trim().slice(0, 40);
       out.push(entry);
     } else if (kind === "travel") {
       /* Days can be a half day; the amount is per day, in dollars. Both have
@@ -14990,14 +17450,20 @@ function validateAdjustments(raw) {
       if (!Number.isFinite(days) || days <= 0 || days > 60) return { error: "travel needs a number of days between 0 and 60" };
       if (!Number.isFinite(rate) || rate <= 0 || rate > 10000) return { error: "travel needs a per-day amount" };
       if (out.some((x) => x.kind === "travel")) return { error: "only one travel surcharge per quote" };
-      out.push({ kind: kind, days: Math.round(days * 2) / 2, rate: Math.round(rate * 100) / 100, note: note });
+      const travel = { kind: kind, days: Math.round(days * 2) / 2, rate: Math.round(rate * 100) / 100, note: note };
+      if (a.source) travel.source = String(a.source).trim().slice(0, 40);
+      out.push(travel);
     } else {
       const v = Number(a.value);
       if (!Number.isFinite(v) || v === 0) return { error: kind + " needs a non-zero value" };
       // A percentage past 100 either zeroes the quote or doubles it by
       // accident; both are far likelier to be a typo than an intention.
       if (kind === "percent" && (v > 100 || v < -100)) return { error: "percent must be between -100 and 100" };
-      out.push({ kind: kind, value: Math.round(v * 100) / 100, note: note });
+      const rest = { kind: kind, value: Math.round(v * 100) / 100, note: note };
+      if (a.source) rest.source = String(a.source).trim().slice(0, 40);
+      if (kind === "percent" && a.local_job) rest.local_job = true;
+      if (kind === "percent" && a.reason) rest.reason = String(a.reason).trim().slice(0, 200);
+      out.push(rest);
     }
   }
   return { list: out };
@@ -15370,14 +17836,16 @@ async function handleSetAdjustments(request, env, origin, id) {
     }
   } catch (e) {}
 
-  const compItems = compItemsFromRedline(redline);
+  const compItems = compItemsFromRedline(withIncentiveAdds(redline, v.list));
   // A comp naming a line this quote does not have would silently do nothing,
   // so it is refused rather than stored as a no-op the CRM would still display.
   const names = {};
   compItems.forEach((i) => { names[i.name] = true; });
   for (const a of v.list) {
     if ((a.kind === "comp" || a.kind === "override") && !names[a.item]) {
-      return json({ error: "This quote has no line called \"" + a.item + "\"" }, 400, origin);
+      if (!(a.kind === "comp" && a.add && a.amount > 0)) {
+        return json({ error: "This quote has no line called \"" + a.item + "\"" }, 400, origin);
+      }
     }
     if (a.kind === "override" && v.list.some((x) => x.kind === "comp" && x.item === a.item)) {
       return json({ error: "\"" + a.item + "\" is already included free" }, 400, origin);
@@ -15461,11 +17929,11 @@ async function handleUpdateSubmissionStatus(request, env, origin) {
       .bind(status, new Date().toISOString(), id)
       .run();
     /* The customer's tracking link exists from the moment the job is real, so
-       the quote email and the install invite can both carry it without either
-       of them having to write to the database to get one. Not cleared when an
-       order moves back OUT of won: the link stays valid, and /track refuses to
-       serve anything that is not currently won, so an un-won job goes dark
-       without burning a link that may already be in an inbox. */
+       the quote email can carry it without having to write to the database to
+       get one. Not cleared when an order moves back OUT of won: the link stays
+       valid, and /track refuses to serve anything that is not currently won,
+       so an un-won job goes dark without burning a link that may already be
+       in an inbox. */
     await ensureTrackToken(env, id);
   } else if (status === "lost") {
     await ensureLostColumns(env);
@@ -18364,8 +20832,10 @@ async function handleBriefing(request, env, path) {
       if (r.status) { const { status, ...rest } = r; return briefingJson({ ...rest, ...NO_SIDE_EFFECTS }, status); }
       return ok(r);
     }
-    /* JARVIS: the install invites for one customer, exactly as the CRM's
-       schedule builds them (same calendar_url). Read-only. */
+    /* JARVIS: upcoming installs for one customer. Read-only. Google Calendar
+       invite links were removed; this still returns the dates, address, and
+       stage so the voice flow can read the schedule. The path name is kept
+       so existing Jarvis callers do not 404. */
     if (path === "/api/briefing/install-invites") {
       const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
       if (!q) return briefingJson({ error: "q required", ...NO_SIDE_EFFECTS }, 400);
@@ -18375,7 +20845,7 @@ async function handleBriefing(request, env, path) {
       const toks = q.split(/\s+/).filter(Boolean);
       const rows = all.filter((i) => !i.done_at && toks.every((t) => String(i.customer_name || "").toLowerCase().includes(t)));
       return ok({ q, installs: rows.map((i) => ({ id: i.id, submission_id: i.submission_id, customer: i.customer_name,
-        item: i.item, install_date: i.install_date, days: i.days, address: i.address, calendar_url: i.calendar_url })) });
+        item: i.item, install_date: i.install_date, days: i.days, address: i.address })) });
     }
     /* JARVIS: plan / re-plan a won order's build from one anchor date.
        Without confirm:true it is a preview and writes nothing. With it, the
@@ -18521,7 +20991,19 @@ export default {
         }
         return await handlePortal(request, env, origin, path, {
           json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin: requireOwner,
-          orderHasDeposit, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission
+          orderHasDeposit, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
+          createInvoice: handleCreateInvoice, listInvoices: handleListInvoices,
+          syncInvoice: handleSyncInvoice, addPayment: handleAddPayment,
+          customerBalances: handleCustomerBalances,
+          editCrmNote, deleteCrmNote, listNoteEdits, editCustomerNotes, chooseQuote,
+          addInstall: handleAddInstall, deleteInstall: handleDeleteInstall,
+          installDone: handleInstallDone, planBuild: handlePlanBuild,
+          deleteCall: handleDeleteCall, editInstall, clearDelay,
+          listPartnerActivity: async (request, env, origin, team) => {
+            const url = new URL(request.url);
+            const out = await listPartnerActivity(env, team, { limit: url.searchParams.get("limit") });
+            return json(out, 200, origin);
+          }
         });
       }
       if (path.startsWith("/admin/") && path !== "/admin/login" && path !== "/admin/logout") {
@@ -18652,6 +21134,15 @@ export default {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleSchedule(request, env, origin);
       }
+      {
+        const incWho = await requireAuth(request, env);
+        if (incWho && (path.startsWith("/admin/incentive-requests") || /\/admin\/customers\/\d+\/incentives/.test(path))) {
+          const inc = await handleAdminIncentiveRoutes(request, env, origin, path, request.method, {
+            json, sess: incWho
+          });
+          if (inc) return inc;
+        }
+      }
       if (path === "/admin/invoices" && request.method === "POST") {
         const who = await requireAuth(request, env);
         if (!who) return json({ error: "Unauthorized" }, 401, origin);
@@ -18688,10 +21179,11 @@ export default {
         return await handleSetPaymentSubmission(request, env, origin, pid);
       }
       if (path.startsWith("/admin/customers/") && path.endsWith("/payments") && request.method === "POST") {
-        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const whoPay = await requireAuth(request, env);
+        if (!whoPay) return json({ error: "Unauthorized" }, 401, origin);
         const id = Number(path.slice("/admin/customers/".length, -"/payments".length));
         if (!id) return json({ error: "Invalid id" }, 400, origin);
-        return await handleAddPayment(request, env, origin, id);
+        return await handleAddPayment(request, env, origin, id, whoPay);
       }
       if (path.startsWith("/admin/customers/") && path.endsWith("/balances") && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
