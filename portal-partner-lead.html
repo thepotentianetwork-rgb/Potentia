@@ -24,6 +24,12 @@
 .build-row{display:grid;grid-template-columns:110px 1fr;gap:10px;border-bottom:1px solid rgba(42,45,56,0.55);padding-bottom:6px}
 .build-row .il{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim);padding-top:3px}
 .build-row .iv{font-size:16px;color:var(--bright);font-weight:300}
+
+.consult-box{margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(90,169,230,0.35);background:rgba(90,169,230,0.08);border-radius:8px}
+.consult-box .consult-title{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#5aa9e6;margin-bottom:6px}
+.consult-box .consult-line{font-size:12px;color:var(--fg,#e8ecf4);margin-bottom:2px}
+.consult-box .consult-question{font-size:12px;color:var(--fg,#e8ecf4);margin-top:6px;white-space:pre-wrap}
+.order-summary.empty-design{color:var(--dim)}
 .install-line{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);letter-spacing:0.06em;text-transform:uppercase;margin-top:4px}
 </style>
 </head>
@@ -87,6 +93,11 @@ if (!TOKEN) location.href = 'portal-login.html';
 
 var ITEM_LABEL = { prep: 'Site prep', pour: 'Pour', gravel: 'Gravel pad', materials: 'Materials', shop: 'Shop build',
   shed: 'Install', concrete: 'Concrete' };
+var HEARD_LABELS = {
+  'word-of-mouth': 'Word of Mouth', 'facebook': 'Facebook', 'google': 'Google',
+  'display-shed': 'Our Display Shed'
+};
+
 var CALL_OUTCOME = { connected: 'Connected', voicemail: 'Voicemail', no_answer: 'No answer', busy: 'Busy', other: 'Other' };
 
 document.getElementById('logout-btn').addEventListener('click', function () {
@@ -142,6 +153,33 @@ function orderCard(s, installs){
   top.appendChild(date);
   top.appendChild(st);
   card.appendChild(top);
+  if (s.consult) {
+    var box = document.createElement('div');
+    box.className = 'consult-box';
+    var ctitle = document.createElement('div');
+    ctitle.className = 'consult-title';
+    ctitle.textContent = 'Requested a call back';
+    box.appendChild(ctitle);
+    if (s.best_time) {
+      var l1 = document.createElement('div');
+      l1.className = 'consult-line';
+      l1.textContent = 'Best time: ' + s.best_time;
+      box.appendChild(l1);
+    }
+    if (s.step) {
+      var l2 = document.createElement('div');
+      l2.className = 'consult-line';
+      l2.textContent = 'Was on: ' + s.step + (s.trigger === 'nudge' ? ' (stalled, we offered)' : '');
+      box.appendChild(l2);
+    }
+    if (s.question) {
+      var q = document.createElement('div');
+      q.className = 'consult-question';
+      q.textContent = '\u201c' + s.question + '\u201d';
+      box.appendChild(q);
+    }
+    card.appendChild(box);
+  }
   if (s.summary) {
     var sum = document.createElement('div');
     sum.className = 'order-summary';
@@ -162,6 +200,21 @@ function orderCard(s, installs){
     addBuildRow(rows, 'Roof color', b.colors.roof || '');
   }
   if (rows.childNodes.length) card.appendChild(rows);
+  var hasBuild = !!(s.summary || s.design_url || (b.w && b.l) || b.style || b.style_label || b.siding || b.roof);
+  if (!hasBuild) {
+    var empty = document.createElement('div');
+    empty.className = 'order-summary empty-design';
+    empty.textContent = 'No design details captured.';
+    card.appendChild(empty);
+  }
+  if (s.heard_about) {
+    var heardText = HEARD_LABELS[s.heard_about] || s.heard_about;
+    if (s.heard_about === 'other' && s.heard_about_other) heardText += ': ' + s.heard_about_other;
+    var heard = document.createElement('div');
+    heard.className = 'order-summary';
+    heard.textContent = 'Heard about us: ' + heardText;
+    card.appendChild(heard);
+  }
   (installs || []).forEach(function (i) {
     if (Number(i.submission_id) !== Number(s.id)) return;
     var line = document.createElement('div');
@@ -228,14 +281,17 @@ else {
     } else {
       var lab = document.createElement('p');
       lab.className = 'focus-label';
-      lab.textContent = 'Current design';
+      var latestBuild = !!(latest.summary || latest.design_url || (latest.build && ((latest.build.w && latest.build.l) || latest.build.style || latest.build.style_label)));
+      lab.textContent = (latest.consult && !latestBuild) ? 'Current request' : 'Current design';
       focus.appendChild(lab);
       var track = document.createElement('div');
       track.className = 'est-track';
       track.appendChild(orderCard(subs[0], d.installs || []));
       focus.appendChild(track);
       if (subs.length === 1) {
-        list.innerHTML = '<p class="empty">This is the only design on file.</p>';
+        list.innerHTML = (latest.consult && !latestBuild)
+          ? '<p class="empty">No earlier designs on file.</p>'
+          : '<p class="empty">This is the only design on file.</p>';
       } else {
         subs.slice(1).forEach(function (s) { list.appendChild(orderCard(s, d.installs || [])); });
       }

@@ -371,7 +371,7 @@ function renderCustomers(list, searching) {
     tdQuote.setAttribute('data-label', CustomersOpts.mode === 'partner' ? 'Design' : 'Latest Quote');
     if (CustomersOpts.mode === 'partner') {
       var sum = c.latest_summary || '';
-      tdQuote.textContent = sum || '—';
+      tdQuote.textContent = sum || (c.latest_is_consult ? 'Requested a call back' : '—');
     } else if (c.latest_quoted_price != null) {
       // Math.round, because the pricing engine returns full floating-point
       // dollars: an $8,944.147 in this column is a rendering bug, not a price.

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import worker from "./index.js";
-import { firstNameOrJob, partnerBuildPreview, partnerScheduleItem, hasMoneyFields } from "./portals.js";
+import { firstNameOrJob, partnerBuildPreview, partnerScheduleItem, partnerConsultPreview, hasMoneyFields } from "./portals.js";
 const SCHEMA = fs.readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
 
 function makeD1(db) {
@@ -252,6 +252,77 @@ test("partner lead list and detail: assigned lead opens with contact, design, no
   assert.equal((await call(env, "GET", "/portal/partner/leads/2", { token: t })).status, 404);
   assert.equal((await call(env, "GET", "/admin/customers/1", { token: t })).status, 403);
 });
+
+test("partner consult request: question and call-back details, no design, no money", async () => {
+  const { env, admin, db } = await setup();
+  const r = await mk(env, admin, { role: "partner", login: "rep@ab.com", name: "Rep", sales_team: "absolute_built" });
+  const t = (await call(env, "POST", "/portal/login", { body: { portal: "team", login: "rep@ab.com", password: r.password } })).data.token;
+  const now = new Date().toISOString();
+  db.exec(`INSERT INTO customers (id,name,phone,created_at,updated_at) VALUES (3,'Preview Consult','555-010-0199','${now}','${now}')`);
+  const details = JSON.stringify({
+    consult: true,
+    question: "When can we talk about a backyard shed? (preview question)",
+    bestTime: "Evenings after 6",
+    step: "size",
+    trigger: "button",
+    config: null,
+    permalink: null,
+    estimateAtRequest: 88888,
+    quotedPrice: 77777
+  });
+  db.prepare("INSERT INTO submissions (id,customer_id,name,email,details,status,created_at) VALUES (30,3,'Preview Consult','preview.consult@example.com',?,'new',?)").run(details, now);
+  assert.equal((await call(env, "POST", "/portal/share/3", { token: admin, body: { team: "absolute_built" } })).status, 200);
+
+  const list = await call(env, "GET", "/portal/partner/leads", { token: t });
+  assert.equal(list.status, 200);
+  const row = (list.data.leads || []).find((c) => c.id === 3);
+  assert.ok(row);
+  assert.equal(row.latest_is_consult, true);
+  assert.equal(hasMoneyFields(list.data), false);
+  assert.equal(JSON.stringify(list.data).includes("88888"), false);
+  assert.equal(JSON.stringify(list.data).includes("77777"), false);
+
+  const detail = await call(env, "GET", "/portal/partner/leads/3", { token: t });
+  assert.equal(detail.status, 200);
+  const sub = detail.data.submissions[0];
+  assert.equal(sub.consult, true);
+  assert.equal(sub.question, "When can we talk about a backyard shed? (preview question)");
+  assert.equal(sub.best_time, "Evenings after 6");
+  assert.equal(sub.step, "size");
+  assert.equal(sub.trigger, "button");
+  assert.equal(sub.design_url, null);
+  assert.equal(!!(sub.build && (sub.build.w || sub.build.style)), false);
+  assert.equal("estimateAtRequest" in sub, false);
+  assert.equal("quotedPrice" in sub, false);
+  assert.equal(hasMoneyFields(detail.data), false);
+  assert.equal(JSON.stringify(detail.data).includes("88888"), false);
+  assert.equal(JSON.stringify(detail.data).includes("77777"), false);
+});
+
+test("partnerConsultPreview keeps question/time/step, never estimateAtRequest", () => {
+  assert.equal(partnerConsultPreview({ consult: false, question: "no" }), null);
+  assert.equal(partnerConsultPreview(null), null);
+  const q = partnerConsultPreview({
+    consult: true,
+    question: "Q",
+    bestTime: "mornings",
+    step: "style",
+    trigger: "nudge",
+    heardAbout: "neighbor",
+    estimateAtRequest: 12345,
+    quotedPrice: 9
+  });
+  assert.equal(q.consult, true);
+  assert.equal(q.question, "Q");
+  assert.equal(q.best_time, "mornings");
+  assert.equal(q.step, "style");
+  assert.equal(q.trigger, "nudge");
+  assert.equal(q.heard_about, "neighbor");
+  assert.equal("estimateAtRequest" in q, false);
+  assert.equal("quotedPrice" in q, false);
+  assert.equal(hasMoneyFields(q), false);
+});
+
 
 test("firstNameOrJob: first name, or Job when empty", () => {
   assert.equal(firstNameOrJob("Stephanie Padilla"), "Stephanie");

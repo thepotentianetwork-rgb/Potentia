@@ -214,7 +214,7 @@ export function partnerScheduleItem(r, team, deps) {
 }
 
 
-const PARTNER_MONEY_KEY = /^(quoted_price|quotedPrice|latest_quoted_price|latest_consult_estimate|price|effective_price|redline|payments|payment|invoice|invoices|amount|total|balance|deposit|calendar_url)$/i;
+const PARTNER_MONEY_KEY = /^(quoted_price|quotedPrice|latest_quoted_price|latest_consult_estimate|estimateAtRequest|estimate_at_request|price|effective_price|redline|payments|payment|invoice|invoices|amount|total|balance|deposit|calendar_url)$/i;
 
 /* True when an object (recursively) carries a money or billing key.
    Used by the partner lead/schedule payloads and their tests. */
@@ -228,6 +228,21 @@ export function hasMoneyFields(value) {
 
 function parsePortalDetails(raw) {
   try { return JSON.parse(raw || "{}") || {}; } catch (e) { return {}; }
+}
+
+
+/* Non-money fields from a consult / call-back request. Admin shows these on
+   the customer card; the partner must too. Never includes estimateAtRequest. */
+export function partnerConsultPreview(details) {
+  if (!details || details.consult !== true) return null;
+  const q = { consult: true };
+  if (details.question) q.question = String(details.question);
+  if (details.bestTime) q.best_time = String(details.bestTime);
+  if (details.step) q.step = String(details.step);
+  if (details.trigger) q.trigger = String(details.trigger);
+  if (details.heardAbout) q.heard_about = String(details.heardAbout);
+  if (details.heardAboutOther) q.heard_about_other = String(details.heardAboutOther);
+  return q;
 }
 
 export function partnerLeadListItem(row, deps) {
@@ -273,7 +288,8 @@ export function partnerLeadSubmission(s, deps) {
     const u = deps.designLinkFor(details);
     if (u) design_url = u;
   }
-  return {
+  const consult = partnerConsultPreview(details);
+  const item = {
     id: s.id,
     status: s.status || "new",
     created_at: s.created_at || null,
@@ -281,6 +297,8 @@ export function partnerLeadSubmission(s, deps) {
     design_url,
     build: partnerBuildPreview(config)
   };
+  if (consult) Object.assign(item, consult);
+  return item;
 }
 
 /* deps: { json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin, orderHasDeposit, trackPayload } */
