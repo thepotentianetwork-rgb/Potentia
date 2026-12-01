@@ -22,3 +22,25 @@
 .temp-dormant{color:var(--silver);border-color:var(--dim);background:none}
 .temp-due{color:#5fd08a;border-color:rgba(95,208,138,0.5);background:rgba(95,208,138,0.14)}
 .temp.pinned{border-style:dashed}
+
+/* Clickable dropdowns for changing status / warmth from the header. */
+.cust-dd{position:relative;display:inline-flex;align-items:center}
+.cust-dd-btn{cursor:pointer;appearance:none;-webkit-appearance:none;background:inherit;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
+.cust-dd-btn:hover{filter:brightness(1.15)}
+.cust-dd-btn:focus-visible{outline:2px solid var(--sp-blue);outline-offset:2px}
+.cust-dd-btn:disabled{opacity:.6;cursor:default}
+.cust-dd-caret{display:inline-block;width:0;height:0;margin-left:4px;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4px solid currentColor;opacity:.75;flex-shrink:0}
+.cust-status-badge.cust-dd-btn{gap:7px}
+.cust-dd-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:188px;padding:6px;border:1px solid var(--dim, rgba(255,255,255,0.16));border-radius:10px;background:#15181f;box-shadow:0 10px 28px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px}
+.cust-dd-menu[hidden]{display:none}
+.cust-dd-opt{display:block;width:100%;text-align:left;appearance:none;border:0;background:transparent;color:var(--silver, #c5c8d0);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;padding:7px 9px;border-radius:6px;cursor:pointer}
+.cust-dd-opt:hover,.cust-dd-opt:focus-visible{background:rgba(255,255,255,0.06);color:#fff;outline:none}
+.cust-dd-opt.is-selected{color:#fff;background:rgba(44,192,253,0.12)}
+.cust-header-badge-msg{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;min-height:1em}
+.cust-header-badge-msg.is-ok{color:#5fd08a}
+.cust-header-badge-msg.is-err{color:#e0684f}
+.cust-header-badge-msg.is-busy{color:var(--silver, #c5c8d0)}
+@media (max-width:760px){
+  .cust-dd[data-kind="warmth"] .cust-dd-menu,
+  .cust-dd[data-kind="status"] .cust-dd-menu{min-width:min(220px, calc(100vw - 36px))}
+}
