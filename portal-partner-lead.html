@@ -189,11 +189,11 @@ function orderCard(s, installs){
 
 var params = new URLSearchParams(location.search);
 var id = params.get('id');
-if (!id) { location.href = 'portal-partner.html#leads'; }
+if (!id) { location.replace('portal-partner.html#leads'); }
 else {
   api('/portal/partner/leads/' + encodeURIComponent(id)).then(function (res) {
     if (!res.ok) {
-      document.getElementById('customer-name').textContent = res.status === 404 ? 'Lead not found' : 'Could not load this lead';
+      location.replace('portal-partner.html#leads');
       return;
     }
     var d = res.data || {};
@@ -301,8 +301,9 @@ else {
         wrap.appendChild(item);
       });
     }
-  }).catch(function () {
-    document.getElementById('customer-name').textContent = 'Could not reach the server';
+  }).catch(function (err) {
+    if (err && err.message === 'signed out') return;
+    location.replace('portal-partner.html#leads');
   });
 }
 </script>
