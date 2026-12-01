@@ -226,12 +226,12 @@ export function hasMoneyFields(value) {
   return hit;
 }
 
-function parseDetails(raw) {
+function parsePortalDetails(raw) {
   try { return JSON.parse(raw || "{}") || {}; } catch (e) { return {}; }
 }
 
 export function partnerLeadListItem(row, deps) {
-  const details = parseDetails(row.latest_details);
+  const details = parsePortalDetails(row.latest_details);
   const config = details.config || null;
   const summary = (deps && deps.configSummary && config) ? (deps.configSummary(config) || "") : "";
   let design_url = null;
@@ -265,7 +265,7 @@ export function partnerLeadListItem(row, deps) {
 }
 
 export function partnerLeadSubmission(s, deps) {
-  const details = parseDetails(s.details);
+  const details = parsePortalDetails(s.details);
   const config = details.config || null;
   const summary = (deps && deps.configSummary && config) ? (deps.configSummary(config) || "") : "";
   let design_url = null;
