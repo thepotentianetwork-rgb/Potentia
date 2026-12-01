@@ -627,12 +627,6 @@ function load() {
   });
 }
 
-renderViews();
-applyView();
-renderRanges();
-load();
-
-
 function start(opts) {
   ScheduleOpts = Object.assign({}, ScheduleOpts, opts || {});
   if (Object.prototype.hasOwnProperty.call(ScheduleOpts, "apiBase") && ScheduleOpts.apiBase != null) API_BASE = ScheduleOpts.apiBase;
