@@ -16,6 +16,9 @@
  *              403. Owner/admin is unchanged.
  *  builder  -> /portal/builder/*: only jobs assigned to them; clock in/out,
  *              expense photos, notes, install-date changes / delays.
+ *  build_partner -> same portal, but only jobs assigned to their crew, and
+ *              only on-site stages (prep/pour/gravel/install). No shop or
+ *              materials, no prices or payments, no other crews' jobs.
  *  customer -> /portal/customer/*: only their own won order, and only once a
  *              deposit is on it. Agreement, progress, warranties. Nothing else.
  */
@@ -25,7 +28,9 @@ import { shedStyleName } from "./quotelines.js";
 import { handlePartnerBilling } from "./partnerbilling.js";
 import { handlePartnerCrm } from "./partnercrm.js";
 
-export const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
+import { ensureCrewTables, listCrews, assignmentOf, setJobCrew, partnerSiteInstalls, shopOrderWithoutPrices, isBuilderLikeRole, isSiteItem } from "./crews.js";
+
+export const PORTAL_ROLES = ["sales", "builder", "customer", "partner", "build_partner"];
 
 /* PARTNER SALES TEAMS — outside companies that help sell sheds.
  *
@@ -148,6 +153,7 @@ export async function ensurePortalTables(env) {
   for (const c of ["shared_team TEXT", "shared_at TEXT", "temp_override TEXT", "follow_up_at TEXT"]) {
     try { await env.DB.prepare("ALTER TABLE customers ADD COLUMN " + c).run(); } catch (e) {}
   }
+  await ensureCrewTables(env);
   ensured.add(env.DB);
 }
 
@@ -398,7 +404,7 @@ export async function handlePortal(request, env, origin, path, deps) {
   if (path === "/portal/users") {
     if (!(await deps.requireAdmin(request, env))) return json({ error: "Unauthorized" }, 401, origin);
     if (method === "GET") {
-      const { results } = await env.DB.prepare("SELECT id, role, login, name, customer_id, disabled_at, created_at, needs_password, auto_created_at, sales_team FROM portal_users ORDER BY id").all();
+      const { results } = await env.DB.prepare("SELECT id, role, login, name, customer_id, disabled_at, created_at, needs_password, auto_created_at, sales_team, crew_id FROM portal_users ORDER BY id").all();
       return json({ users: results || [] }, 200, origin);
     }
     if (method === "POST") {
@@ -409,6 +415,14 @@ export async function handlePortal(request, env, origin, path, deps) {
       let customerId = null;
       const team = role === "partner" ? String(b.sales_team || "") : null;
       if (role === "partner" && !SALES_TEAMS[team]) return json({ error: "sales_team required" }, 400, origin);
+      let crewId = null;
+      if (role === "build_partner") {
+        await ensureCrewTables(env);
+        const crews = await listCrews(env);
+        const partner = crews.find((c) => c.kind === "partner");
+        if (!partner) return json({ error: "No build partner crew is set up" }, 500, origin);
+        crewId = partner.id;
+      }
       if (role === "customer") {
         customerId = Number(b.customer_id) || null;
         const c = customerId && await env.DB.prepare("SELECT id FROM customers WHERE id = ?").bind(customerId).first();
@@ -418,8 +432,8 @@ export async function handlePortal(request, env, origin, path, deps) {
       }
       const { password, password_source } = role === "customer" ? await customerPassword(env, customerId) : { password: generatePassword(), password_source: "random" };
       try {
-        await env.DB.prepare("INSERT INTO portal_users (role, login, name, pass_hash, customer_id, created_at, sales_team) VALUES (?,?,?,?,?,?,?)")
-          .bind(role, login, String(b.name || "").slice(0, 80), await hashPassword(password), customerId, now(), team).run();
+        await env.DB.prepare("INSERT INTO portal_users (role, login, name, pass_hash, customer_id, created_at, sales_team, crew_id) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(role, login, String(b.name || "").slice(0, 80), await hashPassword(password), customerId, now(), team, crewId).run();
       } catch (e) { return json({ error: "Login already exists" }, 409, origin); }
       /* The ONLY time the password exists in the clear. */
       return json({ ok: true, role, login, password, password_source }, 200, origin);
@@ -515,6 +529,25 @@ export async function handlePortal(request, env, origin, path, deps) {
       await env.DB.prepare("INSERT INTO job_assignments (submission_id, builder_id, assigned_at, assigned_by) VALUES (?,?,?,?) ON CONFLICT(submission_id) DO UPDATE SET builder_id=excluded.builder_id, assigned_at=excluded.assigned_at, assigned_by=excluded.assigned_by")
         .bind(sid, bu.id, now(), sess ? sess.name || "sales" : "owner").run();
       return json({ ok: true }, 200, origin);
+    }
+  }
+
+  // ---------- sales/admin: build partner crew assignment (won orders only) ----------
+  if (path === "/portal/crews" && method === "GET" && (role === "sales" || isAdmin)) {
+    return json({ crews: await listCrews(env) }, 200, origin);
+  }
+  const cm = path.match(/^\/portal\/jobs\/(\d+)\/crew$/);
+  if (cm && (role === "sales" || isAdmin)) {
+    const sid = Number(cm[1]);
+    if (method === "GET") {
+      const a = await assignmentOf(env, sid);
+      return json({ submission_id: sid, crew_id: a.crew_id, crew: a.crew, defaulted: a.defaulted }, 200, origin);
+    }
+    if (method === "POST") {
+      const b = await body();
+      const crewId = b.crew_id == null || b.crew_id === "" ? null : Number(b.crew_id);
+      const out = await setJobCrew(env, sid, crewId, sess ? sess.name || "sales" : "owner");
+      return json(out.error ? out : out, out.error ? (out.status || 400) : 200, origin);
     }
   }
 
@@ -757,46 +790,74 @@ export async function handlePortal(request, env, origin, path, deps) {
     return json({ error: "Not found" }, 404, origin);
   }
 
-  // ---------- builder ----------
+  // ---------- builder / build partner ----------
   if (path.startsWith("/portal/builder/")) {
-    if (role !== "builder") return json({ error: "Forbidden" }, 403, origin);
+    if (!isBuilderLikeRole(role)) return json({ error: "Forbidden" }, 403, origin);
     const uid = sess.uid;
+    const pu = await env.DB.prepare("SELECT id, role, crew_id FROM portal_users WHERE id=? AND disabled_at IS NULL").bind(uid).first();
+    const partnerCrew = role === "build_partner" || (pu && pu.role === "build_partner");
+    const crewId = pu && pu.crew_id != null ? Number(pu.crew_id) : null;
+    const jobMineSql = partnerCrew
+      ? "SELECT 1 AS ok FROM job_crew_assignments a JOIN submissions s ON s.id=a.submission_id WHERE a.submission_id=? AND a.crew_id=? AND s.status='won'"
+      : "SELECT 1 AS ok FROM job_assignments j JOIN submissions s ON s.id=j.submission_id WHERE j.submission_id=? AND j.builder_id=? AND s.status='won'";
+    const jobMineArg = partnerCrew ? crewId : uid;
+    async function isMine(sid) {
+      if (partnerCrew && !crewId) return null;
+      return env.DB.prepare(jobMineSql).bind(sid, jobMineArg).first();
+    }
     if (path === "/portal/builder/jobs" && method === "GET") {
-      const { results } = await env.DB.prepare(
-        `SELECT s.id, s.details, c.name AS customer_name, c.address, c.city, c.phone
-         FROM job_assignments j JOIN submissions s ON s.id=j.submission_id JOIN customers c ON c.id=s.customer_id
-         WHERE j.builder_id=? AND s.status='won' ORDER BY s.id DESC`).bind(uid).all();
+      let results;
+      if (partnerCrew) {
+        if (!crewId) return json({ jobs: [], crew: "Build partner" }, 200, origin);
+        results = (await env.DB.prepare(
+          `SELECT s.id, s.details, c.name AS customer_name, c.address, c.city, c.phone, c.email
+           FROM job_crew_assignments a JOIN submissions s ON s.id=a.submission_id JOIN customers c ON c.id=s.customer_id
+           WHERE a.crew_id=? AND s.status='won' ORDER BY s.id DESC`).bind(crewId).all()).results;
+      } else {
+        results = (await env.DB.prepare(
+          `SELECT s.id, s.details, c.name AS customer_name, c.address, c.city, c.phone
+           FROM job_assignments j JOIN submissions s ON s.id=j.submission_id JOIN customers c ON c.id=s.customer_id
+           WHERE j.builder_id=? AND s.status='won' ORDER BY s.id DESC`).bind(uid).all()).results;
+      }
       const jobs = [];
       for (const r of results || []) {
         let d = {}; try { d = JSON.parse(r.details) || {}; } catch (e) {}
-        const inst = (await env.DB.prepare("SELECT id, item, install_date, days, note, done_at FROM installs WHERE submission_id=? ORDER BY install_date").bind(r.id).all()).results || [];
+        let inst = (await env.DB.prepare("SELECT id, item, install_date, days, note, done_at FROM installs WHERE submission_id=? ORDER BY install_date").bind(r.id).all()).results || [];
+        if (partnerCrew) inst = partnerSiteInstalls(inst);
         const open = await env.DB.prepare("SELECT id, clock_in FROM time_entries WHERE submission_id=? AND builder_id=? AND clock_out IS NULL").bind(r.id, uid).first();
         const notes = (await env.DB.prepare("SELECT id, author, role, text, created_at FROM job_notes WHERE submission_id=? ORDER BY id DESC LIMIT 20").bind(r.id).all()).results || [];
-        const exps = (await env.DB.prepare("SELECT id, amount, note, created_at, photo IS NOT NULL AS has_photo FROM job_expenses WHERE submission_id=? AND builder_id=? ORDER BY id DESC").bind(r.id, uid).all()).results || [];
+        const exps = partnerCrew ? [] : ((await env.DB.prepare("SELECT id, amount, note, created_at, photo IS NOT NULL AS has_photo FROM job_expenses WHERE submission_id=? AND builder_id=? ORDER BY id DESC").bind(r.id, uid).all()).results || []);
         /* Build info only: NO price, redline cost, payments or pipeline. */
         jobs.push({ id: r.id, customer: r.customer_name, address: [r.address, r.city].filter(Boolean).join(", "), phone: r.phone,
+          email: partnerCrew ? (r.email || null) : undefined,
           summary: deps.configSummary ? deps.configSummary(d.config) : "", spec: deps.buildSpecLines ? deps.buildSpecLines(d.config) : [],
           design_url: deps.designLinkFor ? deps.designLinkFor(d) : null, installs: inst, clocked_in: open || null, notes, expenses: exps,
           /* Quote Customer Notes (details.notes) and consult questions — no prices. */
           customer_notes: typeof d.notes === "string" ? d.notes : "",
-          consult_question: (d.consult && d.question) ? String(d.question) : "" });
+          consult_question: (d.consult && d.question) ? String(d.question) : "",
+          on_site_only: !!partnerCrew });
       }
-      return json({ jobs }, 200, origin);
+      return json({ jobs, on_site_only: !!partnerCrew }, 200, origin);
     }
-    /* The quote / shop order the CRM opens (quote.html), for an assigned won job only. */
+    /* The quote / shop order the CRM opens (quote.html), for an assigned won job only.
+       Money is stripped here — this used to return the full admin submission. */
     const qm = path.match(/^\/portal\/builder\/jobs\/(\d+)\/quote$/);
     if (qm && method === "GET") {
       const sid = Number(qm[1]);
-      const mine = await env.DB.prepare("SELECT 1 AS ok FROM job_assignments j JOIN submissions s ON s.id=j.submission_id WHERE j.submission_id=? AND j.builder_id=? AND s.status='won'").bind(sid, uid).first();
+      const mine = await isMine(sid);
       if (!mine) return json({ error: "Not your job" }, 403, origin);
       if (!deps.getSubmission) return json({ error: "Not available" }, 501, origin);
-      return deps.getSubmission(request, env, origin, sid);
+      const raw = await deps.getSubmission(request, env, origin, sid);
+      if (!raw || !raw.ok) return raw;
+      const data = await raw.json();
+      return json(shopOrderWithoutPrices(data), 200, origin);
     }
     const jm = path.match(/^\/portal\/builder\/jobs\/(\d+)\/(clock|expenses|notes|dates|undelay)$/);
     if (jm && method === "POST") {
       const sid = Number(jm[1]);
-      const mine = await env.DB.prepare("SELECT 1 AS ok FROM job_assignments j JOIN submissions s ON s.id=j.submission_id WHERE j.submission_id=? AND j.builder_id=? AND s.status='won'").bind(sid, uid).first();
+      const mine = await isMine(sid);
       if (!mine) return json({ error: "Not your job" }, 403, origin);
+      if (partnerCrew && jm[2] === "expenses") return json({ error: "Forbidden" }, 403, origin);
       const b = await body();
       if (jm[2] === "clock") {
         const open = await env.DB.prepare("SELECT id FROM time_entries WHERE builder_id=? AND clock_out IS NULL").bind(uid).first();
@@ -822,7 +883,11 @@ export async function handlePortal(request, env, origin, path, deps) {
         return json(out.error ? out : { ok: true }, out.error ? 400 : 200, origin);
       }
       if (jm[2] === "dates") {
-        const out = await editInstall(env, { sid, installId: Number(b.install_id), date: b.date, days: b.days, reason: b.reason, delay: b.delay, author: sess.name || "builder", role: "builder" });
+        if (partnerCrew) {
+          const inst = await env.DB.prepare("SELECT item FROM installs WHERE id=? AND submission_id=?").bind(Number(b.install_id), sid).first();
+          if (!inst || !isSiteItem(inst.item)) return json({ error: "Shop and materials dates stay with ShedPro" }, 403, origin);
+        }
+        const out = await editInstall(env, { sid, installId: Number(b.install_id), date: b.date, days: b.days, reason: b.reason, delay: b.delay, author: sess.name || "builder", role: partnerCrew ? "build_partner" : "builder" });
         return json(out.error ? out : { ok: true, ...out }, out.error ? 400 : 200, origin);
       }
     }

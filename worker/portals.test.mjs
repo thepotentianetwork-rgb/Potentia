@@ -593,3 +593,76 @@ test("partnerSafeRenders keeps https elevations only and never returns prices", 
   assert.equal(partnerSafeRenders(null), null);
   assert.equal(partnerSafeRenders({ quotedPrice: 1 }), null);
 });
+
+test("build partner: assign only when won; default is ShedPro; partner sees only their on-site jobs", async () => {
+  const { env, admin, db } = await setup();
+  const now = new Date().toISOString();
+  db.exec(`INSERT INTO installs (submission_id,item,install_date,days,created_at) VALUES
+    (10,'materials','2026-12-10',1,'${now}'),
+    (10,'shop','2026-12-11',1,'${now}'),
+    (10,'shed','2026-12-12',2,'${now}'),
+    (11,'shed','2026-12-12',1,'${now}')`);
+  db.prepare("UPDATE submissions SET details=? WHERE id=10").run(JSON.stringify({
+    config: { style: "aframe", w: 10, l: 16 }, quotedPrice: 7200, redline: { sell: { base: 5000 } }
+  }));
+  const quoted = await call(env, "POST", "/portal/jobs/12/crew", { token: admin, body: { crew_id: 2 } });
+  assert.equal(quoted.status, 409);
+  const crews = (await call(env, "GET", "/portal/crews", { token: admin })).data.crews;
+  assert.ok(crews.some((c) => c.key === "shedpro"));
+  const partnerCrew = crews.find((c) => c.key === "build_partner");
+  assert.ok(partnerCrew);
+  const def = (await call(env, "GET", "/portal/jobs/10/crew", { token: admin })).data;
+  assert.equal(def.crew.key, "shedpro");
+  assert.equal(def.defaulted, true);
+  assert.equal((await call(env, "POST", "/portal/jobs/10/crew", { token: admin, body: { crew_id: partnerCrew.id } })).status, 200);
+  const after = (await call(env, "GET", "/portal/jobs/10/crew", { token: admin })).data;
+  assert.equal(after.crew.key, "build_partner");
+  const bp = await mk(env, admin, { role: "build_partner", login: "crew@partner.test", name: "Partner Lead" });
+  assert.equal(bp.ok, true);
+  const row = db.prepare("SELECT role, crew_id FROM portal_users WHERE login='crew@partner.test'").get();
+  assert.equal(row.role, "build_partner");
+  assert.equal(row.crew_id, partnerCrew.id);
+  const t = (await call(env, "POST", "/portal/login", { body: { portal: "team", login: "crew@partner.test", password: bp.password } })).data.token;
+  const jobs = (await call(env, "GET", "/portal/builder/jobs", { token: t })).data;
+  assert.equal(jobs.on_site_only, true);
+  assert.deepEqual(jobs.jobs.map((j) => j.id), [10]);
+  assert.deepEqual(jobs.jobs[0].installs.map((i) => i.item).sort(), ["shed"]);
+  assert.equal(JSON.stringify(jobs).includes("7200"), false);
+  assert.equal(JSON.stringify(jobs).includes("redline"), false);
+  assert.equal(JSON.stringify(jobs).includes("materials"), false);
+  /* Other won job stays ShedPro — partner cannot see it. */
+  assert.equal((await call(env, "POST", "/portal/builder/jobs/11/notes", { token: t, body: { text: "x" } })).status, 403);
+  /* Quote route no longer leaks prices. */
+  const q = await call(env, "GET", "/portal/builder/jobs/10/quote", { token: t });
+  assert.equal(q.status, 200);
+  const blob = JSON.stringify(q.data);
+  assert.equal(blob.includes("7200"), false);
+  assert.equal(blob.includes("redline"), false);
+  assert.equal(blob.includes("quotedPrice"), false);
+  const cfg = JSON.parse(q.data.submission.details);
+  assert.equal(cfg.config.w, 10);
+  /* Partner cannot move a shop date (none is listed; forged id is refused). */
+  const shop = db.prepare("SELECT id FROM installs WHERE submission_id=10 AND item='shop'").get();
+  assert.equal((await call(env, "POST", "/portal/builder/jobs/10/dates", { token: t, body: { install_id: shop.id, date: "2026-12-20" } })).status, 403);
+  /* Reset to ShedPro — partner list goes empty. */
+  assert.equal((await call(env, "POST", "/portal/jobs/10/crew", { token: admin, body: { crew_id: null } })).status, 200);
+  assert.deepEqual((await call(env, "GET", "/portal/builder/jobs", { token: t })).data.jobs.map((j) => j.id), []);
+});
+
+test("plan warns only when the same crew is double-booked on the same stage", async () => {
+  const { env, admin, db } = await setup();
+  const now = new Date().toISOString();
+  db.exec(`INSERT INTO installs (submission_id,item,install_date,days,created_at) VALUES (10,'shed','2026-12-15',2,'${now}')`);
+  const crews = (await call(env, "GET", "/portal/crews", { token: admin })).data.crews;
+  const partner = crews.find((c) => c.key === "build_partner");
+  await call(env, "POST", "/portal/jobs/10/crew", { token: admin, body: { crew_id: partner.id } });
+  await call(env, "POST", "/portal/jobs/11/crew", { token: admin, body: { crew_id: partner.id } });
+  /* Job 11, no foundation in details — install date is the anchor. Same day as job 10's install. */
+  const same = await call(env, "POST", "/admin/submissions/11/plan", { token: admin, body: { anchor_date: "2026-12-15", install_days: 1 } });
+  assert.equal(same.status, 200);
+  assert.ok((same.data.warnings || []).some((w) => w.item === "shed"), JSON.stringify(same.data.warnings));
+  /* ShedPro job on the same install day is not a conflict for the partner job. */
+  await call(env, "POST", "/portal/jobs/10/crew", { token: admin, body: { crew_id: null } });
+  const mixed = await call(env, "POST", "/admin/submissions/11/plan", { token: admin, body: { anchor_date: "2026-12-15", install_days: 1 } });
+  assert.equal((mixed.data.warnings || []).some((w) => w.item === "shed"), false);
+});

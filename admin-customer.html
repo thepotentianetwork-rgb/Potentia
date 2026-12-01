@@ -957,6 +957,14 @@ function renderPlanner(block, s, details, installs) {
       warn.textContent = 'This replaces ' + plan.replaces + ' booking(s) already on this order.';
       out.appendChild(warn);
     }
+    if (plan.warnings && plan.warnings.length) {
+      plan.warnings.forEach(function (w) {
+        var cw = document.createElement('div');
+        cw.className = 'plan-warn';
+        cw.textContent = w.message || 'This crew already has another job of the same kind on that day.';
+        out.appendChild(cw);
+      });
+    }
 
     var acts = document.createElement('div');
     acts.className = 'install-form';

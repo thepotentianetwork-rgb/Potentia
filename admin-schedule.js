@@ -102,6 +102,9 @@ var viewY = today.getFullYear();
 var viewM = today.getMonth();
 var picked = null;          // iso day the user tapped in the grid
 var LOADED = [];
+var CREWS = [];
+var CREW_FILTER = 'all';
+var LOADED_ALL = [];
 
 function rangeParams(r) {
   if (r.from === null) return '';
@@ -216,6 +219,14 @@ function jobRow(i) {
     name.textContent = i.customer_name || 'Unnamed customer';
   }
   body.appendChild(name);
+  if (i.crew_label && ScheduleOpts.mode !== 'partner') {
+    var tagc = document.createElement('span');
+    tagc.className = 'crew-tag';
+    tagc.style.borderColor = i.crew_color || 'var(--dim)';
+    tagc.style.color = i.crew_color || 'var(--silver)';
+    tagc.innerHTML = '<i style="background:' + (i.crew_color || '#888') + '"></i>' + schedEsc(i.crew_label);
+    name.appendChild(tagc);
+  }
 
   if (i.summary) {
     var sum = document.createElement('div');
@@ -234,6 +245,13 @@ function jobRow(i) {
     note.className = 'job-note';
     note.textContent = i.note;
     body.appendChild(note);
+  }
+  if (i.conflict) {
+    job.className += ' conflict';
+    var cw = document.createElement('div');
+    cw.className = 'job-conflict';
+    cw.textContent = (i.crew_label || 'This crew') + ' already has another ' + (ITEM_LABEL[i.item] || i.item).toLowerCase() + ' on this day.';
+    body.appendChild(cw);
   }
 
   var bits = [];
@@ -401,6 +419,14 @@ function renderCalendar(installs) {
   }).join('');
   host.appendChild(legend);
 
+  var conflicts = installs.filter(function (i) { return i.conflict; });
+  if (conflicts.length) {
+    var ban = document.createElement('p');
+    ban.className = 'conflict-banner';
+    ban.textContent = 'Same-crew double-book on this month: two jobs of the same kind on the same day for the same crew. Two crews on one day is fine.';
+    host.appendChild(ban);
+  }
+
   var head = document.createElement('div');
   head.className = 'cal-head';
   ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(function (d) {
@@ -429,6 +455,7 @@ function renderCalendar(installs) {
        was booked without counting squares. */
     cell.setAttribute('data-day', key);
     if (jobs.length) cell.style.background = calFill(jobs);
+    if (jobs.some(function (e) { return e.job.conflict; })) cell.className += ' conflict';
 
     var num = document.createElement('span');
     num.className = 'cal-num';
@@ -444,7 +471,9 @@ function renderCalendar(installs) {
       /* A continuing day says so, rather than repeating the name as though a
          second job started. */
       chip.textContent = entry.first ? who : '· ' + who;
-      chip.title = (ITEM_LABEL[entry.job.item] || '') + ' — ' + (entry.job.customer_name || '');
+      chip.title = (ITEM_LABEL[entry.job.item] || '') + ' — ' + (entry.job.customer_name || '') +
+        (entry.job.crew_label ? ' · ' + entry.job.crew_label : '') +
+        (entry.job.conflict ? ' · double-booked' : '');
       if (ScheduleOpts.mode === 'partner') {
         chip.style.cursor = 'pointer';
         chip.addEventListener('click', function (ev) {
@@ -602,6 +631,36 @@ document.getElementById('this-month').addEventListener('click', function () {
   load();
 });
 
+function filteredInstalls(rows) {
+  if (CREW_FILTER === 'all' || !CREW_FILTER) return rows.slice();
+  return rows.filter(function (i) { return i.crew_key === CREW_FILTER; });
+}
+function schedEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function renderCrewFilters() {
+  var el = document.getElementById('crew-filters');
+  if (!el) return;
+  if (!CREWS.length) { el.hidden = true; return; }
+  el.hidden = false;
+  var opts = [{ key: 'all', label: 'All crews', color: 'var(--silver)' }].concat(CREWS);
+  el.innerHTML = opts.map(function (c) {
+    var on = c.key === CREW_FILTER ? ' style="border-color:' + (c.color || 'var(--bright)') + ';color:var(--bright)"' : '';
+    return '<button type="button" class="range-btn" data-crew="' + schedEsc(c.key) + '"' + on + '>' + schedEsc(c.label) + '</button>';
+  }).join('');
+  el.querySelectorAll('[data-crew]').forEach(function (b) {
+    b.onclick = function () {
+      CREW_FILTER = b.getAttribute('data-crew');
+      renderCrewFilters();
+      LOADED = filteredInstalls(LOADED_ALL);
+      if (view === 'cal') { document.getElementById('list').innerHTML = ''; renderCalendar(LOADED); }
+      else { document.getElementById('cal').innerHTML = ''; renderList(LOADED, current === 'past'); }
+    };
+  });
+}
+
 function load() {
   var cal = view === 'cal';
   var q = cal ? monthParams()
@@ -613,7 +672,10 @@ function load() {
         '<p class="empty">Could not load the schedule.</p>';
       return;
     }
-    LOADED = res.data.installs || [];
+    LOADED_ALL = res.data.installs || [];
+    CREWS = res.data.crews || CREWS;
+    renderCrewFilters();
+    LOADED = filteredInstalls(LOADED_ALL);
     if (cal) {
       document.getElementById('list').innerHTML = '';
       renderCalendar(LOADED);
