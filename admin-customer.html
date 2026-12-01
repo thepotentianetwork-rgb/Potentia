@@ -387,6 +387,16 @@ select:focus{border-color:var(--sp-blue)}
     <input type="checkbox" id="share-team"> Assign lead to Absolute Built <span id="share-team-msg"></span>
   </label>
 
+  <section id="notes-section">
+    <p class="sec-label">Interactions</p>
+    <h2>Notes</h2>
+    <form class="note-form" id="note-form">
+      <textarea id="note-text" placeholder="Add a note — call notes, follow-ups, anything worth remembering…" required></textarea>
+      <button type="submit" class="btn">Add Note</button>
+    </form>
+    <div id="notes-list"><p class="empty">Loading…</p></div>
+  </section>
+
   <div id="focus-builds"></div>
   <button type="button" class="show-all-btn" id="show-all-btn" hidden></button>
 
@@ -458,16 +468,6 @@ select:focus{border-color:var(--sp-blue)}
     </form>
     <div class="call-count" id="call-count"></div>
     <div id="calls-list"><p class="empty">Loading…</p></div>
-  </section>
-
-  <section>
-    <p class="sec-label">Interactions</p>
-    <h2>Notes</h2>
-    <form class="note-form" id="note-form">
-      <textarea id="note-text" placeholder="Add a note — call notes, follow-ups, anything worth remembering…" required></textarea>
-      <button type="submit" class="btn">Add Note</button>
-    </form>
-    <div id="notes-list"><p class="empty">Loading…</p></div>
   </section>
 
   <section>
