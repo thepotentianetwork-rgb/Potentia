@@ -44,3 +44,63 @@
   .cust-dd[data-kind="warmth"] .cust-dd-menu,
   .cust-dd[data-kind="status"] .cust-dd-menu{min-width:min(220px, calc(100vw - 36px))}
 }
+
+/* Follow-up date, next to the warmth badge. */
+.cust-fu {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
+}
+.cust-fu-when {
+  appearance: none;
+  border: 1px dashed #c5d0c6;
+  background: #fff;
+  color: #4a5a4c;
+  font: 600 11px/1.2 Inter, system-ui, sans-serif;
+  padding: 5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cust-fu-when.has-date {
+  border-style: solid;
+  border-color: #8fb48a;
+  background: #f3faf3;
+  color: #1e4d2b;
+}
+.cust-fu.is-due .cust-fu-when.has-date {
+  border-color: #2f7a3e;
+  background: #e8f6ea;
+  color: #145522;
+}
+.cust-fu-input {
+  font: 12px/1.2 Inter, system-ui, sans-serif;
+  color: #1a2a1c;
+  border: 1px solid #c5d0c6;
+  border-radius: 8px;
+  padding: 4px 6px;
+  background: #fff;
+  max-width: 11.5em;
+}
+.cust-fu-clear {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #5a6a5c;
+  font: 600 11px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+  padding: 4px 2px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cust-fu-clear:hover { color: #1a2a1c; }
+.cust-fu-clear[hidden] { display: none; }
+.cust-fu-when:disabled,
+.cust-fu-input:disabled,
+.cust-fu-clear:disabled { opacity: .55; cursor: default; }
+@media (max-width: 720px) {
+  .cust-fu { width: 100%; }
+}

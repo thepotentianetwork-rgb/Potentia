@@ -30,15 +30,6 @@ h2{font-size:30px;font-weight:300;color:var(--bright);margin-bottom:8px}
 
 section{margin-bottom:56px}
 
-/* follow-up controls */
-.followup{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:0 0 44px;padding:20px 22px;border:1px solid var(--dim);background:rgba(255,255,255,0.02)}
-.followup .fu-field{display:flex;flex-direction:column;gap:7px}
-.followup label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:var(--dim);text-transform:uppercase}
-.followup select,.followup input[type="date"]{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:12px;padding:9px 11px;outline:none}
-.followup select:focus,.followup input[type="date"]:focus{border-color:var(--sp-blue)}
-.followup .fu-hint{flex:1 1 220px;font-size:13px;color:var(--silver);line-height:1.5;min-width:200px}
-.followup .fu-msg{font-family:'DM Mono',monospace;font-size:11px;color:#5fd08a}
-
 /* order history */
 .order-card{border:1px solid var(--dim);margin-bottom:16px;padding:20px 24px}
 /* SHOP VIEW (13 Oct 2026): the page opens on the build that matters (chosen,
