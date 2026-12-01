@@ -1,7 +1,7 @@
 /* AN ADDRESS YOU CAN POST SOMETHING TO.
  *
  * Four places composed one by hand and no two agreed. Three dropped the ZIP —
- * including the location on the Google Calendar invite, which is the address a
+ * including the address a
  * crew types into a phone on the morning of an install. The fourth kept it and
  * wrote "Riverton, UT, 84065".
  *
@@ -107,7 +107,7 @@ test('the CRM customer page reads the ZIP it is already sent', () => {
 test('the worker composes every address through this module', () => {
   const idx = readFileSync(path.join(ROOT, 'worker', 'index.js'), 'utf8');
   /* Any surviving hand-rolled address line in the worker. These are the two
-     that shipped without a ZIP: the calendar invite's location and the
+     that shipped without a ZIP: the schedule address and the
      schedule's. */
   const handmade = [...idx.matchAll(/\[\s*\w+\.address\s*,[^\]]*\]\s*\.filter\(Boolean\)\s*\.join/g)];
   assert.equal(handmade.length, 0,

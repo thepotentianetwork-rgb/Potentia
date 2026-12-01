@@ -1,4 +1,4 @@
-/* Jarvis's two briefing-key routes: install invites (read) and plan/replan (write, backup-gated).
+/* Jarvis's two briefing-key routes: upcoming installs (read) and plan/replan (write, backup-gated).
  * Run: node --experimental-sqlite --test worker/jarvisschedule.test.mjs */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,7 +44,7 @@ test('confirm without a fresh backup is refused', async () => {
   r = await call(env, 'POST', '/api/briefing/schedule', { ...plan, confirm: true });
   assert.equal(r.status, 428, 'an hour-old backup is not fresh');
 });
-test('confirm with a fresh backup writes, replan needs replace, invites come back', async () => {
+test('confirm with a fresh backup writes, replan needs replace, dates come back', async () => {
   const { db, env } = setup();
   db.exec("CREATE TABLE backup_log (at TEXT)"); db.prepare('INSERT INTO backup_log VALUES (?)').run(new Date().toISOString());
   let r = await call(env, 'POST', '/api/briefing/schedule', { ...plan, confirm: true });
@@ -57,8 +57,11 @@ test('confirm with a fresh backup writes, replan needs replace, invites come bac
   const inv = await call(env, 'GET', '/api/briefing/install-invites?q=nahui');
   assert.equal(inv.status, 200); assert.equal(inv.data.installs.length, n);
   const shed = inv.data.installs.find((i) => i.item === 'shed');
-  assert.match(shed.calendar_url, /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
-  assert.match(decodeURIComponent(shed.calendar_url), /nahui@x\.test/);
+  assert.equal(shed.item, 'shed');
+  assert.ok(shed.install_date, 'dates still come back for the voice flow');
+  assert.equal(shed.calendar_url, undefined);
+  const blob = JSON.stringify(inv.data);
+  assert.ok(!/calendar\.google\.com/.test(blob), blob);
 });
 test('unknown customer 404, GET on schedule 405, no key 401', async () => {
   const { env } = setup();

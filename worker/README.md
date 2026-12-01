@@ -953,7 +953,7 @@ concrete pour and shed install across every customer, grouped by date, with
 
 Each job shows the customer (tap through to their page), the build, the
 address, the note, how many days it takes, and the order it belongs to —
-plus **Call**, **Text**, **Map** and **Invite**. No second page load: the
+plus **Call**, **Text** and **Map**. No second page load: the
 endpoint returns everything the page draws.
 
 Two views, **Month** and **List**, remembered per device.
@@ -963,7 +963,7 @@ chip on its day. A multi-day install occupies every day it runs, not just the
 day it starts; a calendar that marks only start dates tells you the yard is
 free on a day it is not. Continuing days are prefixed with a dot so they do
 not read as a second job. Tap any day to open its jobs in full underneath,
-with Call, Text, Map and Invite. Arrows step the month; Today comes back.
+with Call, Text and Map. Arrows step the month; Today comes back.
 
 On a phone the chips become dots — a truncated name is worse than no name —
 and tapping the day shows them properly.
@@ -1009,8 +1009,7 @@ shop build.
 Concrete and gravel run in **different orders**: concrete is poured first so it
 cures while the shed is built; gravel needs no cure, so it goes in last. On the
 customer's tracking page a concrete pour is part of *Pre-build* and a gravel pad
-is part of *Build day*. Customers get calendar invites only for the days at
-their place (prep, pour, gravel pad, install).
+is part of *Build day*. Customers see those dates on their portal.
 
 Example — gravel, pad date Tue Oct 13 2026: materials Fri Oct 9 → shop build
 Mon Oct 12 → gravel pad Tue Oct 13 → install Wed Oct 14.
@@ -1027,42 +1026,16 @@ including in six timezones — local-time arithmetic moves a plain calendar day
 for anyone east of UTC, and this machine and Cloudflare both run in UTC where
 the wrong version looks identical.
 
-## Install invites
+## Google Calendar invites (removed)
 
-Once an order is **won** and an install date is booked, that install row has an
-**Invite ↗** button. It opens Google Calendar with the event already filled in:
+Google Calendar **Invite ↗** buttons used to open a pre-filled event with the
+customer as a guest. That is gone. Customers now see their dates on the
+portal, so the CRM no longer builds `calendar.google.com` links, and
+`INSTALL_CALENDAR_GUESTS` is unused.
 
-- Title — *Shed install — Hank Ellis* (or *Concrete pour —*)
-- Dates — the install date, spanning the number of days booked
-- Location — the customer's address, so it opens in maps from the phone
-- Description — the build, order number, customer's phone, and the install note
-- **Guests — the customer**, on site days only. A shop day is a day in your
-  own shop; an invite for it on the customer's calendar is an appointment for
-  a day when nothing happens at their house. The crew list
-  (`INSTALL_CALENDAR_GUESTS`) goes on every stage, shop days included.
-
-Press **Save** in Google Calendar and Google emails them the invite. That is
-what makes it an invite rather than a note to yourself.
-
-No API key, no OAuth, nothing to set up. The whole event travels in the link.
-
-To add crew to every invite, set `INSTALL_CALENDAR_GUESTS` as a Worker
-variable (not a secret — it is just addresses), comma separated. They are
-added after the customer.
-
-The two things that would quietly go wrong, both tested:
-
-- **An all-day event's end date is EXCLUSIVE.** A one-day install on the 15th
-  is `20261015/20261016`. Off by one here is not a crash — it is a customer
-  told the wrong day.
-- **The date is built in UTC.** Local-time arithmetic shifts the day for
-  anyone east of UTC, and since both this machine and Cloudflare run in UTC,
-  the wrong version looks identical here. The test runs the date logic in a
-  child process under six timezones, from Kiritimati to Midway.
-
-An install date the link builder cannot read produces no link, so the button
-is simply absent — rather than opening an empty calendar entry that looks like
-it worked.
+The schedule page and the customer page still show the booked dates themselves.
+The build-schedule message lists those dates and the tracking link; it no
+longer appends add-to-calendar URLs.
 
 ## Going live
 
@@ -1173,17 +1146,15 @@ invoice button sends nothing.
 
 ## Send Build Schedule
 
-On a won order with dates booked, **Send Build Schedule** opens the phone's
-text app addressed to the customer, with the message already written: each
-booked stage in plain words ("Gravel pad: Tue Oct 13 - at your place"), their
-private tracking link, and add-to-calendar links for the days at their place.
-**Copy Message** and **Email It** (when they have an email) appear beside it.
+On a won order with dates booked, **Send Build Schedule** (when that control
+is present) asks the worker for a message: each booked stage in plain words
+("Gravel pad: Tue Oct 13 - at your place") and their private tracking link.
+There are no add-to-calendar links; dates also appear on the customer portal.
 
 The message is written by the worker — `POST /admin/submissions/:id/schedule-message`,
 using `scheduleMessage()` in `schedulemsg.js` — not by the page. When Twilio is
 connected, that same function is what sends it automatically; only delivery
-changes. The customer's calendar links carry no guest list and none of the
-shop's notes, unlike the crew invites on the schedule.
+changes.
 
 
 ---

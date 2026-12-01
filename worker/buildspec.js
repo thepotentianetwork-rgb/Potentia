@@ -1,14 +1,11 @@
 /* WHAT TO BUILD, for the people building it.
  *
- * The install invite carried one line — "12x20 ft · gable · board-batten" —
- * which tells a crew where to go and nothing about what to make when they get
- * there. This turns the stored config into the spec a shop actually works
- * from: the specShell, then everything hung on it.
+ * A one-line summary — "12x20 ft · gable · board-batten" — tells a crew
+ * where to go and nothing about what to make when they get there. This turns
+ * the stored config into the spec a shop actually works from: the specShell,
+ * then everything hung on it.
  *
- * NO PRICES. The customer is a guest on every on-site day, the description is
- * the same for everyone on the event, and a calendar invite is the easiest
- * thing in the world to forward. The money lives behind the CRM login where
- * it already does.
+ * NO PRICES. The money lives behind the CRM login where it already does.
  *
  * Items are named through the SAME helpers the quote uses — doorDisplayName,
  * windowDisplayName, sidingDisplayName — so the shop reads "8' Roll-Up Garage
@@ -199,14 +196,12 @@ export function buildSpecLines(config) {
   return out;
 }
 
-/* THE 3D BUILD, openable by anyone on the invite.
+/* THE 3D BUILD, as a short link.
  *
  * Only ever the SHORT ?d= code. The other thing a permalink can carry is the
  * whole config base64'd into the fragment, which runs to thousands of
- * characters — and this is going into the query string of a Google Calendar
- * template link, where it would push the URL past what browsers and Google
- * will carry and truncate the description with it. A missing link costs a
- * click; a truncated one silently eats the spec above it.
+ * characters. A missing link costs a click; a truncated one silently eats
+ * whatever it was attached to.
  */
 export function designLinkFor(details, base) {
   const pl = sv(details && details.permalink);

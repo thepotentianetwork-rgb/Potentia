@@ -29,8 +29,7 @@ The CRM is five pages, reached from one nav menu:
 2. **Schedule** — a month calendar grid (six weeks of cells, Sunday first),
    plus list views: Next 7 days, Everything, Past. Each booked job shows a
    coloured stage tag, the customer's name, the build summary, the address, any
-   note, and a row of actions: Call, Text, Map, Invite (adds it to Google
-   Calendar), and Mark done.
+   note, and a row of actions: Call, Text, Map, and Mark done.
 
 3. **Activity** — a reverse-chronological feed of everything that happened:
    new orders, consult requests, designs saved, payments logged, invoices sent.

@@ -1,9 +1,8 @@
 /* HOW AN ADDRESS IS WRITTEN DOWN, in one place.
  *
  * Four places composed one by hand and no two agreed. Three dropped the ZIP
- * entirely — including the location on the Google Calendar invite, which is
- * the address a crew types into a phone on the morning of an install. The
- * fourth kept it and punctuated it "Riverton, UT, 84065".
+ * entirely — including the address a crew types into a phone on the morning
+ * of an install. The fourth kept it and punctuated it "Riverton, UT, 84065".
  *
  * A US address takes a COMMA between the street and the city and between the
  * city and the state, and a SPACE before the ZIP. Not a comma: "UT, 84065"

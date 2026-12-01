@@ -7,13 +7,9 @@
  * by hand today and one sent by Twilio tomorrow say the same thing.
  *
  * WHAT GOES IN: the customer's first name, each booked stage in plain words
- * with its date ("Gravel pad: Wed Oct 7"), their private tracking link, and an
- * "add to your calendar" link for each day that happens AT THEIR PLACE.
- *
- * WHAT STAYS OUT: the shop's own calendar links. Those carry the crew's guest
- * list and the shop's internal notes; a customer who opened one and pressed
- * Save would invite the crew from their own account. The customer gets their
- * own links instead — no guests, no notes, just the day and the address.
+ * with its date ("Gravel pad: Wed Oct 7"), and their private tracking link.
+ * Dates also appear on the customer portal, so this message does not include
+ * calendar-invite links.
  *
  * PLAIN ASCII in the text body on purpose. One curly quote or bullet switches
  * a text message to a different encoding that fits 70 characters per segment
@@ -22,7 +18,7 @@
  * Dates are plain calendar days, formatted in UTC so "the 7th" never becomes
  * "the 6th" on the way through anyone's clock.
  */
-import { googleCalendarUrl, isOnSite } from "./calendar.js";
+import { isOnSite } from "./calendar.js";
 
 /* What each stage is called in a message to a customer. Off-site days say
    where they happen, so nobody waits at home for a shop day. */
@@ -94,7 +90,7 @@ function smAscii(s) {
  *   firstName  greeting; optional
  *   installs   the order's install rows (item, install_date, days, done_at, id)
  *   trackUrl   their private tracking page
- *   address    where on-site days happen, for the calendar links
+ *   address    unused; kept so callers do not have to change
  *   shopPhone  how to reach the shop
  * Returns { stages, calendar, text, subject } — text is the same body for a
  * text message and an email. */
@@ -102,23 +98,9 @@ export function scheduleMessage({ firstName, installs, trackUrl, address, shopPh
   const stages = smStages(installs);
   const name = String(firstName || '').trim();
 
-  /* Kept short: every character here is in the text message too, twice
-     over once encoded. The tracking link is already in the message body. */
-  const calendar = stages.filter((s) => s.on_site && !s.done).map((s) => ({
-    item: s.item,
-    label: s.label,
-    url: googleCalendarUrl({
-      title: 'ShedPro: ' + s.label,
-      installDate: s.date,
-      days: s.days,
-      details: smAscii((s.item === 'shed'
-        ? 'Our crew delivers and sets up your shed.'
-        : 'Our crew will be at your place for the ' + s.label.toLowerCase() + '.') +
-        (shopPhone ? '\nQuestions? ' + shopPhone : '')),
-      location: address || '',
-      guests: []
-    })
-  })).filter((c) => c.url);
+  /* Google Calendar invite links used to be appended here. Customers now
+     see their dates on the portal, so the message is just the schedule. */
+  const calendar = [];
 
   const lines = [];
   lines.push((name ? 'Hi ' + name + '! ' : 'Hi! ') + "Here's your ShedPro build schedule:");
@@ -133,11 +115,6 @@ export function scheduleMessage({ firstName, installs, trackUrl, address, shopPh
   if (trackUrl) {
     lines.push('');
     lines.push('Follow your build anytime: ' + trackUrl);
-  }
-  if (calendar.length) {
-    lines.push('');
-    lines.push('Add to your calendar:');
-    calendar.forEach((c) => lines.push(c.label + ': ' + c.url));
   }
   lines.push('');
   lines.push('Dates can shift a day with weather; we will let you know.' +
