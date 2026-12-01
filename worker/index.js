@@ -50,6 +50,7 @@ import { loadBriefing, loadEmails, loadLeadDetail, loadRows, buildBriefing, buil
 import { runAutoDormant, ensureStatusChangedColumn } from "./dormant.js";
 import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
+import { ensureCrewTables, crewMap, annotateSchedule, warningsForStages } from "./crews.js";
 
 // Every (style, width) combination the designer's DOOR_SIZES catalog offers
 // a tile for — kept in sync with that catalog by hand, same as WINDOW_CATALOG
@@ -1193,8 +1194,9 @@ async function handlePlanBuild(request, env, origin, submissionId) {
     "SELECT id, item, install_date FROM installs WHERE submission_id = ?"
   ).bind(submissionId).all();
 
+  const warnings = await warningsForStages(env, submissionId, stages);
   if (!body.confirm) {
-    return json({ ok: true, preview: true, replaces: (existing || []).length, ...shape }, 200, origin);
+    return json({ ok: true, preview: true, replaces: (existing || []).length, warnings, ...shape }, 200, origin);
   }
 
   /* Replacing is the normal case — dates slip and the whole run moves — but
@@ -1219,7 +1221,7 @@ async function handlePlanBuild(request, env, origin, submissionId) {
      install invite is built straight after it — so the link has to exist by
      now. Idempotent: an order won first already has one and keeps it. */
   await ensureTrackToken(env, submissionId);
-  return json({ ok: true, booked: stages.length, replaced: (existing || []).length, ...shape }, 200, origin);
+  return json({ ok: true, booked: stages.length, replaced: (existing || []).length, warnings, ...shape }, 200, origin);
 }
 
 /* GET /admin/activity — what has happened lately, newest first.
@@ -1349,6 +1351,8 @@ async function handleActivity(request, env, origin) {
 async function handleSchedule(request, env, origin) {
   await ensureInstallsTable(env);
   await ensureSubmissionAdjustColumns(env);
+  await ensureCrewTables(env);
+  const crews = await crewMap(env);
 
   const url = new URL(request.url);
   const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
@@ -1372,10 +1376,12 @@ async function handleSchedule(request, env, origin) {
     `SELECT i.id, i.submission_id, i.item, i.install_date, i.days, i.note, i.created_at, i.done_at,
             c.id AS customer_id, c.name AS customer_name, c.email AS customer_email,
             c.phone AS customer_phone, c.address, c.city, c.state, c.zip,
-            s.details, s.status AS order_status
+            s.details, s.status AS order_status,
+            a.crew_id AS assigned_crew_id
      FROM installs i
      JOIN submissions s ON i.submission_id = s.id
-     JOIN customers c ON s.customer_id = c.id` +
+     JOIN customers c ON s.customer_id = c.id
+     LEFT JOIN job_crew_assignments a ON a.submission_id = i.submission_id` +
     " WHERE " + where.join(" AND ") +
     " ORDER BY i.install_date ASC, i.id ASC";
 
@@ -1405,6 +1411,7 @@ async function handleSchedule(request, env, origin) {
       /* The build's own price, not the customer's running total — this is a
          list of jobs, and what each one is worth is the useful figure. */
       quoted_price: details.quotedPrice != null ? Number(details.quotedPrice) : null,
+      assigned_crew_id: r.assigned_crew_id != null ? Number(r.assigned_crew_id) : null,
       calendar_url: googleCalendarUrl({
         title: installTitle(r.item, r.customer_name),
         installDate: r.install_date,
@@ -1419,7 +1426,7 @@ async function handleSchedule(request, env, origin) {
     };
   });
 
-  return json({ installs }, 200, origin);
+  return json({ installs: annotateSchedule(installs, crews), crews: crews.list }, 200, origin);
 }
 
 /* Everything an invoice needs, gathered and priced, without sending anything.
@@ -2481,7 +2488,8 @@ async function handleAddInstall(request, env, origin, submissionId) {
   )
     .bind(submissionId, item, installDate, days, note || null, now)
     .run();
-  return json({ ok: true, id: res.meta.last_row_id }, 200, origin);
+  const warnings = await warningsForStages(env, submissionId, [{ item, install_date: installDate, days }]);
+  return json({ ok: true, id: res.meta.last_row_id, warnings }, 200, origin);
 }
 
 async function handleDeleteInstall(request, env, origin, id) {
@@ -6712,6 +6720,10 @@ export default {
           const b = await request.json().catch(() => ({}));
           const out = await editInstall(env, { installId: Number(em[1]), date: b.date, days: b.days, reason: b.reason, delay: !!b.delay,
             author: (who && who.name) || (who && who.role === "sales" ? "Advisor" : "Owner"), role: who && who.role === "sales" ? "sales" : "admin" });
+          if (!out.error && out.submission_id) {
+            const inst = await env.DB.prepare("SELECT item, install_date, days FROM installs WHERE id=?").bind(Number(em[1])).first();
+            if (inst) out.warnings = await warningsForStages(env, out.submission_id, [inst]);
+          }
           return json(out, out.error ? 400 : 200, origin);
         }
         const sm = path.match(/^\/admin\/submissions\/(\d+)\/(schedule-view|undelay)$/);
