@@ -29,6 +29,13 @@
 .consult-box .consult-title{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#5aa9e6;margin-bottom:6px}
 .consult-box .consult-line{font-size:12px;color:var(--fg,#e8ecf4);margin-bottom:2px}
 .consult-box .consult-question{font-size:12px;color:var(--fg,#e8ecf4);margin-top:6px;white-space:pre-wrap}
+
+.cust-notes-list{display:flex;flex-direction:column;gap:10px;margin:0 0 8px}
+.cust-notes-item{padding:10px 12px;border:1px solid rgba(90,169,230,0.35);background:rgba(90,169,230,0.08);border-radius:8px}
+.cust-notes-item .cust-k{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#5aa9e6;margin:0 0 6px}
+#customer-notes-section{margin:18px 0 8px}
+#notes-section{margin:8px 0 24px}
+
 .order-summary.empty-design{color:var(--dim)}
 .install-line{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);letter-spacing:0.06em;text-transform:uppercase;margin-top:4px}
 
@@ -97,8 +104,14 @@
     <div class="info-item"><div class="il">Customer Since</div><div class="iv" id="c-since">—</div></div>
   </div>
 
+  <section id="customer-notes-section">
+    <p class="sec-label">From the customer</p>
+    <h2>Customer Notes</h2>
+    <div id="customer-notes-list"><p class="empty">Loading…</p></div>
+  </section>
+
   <section id="notes-section">
-    <p class="sec-label">Interactions</p>
+    <p class="sec-label">Our team</p>
     <h2>Notes</h2>
     <form class="note-form" id="note-form">
       <textarea id="note-text" placeholder="Add a note — call notes, follow-ups, anything worth remembering…" required></textarea>
@@ -640,6 +653,76 @@ function renderInstallBlock(card, s, installs) {
   card.appendChild(block);
 }
 
+
+function consultItemFor(s) {
+  if (!s || !s.consult) return null;
+  var box = document.createElement('div');
+  box.className = 'cust-notes-item consult-box';
+  var ctitle = document.createElement('div');
+  ctitle.className = 'cust-k consult-title';
+  ctitle.textContent = 'Requested a call back';
+  box.appendChild(ctitle);
+  if (s.best_time) {
+    var l1 = document.createElement('div');
+    l1.className = 'consult-line';
+    l1.textContent = 'Best time: ' + s.best_time;
+    box.appendChild(l1);
+  }
+  if (s.step) {
+    var l2 = document.createElement('div');
+    l2.className = 'consult-line';
+    l2.textContent = 'Was on: ' + s.step + (s.trigger === 'nudge' ? ' (stalled, we offered)' : '');
+    box.appendChild(l2);
+  }
+  if (s.question) {
+    var q = document.createElement('div');
+    q.className = 'consult-question';
+    q.textContent = '\u201c' + s.question + '\u201d';
+    box.appendChild(q);
+  }
+  return box;
+}
+function renderCustomerNotesSection(subs) {
+  var host = document.getElementById('customer-notes-list');
+  if (!host) return;
+  host.innerHTML = '';
+  host.className = 'cust-notes-list';
+  var any = false;
+  (subs || []).forEach(function (s) {
+    var consult = consultItemFor(s);
+    var hasQuoteNotes = !!(s.customer_notes && String(s.customer_notes).trim());
+    if (!consult && !hasQuoteNotes && !(s.quoted_price != null || s.quotedPrice != null || s.status === 'quoted' || s.status === 'won' || s.status === 'new' || s.status === 'contacted')) return;
+    /* Always offer quote Customer Notes on a real order; consult-only still shows the question. */
+    if (!consult && !hasQuoteNotes && !s.summary && !s.design_url && !(s.build && (s.build.w || s.build.style))) {
+      /* consult-only already handled; bare shells with no design still get an add box if they have a quote path */
+    }
+    if (consult) {
+      var tag = document.createElement('div');
+      tag.className = 'cust-k';
+      tag.style.marginBottom = '8px';
+      tag.textContent = 'Quote #' + s.id;
+      consult.insertBefore(tag, consult.firstChild);
+      host.appendChild(consult);
+      any = true;
+    }
+    if (hasQuoteNotes || s.status === 'quoted' || s.status === 'won' || s.status === 'contacted' || (s.summary || s.design_url)) {
+      var wrap = document.createElement('div');
+      wrap.className = 'cust-notes-item';
+      var k = document.createElement('div');
+      k.className = 'cust-k';
+      k.textContent = 'Customer Notes (on the quote) \u00b7 quote #' + s.id;
+      wrap.appendChild(k);
+      wrap.appendChild(customerNotesBlock(s));
+      host.appendChild(wrap);
+      any = true;
+    }
+  });
+  if (!any) {
+    host.innerHTML = '<p class="empty">No notes from the customer yet. Consult questions and quote Customer Notes will show up here.</p>';
+  }
+}
+
+
 function orderCard(s, installs){
   var card = document.createElement('div');
   card.className = 'order-card' + (s.status === 'won' ? ' won-card' : ' focus-card');
@@ -681,7 +764,7 @@ function orderCard(s, installs){
       q.textContent = '\u201c' + s.question + '\u201d';
       box.appendChild(q);
     }
-    card.appendChild(box);
+    /* Consult / call-back is shown in Customer Notes, above team notes. */
   }
   if (s.summary) {
     var sum = document.createElement('div');
@@ -766,7 +849,7 @@ function orderCard(s, installs){
   quoteLink.textContent = 'Generate Quote';
   actions.appendChild(quoteLink);
   card.appendChild(actions);
-  card.appendChild(customerNotesBlock(s));
+  /* Quote Customer Notes are shown in the Customer Notes section at the top. */
   var hasInstalls = (installs || []).some(function (i) { return Number(i.submission_id) === Number(s.id); });
   if (s.status === 'won' || hasInstalls || s.status === 'new' || s.status === 'contacted' || s.status === 'quoted') {
     renderInstallBlock(card, s, installs);
@@ -788,6 +871,7 @@ function paintLead(d) {
     document.getElementById('fu-temp').value = c.temp_override || '';
     document.getElementById('fu-date').value = c.follow_up_at || '';
     var subs = d.submissions || [];
+    renderCustomerNotesSection(subs);
     var latest = subs[0];
 
     var nd = document.getElementById('new-design-wrap');

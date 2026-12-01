@@ -1,5 +1,6 @@
-/* Notes must sit directly below the customer/client info block, above
- * quotes, payments, invoices, history, and the call log.
+/* Notes placement: customer info, then Customer Notes (what they
+ * wrote/asked), then the team Notes + add-note form, then work-order
+ * info, then history / calls / billing.
  * Run: node --test tests/crm-notes-placement.test.mjs
  */
 import assert from "node:assert/strict";
@@ -10,69 +11,90 @@ import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function idx(html, re) {
-  const m = html.match(re);
-  return m ? m.index : -1;
-}
-
-test("admin-customer.html: Notes sit under the info block and above quotes, history, calls, payments", () => {
+test("admin-customer.html: Customer Notes under info, team Notes next, then quotes and history", () => {
   const html = fs.readFileSync(path.join(root, "admin-customer.html"), "utf8");
   const info = html.indexOf('class="info-grid"');
+  const cust = html.indexOf('id="customer-notes-section"');
   const notes = html.indexOf('id="notes-section"');
   const form = html.indexOf('id="note-form"');
   const quotes = html.indexOf('id="focus-builds"');
   const history = html.indexOf('id="history-section"');
   const calls = html.indexOf(">Call Log<");
   const payments = html.indexOf(">Payments<");
-  assert.ok(info > 0 && notes > 0 && form > 0);
-  assert.ok(notes > info, "Notes should follow the info grid");
+  assert.ok(info > 0 && cust > 0 && notes > 0 && form > 0);
+  assert.ok(cust > info, "Customer Notes should follow the info grid");
+  assert.ok(notes > cust, "team Notes should follow Customer Notes");
   assert.ok(form > notes, "Add Note form stays inside the Notes section");
   assert.ok(quotes > notes, "quotes/current design should follow Notes");
   assert.ok(history > notes && calls > notes && payments > notes);
-  // still only one notes form
   assert.equal((html.match(/id="note-form"/g) || []).length, 1);
   assert.match(html, /document\.getElementById\('note-form'\)\.addEventListener\('submit'/);
+  assert.match(html, /id="customer-notes-list"/);
+  assert.match(html, /renderCustomerNotesSection/);
 });
 
-test("portal-partner-lead.html: Notes sit under the info block and above design, history, call log", () => {
+test("portal-partner-lead.html: Customer Notes under info, team Notes next, then design and history", () => {
   const html = fs.readFileSync(path.join(root, "portal-partner-lead.html"), "utf8");
   const info = html.indexOf('class="info-grid"');
+  const cust = html.indexOf('id="customer-notes-section"');
   const notes = html.indexOf('id="notes-section"');
+  const form = html.indexOf('id="note-form"');
   const quotes = html.indexOf('id="focus-builds"');
   const history = html.indexOf('id="history-section"');
   const calls = html.indexOf(">Call Log<");
-  assert.ok(info > 0 && notes > 0);
-  assert.ok(notes > info);
+  assert.ok(info > 0 && cust > 0 && notes > 0);
+  assert.ok(cust > info);
+  assert.ok(notes > cust);
+  assert.ok(form > notes);
   assert.ok(quotes > notes && history > notes && calls > notes);
   assert.match(html, /id="notes-list"/);
+  assert.match(html, /id="customer-notes-list"/);
+  assert.match(html, /renderCustomerNotesSection/);
+  assert.match(html, /Requested a call back/);
 });
 
-test("crm-client.html: Notes sit under Details and above work, calls, payments", () => {
+test("crm-client.html: customer-origin blocks under Details, team Notes next, then work and billing", () => {
   const html = fs.readFileSync(path.join(root, "crm-client.html"), "utf8");
   const details = html.indexOf("<h3>Details</h3>");
+  const inquiry = html.indexOf('id="inquiry-section"');
+  const intake = html.indexOf("<h3>Onboarding Sheet</h3>");
   const notes = html.indexOf('id="notes-section"');
   const form = html.indexOf('id="note-form"');
   const work = html.indexOf("Work &amp; Edit Requests");
   const calls = html.indexOf("<h3>Call Log</h3>");
   const payments = html.indexOf("<h3>Payments</h3>");
   assert.ok(details > 0 && notes > details);
+  assert.ok(inquiry > details && inquiry < notes, "Original Inquiry is a customer-origin block above team Notes");
+  assert.ok(intake > details && intake < notes, "Onboarding Sheet is a customer-origin block above team Notes");
   assert.ok(form > notes);
   assert.ok(work > notes && calls > notes && payments > notes);
   assert.equal((html.match(/id="note-form"/g) || []).length, 1);
   assert.match(html, /el\('note-form'\)\.addEventListener\('submit'/);
 });
 
-test("portal-builder.html: Notes sit under job contact/spec, above dates and expenses, add-note still wired", () => {
+test("portal-builder.html: contact, Customer Notes, team Notes + add-note, then work order info", () => {
   const html = fs.readFileSync(path.join(root, "portal-builder.html"), "utf8");
-  const contact = html.indexOf("j.address");
-  const notes = html.indexOf('>Notes</p>');
-  const dates = html.indexOf("Shop &amp; install dates");
-  const expenses = html.indexOf(">Expenses</p>");
-  const add = html.indexOf('data-note');
+  const jbody = html.indexOf('<div class="jbody">');
+  const contact = html.indexOf("j.address", jbody);
+  const cust = html.indexOf("Customer Notes", jbody);
+  const notes = html.indexOf(">Notes</p>", jbody);
+  const add = html.indexOf("data-note", jbody);
+  const spec = html.indexOf("j.spec&&j.spec.length", jbody);
+  const quoteBtn = html.indexOf("Open quote / shop order", jbody);
+  const dates = html.indexOf("Shop &amp; install dates", jbody);
+  const expenses = html.indexOf(">Expenses</p>", jbody);
   const handler = html.indexOf("querySelector('[data-note]').onclick");
-  assert.ok(contact > 0 && notes > 0);
-  assert.ok(notes > contact, "Notes follow the job contact line");
+  assert.ok(jbody > 0 && contact > 0 && cust > 0 && notes > 0);
+  assert.ok(cust > contact, "Customer Notes follow the job contact line");
+  assert.ok(notes > cust, "team Notes follow Customer Notes");
+  assert.ok(add > notes, "Add note control stays with team Notes");
+  assert.ok(spec > notes && quoteBtn > notes, "build spec and quote follow Notes");
   assert.ok(dates > notes, "install dates follow Notes");
-  assert.ok(expenses > notes, "expenses follow Notes");
-  assert.ok(add > 0 && handler > 0, "Add note control and handler remain");
+  assert.ok(expenses > dates, "expenses follow dates");
+  assert.ok(handler > 0, "Add note handler remains");
+  assert.match(html, /j\.customer_notes/);
+  assert.match(html, /j\.consult_question/);
+  assert.match(html, /n\.role==='customer'/);
+  assert.match(html, /n\.role!=='customer'/);
+  assert.equal((html.match(/data-note/g) || []).length, 2); // button attr + handler selector
 });
