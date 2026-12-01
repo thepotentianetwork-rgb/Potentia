@@ -8,120 +8,15 @@
 <link rel="icon" href="shedpro-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syncopate:wght@400;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin-shell.css">
+<link rel="stylesheet" href="admin-schedule.css">
 <style>
-*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-:root{
-  --black:#040407;--deep:#08080f;--chrome:#c8cdd6;--silver:#8a909e;--bright:#e8ecf4;--dim:#2a2d38;
-  --sp-blue:#2cc0fd;--sp-blue-deep:#1c8fc2;--sp-orange:#f6941f;--sp-green:#3ddc97;
-}
-body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond',serif;min-height:100vh}
-[hidden]{display:none !important}
-
-header{border-bottom:1px solid var(--dim);border-image:linear-gradient(90deg,var(--sp-blue),var(--sp-orange)) 1;padding:20px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-.h-brand{display:flex;align-items:center;gap:14px}
-.h-brand img{width:34px;height:34px;object-fit:contain}
-.h-brand-text{display:flex;flex-direction:column;gap:2px}
-.h-title{font-family:'Syncopate',sans-serif;font-size:12px;letter-spacing:0.2em;color:var(--bright)}
-.h-sub{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:var(--silver);text-transform:uppercase}
-.h-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.tab{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:var(--silver);background:none;border:1px solid var(--dim);padding:9px 16px;cursor:pointer}
-.tab.on{border-color:var(--sp-blue);color:var(--black);background:var(--sp-blue);font-weight:700}
-.logout{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.15em;color:var(--silver);text-transform:uppercase;background:none;border:1px solid var(--dim);padding:9px 18px;cursor:pointer;transition:all 0.3s}
-.logout:hover{border-color:var(--sp-blue);color:var(--bright)}
-
-main{max-width:1000px;margin:0 auto;padding:48px 40px 100px}
-.sec-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.4em;color:var(--dim);text-transform:uppercase;margin-bottom:8px}
-h2{font-size:30px;font-weight:300;color:var(--bright);margin-bottom:6px}
-.lede{font-size:15px;color:var(--silver);margin-bottom:26px;line-height:1.6;max-width:62ch}
-
-.ranges{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
-.range-btn{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--silver);background:none;border:1px solid var(--dim);padding:8px 13px;cursor:pointer;transition:all 0.2s}
-.range-btn:hover{border-color:var(--sp-blue);color:var(--bright)}
-.range-btn.on{border-color:var(--sp-blue);color:var(--sp-blue);background:rgba(44,192,253,0.08)}
-.count{font-family:'DM Mono',monospace;font-size:11px;color:var(--dim);letter-spacing:0.08em;margin:14px 0 26px}
-
-.monthbar{display:flex;align-items:center;gap:10px;margin-top:12px}
-.month-name{font-size:21px;font-weight:300;color:var(--bright);min-width:200px}
-.cal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}
-.cal-dow{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim);text-align:center;padding:4px 0}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.cal-day{min-height:96px;border:1px solid var(--dim);padding:7px 7px 8px;display:flex;flex-direction:column;gap:5px;background:none;color:inherit;font:inherit;text-align:left;cursor:default}
-.cal-day.has{cursor:pointer}
-.cal-day.has:hover{border-color:var(--sp-blue)}
-.cal-day.out{opacity:0.32}
-.cal-day.today{border-color:#5fd08a;box-shadow:inset 0 0 0 1px rgba(95,208,138,0.35)}
-.cal-day.picked{border-color:var(--sp-blue);background:rgba(44,192,253,0.07)}
-.cal-num{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);letter-spacing:0.06em}
-.cal-day.today .cal-num{color:#5fd08a}
-.cal-chip{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.06em;padding:3px 5px;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid;cursor:pointer;background:transparent;color:inherit;max-width:100%}
-.chip-shed{color:var(--sp-blue);border-color:rgba(44,192,253,0.45);background:rgba(44,192,253,0.1)}
-.chip-ground{color:var(--silver);border-color:var(--dim);background:rgba(255,255,255,0.03)}
-.chip-shop{color:var(--sp-orange);border-color:rgba(246,148,31,0.45);background:rgba(246,148,31,0.1)}
-.cal-more{font-family:'DM Mono',monospace;font-size:9px;color:var(--dim)}
-.cal-day.has{border-color:transparent;border-radius:2px}
-.cal-day.has .cal-num{color:#0b0d10;font-weight:600}
-.cal-day.has .cal-chip{color:#0b0d10;border-color:rgba(11,13,16,0.35);background:rgba(255,255,255,0.45)}
-.cal-day.has .cal-more{color:#0b0d10}
-.cal-day.has.today{box-shadow:inset 0 0 0 2px #5fd08a}
-.cal-day.has.picked{box-shadow:inset 0 0 0 2px var(--bright)}
-.cal-legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 10px}
-.cal-legend span{display:flex;gap:6px;align-items:center;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;color:var(--silver);text-transform:uppercase}
-.cal-legend i{width:9px;height:9px;border-radius:1px;display:block}
-.picked-head{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--dim);margin:28px 0 10px}
-
-@media (min-width:761px) and (max-width:1199px){
-  main{padding:40px 28px 90px}
-  .cal-head,.cal-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
-  .cal-day{min-width:0;min-height:104px}
-  .cal-dots{display:flex;flex-direction:column;gap:3px;min-width:0}
-  .cal-chip{display:block;max-width:100%;font-size:10px;padding:4px 6px}
-  .range-btn,.monthbar button,.tab,.logout{min-height:40px;box-sizing:border-box}
-}
-@media (max-width:760px){
-  header{padding:16px}
-  main{padding:28px 16px 80px}
-  .month-name{font-size:17px;min-width:135px}
-  .cal-grid{gap:3px}
-  .cal-day{min-height:56px;padding:4px 3px;gap:3px;align-items:center}
-  .cal-dots{display:none}
-  .cal-more{display:none}
-  h2{font-size:26px}
-}
-
-.day{margin-bottom:34px}
-.day-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--dim);margin-bottom:14px}
-.day-date{font-size:21px;font-weight:300;color:var(--bright)}
-.day-when{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;padding:3px 9px;border-radius:20px;border:1px solid}
-.when-today{color:#5fd08a;border-color:rgba(95,208,138,0.5);background:rgba(95,208,138,0.12)}
-.when-soon{color:var(--sp-orange);border-color:rgba(246,148,31,0.45);background:rgba(246,148,31,0.1)}
-.when-later{color:var(--silver);border-color:var(--dim)}
-.when-past{color:var(--dim);border-color:var(--dim)}
-
-.job{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid rgba(42,45,56,0.55);cursor:pointer}
-.job:last-child{border-bottom:none}
-.job:hover .job-name{color:var(--sp-blue)}
-.job-item{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;padding:4px 9px;border-radius:20px;flex-shrink:0;margin-top:3px;white-space:nowrap}
-.item-shed{color:var(--sp-blue);border:1px solid rgba(44,192,253,0.45);background:rgba(44,192,253,0.08)}
-.item-ground{color:var(--silver);border:1px solid var(--dim)}
-.item-shop{color:var(--sp-orange);border:1px solid rgba(246,148,31,0.45);background:rgba(246,148,31,0.08)}
-.job-body{flex:1;min-width:0}
-button.job-name{font-size:19px;color:var(--bright);text-decoration:none;background:none;border:0;padding:0;cursor:pointer;font-family:inherit;font-weight:400;text-align:left}
-button.job-name:hover{color:var(--sp-blue)}
-.job-line{font-size:14px;color:var(--silver);margin-top:3px;line-height:1.55}
-.job-note{font-size:14px;color:var(--chrome);margin-top:6px;padding-left:11px;border-left:2px solid var(--dim);line-height:1.5}
-.job-meta{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;color:var(--dim);text-transform:uppercase;margin-top:7px}
-.job-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.act{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--sp-blue);text-decoration:none;border:1px solid rgba(44,192,253,0.45);padding:6px 10px;white-space:nowrap;background:none;cursor:pointer}
-.act:hover{background:rgba(44,192,253,0.12)}
-@media (max-width:760px){ .job{flex-direction:column;gap:8px} .job-item{margin-top:0} }
-
-.empty{font-family:'DM Mono',monospace;font-size:12px;color:var(--dim);padding:40px 0;line-height:1.8}
+/* Leads list + job detail panel only. The calendar itself is admin-schedule.css. */
 .lead{border:1px solid var(--dim);background:var(--deep);padding:18px 20px;margin-bottom:12px}
 .lead h3{font-weight:400;color:var(--bright);font-size:22px;margin-bottom:6px}
 .lead a{color:var(--sp-blue)}
 .mono{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver)}
 
-/* ---- job detail panel ---- */
 .modal[hidden]{display:none !important}
 .modal{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .modal-backdrop{position:absolute;inset:0;background:rgba(4,4,7,0.72)}
@@ -146,21 +41,32 @@ button.job-name:hover{color:var(--sp-blue)}
   .modal{align-items:center;padding:24px}
   .modal-sheet{border-radius:4px;border-bottom:1px solid var(--dim);max-height:86vh}
 }
+
+/* Partner has no AdminNav menu, so Leads / Schedule must stay visible on a phone. */
+@media (max-width:1099px){
+  body.admin-shell.partner-shell .shell-tabs{
+    display:flex;flex:1 1 100%;width:100%;order:3;justify-content:flex-start;
+    gap:2px;padding:0;align-self:stretch;min-height:44px;
+  }
+}
 </style>
 </head>
-<body>
-<header>
-  <div class="h-brand">
+<body class="admin-shell partner-shell">
+
+<header class="shell">
+  <a class="h-brand" href="portal-partner.html">
     <img src="shedpro-logo.png" alt="ShedPro">
-    <div class="h-brand-text">
+    <span class="h-brand-text">
       <span class="h-title">SHEDPRO</span>
-      <span class="h-sub" id="team">Sales partner</span>
-    </div>
-  </div>
+      <span class="h-sub" id="team">Absolute Built &middot; Sales Partner</span>
+    </span>
+  </a>
+  <nav class="shell-tabs" aria-label="Partner">
+    <a class="shell-tab" href="portal-partner.html#leads" id="tab-leads">Leads</a>
+    <a class="shell-tab current" href="portal-partner.html#schedule" id="tab-sched">Schedule</a>
+  </nav>
   <div class="h-actions">
-    <button type="button" class="tab on" id="tab-leads">Leads</button>
-    <button type="button" class="tab" id="tab-sched">Schedule</button>
-    <button type="button" class="logout" id="logout">Log Out</button>
+    <button class="logout" id="logout-btn">Log Out</button>
   </div>
 </header>
 
@@ -168,13 +74,14 @@ button.job-name:hover{color:var(--sp-blue)}
   <p class="sec-label">Leads shared with your team</p>
   <h2>Shared leads</h2>
   <p class="lede">Only leads ShedPro has shared with your team. Tap Schedule to see the build calendar.</p>
-  <div id="leads"><p class="mono">Loading…</p></div>
+  <div id="leads"><p class="empty">Loading…</p></div>
 </main>
 
 <main id="panel-sched" hidden>
   <p class="sec-label">ShedPro Partner</p>
   <h2>Schedule</h2>
-  <p class="lede">Tap a job to see what’s being built. Your leads include contact details. Other ShedPro jobs are a preview only — no prices or private details.</p>
+  <p class="lede">Tap a job to see what&rsquo;s being built. Your leads include contact details. Other ShedPro jobs are a preview only &mdash; no prices or private details.</p>
+
   <div class="ranges" id="views"></div>
   <div class="ranges" id="ranges"></div>
   <div class="monthbar" id="monthbar" hidden>
@@ -184,6 +91,7 @@ button.job-name:hover{color:var(--sp-blue)}
     <button class="range-btn" id="this-month" type="button">Today</button>
   </div>
   <div class="count" id="count"></div>
+  <button type="button" class="ev-toggle" id="ev-toggle" hidden></button>
   <div id="cal" hidden></div>
   <div id="list"></div>
 </main>
@@ -200,14 +108,15 @@ button.job-name:hover{color:var(--sp-blue)}
     <a class="modal-3d" id="modal-3d" hidden target="_blank" rel="noopener">
       <div class="modal-3d-card">
         <strong>View 3D design</strong>
-        <span>Opens the interactive 3D preview</span>
+        <span>Opens the shed in a new tab</span>
       </div>
     </a>
   </div>
 </div>
 
+<script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
+<script src="admin-schedule.js"></script>
 <script>
-var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";
 var TOKEN = localStorage.getItem('potentia_portal_token');
 if (!TOKEN) location.href = 'portal-login.html';
 
@@ -219,395 +128,37 @@ function api(path){
   });
 }
 
+var started = false;
 function show(which){
   var leads = which === 'leads';
   document.getElementById('panel-leads').hidden = !leads;
   document.getElementById('panel-sched').hidden = leads;
-  document.getElementById('tab-leads').className = 'tab' + (leads ? ' on' : '');
-  document.getElementById('tab-sched').className = 'tab' + (leads ? '' : ' on');
+  document.getElementById('tab-leads').className = 'shell-tab' + (leads ? ' current' : '');
+  document.getElementById('tab-sched').className = 'shell-tab' + (leads ? '' : ' current');
   try { location.hash = leads ? 'leads' : 'schedule'; } catch (e) {}
   if (leads) closeJob();
-  if (!leads) { renderViews(); applyView(); renderRanges(); load(); }
+  if (!leads && !started) {
+    started = true;
+    SchedulePage.start({
+      mode: "partner",
+      apiBase: API_BASE,
+      tokenKey: "potentia_portal_token",
+      loginHref: "portal-login.html",
+      logoutPath: "/portal/logout",
+      schedulePath: "/portal/partner/schedule",
+      onOpenJob: openJob
+    });
+  }
 }
-document.getElementById('tab-leads').onclick = function(){ show('leads'); };
-document.getElementById('tab-sched').onclick = function(){ show('schedule'); };
-document.getElementById('logout').onclick=function(){
-  fetch(API_BASE+'/portal/logout',{method:'POST',keepalive:true,headers:{'Authorization':'Bearer '+TOKEN}}).catch(function(){});
+document.getElementById('tab-leads').addEventListener('click', function (e) { e.preventDefault(); show('leads'); });
+document.getElementById('tab-sched').addEventListener('click', function (e) { e.preventDefault(); show('schedule'); });
+
+document.getElementById('logout-btn').setAttribute('data-bound', '1');
+document.getElementById('logout-btn').addEventListener('click', function () {
+  try { fetch(API_BASE + '/portal/logout', { method: 'POST', keepalive: true, headers: { 'Authorization': 'Bearer ' + TOKEN } }).catch(function () {}); } catch (e) {}
   localStorage.removeItem('potentia_portal_token');
-  location.href='portal-login.html';
-};
-
-function localDay(s) {
-  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
-  if (!m) return null;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-}
-function todayLocal() {
-  var n = new Date();
-  return new Date(n.getFullYear(), n.getMonth(), n.getDate());
-}
-function isoDay(d) {
-  function p(n) { return (n < 10 ? '0' : '') + n; }
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-}
-function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
-function daysBetween(a, b) { return Math.round((b - a) / 86400000); }
-
-var ITEM_LABEL = { prep: 'Site prep', pour: 'Pour', gravel: 'Gravel pad', materials: 'Materials', shop: 'Shop build',
-  shed: 'Install', concrete: 'Concrete' };
-function itemClass(item) {
-  if (item === 'shed') return 'shed';
-  if (item === 'shop') return 'shop';
-  if (item === 'prep' || item === 'pour' || item === 'gravel' || item === 'concrete') return 'ground';
-  return 'shed';
-}
-var RANGES = [
-  { key: 'week',  label: 'Next 7 days',  from: 0,    to: 7 },
-  { key: 'month', label: 'Next 30 days', from: 0,    to: 30 },
-  { key: 'all',   label: 'Everything',   from: null, to: null },
-  { key: 'past',  label: 'Past',         from: -3650, to: -1 }
-];
-var current = 'month';
-var VIEWS = [{ key: 'cal', label: 'Month' }, { key: 'list', label: 'List' }];
-var VIEW_KEY = 'shedpro_partner_schedule_view';
-var view = 'cal';
-try { view = localStorage.getItem(VIEW_KEY) || 'cal'; } catch (e) {}
-if (view !== 'cal' && view !== 'list') view = 'cal';
-var today = todayLocal();
-var viewY = today.getFullYear();
-var viewM = today.getMonth();
-var picked = null;
-var LOADED = [];
-
-function rangeParams(r) {
-  if (r.from === null) return '';
-  var t = todayLocal();
-  return '?from=' + isoDay(addDays(t, r.from)) + '&to=' + isoDay(addDays(t, r.to));
-}
-function gridStart(y, m) {
-  var first = new Date(y, m, 1);
-  return addDays(first, -first.getDay());
-}
-function gridDays(y, m) {
-  var s = gridStart(y, m);
-  var out = [];
-  for (var i = 0; i < 42; i++) out.push(addDays(s, i));
-  return out;
-}
-function monthParams() {
-  var d = gridDays(viewY, viewM);
-  return '?from=' + isoDay(d[0]) + '&to=' + isoDay(d[41]);
-}
-function renderViews() {
-  var wrap = document.getElementById('views');
-  wrap.innerHTML = '';
-  VIEWS.forEach(function (v) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'range-btn' + (v.key === view ? ' on' : '');
-    b.textContent = v.label;
-    b.addEventListener('click', function () {
-      if (view === v.key) return;
-      view = v.key;
-      try { localStorage.setItem(VIEW_KEY, view); } catch (e) {}
-      picked = null;
-      renderViews();
-      applyView();
-      load();
-    });
-    wrap.appendChild(b);
-  });
-}
-function applyView() {
-  var cal = view === 'cal';
-  document.getElementById('ranges').hidden = cal;
-  document.getElementById('monthbar').hidden = !cal;
-  document.getElementById('cal').hidden = !cal;
-}
-function renderRanges() {
-  var wrap = document.getElementById('ranges');
-  wrap.innerHTML = '';
-  RANGES.forEach(function (r) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'range-btn' + (r.key === current ? ' on' : '');
-    b.textContent = r.label;
-    b.addEventListener('click', function () {
-      current = r.key;
-      renderRanges();
-      load();
-    });
-    wrap.appendChild(b);
-  });
-}
-function whenLabel(day, ref) {
-  var n = daysBetween(ref, day);
-  if (n === 0) return { text: 'Today', cls: 'when-today' };
-  if (n === 1) return { text: 'Tomorrow', cls: 'when-soon' };
-  if (n < 0) return { text: (-n) + (n === -1 ? ' day ago' : ' days ago'), cls: 'when-past' };
-  if (n <= 7) return { text: 'In ' + n + ' days', cls: 'when-soon' };
-  return { text: 'In ' + n + ' days', cls: 'when-later' };
-}
-function dayHeading(day) {
-  return day.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-}
-function chipName(i) {
-  var n = String(i.customer_name || 'Job').trim();
-  if (!n) return 'Job';
-  /* Own leads may be a full name; other jobs are already first name only. */
-  if (i.own) {
-    var parts = n.split(/\s+/);
-    return parts[parts.length - 1] || n;
-  }
-  return n.split(/\s+/)[0];
-}
-
-function jobRow(i) {
-  var job = document.createElement('div');
-  job.className = 'job';
-  job.setAttribute('data-job-id', String(i.id));
-  job.setAttribute('data-own', i.own ? '1' : '0');
-
-  var tag = document.createElement('span');
-  tag.className = 'job-item item-' + itemClass(i.item);
-  tag.textContent = ITEM_LABEL[i.item] || i.item;
-  job.appendChild(tag);
-
-  var body = document.createElement('div');
-  body.className = 'job-body';
-
-  var name = document.createElement('button');
-  name.type = 'button';
-  name.className = 'job-name';
-  name.textContent = i.customer_name || 'Job';
-  body.appendChild(name);
-
-  if (i.summary) {
-    var sum = document.createElement('div');
-    sum.className = 'job-line';
-    sum.textContent = i.summary;
-    body.appendChild(sum);
-  }
-  if (i.own && i.address) {
-    var addr = document.createElement('div');
-    addr.className = 'job-line';
-    addr.textContent = i.address;
-    body.appendChild(addr);
-  }
-  if (i.own && i.note) {
-    var note = document.createElement('div');
-    note.className = 'job-note';
-    note.textContent = i.note;
-    body.appendChild(note);
-  }
-
-  var bits = [];
-  var n = Number(i.days);
-  if (isFinite(n) && n > 0) bits.push(n + (n === 1 ? ' day' : ' days'));
-  if (i.own) bits.push('Your lead');
-  else bits.push('Preview');
-  var meta = document.createElement('div');
-  meta.className = 'job-meta';
-  meta.textContent = bits.join(' · ');
-  body.appendChild(meta);
-
-  var acts = document.createElement('div');
-  acts.className = 'job-acts';
-  var open = document.createElement('button');
-  open.type = 'button';
-  open.className = 'act';
-  open.textContent = 'View details';
-  acts.appendChild(open);
-  if (i.design_url) {
-    var td = document.createElement('a');
-    td.className = 'act';
-    td.href = i.design_url;
-    td.target = '_blank';
-    td.rel = 'noopener';
-    td.textContent = '3D design ↗';
-    td.addEventListener('click', function (ev) { ev.stopPropagation(); });
-    acts.appendChild(td);
-  }
-  body.appendChild(acts);
-  job.appendChild(body);
-
-  job.addEventListener('click', function () { openJob(i); });
-  return job;
-}
-
-function daysOf(i) {
-  var d = localDay(i.install_date);
-  if (!d) return [];
-  var n = Number(i.days);
-  var span = (isFinite(n) && n > 0) ? Math.max(1, Math.ceil(n)) : 1;
-  var out = [];
-  for (var k = 0; k < span; k++) out.push(isoDay(addDays(d, k)));
-  return out;
-}
-function byDay(installs) {
-  var map = {};
-  installs.forEach(function (i) {
-    daysOf(i).forEach(function (key, idx) {
-      (map[key] = map[key] || []).push({ job: i, first: idx === 0 });
-    });
-  });
-  return map;
-}
-var KCOL = { shop: '#f6941f', shed: '#2cc0fd', prep: '#ffffff', pour: '#8a8f99', materials: '#a78bfa', other: '#555a63' };
-var KLABEL = { shop: 'Shop', shed: 'Install', prep: 'Concrete prep', pour: 'Pour', materials: 'Materials' };
-function calKind(item) {
-  if (item === 'shop') return 'shop';
-  if (item === 'shed') return 'shed';
-  if (item === 'prep' || item === 'gravel') return 'prep';
-  if (item === 'pour' || item === 'concrete') return 'pour';
-  if (item === 'materials') return 'materials';
-  return 'other';
-}
-function calFill(jobs) {
-  var ks = [];
-  jobs.forEach(function (e) { var k = calKind(e.job.item); if (ks.indexOf(k) < 0) ks.push(k); });
-  if (ks.length === 1) return KCOL[ks[0]];
-  var st = 100 / ks.length;
-  return 'linear-gradient(90deg,' + ks.map(function (k, i) { return KCOL[k] + ' ' + (i * st) + '% ' + ((i + 1) * st) + '%'; }).join(',') + ')';
-}
-
-function renderCalendar(installs) {
-  var host = document.getElementById('cal');
-  host.innerHTML = '';
-  var map = byDay(installs);
-  var t = todayLocal();
-
-  document.getElementById('month-name').textContent =
-    new Date(viewY, viewM, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-
-  var legend = document.createElement('div');
-  legend.className = 'cal-legend';
-  legend.innerHTML = ['materials', 'shop', 'shed', 'prep', 'pour'].map(function (k) {
-    return '<span><i style="background:' + KCOL[k] + '"></i>' + KLABEL[k] + '</span>';
-  }).join('');
-  host.appendChild(legend);
-
-  var head = document.createElement('div');
-  head.className = 'cal-head';
-  ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(function (d) {
-    var c = document.createElement('div');
-    c.className = 'cal-dow';
-    c.textContent = d;
-    head.appendChild(c);
-  });
-  host.appendChild(head);
-
-  var grid = document.createElement('div');
-  grid.className = 'cal-grid';
-
-  gridDays(viewY, viewM).forEach(function (d) {
-    var key = isoDay(d);
-    var jobs = map[key] || [];
-    var cell = document.createElement(jobs.length ? 'button' : 'div');
-    if (jobs.length) cell.type = 'button';
-    cell.className = 'cal-day' +
-      (d.getMonth() === viewM ? '' : ' out') +
-      (key === isoDay(t) ? ' today' : '') +
-      (jobs.length ? ' has' : '') +
-      (key === picked ? ' picked' : '');
-    cell.setAttribute('data-day', key);
-    if (jobs.length) cell.style.background = calFill(jobs);
-
-    var num = document.createElement('span');
-    num.className = 'cal-num';
-    num.textContent = d.getDate();
-    cell.appendChild(num);
-
-    var dots = document.createElement('div');
-    dots.className = 'cal-dots';
-    jobs.slice(0, 3).forEach(function (entry) {
-      var chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'cal-chip chip-' + itemClass(entry.job.item);
-      var who = chipName(entry.job);
-      chip.textContent = entry.first ? who : '· ' + who;
-      chip.title = (ITEM_LABEL[entry.job.item] || '') + ' — ' + (entry.job.customer_name || '');
-      chip.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        picked = key;
-        renderCalendar(LOADED);
-        openJob(entry.job);
-      });
-      dots.appendChild(chip);
-    });
-    if (jobs.length > 3) {
-      var more = document.createElement('span');
-      more.className = 'cal-more';
-      more.textContent = '+' + (jobs.length - 3) + ' more';
-      dots.appendChild(more);
-    }
-    cell.appendChild(dots);
-
-    if (jobs.length) {
-      cell.addEventListener('click', function () {
-        picked = (picked === key) ? null : key;
-        renderCalendar(LOADED);
-      });
-    }
-    grid.appendChild(cell);
-  });
-  host.appendChild(grid);
-
-  if (picked && map[picked]) {
-    var head2 = document.createElement('div');
-    head2.className = 'picked-head';
-    head2.textContent = dayHeading(localDay(picked));
-    host.appendChild(head2);
-    map[picked].forEach(function (entry) { host.appendChild(jobRow(entry.job)); });
-  }
-
-  var n = installs.length;
-  document.getElementById('count').textContent =
-    n ? n + (n === 1 ? ' job this month' : ' jobs this month') : 'Nothing booked this month';
-}
-
-function renderList(installs, newestFirst) {
-  var list = document.getElementById('list');
-  var count = document.getElementById('count');
-  list.innerHTML = '';
-  if (!installs.length) {
-    count.textContent = '';
-    list.innerHTML = '<p class="empty">Nothing booked in this range.</p>';
-    return;
-  }
-  count.textContent = installs.length + (installs.length === 1 ? ' job' : ' jobs');
-  var t = todayLocal();
-  var days = [];
-  var map = {};
-  installs.forEach(function (i) {
-    var d = localDay(i.install_date);
-    if (!d) return;
-    var key = isoDay(d);
-    if (!map[key]) { map[key] = { date: d, jobs: [] }; days.push(key); }
-    map[key].jobs.push(i);
-  });
-  days.sort();
-  if (newestFirst) days.reverse();
-  days.forEach(function (key) {
-    var group = map[key];
-    var sec = document.createElement('div');
-    sec.className = 'day';
-    var h = document.createElement('div');
-    h.className = 'day-head';
-    var date = document.createElement('span');
-    date.className = 'day-date';
-    date.textContent = dayHeading(group.date);
-    h.appendChild(date);
-    var w = whenLabel(group.date, t);
-    var when = document.createElement('span');
-    when.className = 'day-when ' + w.cls;
-    when.textContent = w.text;
-    h.appendChild(when);
-    sec.appendChild(h);
-    group.jobs.forEach(function (i) { sec.appendChild(jobRow(i)); });
-    list.appendChild(sec);
-  });
-}
+  location.href = 'portal-login.html';
+});
 
 function addRow(host, label, value) {
   if (!value) return;
@@ -628,7 +179,7 @@ function openJob(i) {
   tag.textContent = i.own ? 'Your lead' : 'ShedPro job';
   tag.className = 'modal-tag' + (i.own ? ' own' : '');
   document.getElementById('modal-title').textContent =
-    (i.customer_name || 'Job') + ' · ' + (ITEM_LABEL[i.item] || i.item);
+    (i.customer_name || 'Job') + ' · ' + ((window.ITEM_LABEL && ITEM_LABEL[i.item]) || i.item);
   var d = localDay(i.install_date);
   var when = d ? d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : (i.install_date || '');
   var n = Number(i.days);
@@ -680,53 +231,9 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && !document.getElementById('job-modal').hidden) closeJob();
 });
 
-function stepMonth(n) {
-  var d = new Date(viewY, viewM + n, 1);
-  viewY = d.getFullYear();
-  viewM = d.getMonth();
-  picked = null;
-  load();
-}
-document.getElementById('prev-month').addEventListener('click', function () { stepMonth(-1); });
-document.getElementById('next-month').addEventListener('click', function () { stepMonth(1); });
-document.getElementById('this-month').addEventListener('click', function () {
-  var t = todayLocal();
-  viewY = t.getFullYear();
-  viewM = t.getMonth();
-  picked = null;
-  load();
-});
-
-function load() {
-  var cal = view === 'cal';
-  var q = cal ? monthParams()
-              : rangeParams(RANGES.filter(function (x) { return x.key === current; })[0]);
-  if (!cal) document.getElementById('list').innerHTML = '<p class="empty">Loading…</p>';
-  else document.getElementById('list').innerHTML = '';
-  api('/portal/partner/schedule' + q).then(function (res) {
-    if (!res.ok) {
-      document.getElementById(cal ? 'cal' : 'list').innerHTML =
-        '<p class="empty">Could not load the schedule.</p>';
-      return;
-    }
-    if (res.data.team) document.getElementById('team').textContent = res.data.team + ' · Sales partner';
-    LOADED = res.data.installs || [];
-    if (cal) {
-      document.getElementById('list').innerHTML = '';
-      renderCalendar(LOADED);
-    } else {
-      document.getElementById('cal').innerHTML = '';
-      renderList(LOADED, current === 'past');
-    }
-  }).catch(function () {
-    document.getElementById(cal ? 'cal' : 'list').innerHTML =
-      '<p class="empty">Could not reach the server.</p>';
-  });
-}
-
 api('/portal/partner/leads').then(function(res){
   var d = res.data || {};
-  if (d.team) document.getElementById('team').textContent = d.team + ' · Sales partner';
+  if (d.team) document.getElementById('team').textContent = d.team + ' · Sales Partner';
   var L = d.leads || [], el = document.getElementById('leads');
   if (!L.length) { el.innerHTML = '<p class="empty">No leads have been shared with your team yet.<br>ShedPro will share leads here as they become available.</p>'; return; }
   el.innerHTML = L.map(function(c){
@@ -740,7 +247,7 @@ api('/portal/partner/leads').then(function(res){
 }).catch(function(){});
 
 if ((location.hash || '').toLowerCase().indexOf('sched') >= 0) show('schedule');
-else { renderViews(); applyView(); renderRanges(); }
+else show('leads');
 </script>
 </body>
 </html>
