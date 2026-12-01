@@ -307,6 +307,7 @@
     wrap.className = 'cust-fu';
     wrap.setAttribute('data-kind', 'followup');
     var due = !!(lead.follow_up_at && lead.follow_up_at <= todayISO());
+    if (lead.follow_up_at) wrap.className += ' has-date';
     if (due) wrap.className += ' is-due';
 
     var when = doc.createElement('button');
