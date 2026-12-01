@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "43cc3b3";
-const WORKER_BUILT_AT = "2026-12-01T07:25:34.905Z";
+const WORKER_BUILD = "d4d39a2";
+const WORKER_BUILT_AT = "2026-12-01T08:16:52.840Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -14177,7 +14177,10 @@ async function handlePortal(request, env, origin, path, deps) {
         /* Build info only: NO price, redline cost, payments or pipeline. */
         jobs.push({ id: r.id, customer: r.customer_name, address: [r.address, r.city].filter(Boolean).join(", "), phone: r.phone,
           summary: deps.configSummary ? deps.configSummary(d.config) : "", spec: deps.buildSpecLines ? deps.buildSpecLines(d.config) : [],
-          design_url: deps.designLinkFor ? deps.designLinkFor(d) : null, installs: inst, clocked_in: open || null, notes, expenses: exps });
+          design_url: deps.designLinkFor ? deps.designLinkFor(d) : null, installs: inst, clocked_in: open || null, notes, expenses: exps,
+          /* Quote Customer Notes (details.notes) and consult questions — no prices. */
+          customer_notes: typeof d.notes === "string" ? d.notes : "",
+          consult_question: (d.consult && d.question) ? String(d.question) : "" });
       }
       return json({ jobs }, 200, origin);
     }

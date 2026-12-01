@@ -153,6 +153,13 @@ select:focus{border-color:var(--sp-blue)}
 .note-form{display:flex;gap:10px;margin-bottom:28px}
 .note-form textarea{flex:1;background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'Cormorant Garamond',serif;font-size:16px;padding:12px 14px;outline:none;resize:vertical;min-height:44px}
 .note-form textarea:focus{border-color:var(--sp-blue)}
+
+.cust-notes-list{display:flex;flex-direction:column;gap:10px;margin:0 0 8px}
+.cust-notes-item{padding:10px 12px;border:1px solid rgba(90,169,230,0.35);background:rgba(90,169,230,0.08);border-radius:8px}
+.cust-notes-item .cust-k{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#5aa9e6;margin:0 0 6px}
+#customer-notes-section{margin:18px 0 8px}
+#notes-section{margin:8px 0 24px}
+
 .note-item{padding:14px 0;border-bottom:1px solid var(--dim)}
 .note-item:first-child{padding-top:0}
 .note-item.latest{border-left:2px solid var(--sp-orange);padding-left:16px}
@@ -387,8 +394,14 @@ select:focus{border-color:var(--sp-blue)}
     <input type="checkbox" id="share-team"> Assign lead to Absolute Built <span id="share-team-msg"></span>
   </label>
 
+  <section id="customer-notes-section">
+    <p class="sec-label">From the customer</p>
+    <h2>Customer Notes</h2>
+    <div id="customer-notes-list"><p class="empty">Loading…</p></div>
+  </section>
+
   <section id="notes-section">
-    <p class="sec-label">Interactions</p>
+    <p class="sec-label">Our team</p>
     <h2>Notes</h2>
     <form class="note-form" id="note-form">
       <textarea id="note-text" placeholder="Add a note — call notes, follow-ups, anything worth remembering…" required></textarea>
@@ -1676,7 +1689,7 @@ function renderAdjustBlock(card, s, details) {
   if (rmAdd) block.appendChild(rmAdd);
   var colEd = colorEditBlock(s, details);
   if (colEd) block.appendChild(colEd);
-  block.appendChild(customerNotesBlock(s, details));
+  /* Quote Customer Notes are shown in the Customer Notes section at the top. */
 
   // Current list, each removable on its own — so taking back one comp doesn't
   // mean re-entering the percentage that went with it.
@@ -3384,7 +3397,7 @@ function renderOrders(submissions, installs) {
     }
 
     card.appendChild(top);
-    if (consultBox) card.appendChild(consultBox);
+    /* Consult / call-back question is shown in Customer Notes, above team notes. */
     card.appendChild(summary);
     if (details.heardAbout) card.appendChild(heard);
     card.appendChild(actions);
@@ -3630,6 +3643,81 @@ function customerNotesBlock(s, details) {
   wrap.appendChild(hd); wrap.appendChild(body); wrap.appendChild(meta);
   return wrap;
 }
+
+function submissionDetails(s) {
+  var details = {};
+  try { details = JSON.parse(s.details) || {}; } catch (e) {}
+  return details;
+}
+function consultBoxFor(details) {
+  if (!details || !details.consult) return null;
+  var consultBox = document.createElement('div');
+  consultBox.className = 'cust-notes-item';
+  var ctitle = document.createElement('div');
+  ctitle.className = 'cust-k';
+  ctitle.textContent = 'Requested a call back';
+  consultBox.appendChild(ctitle);
+  if (details.bestTime) {
+    var l = document.createElement('div');
+    l.style.cssText = 'font-size:12px;color:var(--fg);margin-bottom:2px';
+    l.textContent = 'Best time: ' + details.bestTime;
+    consultBox.appendChild(l);
+  }
+  if (details.step) {
+    var l2 = document.createElement('div');
+    l2.style.cssText = 'font-size:12px;color:var(--fg);margin-bottom:2px';
+    l2.textContent = 'Was on: ' + details.step + (details.trigger === 'nudge' ? ' (stalled, we offered)' : '');
+    consultBox.appendChild(l2);
+  }
+  if (details.question) {
+    var q = document.createElement('div');
+    q.style.cssText = 'font-size:13px;color:var(--fg);margin-top:6px;white-space:pre-wrap';
+    q.textContent = '\u201c' + details.question + '\u201d';
+    consultBox.appendChild(q);
+  }
+  return consultBox;
+}
+/* What the customer wrote or asked, shown under their info and above our
+   team's Notes: consult/call-back questions and the quote's Customer Notes
+   (details.notes, printed on the official quote). */
+function renderCustomerNotesSection(submissions) {
+  var host = document.getElementById('customer-notes-list');
+  if (!host) return;
+  host.innerHTML = '';
+  host.className = 'cust-notes-list';
+  var any = false;
+  (submissions || []).forEach(function (s, i) {
+    var details = submissionDetails(s);
+    var qNum = submissions.length - i;
+    var consult = consultBoxFor(details);
+    var hasQuoteNotes = !!(details.notes && String(details.notes).trim()) || details.quotedPrice != null;
+    if (!consult && !hasQuoteNotes) return;
+    any = true;
+    if (consult) {
+      var tag = document.createElement('div');
+      tag.className = 'cust-k';
+      tag.style.marginBottom = '8px';
+      tag.textContent = 'Quote #' + s.id + (qNum ? ' \u00b7 customer quote ' + qNum : '');
+      consult.insertBefore(tag, consult.firstChild);
+      host.appendChild(consult);
+    }
+    if (hasQuoteNotes) {
+      var wrap = document.createElement('div');
+      wrap.className = 'cust-notes-item';
+      var k = document.createElement('div');
+      k.className = 'cust-k';
+      k.textContent = 'Customer Notes (on the quote) \u00b7 quote #' + s.id;
+      wrap.appendChild(k);
+      wrap.appendChild(customerNotesBlock(s, details));
+      host.appendChild(wrap);
+    }
+  });
+  if (!any) {
+    host.innerHTML = '<p class="empty">No notes from the customer yet. Consult questions and quote Customer Notes will show up here.</p>';
+  }
+}
+
+
 
 var PAYMENT_METHOD_LABELS = {
   cash: 'Cash', check: 'Check', cashiers_check: 'Cashier\u2019s check', venmo: 'Venmo', zelle: 'Zelle',
@@ -4114,6 +4202,7 @@ function loadCustomer() {
     /* Before renderPayments, which names a build on every payment row. */
     SUBMISSIONS = submissions;
     fillSubmissionPicker();
+    renderCustomerNotesSection(submissions);
     renderOrders(submissions, installs);
     renderCalls(r.data.calls || []);
     renderNotes(notes);

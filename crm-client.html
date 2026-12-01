@@ -203,15 +203,6 @@ section{margin-bottom:52px}
     </div>
   </section>
 
-  <section id="notes-section">
-    <h3>Notes</h3>
-    <form class="row-form" id="note-form">
-      <textarea id="note-text" class="grow" rows="2" placeholder="Call notes, decisions, follow-ups…" required></textarea>
-      <button class="btn" type="submit">Add Note</button>
-    </form>
-    <div id="notes-list"><p class="empty">Loading…</p></div>
-  </section>
-
   <section id="lead-section" style="display:none">
     <h3>Why this is a lead</h3>
     <div class="lead-detail" id="lead-detail"></div>
@@ -223,6 +214,24 @@ section{margin-bottom:52px}
       <p class="iq-meta" id="iq-meta"></p>
       <p class="iq-text" id="iq-text"></p>
     </div>
+  </section>
+
+    <!-- ONBOARDING SHEET. client_intake has been written since the contractor
+       form went up and was never once read: no endpoint returned it and no
+       page showed it. Everything a client told us about their business went
+       into the database where nobody could see it. -->
+  <section>
+    <h3>Onboarding Sheet</h3>
+    <div id="intake-list"><p class="empty">Loading…</p></div>
+  </section>
+
+  <section id="notes-section">
+    <h3>Notes</h3>
+    <form class="row-form" id="note-form">
+      <textarea id="note-text" class="grow" rows="2" placeholder="Call notes, decisions, follow-ups…" required></textarea>
+      <button class="btn" type="submit">Add Note</button>
+    </form>
+    <div id="notes-list"><p class="empty">Loading…</p></div>
   </section>
 
   <section>
@@ -258,15 +267,6 @@ section{margin-bottom:52px}
     <p class="call-hint">Whoever first gets the customer on the phone owns the lead &mdash; voicemail and no answer claim nothing.</p>
     <div class="call-count" id="call-count"></div>
     <div id="calls-list"><p class="empty">Loading…</p></div>
-  </section>
-
-  <!-- ONBOARDING SHEET. client_intake has been written since the contractor
-       form went up and was never once read: no endpoint returned it and no
-       page showed it. Everything a client told us about their business went
-       into the database where nobody could see it. -->
-  <section>
-    <h3>Onboarding Sheet</h3>
-    <div id="intake-list"><p class="empty">Loading…</p></div>
   </section>
 
   <section>

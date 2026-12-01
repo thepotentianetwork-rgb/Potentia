@@ -760,7 +760,10 @@ export async function handlePortal(request, env, origin, path, deps) {
         /* Build info only: NO price, redline cost, payments or pipeline. */
         jobs.push({ id: r.id, customer: r.customer_name, address: [r.address, r.city].filter(Boolean).join(", "), phone: r.phone,
           summary: deps.configSummary ? deps.configSummary(d.config) : "", spec: deps.buildSpecLines ? deps.buildSpecLines(d.config) : [],
-          design_url: deps.designLinkFor ? deps.designLinkFor(d) : null, installs: inst, clocked_in: open || null, notes, expenses: exps });
+          design_url: deps.designLinkFor ? deps.designLinkFor(d) : null, installs: inst, clocked_in: open || null, notes, expenses: exps,
+          /* Quote Customer Notes (details.notes) and consult questions — no prices. */
+          customer_notes: typeof d.notes === "string" ? d.notes : "",
+          consult_question: (d.consult && d.question) ? String(d.question) : "" });
       }
       return json({ jobs }, 200, origin);
     }
