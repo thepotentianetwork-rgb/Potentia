@@ -27,9 +27,19 @@ export const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
  * and sees only /portal/partner/*:
  *   GET /portal/partner/leads — customers the owner has shared with that team
  *     (customers.shared_team = team). Contact, status, latest note, design
- *     summary; no prices or payments.
+ *     summary, temperature and follow-up date; no prices or payments.
  *   GET /portal/partner/leads/:id — full contact, notes, calls, builds (style/
- *     size/3D), installs; no prices, payments, invoices, or other customers.
+ *     size/3D), installs, temperature and follow-up date; no prices, payments,
+ *     invoices, or other customers.
+ *   POST /portal/partner/leads/:id/followup — pin Hot/Warm/Cold/Dormant and/or
+ *     set a revisit date (same body as the sales follow-up control).
+ *   POST /portal/partner/leads/:id/notes — add a note.
+ *   POST /portal/partner/leads/:id/calls — log a call.
+ *   POST /portal/partner/leads/:id/status — set the latest (or named) submission
+ *     status (new/contacted/quoted/dormant/won/lost). No lost-reason admin
+ *     settings; optional lost_reason is stored when provided.
+ *   Every write re-checks that the lead is still shared with this partner's
+ *   team. Unshared leads return 403 and change nothing.
  *   GET /portal/partner/schedule — won-order installs. Shared (own) customers
  *     get full contact plus what is being built (style, size, 3D preview).
  *     Every other ShedPro job is a preview only: first name or "Job", style,
@@ -113,7 +123,7 @@ export async function ensurePortalTables(env) {
     try { await env.DB.prepare("ALTER TABLE portal_users ADD COLUMN " + c).run(); } catch (e) {}
   }
   /* Partner sharing: NULL = not shared (the default for every customer). */
-  for (const c of ["shared_team TEXT", "shared_at TEXT"]) {
+  for (const c of ["shared_team TEXT", "shared_at TEXT", "temp_override TEXT", "follow_up_at TEXT"]) {
     try { await env.DB.prepare("ALTER TABLE customers ADD COLUMN " + c).run(); } catch (e) {}
   }
   ensured.add(env.DB);
@@ -272,6 +282,8 @@ export function partnerLeadListItem(row, deps) {
     latest_note: row.latest_note || null,
     latest_note_at: row.latest_note_at || null,
     latest_call_at: row.latest_call_at || null,
+    temp_override: row.temp_override || null,
+    follow_up_at: row.follow_up_at || null,
     latest_is_consult: !!(details && details.consult === true),
     latest_summary: summary,
     latest_build: partnerBuildPreview(config),
@@ -462,6 +474,7 @@ export async function handlePortal(request, env, origin, path, deps) {
     if (path === "/portal/partner/leads" && method === "GET") {
       const { results } = await env.DB.prepare(
         `SELECT c.id, c.name, c.email, c.phone, c.address, c.city, c.state, c.zip, c.created_at, c.shared_at,
+                c.temp_override, c.follow_up_at,
                 (SELECT s.id FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_submission_id,
                 (SELECT s.details FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_details,
                 (SELECT s.status FROM submissions s WHERE s.customer_id = c.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest_status,
@@ -481,7 +494,7 @@ export async function handlePortal(request, env, origin, path, deps) {
     if (leadM && method === "GET") {
       const cid = Number(leadM[1]);
       const c = await env.DB.prepare(
-        "SELECT id, name, email, phone, address, city, state, zip, created_at, shared_at, shared_team FROM customers WHERE id = ? AND shared_team = ? AND shared_team IS NOT NULL"
+        "SELECT id, name, email, phone, address, city, state, zip, created_at, shared_at, shared_team, temp_override, follow_up_at FROM customers WHERE id = ? AND shared_team = ? AND shared_team IS NOT NULL"
       ).bind(cid, team).first();
       if (!c) return json({ error: "Not found" }, 404, origin);
       const { results: subs } = await env.DB.prepare(
@@ -509,7 +522,8 @@ export async function handlePortal(request, env, origin, path, deps) {
       const customer = {
         id: c.id, name: c.name || "", email: c.email || null, phone: c.phone || null,
         address: c.address || null, city: c.city || null, state: c.state || null, zip: c.zip || null,
-        created_at: c.created_at || null, shared_at: c.shared_at || null
+        created_at: c.created_at || null, shared_at: c.shared_at || null,
+        temp_override: c.temp_override || null, follow_up_at: c.follow_up_at || null
       };
       return json({ team: SALES_TEAMS[team].label, customer, submissions, notes, calls, installs }, 200, origin);
     }
@@ -538,6 +552,128 @@ export async function handlePortal(request, env, origin, path, deps) {
       const installs = (results || []).map((r) => partnerScheduleItem(r, team, deps));
       return json({ team: SALES_TEAMS[team].label, installs }, 200, origin);
     }
+
+    /* Sales-side writes: same tools as /admin/customers/:id/(followup|notes|calls)
+       and status, but only for a lead still shared with this team. Unshared
+       ids return 403 and change nothing — the UI stays silent. */
+    const writeM = path.match(/^\/portal\/partner\/leads\/(\d+)\/(followup|notes|calls|status)$/);
+    if (writeM) {
+      if (method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
+      const cid = Number(writeM[1]);
+      const action = writeM[2];
+      const owned = await env.DB.prepare(
+        "SELECT id FROM customers WHERE id = ? AND shared_team = ? AND shared_team IS NOT NULL"
+      ).bind(cid, team).first();
+      if (!owned) return json({ error: "Forbidden" }, 403, origin);
+      const b = await body();
+
+      if (action === "followup") {
+        const LEAD_TEMPS = ["hot", "warm", "cold", "dormant"];
+        let temperature = null;
+        if (b.temperature !== null && b.temperature !== undefined && b.temperature !== "") {
+          const tmp = String(b.temperature).toLowerCase().trim();
+          if (LEAD_TEMPS.indexOf(tmp) === -1) return json({ error: "Invalid temperature" }, 400, origin);
+          temperature = tmp;
+        }
+        let followUpAt = null;
+        if (b.follow_up_at) {
+          const d = String(b.follow_up_at).trim().slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ error: "Invalid date" }, 400, origin);
+          followUpAt = d;
+        }
+        await env.DB.prepare("UPDATE customers SET temp_override = ?, follow_up_at = ?, updated_at = ? WHERE id = ? AND shared_team = ?")
+          .bind(temperature, followUpAt, now(), cid, team).run();
+        return json({ ok: true, temperature, follow_up_at: followUpAt }, 200, origin);
+      }
+
+      if (action === "notes") {
+        const text = String(b.text || "").trim().slice(0, 2000);
+        if (!text) return json({ error: "text required" }, 400, origin);
+        const created = now();
+        const res = await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
+          .bind(cid, text, created).run();
+        return json({ ok: true, id: res.meta.last_row_id, created_at: created }, 200, origin);
+      }
+
+      if (action === "calls") {
+        try {
+          await env.DB.prepare(
+            `CREATE TABLE IF NOT EXISTS calls (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              customer_id INTEGER NOT NULL,
+              direction TEXT NOT NULL,
+              outcome TEXT NOT NULL,
+              duration_min REAL,
+              notes TEXT,
+              called_at TEXT NOT NULL,
+              created_at TEXT NOT NULL
+            )`
+          ).run();
+        } catch (e) {}
+        const DIRECTIONS = ["outbound", "inbound"];
+        const OUTCOMES = ["connected", "voicemail", "no-answer", "callback", "wrong-number"];
+        const direction = String(b.direction || "").toLowerCase().trim();
+        const outcome = String(b.outcome || "").toLowerCase().trim();
+        if (DIRECTIONS.indexOf(direction) === -1) return json({ error: "valid direction required" }, 400, origin);
+        if (OUTCOMES.indexOf(outcome) === -1) return json({ error: "valid outcome required" }, 400, origin);
+        const durationRaw = Number(b.duration_min);
+        const duration = Number.isFinite(durationRaw) && durationRaw > 0 ? Math.min(durationRaw, 600) : null;
+        const notes = String(b.notes || "").trim().slice(0, 2000) || null;
+        const calledAt = b.called_at ? String(b.called_at).slice(0, 40) : now();
+        const created = now();
+        const res = await env.DB.prepare(
+          "INSERT INTO calls (customer_id, direction, outcome, duration_min, notes, called_at, created_at) VALUES (?,?,?,?,?,?,?)"
+        ).bind(cid, direction, outcome, duration, notes, calledAt, created).run();
+        return json({ ok: true, id: res.meta.last_row_id }, 200, origin);
+      }
+
+      if (action === "status") {
+        const PARTNER_STATUSES = ["new", "contacted", "quoted", "dormant", "won", "lost"];
+        const status = String(b.status || "").toLowerCase().trim();
+        if (PARTNER_STATUSES.indexOf(status) === -1) return json({ error: "Invalid status" }, 400, origin);
+        let sid = Number(b.submission_id || b.id);
+        if (!sid) {
+          const latest = await env.DB.prepare(
+            "SELECT id FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC LIMIT 1"
+          ).bind(cid).first();
+          sid = latest && latest.id;
+        }
+        if (!sid) return json({ error: "No submission to update" }, 400, origin);
+        const sub = await env.DB.prepare("SELECT id, customer_id FROM submissions WHERE id = ?").bind(sid).first();
+        if (!sub || Number(sub.customer_id) !== cid) return json({ error: "Forbidden" }, 403, origin);
+        const LOST_REASONS = ["money", "competitor", "timing", "scope", "other"];
+        let lostReason = null, lostNote = null, lostCompetitor = null;
+        if (status === "lost") {
+          const raw = b.lost_reason != null && b.lost_reason !== "" ? String(b.lost_reason).toLowerCase().trim() : null;
+          if (raw && LOST_REASONS.indexOf(raw) === -1) return json({ error: "Invalid lost_reason" }, 400, origin);
+          lostReason = raw;
+          const clip = (v, n) => (v == null || String(v).trim() === "" ? null : String(v).trim().slice(0, n));
+          lostNote = clip(b.lost_note, 1000);
+          lostCompetitor = clip(b.lost_competitor, 120);
+        }
+        const stamped = now();
+        await env.DB.prepare("UPDATE submissions SET status = ? WHERE id = ? AND customer_id = ?")
+          .bind(status, sid, cid).run();
+        try {
+          if (status === "won") {
+            await env.DB.prepare("UPDATE submissions SET won_at = COALESCE(won_at, ?) WHERE id = ?").bind(stamped, sid).run();
+          } else {
+            await env.DB.prepare("UPDATE submissions SET won_at = NULL WHERE id = ?").bind(sid).run();
+          }
+        } catch (e) {}
+        try {
+          if (status === "lost") {
+            await env.DB.prepare(
+              "UPDATE submissions SET lost_at = COALESCE(lost_at, ?), lost_reason = COALESCE(?, lost_reason), lost_note = COALESCE(?, lost_note), lost_competitor = COALESCE(?, lost_competitor) WHERE id = ?"
+            ).bind(stamped, lostReason, lostNote, lostCompetitor, sid).run();
+          } else {
+            await env.DB.prepare("UPDATE submissions SET lost_at = NULL WHERE id = ?").bind(sid).run();
+          }
+        } catch (e) {}
+        return json({ ok: true, status, submission_id: sid }, 200, origin);
+      }
+    }
+
     return json({ error: "Not found" }, 404, origin);
   }
 

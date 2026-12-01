@@ -475,3 +475,89 @@ test("partner schedule: own jobs full contact, others preview only; admin schedu
   const filtered = (await call(env, "GET", "/portal/partner/schedule?from=2027-02-11", { token: t })).data.installs;
   assert.deepEqual(filtered.map((j) => j.install_date), ["2027-02-12"]);
 });
+
+
+test("partner sales writes: followup, note, call, status on shared leads only; unshared is 403 with no change", async () => {
+  const { env, admin, db } = await setup();
+  const r = await mk(env, admin, { role: "partner", login: "rep@ab.com", name: "Rep", sales_team: "absolute_built" });
+  const t = (await call(env, "POST", "/portal/login", { body: { portal: "team", login: "rep@ab.com", password: r.password } })).data.token;
+  assert.equal((await call(env, "POST", "/portal/share/1", { token: admin, body: { team: "absolute_built" } })).status, 200);
+
+  const noteCount = () => db.prepare("SELECT COUNT(*) AS n FROM notes WHERE customer_id=1").get().n;
+  const notesBefore = noteCount();
+
+  // unshared customer (Bo, id 2) — every write is 403 and changes nothing
+  const unsharedNote = await call(env, "POST", "/portal/partner/leads/2/notes", { token: t, body: { text: "should not land" } });
+  assert.equal(unsharedNote.status, 403);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM notes WHERE customer_id=2 AND text='should not land'").get().n, 0);
+
+  const unsharedFu = await call(env, "POST", "/portal/partner/leads/2/followup", { token: t, body: { temperature: "hot", follow_up_at: "2027-03-01" } });
+  assert.equal(unsharedFu.status, 403);
+  const bo = db.prepare("SELECT temp_override, follow_up_at FROM customers WHERE id=2").get();
+  assert.equal(bo.temp_override || null, null);
+  assert.equal(bo.follow_up_at || null, null);
+
+  const boStatusBefore = db.prepare("SELECT status FROM submissions WHERE id=11").get().status;
+  assert.equal((await call(env, "POST", "/portal/partner/leads/2/status", { token: t, body: { submission_id: 11, status: "lost" } })).status, 403);
+  assert.equal(db.prepare("SELECT status FROM submissions WHERE id=11").get().status, boStatusBefore);
+
+  assert.equal((await call(env, "POST", "/portal/partner/leads/2/calls", { token: t, body: { direction: "outbound", outcome: "connected" } })).status, 403);
+
+  // cannot point a shared lead's status at someone else's submission
+  assert.equal((await call(env, "POST", "/portal/partner/leads/1/status", { token: t, body: { submission_id: 11, status: "contacted" } })).status, 403);
+  assert.equal(db.prepare("SELECT status FROM submissions WHERE id=11").get().status, boStatusBefore);
+
+  // shared lead writes work
+  const fu = await call(env, "POST", "/portal/partner/leads/1/followup", { token: t, body: { temperature: "warm", follow_up_at: "2027-03-15" } });
+  assert.equal(fu.status, 200);
+  assert.equal(fu.data.temperature, "warm");
+  assert.equal(fu.data.follow_up_at, "2027-03-15");
+  assert.equal(hasMoneyFields(fu.data), false);
+  const list = await call(env, "GET", "/portal/partner/leads", { token: t });
+  assert.equal(list.data.leads[0].temp_override, "warm");
+  assert.equal(list.data.leads[0].follow_up_at, "2027-03-15");
+  const detail = await call(env, "GET", "/portal/partner/leads/1", { token: t });
+  assert.equal(detail.data.customer.temp_override, "warm");
+  assert.equal(detail.data.customer.follow_up_at, "2027-03-15");
+
+  const note = await call(env, "POST", "/portal/partner/leads/1/notes", { token: t, body: { text: "  Called, will send a new 3D  " } });
+  assert.equal(note.status, 200);
+  assert.equal(note.data.ok, true);
+  assert.equal(noteCount(), notesBefore + 1);
+  const after = await call(env, "GET", "/portal/partner/leads/1", { token: t });
+  assert.equal(after.data.notes[0].text, "Called, will send a new 3D");
+
+  const logged = await call(env, "POST", "/portal/partner/leads/1/calls", { token: t, body: { direction: "outbound", outcome: "voicemail", notes: "Left a message" } });
+  assert.equal(logged.status, 200);
+  const calls = (await call(env, "GET", "/portal/partner/leads/1", { token: t })).data.calls;
+  assert.equal(calls[0].outcome, "voicemail");
+  assert.equal(calls[0].direction, "outbound");
+  assert.equal(calls[0].notes, "Left a message");
+
+  const st = await call(env, "POST", "/portal/partner/leads/1/status", { token: t, body: { status: "contacted" } });
+  assert.equal(st.status, 200);
+  assert.equal(db.prepare("SELECT status FROM submissions WHERE id=10").get().status, "contacted");
+
+  // validation
+  assert.equal((await call(env, "POST", "/portal/partner/leads/1/followup", { token: t, body: { temperature: "on-fire" } })).status, 400);
+  assert.equal((await call(env, "POST", "/portal/partner/leads/1/notes", { token: t, body: { text: "   " } })).status, 400);
+  assert.equal((await call(env, "POST", "/portal/partner/leads/1/calls", { token: t, body: { direction: "sideways", outcome: "connected" } })).status, 400);
+  assert.equal((await call(env, "POST", "/portal/partner/leads/1/status", { token: t, body: { status: "superseded" } })).status, 400);
+
+  // still no money, still cannot use admin write routes
+  assert.equal(hasMoneyFields((await call(env, "GET", "/portal/partner/leads/1", { token: t })).data), false);
+  assert.equal((await call(env, "POST", "/admin/customers/1/notes", { token: t, body: { text: "admin path" } })).status, 403);
+  assert.equal((await call(env, "POST", "/admin/customers/1/followup", { token: t, body: { temperature: "hot" } })).status, 403);
+  assert.equal((await call(env, "POST", "/admin/submissions/status", { token: t, body: { id: 10, status: "lost" } })).status, 403);
+
+  // unshare, then a write is 403 and does not change the saved temperature
+  assert.equal((await call(env, "POST", "/portal/share/1", { token: admin, body: { team: null } })).status, 200);
+  const afterUnshare = await call(env, "POST", "/portal/partner/leads/1/followup", { token: t, body: { temperature: "hot", follow_up_at: "2028-01-01" } });
+  assert.equal(afterUnshare.status, 403);
+  const still = db.prepare("SELECT temp_override, follow_up_at FROM customers WHERE id=1").get();
+  assert.equal(still.temp_override, "warm");
+  assert.equal(still.follow_up_at, "2027-03-15");
+  const notesAfterUnshare = noteCount();
+  assert.equal((await call(env, "POST", "/portal/partner/leads/1/notes", { token: t, body: { text: "after unshare" } })).status, 403);
+  assert.equal(noteCount(), notesAfterUnshare);
+});

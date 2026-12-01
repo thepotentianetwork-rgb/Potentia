@@ -64,9 +64,38 @@
     <div class="info-item"><div class="il">Status</div><div class="iv" id="c-status">—</div></div>
   </div>
 
+  <div class="followup" id="followup">
+    <div class="fu-field">
+      <label for="fu-temp">Lead Temperature</label>
+      <select id="fu-temp">
+        <option value="">Auto (from activity)</option>
+        <option value="hot">Hot</option>
+        <option value="warm">Warm</option>
+        <option value="cold">Cold</option>
+        <option value="dormant">Dormant</option>
+      </select>
+    </div>
+    <div class="fu-field">
+      <label for="fu-date">Revisit On</label>
+      <input id="fu-date" type="date">
+    </div>
+    <button class="btn" id="fu-save" type="button">Save</button>
+    <span class="fu-msg" id="fu-msg"></span>
+    <p class="fu-hint">
+      Set the temperature when the customer has told you their timeline — that
+      beats guessing from how long ago you spoke. Add a revisit date and they
+      turn up as <strong>Follow up due</strong> on the list that day, instead of
+      staying cold in a list nobody rereads.
+    </p>
+  </div>
+
   <section id="notes-section">
     <p class="sec-label">Interactions</p>
     <h2>Notes</h2>
+    <form class="note-form" id="note-form">
+      <textarea id="note-text" placeholder="Add a note — call notes, follow-ups, anything worth remembering…" required></textarea>
+      <button type="submit" class="btn">Add Note</button>
+    </form>
     <div id="notes-list"><p class="empty">Loading…</p></div>
   </section>
 
@@ -81,12 +110,46 @@
   <section>
     <p class="sec-label">Interactions</p>
     <h2>Call Log</h2>
+    <form class="call-form" id="call-form">
+      <div class="cf">
+        <label for="call-dir">Direction</label>
+        <select id="call-dir">
+          <option value="outbound">Outbound</option>
+          <option value="inbound">Inbound</option>
+        </select>
+      </div>
+      <div class="cf">
+        <label for="call-outcome">Outcome</label>
+        <select id="call-outcome">
+          <option value="connected">Connected</option>
+          <option value="voicemail">Voicemail</option>
+          <option value="no-answer">No answer</option>
+          <option value="callback">Callback requested</option>
+          <option value="wrong-number">Wrong number</option>
+        </select>
+      </div>
+      <div class="cf">
+        <label for="call-dur">Minutes</label>
+        <input id="call-dur" type="number" min="1" max="600" step="1" inputmode="numeric">
+      </div>
+      <div class="cf">
+        <label for="call-date">Date</label>
+        <input id="call-date" type="date">
+      </div>
+      <div class="cf grow">
+        <label for="call-notes">What was said</label>
+        <input id="call-notes" type="text" maxlength="2000">
+      </div>
+      <button type="submit" class="btn">Log Call</button>
+    </form>
     <div class="call-count" id="call-count"></div>
     <div id="calls-list"><p class="empty">Loading…</p></div>
   </section>
 </main>
 
 <script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
+<script src="admin-voice.js"></script>
+<script src="admin-lost.js"></script>
 <script>
 var TOKEN = localStorage.getItem('potentia_portal_token');
 if (!TOKEN) location.href = 'portal-login.html';
@@ -98,7 +161,7 @@ var HEARD_LABELS = {
   'display-shed': 'Our Display Shed'
 };
 
-var CALL_OUTCOME = { connected: 'Connected', voicemail: 'Voicemail', no_answer: 'No answer', busy: 'Busy', other: 'Other' };
+var CALL_OUTCOME = { connected: 'Connected', voicemail: 'Left voicemail', 'no-answer': 'No answer', callback: 'Callback requested', 'wrong-number': 'Wrong number' };
 
 document.getElementById('logout-btn').addEventListener('click', function () {
   try { fetch(API_BASE + '/portal/logout', { method: 'POST', keepalive: true, headers: { 'Authorization': 'Bearer ' + TOKEN } }).catch(function () {}); } catch (e) {}
@@ -106,10 +169,12 @@ document.getElementById('logout-btn').addEventListener('click', function () {
   location.href = 'portal-login.html';
 });
 
-function api(path){
-  return fetch(API_BASE+path,{headers:{'Authorization':'Bearer '+TOKEN}}).then(function(r){
-    if(r.status===401||r.status===403){localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';throw new Error('signed out');}
-    return r.json().then(function(data){ return { ok:r.ok, status:r.status, data:data }; });
+function api(path, opts){
+  opts = opts || {};
+  var headers = Object.assign({ 'Authorization': 'Bearer ' + TOKEN }, opts.headers || {});
+  return fetch(API_BASE+path, Object.assign({}, opts, { headers: headers })).then(function(r){
+    if(r.status===401){localStorage.removeItem('potentia_portal_token');location.href='portal-login.html';throw new Error('signed out');}
+    return r.json().then(function(data){ return { ok:r.ok, status:r.status, data:data }; }).catch(function(){ return { ok:r.ok, status:r.status, data:{} }; });
   });
 }
 function fmtWhen(s){
@@ -129,6 +194,48 @@ function setTextOrLink(el, value, href){
   a.href = href;
   a.textContent = value;
   el.appendChild(a);
+}
+var GV_PHONE_ICON = '<path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/>';
+var GV_TEXT_ICON = '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>';
+function gvIconLink(phone, kind, title, pathD) {
+  var a = document.createElement('a');
+  if (!window.AdminVoice || !AdminVoice.attach(a, phone, kind)) return null;
+  if (title) a.title = title;
+  a.setAttribute('aria-label', a.title);
+  a.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--dim);color:var(--sp-blue);text-decoration:none;flex-shrink:0';
+  a.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">' + pathD + '</svg>';
+  a.addEventListener('mouseenter', function () { a.style.borderColor = 'var(--sp-blue)'; });
+  a.addEventListener('mouseleave', function () { a.style.borderColor = 'var(--dim)'; });
+  return a;
+}
+function renderPhoneCell(el, phone) {
+  el.innerHTML = '';
+  if (!phone) { el.textContent = '—'; return; }
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+  var num = document.createElement('span');
+  num.textContent = phone;
+  wrap.appendChild(num);
+  var callIcon = gvIconLink(phone, 'call', 'Call on Google Voice', GV_PHONE_ICON);
+  if (callIcon) wrap.appendChild(callIcon);
+  var textIcon = gvIconLink(phone, 'text', null, GV_TEXT_ICON);
+  if (textIcon) wrap.appendChild(textIcon);
+  el.appendChild(wrap);
+}
+function leadPath(suffix) {
+  return '/portal/partner/leads/' + encodeURIComponent(id) + suffix;
+}
+function silentWrite(path, body) {
+  return api(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function (r) {
+    /* 403 = unshared: change nothing, show nothing, stay on the page or
+       fall back to the list only for a GET of the lead itself. */
+    if (r.status === 403 || r.status === 404) return r;
+    return r;
+  });
 }
 function addBuildRow(host, label, value){
   if (!value) return;
@@ -240,37 +347,140 @@ function orderCard(s, installs){
   return card;
 }
 
+function renderLeadStatus(latest) {
+  var stEl = document.getElementById('c-status');
+  stEl.innerHTML = '';
+  var wrap = document.createElement('div');
+  wrap.className = 'status-wrap';
+  var current = (latest && latest.status) || 'new';
+  var dot = document.createElement('span');
+  dot.className = 'status-dot status-' + current;
+  wrap.appendChild(dot);
+  if (!latest || !latest.id) {
+    wrap.appendChild(document.createTextNode(current));
+    stEl.appendChild(wrap);
+    return;
+  }
+  var select = document.createElement('select');
+  select.id = 'lead-status';
+  ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'].forEach(function (opt) {
+    var o = document.createElement('option');
+    o.value = opt;
+    o.textContent = opt;
+    if (opt === current) o.selected = true;
+    select.appendChild(o);
+  });
+  select.addEventListener('change', function () {
+    var prev = current;
+    var revert = function () { select.value = prev; dot.className = 'status-dot status-' + prev; };
+    dot.className = 'status-dot status-' + select.value;
+    var send = function (extra) {
+      var body = { submission_id: latest.id, status: select.value };
+      if (extra) { body.lost_reason = extra.lost_reason; body.lost_note = extra.lost_note; body.lost_competitor = extra.lost_competitor; }
+      silentWrite(leadPath('/status'), body).then(function (r) {
+        if (!r.ok) { revert(); return; }
+        current = select.value;
+        latest.status = current;
+      }).catch(function () { revert(); });
+    };
+    if (select.value === 'lost' && window.askLostReason) window.askLostReason(null, send);
+    else send(null);
+  });
+  wrap.appendChild(select);
+  stEl.appendChild(wrap);
+}
+
+document.getElementById('fu-save').addEventListener('click', function () {
+  var msg = document.getElementById('fu-msg');
+  var btn = this;
+  btn.disabled = true;
+  msg.style.color = 'var(--silver)';
+  msg.textContent = 'Saving…';
+  silentWrite(leadPath('/followup'), {
+    temperature: document.getElementById('fu-temp').value || null,
+    follow_up_at: document.getElementById('fu-date').value || null
+  }).then(function (r) {
+    btn.disabled = false;
+    if (r.status === 403 || r.status === 404) { msg.textContent = ''; location.replace('portal-partner.html#leads'); return; }
+    if (!r.ok) {
+      msg.style.color = '#e0684f';
+      msg.textContent = (r.data && r.data.error) || 'Could not save.';
+      return;
+    }
+    msg.style.color = '#5fd08a';
+    msg.textContent = 'Saved.';
+    setTimeout(function () { msg.textContent = ''; }, 2500);
+  }).catch(function (err) {
+    btn.disabled = false;
+    if (err && err.message === 'signed out') return;
+    msg.style.color = '#e0684f';
+    msg.textContent = 'Could not save.';
+  });
+});
+
+document.getElementById('note-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var ta = document.getElementById('note-text');
+  var text = (ta.value || '').trim();
+  if (!text) return;
+  silentWrite(leadPath('/notes'), { text: text }).then(function (r) {
+    if (r.status === 403 || r.status === 404) { location.replace('portal-partner.html#leads'); return; }
+    if (!r.ok) return;
+    ta.value = '';
+    reloadLead();
+  }).catch(function () {});
+});
+
+document.getElementById('call-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var dateVal = document.getElementById('call-date').value;
+  silentWrite(leadPath('/calls'), {
+    direction: document.getElementById('call-dir').value,
+    outcome: document.getElementById('call-outcome').value,
+    duration_min: document.getElementById('call-dur').value || null,
+    notes: document.getElementById('call-notes').value,
+    called_at: dateVal ? dateVal + 'T12:00:00.000Z' : null
+  }).then(function (r) {
+    if (r.status === 403 || r.status === 404) { location.replace('portal-partner.html#leads'); return; }
+    if (!r.ok) return;
+    document.getElementById('call-dur').value = '';
+    document.getElementById('call-notes').value = '';
+    document.getElementById('call-date').value = '';
+    reloadLead();
+  }).catch(function () {});
+});
+
+function reloadLead() {
+  if (!id) return;
+  api('/portal/partner/leads/' + encodeURIComponent(id)).then(function (res) {
+    if (!res.ok) { location.replace('portal-partner.html#leads'); return; }
+    paintLead(res.data || {});
+  }).catch(function (err) {
+    if (err && err.message === 'signed out') return;
+    location.replace('portal-partner.html#leads');
+  });
+}
+
 var params = new URLSearchParams(location.search);
 var id = params.get('id');
 if (!id) { location.replace('portal-partner.html#leads'); }
-else {
-  api('/portal/partner/leads/' + encodeURIComponent(id)).then(function (res) {
-    if (!res.ok) {
-      location.replace('portal-partner.html#leads');
-      return;
-    }
-    var d = res.data || {};
+else { reloadLead(); }
+
+function paintLead(d) {
     if (d.team) document.getElementById('team').textContent = d.team + ' · Sales Partner';
     var c = d.customer || {};
     document.title = (c.name || 'Lead') + ' — ShedPro Partner';
     document.getElementById('customer-name').textContent = c.name || 'Lead';
     setTextOrLink(document.getElementById('c-email'), c.email, c.email ? 'mailto:' + c.email : null);
-    setTextOrLink(document.getElementById('c-phone'), c.phone, c.phone ? 'tel:' + c.phone : null);
+    renderPhoneCell(document.getElementById('c-phone'), c.phone);
     document.getElementById('c-address').textContent = c.address || '—';
     document.getElementById('c-location').textContent = locLine(c);
     document.getElementById('c-since').textContent = c.created_at ? fmtWhen(c.created_at) : '—';
+    document.getElementById('fu-temp').value = c.temp_override || '';
+    document.getElementById('fu-date').value = c.follow_up_at || '';
     var subs = d.submissions || [];
     var latest = subs[0];
-    var stEl = document.getElementById('c-status');
-    stEl.innerHTML = '';
-    if (latest) {
-      var dot = document.createElement('span');
-      dot.className = 'status-dot status-' + (latest.status || 'new');
-      stEl.appendChild(dot);
-      stEl.appendChild(document.createTextNode(latest.status || 'new'));
-    } else {
-      stEl.textContent = 'new';
-    }
+    renderLeadStatus(latest);
 
     var focus = document.getElementById('focus-builds');
     focus.innerHTML = '';
@@ -357,10 +567,6 @@ else {
         wrap.appendChild(item);
       });
     }
-  }).catch(function (err) {
-    if (err && err.message === 'signed out') return;
-    location.replace('portal-partner.html#leads');
-  });
 }
 </script>
 </body>
