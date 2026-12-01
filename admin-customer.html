@@ -350,6 +350,16 @@ select:focus{border-color:var(--sp-blue)}
   .back-link{font-size:10px}
   .logout{padding:7px 12px;font-size:10px}
 }
+
+.design-hero{margin:12px 0 14px}
+.design-hero-img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;background:#0a0c10;border-radius:10px;border:1px solid var(--line,#2a2f3a)}
+.design-hero-empty{margin:0 0 12px;padding:16px 18px;border:1px dashed var(--line,#2a2f3a);border-radius:10px;color:var(--dim);font-size:13px;line-height:1.55}
+.design-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.design-hero-actions .btn{text-align:center}
+@media (max-width:760px){
+  .design-hero-img{max-height:280px}
+  .design-hero-actions .btn{flex:1 1 100%;min-height:44px;box-sizing:border-box}
+}
 </style>
 <style>
 #sched-top{margin:10px 0 16px;padding:12px 14px;border:1px solid #2a2f3a;border-radius:10px;background:#12151c}
@@ -695,6 +705,64 @@ function designUrlFor(details) {
   return '';
 }
 
+
+/* The same picture the official quote and the shop dashboard use: the saved
+   perspective snapshot on details.renders (https only). Older orders may
+   still have a front/left/right/back URL; those are accepted in that order
+   when perspective is missing. No stand-in image — a missing render is
+   shown as a missing render. */
+function designRenderUrl(details) {
+  var r = details && details.renders;
+  if (!r || typeof r !== 'object') return '';
+  var url = r.perspective || r.front || r.left || r.right || r.back;
+  return (typeof url === 'string' && /^https:\/\//i.test(url)) ? url : '';
+}
+
+function renderDesignHero(s, details) {
+  var hero = document.createElement('div');
+  hero.className = 'design-hero';
+  var url = designRenderUrl(details);
+  if (url) {
+    var img = document.createElement('img');
+    img.className = 'design-hero-img';
+    img.src = url;
+    img.alt = 'Saved render of this shed';
+    img.addEventListener('error', function () {
+      img.remove();
+      if (!hero.querySelector('.design-hero-empty')) hero.insertBefore(designHeroEmpty(), hero.firstChild);
+    });
+    hero.appendChild(img);
+  } else {
+    hero.appendChild(designHeroEmpty());
+  }
+  var row = document.createElement('div');
+  row.className = 'design-hero-actions';
+  var designUrl = designUrlFor(details);
+  if (designUrl) {
+    var designLink = document.createElement('a');
+    designLink.className = 'btn';
+    designLink.href = appendContactParams(designUrl, s, details, true);
+    designLink.target = '_blank';
+    designLink.rel = 'noopener';
+    designLink.textContent = 'View full 3D design';
+    designLink.title = 'Opens the design with this customer\'s info prefilled — for staff, not for sending.';
+    row.appendChild(designLink);
+  }
+  var quoteLink = document.createElement('a');
+  quoteLink.className = 'btn';
+  quoteLink.href = 'quote.html?id=' + s.id;
+  quoteLink.target = '_blank';
+  quoteLink.textContent = 'Generate quote';
+  row.appendChild(quoteLink);
+  hero.appendChild(row);
+  return hero;
+}
+function designHeroEmpty() {
+  var p = document.createElement('p');
+  p.className = 'design-hero-empty';
+  p.textContent = 'No saved render for this design yet. Open View full 3D design and use Re-render in 3D to capture one.';
+  return p;
+}
 function copyText(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     return navigator.clipboard.writeText(text);
@@ -3362,25 +3430,6 @@ function renderOrders(submissions, installs) {
        while still carrying the config the design can be rebuilt from - both
        used to show either a dead link or no link, on an order whose design was
        perfectly recoverable the whole time. */
-    var designUrl = designUrlFor(details);
-    if (designUrl) {
-      var designLink = document.createElement('a');
-      designLink.className = 'order-link';
-      designLink.href = appendContactParams(designUrl, s, details, true);
-      designLink.target = '_blank';
-      designLink.rel = 'noopener';
-      designLink.textContent = 'View 3D Design ↗';
-      designLink.title = 'Opens the design with this customer\'s info prefilled — for staff, not for sending.';
-      actions.appendChild(designLink);
-    }
-
-    var quoteLink = document.createElement('a');
-    quoteLink.className = 'btn';
-    quoteLink.href = 'quote.html?id=' + s.id;
-    quoteLink.target = '_blank';
-    quoteLink.textContent = 'Generate Quote';
-    actions.appendChild(quoteLink);
-
     /* Copy Tracking Link / Copy Build Schedule were removed: the customer
        portal now shows progress, dates, and documents directly. */
     /* Copy portal invite (Nov 2026): won jobs, or any order with a deposit /
@@ -3397,6 +3446,7 @@ function renderOrders(submissions, installs) {
     }
 
     card.appendChild(top);
+    card.appendChild(renderDesignHero(s, details));
     /* Consult / call-back question is shown in Customer Notes, above team notes. */
     card.appendChild(summary);
     if (details.heardAbout) card.appendChild(heard);
@@ -3472,7 +3522,7 @@ function placeFocusBuilds(submissions) {
 
   var lbl = document.createElement('p');
   lbl.className = 'focus-label';
-  lbl.textContent = 'Estimates' + (won > 1 ? ' \u00b7 ' + won + ' won builds' : '');
+  lbl.textContent = 'Current design' + (won > 1 ? ' \u00b7 ' + won + ' won builds' : '');
   focus.appendChild(lbl);
   var track = document.createElement('div');
   track.className = 'est-track';
