@@ -31,6 +31,9 @@ test("admin-customer.html: Customer Notes under info, team Notes next, then quot
   assert.match(html, /document\.getElementById\('note-form'\)\.addEventListener\('submit'/);
   assert.match(html, /id="customer-notes-list"/);
   assert.match(html, /renderCustomerNotesSection/);
+  assert.match(html, /<h2>Customer Notes<\/h2>/);
+  assert.match(html, /<h2>Team Notes<\/h2>/);
+  assert.doesNotMatch(html, /id="notes-section"[\s\S]{0,200}<h2>Notes<\/h2>/);
 });
 
 test("portal-partner-lead.html: Customer Notes under info, team Notes next, then design and history", () => {
@@ -51,6 +54,9 @@ test("portal-partner-lead.html: Customer Notes under info, team Notes next, then
   assert.match(html, /id="customer-notes-list"/);
   assert.match(html, /renderCustomerNotesSection/);
   assert.match(html, /Requested a call back/);
+  assert.match(html, /<h2>Customer Notes<\/h2>/);
+  assert.match(html, /<h2>Team Notes<\/h2>/);
+  assert.doesNotMatch(html, /id="notes-section"[\s\S]{0,200}<h2>Notes<\/h2>/);
 });
 
 test("crm-client.html: customer-origin blocks under Details, team Notes next, then work and billing", () => {
@@ -70,6 +76,8 @@ test("crm-client.html: customer-origin blocks under Details, team Notes next, th
   assert.ok(work > notes && calls > notes && payments > notes);
   assert.equal((html.match(/id="note-form"/g) || []).length, 1);
   assert.match(html, /el\('note-form'\)\.addEventListener\('submit'/);
+  assert.match(html, /<h3>Team Notes<\/h3>/);
+  assert.doesNotMatch(html, /id="notes-section"[\s\S]{0,80}<h3>Notes<\/h3>/);
 });
 
 test("portal-builder.html: contact, Customer Notes, team Notes + add-note, then work order info", () => {
@@ -77,7 +85,7 @@ test("portal-builder.html: contact, Customer Notes, team Notes + add-note, then 
   const jbody = html.indexOf('<div class="jbody">');
   const contact = html.indexOf("j.address", jbody);
   const cust = html.indexOf("Customer Notes", jbody);
-  const notes = html.indexOf(">Notes</p>", jbody);
+  const notes = html.indexOf(">Team Notes</p>", jbody);
   const add = html.indexOf("data-note", jbody);
   const spec = html.indexOf("j.spec&&j.spec.length", jbody);
   const quoteBtn = html.indexOf("Open quote / shop order", jbody);
@@ -97,4 +105,7 @@ test("portal-builder.html: contact, Customer Notes, team Notes + add-note, then 
   assert.match(html, /n\.role==='customer'/);
   assert.match(html, /n\.role!=='customer'/);
   assert.equal((html.match(/data-note/g) || []).length, 2); // button attr + handler selector
+  assert.match(html, />Customer Notes<\/p>/);
+  assert.match(html, />Team Notes<\/p>/);
+  assert.doesNotMatch(html, />Notes<\/p><div class="row"><textarea data-nt/);
 });
