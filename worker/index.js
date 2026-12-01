@@ -6441,7 +6441,10 @@ export default {
         }
         return await handlePortal(request, env, origin, path, {
           json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin: requireOwner,
-          orderHasDeposit, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission
+          orderHasDeposit, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
+          createInvoice: handleCreateInvoice, listInvoices: handleListInvoices,
+          syncInvoice: handleSyncInvoice, addPayment: handleAddPayment,
+          customerBalances: handleCustomerBalances
         });
       }
       if (path.startsWith("/admin/") && path !== "/admin/login" && path !== "/admin/logout") {

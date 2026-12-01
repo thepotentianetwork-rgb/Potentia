@@ -190,13 +190,21 @@ var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";
 var submissionId = new URLSearchParams(location.search).get('id');
 var selfUrl = 'quote.html' + location.search;
 /* ?portal=builder: opened from the builder portal. Same document, read through
-   the builder's own route (assigned won jobs only) with the portal session. */
-var BUILDER_VIEW = new URLSearchParams(location.search).get('portal') === 'builder';
-var TOKEN_KEY = BUILDER_VIEW ? 'potentia_portal_token' : 'potentia_admin_token';
-var LOGIN_URL = BUILDER_VIEW ? 'portal-login.html' : 'admin-login.html?next=' + encodeURIComponent(selfUrl);
-var token = localStorage.getItem(TOKEN_KEY);
+   the builder's own route (assigned won jobs only) with the portal session.
+   ?portal=partner: same document, share-checked partner quote route. Mailto
+   Email quote is hidden — partners send from the lead page (info@), not
+   their personal mailbox.
+   ?doc=TOKEN: customer-facing tokenized copy of this same native quote. No
+   login; expired or forged tokens fail closed. */
+var _qs = new URLSearchParams(location.search);
+var BUILDER_VIEW = _qs.get('portal') === 'builder';
+var PARTNER_VIEW = _qs.get('portal') === 'partner';
+var DOC_TOKEN = _qs.get('doc');
+var TOKEN_KEY = (BUILDER_VIEW || PARTNER_VIEW) ? 'potentia_portal_token' : 'potentia_admin_token';
+var LOGIN_URL = (BUILDER_VIEW || PARTNER_VIEW) ? 'portal-login.html' : 'admin-login.html?next=' + encodeURIComponent(selfUrl);
+var token = DOC_TOKEN ? null : localStorage.getItem(TOKEN_KEY);
 
-if (!token) window.location.href = LOGIN_URL;
+if (!DOC_TOKEN && !token) window.location.href = LOGIN_URL;
 
 /* SAY WHAT ACTUALLY WENT WRONG.
    Every failure here used to print the same three words, "Quote not found" —
@@ -226,8 +234,10 @@ if (!submissionId) {
 }
 
 function authFetch(path) {
-  return fetch(API_BASE + path, { headers: { 'Authorization': 'Bearer ' + token } }).then(function (res) {
-    if (res.status === 401) {
+  var headers = {};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  return fetch(API_BASE + path, { headers: headers }).then(function (res) {
+    if (res.status === 401 && !DOC_TOKEN) {
       localStorage.removeItem(TOKEN_KEY);
       window.location.href = LOGIN_URL;
       throw new Error('Session expired');
@@ -337,6 +347,13 @@ var EMAIL_DRAFT = null;
 function syncEmailBtn(customer, config, totalDue, designUrl) {
   var btn = document.getElementById('email-btn');
   if (!btn) return;
+  /* Partner sends from the lead page (info@). The customer-facing tokenized
+     page is a document, not a compose tool. Do not open mailto in either. */
+  if (PARTNER_VIEW || DOC_TOKEN) {
+    EMAIL_DRAFT = null;
+    btn.style.display = 'none';
+    return;
+  }
   EMAIL_DRAFT = quoteEmailDraft(customer, config, totalDue, designUrl);
   btn.style.display = '';
   if (EMAIL_DRAFT) {
@@ -1536,8 +1553,11 @@ function renderFloorPlan(config, container, frontWall) {
   }
 }
 
-if (token && submissionId) {
-  authFetch(BUILDER_VIEW ? '/portal/builder/jobs/' + submissionId + '/quote' : '/admin/submissions/' + submissionId).then(function (r) {
+if ((token || DOC_TOKEN) && submissionId) {
+  authFetch(DOC_TOKEN ? '/portal/quote-doc?doc=' + encodeURIComponent(DOC_TOKEN)
+    : PARTNER_VIEW ? '/portal/partner/quotes/' + submissionId
+    : BUILDER_VIEW ? '/portal/builder/jobs/' + submissionId + '/quote'
+    : '/admin/submissions/' + submissionId).then(function (r) {
     if (!r.ok) {
       /* Each of these used to read "Quote not found", which is only true of
          one of them. authFetch already sends a 401 to the login page, so a

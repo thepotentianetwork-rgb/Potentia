@@ -17,6 +17,7 @@
 
 import { fullAddress } from "./address.js";
 import { shedStyleName } from "./quotelines.js";
+import { handlePartnerBilling } from "./partnerbilling.js";
 
 export const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
 
@@ -40,6 +41,21 @@ export const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
  *     settings; optional lost_reason is stored when provided.
  *   Every write re-checks that the lead is still shared with this partner's
  *   team. Unshared leads return 403 and change nothing.
+ *   GET  /portal/partner/leads/:id/billing — this lead's quote totals, invoices
+ *     (void/refund hidden by default) and payment status only. No other
+ *     customers, no pricing admin, no discounts to edit.
+ *   POST /portal/partner/leads/:id/quote/preview|send — official quote email
+ *     from info@shedpro-utah.com, signed PARTNER_EMAIL_SIGNATORY (Kayden,
+ *     ShedPro). Confirm required before send. Successful send marks 'quoted'.
+ *   POST /portal/partner/leads/:id/invoices/preview|POST invoices — collect
+ *     payment with the same Stripe invoice flow as admin (preview, then confirm
+ *     to create+send). No void/refund, no price edits, no leftover drafts.
+ *   POST /portal/partner/leads/:id/invoices/:invId/sync
+ *   POST /portal/partner/leads/:id/payments — record a payment (confirm required).
+ *   GET  /portal/partner/quotes/:submissionId — native quote payload for
+ *     quote.html?portal=partner, share-checked.
+ *   GET  /portal/quote-doc?doc=TOKEN — public, tokenized native quote for the
+ *     customer (the email link). Expired or forged tokens 404.
  *   GET /portal/partner/schedule — won-order installs. Shared (own) customers
  *     get full contact plus what is being built (style, size, 3D preview).
  *     Every other ShedPro job is a preview only: first name or "Job", style,
@@ -427,6 +443,12 @@ export async function handlePortal(request, env, origin, path, deps) {
     }
   }
 
+  /* Customer-facing tokenized quote (no login). Only the signed submission. */
+  if (path === "/portal/quote-doc") {
+    const out = await handlePartnerBilling(request, env, origin, path, method, { json, deps });
+    if (out) return out;
+  }
+
   // everything below needs a portal session (or admin for assign/builders)
   const sess = await deps.verifySession(env, "portal", deps.bearerToken(request));
   const isAdmin = !sess && await deps.requireAdmin(request, env);
@@ -673,6 +695,11 @@ export async function handlePortal(request, env, origin, path, deps) {
         return json({ ok: true, status, submission_id: sid }, 200, origin);
       }
     }
+
+    const billed = await handlePartnerBilling(request, env, origin, path, method, {
+      team, sess, json, deps
+    });
+    if (billed) return billed;
 
     return json({ error: "Not found" }, 404, origin);
   }

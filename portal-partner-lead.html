@@ -31,6 +31,18 @@
 .consult-box .consult-question{font-size:12px;color:var(--fg,#e8ecf4);margin-top:6px;white-space:pre-wrap}
 .order-summary.empty-design{color:var(--dim)}
 .install-line{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);letter-spacing:0.06em;text-transform:uppercase;margin-top:4px}
+
+.billing-sec{margin:8px 0 20px}
+.billing-quote{margin:0 0 16px;padding:12px 14px;border:1px solid rgba(42,45,56,0.7);border-radius:8px}
+.confirm-overlay{position:fixed;inset:0;background:rgba(8,10,16,0.72);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+.confirm-card{max-width:560px;width:100%;max-height:90vh;overflow:auto;background:#14161c;border:1px solid rgba(43,181,232,0.45);border-radius:10px;padding:18px 20px;color:var(--fg)}
+.confirm-card h3{margin:0 0 10px;font-family:'Syncopate',sans-serif;font-size:13px;letter-spacing:0.08em}
+.confirm-meta{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);line-height:1.7;margin:0 0 10px}
+.confirm-body{white-space:pre-wrap;font-size:13px;line-height:1.55;color:var(--bright);margin:0 0 14px}
+.confirm-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pay-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+.pay-form label{display:flex;flex-direction:column;gap:4px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)}
+.pay-form input,.pay-form select{font-family:'DM Mono',monospace;font-size:12px;padding:6px 8px;background:#0e1015;border:1px solid var(--dim);color:var(--bright)}
 </style>
 </head>
 <body class="admin-shell partner-shell">
@@ -106,6 +118,14 @@
     <h2>Order History</h2>
     <div id="orders-list"><p class="empty">Loading…</p></div>
   </section>
+
+  <section id="billing-section" class="billing-sec">
+    <p class="sec-label">Billing</p>
+    <h2>Quote &amp; Payment</h2>
+    <p class="inv-note" id="billing-from">Quotes and invoices go out from info@shedpro-utah.com, signed Kayden, ShedPro. Fernando is copied at info@.</p>
+    <div id="billing-box"><p class="empty">Loading…</p></div>
+  </section>
+  <div id="confirm-root" hidden></div>
 
   <section>
     <p class="sec-label">Interactions</p>
@@ -455,6 +475,7 @@ function reloadLead() {
   api('/portal/partner/leads/' + encodeURIComponent(id)).then(function (res) {
     if (!res.ok) { location.replace('portal-partner.html#leads'); return; }
     paintLead(res.data || {});
+    loadBilling();
   }).catch(function (err) {
     if (err && err.message === 'signed out') return;
     location.replace('portal-partner.html#leads');
@@ -567,6 +588,336 @@ function paintLead(d) {
         wrap.appendChild(item);
       });
     }
+}
+
+function money(n) {
+  if (n == null || !isFinite(Number(n))) return '—';
+  return '$' + Math.round(Number(n)).toLocaleString();
+}
+var BILLING = null;
+function loadBilling() {
+  var box = document.getElementById('billing-box');
+  if (!box) return;
+  api(leadPath('/billing')).then(function (r) {
+    if (r.status === 403 || r.status === 404) { box.innerHTML = '<p class="empty">Billing is only available for this lead.</p>'; return; }
+    if (!r.ok) { box.innerHTML = '<p class="inv-err">Could not load billing.</p>'; return; }
+    BILLING = r.data || {};
+    var fromEl = document.getElementById('billing-from');
+    if (fromEl) {
+      fromEl.textContent = 'Quotes and invoices go out from ' + (BILLING.from || 'info@shedpro-utah.com')
+        + ', signed ' + (BILLING.signatory || 'Kayden, ShedPro')
+        + '. Fernando is copied at ' + (BILLING.nando_copied || 'info@shedpro-utah.com') + '.';
+    }
+    renderBilling(BILLING);
+  }).catch(function () {});
+}
+function renderBilling(data) {
+  var box = document.getElementById('billing-box');
+  box.innerHTML = '';
+  var quotes = data.quotes || [];
+  if (!quotes.length) {
+    var empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = 'No quote on this lead yet.';
+    box.appendChild(empty);
+  }
+  quotes.forEach(function (q) {
+    var card = document.createElement('div');
+    card.className = 'billing-quote';
+    var title = document.createElement('div');
+    title.className = 'inv-label';
+    title.textContent = 'Order #' + q.submission_id + ' · ' + (q.status || 'new');
+    card.appendChild(title);
+    if (q.billable) {
+      var tot = document.createElement('div');
+      tot.className = 'inv-amt';
+      tot.textContent = 'Total ' + money(q.total) + (q.deposit_total != null ? '  ·  Deposit ' + money(q.deposit_total) : '');
+      card.appendChild(tot);
+    } else {
+      var nb = document.createElement('p');
+      nb.className = 'inv-note';
+      nb.textContent = 'This order is not priced yet, so there is nothing to bill.';
+      card.appendChild(nb);
+    }
+    var row = document.createElement('div');
+    row.className = 'inv-row';
+    var open = document.createElement('a');
+    open.className = 'inv-link';
+    open.href = q.quote_path || ('quote.html?id=' + q.submission_id + '&portal=partner');
+    open.textContent = 'Open official quote';
+    row.appendChild(open);
+    if (q.billable && data.customer && data.customer.email) {
+      var send = document.createElement('button');
+      send.type = 'button';
+      send.className = 'inv-btn send';
+      send.textContent = 'Email quote';
+      send.addEventListener('click', function () { previewQuote(q.submission_id); });
+      row.appendChild(send);
+    }
+    if (q.billable) {
+      var dep = document.createElement('button');
+      dep.type = 'button';
+      dep.className = 'inv-btn';
+      dep.textContent = 'Send deposit invoice';
+      dep.addEventListener('click', function () { previewInvoice(q.submission_id, 'deposit'); });
+      row.appendChild(dep);
+      var bal = document.createElement('button');
+      bal.type = 'button';
+      bal.className = 'inv-btn';
+      bal.textContent = 'Send balance invoice';
+      bal.addEventListener('click', function () { previewInvoice(q.submission_id, 'balance'); });
+      row.appendChild(bal);
+    }
+    card.appendChild(row);
+    box.appendChild(card);
+  });
+
+  var invoices = data.invoices || [];
+  var invWrap = document.createElement('div');
+  invWrap.className = 'inv-block';
+  var invLabel = document.createElement('div');
+  invLabel.className = 'inv-label';
+  invLabel.textContent = 'Invoices';
+  invWrap.appendChild(invLabel);
+  if (!invoices.length) {
+    var none = document.createElement('p');
+    none.className = 'empty';
+    none.textContent = 'No invoices yet.';
+    invWrap.appendChild(none);
+  } else {
+    invoices.forEach(function (inv) {
+      var r = document.createElement('div');
+      r.className = 'inv-row';
+      var k = document.createElement('span');
+      k.className = 'inv-kind';
+      k.textContent = inv.kind || 'invoice';
+      r.appendChild(k);
+      var a = document.createElement('span');
+      a.className = 'inv-amt';
+      a.textContent = money(inv.amount);
+      r.appendChild(a);
+      var st = document.createElement('span');
+      var stName = String(inv.status || 'open').toLowerCase();
+      st.className = 'inv-state' + (stName === 'paid' ? ' paid' : ' open');
+      st.textContent = inv.status || 'open';
+      r.appendChild(st);
+      if (inv.hosted_url) {
+        var pay = document.createElement('a');
+        pay.className = 'inv-link';
+        pay.href = inv.hosted_url;
+        pay.target = '_blank';
+        pay.rel = 'noopener';
+        pay.textContent = 'Pay link';
+        r.appendChild(pay);
+      }
+      var sync = document.createElement('button');
+      sync.type = 'button';
+      sync.className = 'inv-btn quiet';
+      sync.textContent = 'Sync';
+      sync.addEventListener('click', function () { syncInvoice(inv.id); });
+      r.appendChild(sync);
+      invWrap.appendChild(r);
+    });
+  }
+  box.appendChild(invWrap);
+
+  var pay = document.createElement('form');
+  pay.className = 'pay-form';
+  pay.innerHTML = '<label>Amount recorded<input id="pay-amt" type="number" min="0.01" step="0.01" required></label>'
+    + '<label>Method<select id="pay-method"><option value="cash">Cash</option><option value="check">Check</option><option value="bank">Bank transfer</option><option value="card">Card</option></select></label>'
+    + '<label>Build<select id="pay-sub"></select></label>'
+    + '<label>Note<input id="pay-note" type="text" maxlength="200"></label>'
+    + '<button type="submit" class="inv-btn">Record payment</button>';
+  var sel = pay.querySelector('#pay-sub');
+  var opt0 = document.createElement('option');
+  opt0.value = '';
+  opt0.textContent = 'Select build';
+  sel.appendChild(opt0);
+  quotes.forEach(function (q) {
+    var o = document.createElement('option');
+    o.value = String(q.submission_id);
+    o.textContent = '#' + q.submission_id;
+    sel.appendChild(o);
+  });
+  pay.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var amt = Number(document.getElementById('pay-amt').value);
+    var method = document.getElementById('pay-method').value;
+    var sid = Number(document.getElementById('pay-sub').value);
+    var note = document.getElementById('pay-note').value;
+    if (!(amt > 0) || !sid) return;
+    openConfirm({
+      title: 'Record this payment?',
+      meta: 'This marks ' + money(amt) + ' as paid by ' + method + ' on order #' + sid + '. It does not charge a card.',
+      body: note ? ('Note: ' + note) : '',
+      confirmLabel: 'Record payment',
+      onConfirm: function () {
+        return api(leadPath('/payments'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm: true, amount: amt, method: method, submission_id: sid, note: note })
+        }).then(function (r) {
+          if (!r.ok) throw new Error((r.data && r.data.error) || 'Could not record payment');
+          closeConfirm();
+          loadBilling();
+          reloadLead();
+        });
+      }
+    });
+  });
+  box.appendChild(pay);
+}
+function previewQuote(submissionId) {
+  api(leadPath('/quote/preview'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ submission_id: submissionId })
+  }).then(function (r) {
+    if (!r.ok) { alert((r.data && r.data.error) || 'Could not preview the quote.'); return; }
+    var email = (r.data && r.data.email) || {};
+    openConfirm({
+      title: 'Send this quote?',
+      meta: 'From: ' + (email.from || r.data.from) + '\nSigned: ' + (email.signatory || r.data.signatory)
+        + '\nTo: ' + email.to + '\nFernando copied (BCC): ' + (email.bcc || r.data.nando_copied)
+        + '\nSubject: ' + (email.subject || ''),
+      body: email.body || '',
+      confirmLabel: 'Send quote',
+      onConfirm: function () {
+        return api(leadPath('/quote/send'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm: true, submission_id: submissionId })
+        }).then(function (res) {
+          if (!res.ok) throw new Error((res.data && res.data.error === 'mailer_unconfigured')
+            ? 'The mailer is not configured yet, so the quote was not sent and the lead was not marked quoted.'
+            : ((res.data && res.data.error) || 'Could not send the quote'));
+          closeConfirm();
+          loadBilling();
+          reloadLead();
+        });
+      }
+    });
+  });
+}
+function previewInvoice(submissionId, kind, dueDate) {
+  var body = { submission_id: submissionId, kind: kind };
+  if (dueDate) body.due_date = dueDate;
+  api(leadPath('/invoices/preview'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function (r) {
+    if (!r.ok && !(r.data && r.data.code === 'due_date_required')) {
+      alert((r.data && r.data.error) || 'Could not preview the invoice.');
+      return;
+    }
+    var data = r.data || {};
+    var dueNeeded = data.due_required || data.code === 'due_date_required';
+    var lines = (data.invoice && data.invoice.lines) || data.lines || [];
+    var previewText = (Array.isArray(lines) ? lines.map(function (ln) {
+      return (ln.description || ln.label || '') + (ln.amount != null ? '  ' + money(ln.amount) : '');
+    }).filter(Boolean).join('\n') : '')
+      + (data.invoice && data.invoice.amount != null ? '\nTotal  ' + money(data.invoice.amount) : (data.amount != null ? '\nTotal  ' + money(data.amount) : ''));
+    var extra = dueNeeded
+      ? '\nThis job has no start date booked, so a deposit due date is required (at least 7 days before the build).'
+      : '';
+    openConfirm({
+      title: dueNeeded ? 'Choose a due date, then send' : ('Send this ' + kind + ' invoice?'),
+      meta: 'From the ShedPro Stripe account (same as admin).\nFernando is copied in the send log'
+        + (data.nando_copied ? ' and BCC ' + data.nando_copied : '') + '.'
+        + (data.due_date ? '\nDue: ' + data.due_date : ''),
+      body: (previewText || (data.error || '')) + extra,
+      dueDate: dueNeeded,
+      confirmLabel: 'Send invoice',
+      onConfirm: function (opts) {
+        var due = opts && opts.due_date;
+        if (dueNeeded && !due) throw new Error('Enter a due date first.');
+        var sendBody = { confirm: true, submission_id: submissionId, kind: kind };
+        if (due) sendBody.due_date = due;
+        return api(leadPath('/invoices'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sendBody)
+        }).then(function (res) {
+          if (!res.ok) throw new Error((res.data && res.data.error) || 'Could not send the invoice');
+          closeConfirm();
+          loadBilling();
+        });
+      }
+    });
+  });
+}
+function syncInvoice(invoiceId) {
+  api(leadPath('/invoices/' + invoiceId + '/sync'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(function (r) {
+    if (!r.ok) { alert((r.data && r.data.error) || 'Sync failed.'); return; }
+    loadBilling();
+  });
+}
+function closeConfirm() {
+  var root = document.getElementById('confirm-root');
+  root.hidden = true;
+  root.innerHTML = '';
+}
+function openConfirm(opts) {
+  var root = document.getElementById('confirm-root');
+  root.hidden = false;
+  root.innerHTML = '';
+  var overlay = document.createElement('div');
+  overlay.className = 'confirm-overlay';
+  var card = document.createElement('div');
+  card.className = 'confirm-card';
+  var h = document.createElement('h3');
+  h.textContent = opts.title || 'Confirm';
+  card.appendChild(h);
+  var meta = document.createElement('pre');
+  meta.className = 'confirm-meta';
+  meta.textContent = opts.meta || '';
+  card.appendChild(meta);
+  if (opts.body) {
+    var body = document.createElement('pre');
+    body.className = 'confirm-body';
+    body.textContent = opts.body;
+    card.appendChild(body);
+  }
+  var dueInput = null;
+  if (opts.dueDate) {
+    var lab = document.createElement('label');
+    lab.style.cssText = 'display:block;margin:0 0 12px;font-family:DM Mono,monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)';
+    lab.textContent = 'Due date';
+    dueInput = document.createElement('input');
+    dueInput.type = 'date';
+    dueInput.required = true;
+    dueInput.style.cssText = 'display:block;margin-top:6px;padding:6px 8px';
+    lab.appendChild(dueInput);
+    card.appendChild(lab);
+  }
+  var err = document.createElement('div');
+  err.className = 'inv-err';
+  card.appendChild(err);
+  var actions = document.createElement('div');
+  actions.className = 'confirm-actions';
+  var cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'inv-btn quiet';
+  cancel.textContent = 'Cancel';
+  cancel.addEventListener('click', closeConfirm);
+  var ok = document.createElement('button');
+  ok.type = 'button';
+  ok.className = 'inv-btn send';
+  ok.textContent = opts.confirmLabel || 'Confirm';
+  ok.addEventListener('click', function () {
+    err.textContent = '';
+    var due = dueInput && dueInput.value;
+    Promise.resolve().then(function () { return opts.onConfirm({ due_date: due }); }).catch(function (e) {
+      err.textContent = (e && e.message) || 'Could not complete that.';
+    });
+  });
+  actions.appendChild(cancel);
+  actions.appendChild(ok);
+  card.appendChild(actions);
+  overlay.appendChild(card);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) closeConfirm(); });
+  root.appendChild(overlay);
 }
 </script>
 </body>
