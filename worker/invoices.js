@@ -1,4 +1,4 @@
-import { CASH_DISCOUNT_LABEL, cashDiscountFraction, cashDiscountPctLabel } from "./quotelines.js";
+import { CASH_DISCOUNT_LABEL, cashDiscountFraction, cashDiscountPctLabel, DEPOSIT_RATE, LEGACY_DEPOSIT_RATE, quoteLines } from "./quotelines.js";
 /* WHAT AN INVOICE ACTUALLY CHARGES, WORKED OUT BEFORE STRIPE IS INVOLVED.
  *
  * Kept apart from the Stripe calls on purpose: this is the half that decides
@@ -17,7 +17,7 @@ import { CASH_DISCOUNT_LABEL, cashDiscountFraction, cashDiscountPctLabel } from 
  *    reconciled against the total, and a test asserts they sum to it exactly.
  *
  * 2. The amounts are TAX-INCLUSIVE. The quote computes Utah sales tax itself,
- *    and a phase's deposit is 30% of its tax-included figure. So Stripe must
+ *    and a phase's deposit is a share of its tax-included figure (DEPOSIT_RATE, currently 50%). So Stripe must
  *    not add tax on top — no tax rates on the items, Stripe Tax off for these
  *    invoices. Sending a tax-inclusive amount to a tax-computing invoice is a
  *    7.25% overcharge that nothing in the code would flag.
@@ -276,7 +276,7 @@ function depositInvoice(bd, adjustments, payments) {
    quote's figure written beside it, as a $0 line: they describe the job, and
    only the deposits are charged. The single "Less balance due on completion"
    line is replaced by the quote's own "Deposits due": one line per phase,
-   "Phase 1 Deposit (30%)" and so on, collected together on this one invoice.
+   "Phase 1 Deposit (50%)" and so on, collected together on this one invoice.
    Payment credits stay as money lines. Same total as before. */
 export function depositAsQuote(inv, bd) {
   if (!inv || !Array.isArray(inv.lines) || !bd) return inv;
@@ -645,6 +645,7 @@ export function phaseParts(bd) {
     const discDeposit = r.regularDeposit != null ? Math.min(discTotal, Math.max(0, toCents(r.regularDeposit) - depositCents)) : 0;
     return { phase: r.phase || i + 1, kind: r.kind || null, name: phaseName(r), promo: promoNote(r, true), totalCents, depositCents,
              remainderCents: totalCents - depositCents,
+             depositRate: r.depositRate != null ? r.depositRate : (totalCents ? depositCents / totalCents : DEPOSIT_RATE),
              discount: { depositCents: discDeposit, remainderCents: discTotal - discDeposit, names: (r.discountNames || []).slice() } };
   });
   const drift = toCents(bd.total) - out.reduce((t, p) => t + p.totalCents, 0);
@@ -674,6 +675,108 @@ export function parseAlloc(v) {
   }
   if (Number(o.phase) > 0) return { phase: Number(o.phase) };
   return null;
+}
+
+/* Covers ride on the first stored line of a phase invoice (lines is JSON). */
+export function coversOfLines(lines) {
+  let arr = lines;
+  if (typeof lines === 'string') { try { arr = JSON.parse(lines); } catch (e) { arr = []; } }
+  const holder = (Array.isArray(arr) ? arr : []).find((l) => l && Array.isArray(l.covers));
+  return holder ? holder.covers : [];
+}
+function invoiceLabelText(inv) {
+  let arr = inv && inv.lines;
+  if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
+  const labels = (Array.isArray(arr) ? arr : []).map((l) => (l && (l.label || l.description)) || '');
+  if (inv && inv.description) labels.push(String(inv.description));
+  return labels.join('\n');
+}
+function rateFromInvoiceText(text) {
+  const s = String(text || '');
+  /* depositAsQuote prints "Phase 1 Deposit (50%)" (capital D). Matching must
+     be case-insensitive or a paid 50% whole-job deposit is mis-read as 30%
+     and the remainder suggestion jumps to Phase 2. */
+  if (/\b50%\s*deposit\b|\bdeposit\s*\(\s*50%\s*\)|\b50%\s*of each phase\b|\b50%\s*of the phase\b/i.test(s)) return DEPOSIT_RATE;
+  if (/\b30%\s*deposit\b|\bdeposit\s*\(\s*30%\s*\)|\b70%\s*of each phase\b|\b70%\s*of the phase\b/i.test(s)) return LEGACY_DEPOSIT_RATE;
+  return null;
+}
+
+/* Which deposit rate each phase of a build should use.
+ *
+ * New / never-billed phases use DEPOSIT_RATE (50%). A phase that already has
+ * a non-void invoice, or a payment tagged to it, keeps the rate it was
+ * billed at — stamped on the cover as deposit_rate, or read from the line
+ * wording, or LEGACY_DEPOSIT_RATE (30%) for invoices issued before the
+ * stamp existed. A whole-job deposit or balance invoice locks every phase
+ * of that build, because that bill collected the printed deposit share of
+ * each phase together.
+ *
+ * Returns a map of phase number → rate for the grandfathered phases only.
+ * Unlisted phases stay on the default. */
+export function inferPhaseDepositRates(bd, { invoices = [], payments = [], submissionId } = {}) {
+  const rates = {};
+  const phases = (bd && bd.rows) || [];
+  const sid = Number(submissionId);
+  const lock = (phase, rate) => {
+    const n = Number(phase);
+    if (!n || rate == null || !isFinite(Number(rate))) return;
+    if (rates[n] == null) rates[n] = Number(rate);
+  };
+  const lockAll = (rate) => { phases.forEach((r) => lock(r.phase, rate)); };
+
+  (invoices || []).forEach((inv) => {
+    if (!inv || ['void', 'draft_failed', 'uncollectible'].includes(inv.status)) return;
+    const textRate = rateFromInvoiceText(invoiceLabelText(inv));
+    if ((inv.kind === 'deposit' || inv.kind === 'balance') && Number(inv.submission_id) === sid) {
+      lockAll(textRate != null ? textRate : LEGACY_DEPOSIT_RATE);
+      return;
+    }
+    if (inv.kind !== 'phase') return;
+    coversOfLines(inv.lines).forEach((c) => {
+      const sub = c.sub != null ? Number(c.sub) : Number(inv.submission_id);
+      if (sub !== sid) return;
+      const stamped = c.deposit_rate != null ? Number(c.deposit_rate) : (c.rate != null ? Number(c.rate) : null);
+      lock(c.phase, stamped != null && isFinite(stamped) ? stamped : (textRate != null ? textRate : LEGACY_DEPOSIT_RATE));
+    });
+  });
+
+  const totalOf = (phase) => {
+    const row = phases.find((r) => Number(r.phase) === Number(phase));
+    return row ? Number(row.total) || 0 : 0;
+  };
+  const looksLikeLegacy = (cents, phase, part) => {
+    const totalC = toCents(totalOf(phase));
+    if (!(totalC > 0) || cents == null) return false;
+    const dep30 = toCents(totalOf(phase) * LEGACY_DEPOSIT_RATE);
+    const dep50 = toCents(totalOf(phase) * DEPOSIT_RATE);
+    const want30 = part === 'remainder' ? (totalC - dep30) : dep30;
+    const want50 = part === 'remainder' ? (totalC - dep50) : dep50;
+    return Math.abs(cents - want30) <= Math.abs(cents - want50) && Math.abs(cents - want30) <= 2;
+  };
+  (payments || []).forEach((p) => {
+    const a = parseAlloc(p.phase_alloc);
+    if (!a) return;
+    /* A tag or allocation alone does not mean 30%. After the 50/50 change, new
+       payments are tagged too. Only lock a phase when the stored cents look
+       like the old 30/70 split (Stephanie's Invoice2go concrete deposit, etc.). */
+    if (Array.isArray(a.parts)) {
+      a.parts.forEach((part) => {
+        if (looksLikeLegacy(part.cents, part.phase, part.part)) lock(part.phase, LEGACY_DEPOSIT_RATE);
+      });
+    } else if (a.phase && looksLikeLegacy(toCents(p.amount), a.phase, 'deposit')) {
+      lock(a.phase, LEGACY_DEPOSIT_RATE);
+    }
+  });
+  return rates;
+}
+
+/* quoteLines, with any already-billed phases kept on their original split. */
+export function quoteLinesForBuild(redline, adjustments, ctx) {
+  const bd = quoteLines(redline, adjustments);
+  if (!bd) return null;
+  const rates = inferPhaseDepositRates(bd, ctx || {});
+  if (!Object.keys(rates).length) return bd;
+  return quoteLines(redline, adjustments, { phaseDepositRates: rates });
 }
 
 /* WHICH PART OF WHICH PHASE EACH PAYMENT PAID.
@@ -750,7 +853,7 @@ export function phaseStatus(bd, payments, openParts) {
                remainingCents: Math.max(0, cents - (paid[k] || 0)), openInvoice: open[k] || null };
     };
     return { phase: p.phase, kind: p.kind, name: p.name, promo: p.promo || '', totalCents: p.totalCents,
-             deposit: part('deposit', p.depositCents), remainder: part('remainder', p.remainderCents),
+             depositRate: p.depositRate, deposit: part('deposit', p.depositCents), remainder: part('remainder', p.remainderCents),
              discount: p.discount || null };
   });
 
@@ -821,7 +924,7 @@ export function togetherStatus(builds) {
     per.forEach(({ b, st }) => {
       const p = st.phases.find((x) => keyOf(x) === k);
       if (p) items.push({ sub: b.sub, build: b.name || null, phase: p.phase, kind: p.kind, name: p.name, promo: p.promo || '',
-                          totalCents: p.totalCents, deposit: p.deposit, remainder: p.remainder, discount: p.discount || null });
+                          totalCents: p.totalCents, depositRate: p.depositRate, deposit: p.deposit, remainder: p.remainder, discount: p.discount || null });
     });
     /* One build: its own numbers, exactly as its quote prints them. */
     const num = single ? items[0].phase : gi + 1;
@@ -990,8 +1093,14 @@ export function buildTogetherInvoice(builds, selected, opts = {}) {
        line at the end of the bill. */
     const head = 'Phase ' + p.g.phase + ': ' + nm;
     const less = (paidC) => (paidC > 0 ? ', less ' + usd(fromCents(paidC)) + ' already paid' : '');
+    const partRate = (part) => {
+      if (it.depositRate != null) return part === 'deposit' ? it.depositRate : (1 - it.depositRate);
+      if (!(it.totalCents > 0)) return part === 'deposit' ? DEPOSIT_RATE : (1 - DEPOSIT_RATE);
+      const amt = part === 'deposit' ? it.deposit.amountCents : it.remainder.amountCents;
+      return amt / it.totalCents;
+    };
     const cover = (part, cents) => covers.push(Object.assign(it.sub != null ? { sub: it.sub } : {},
-                                                 { phase: it.phase, part, cents }));
+                                                 { phase: it.phase, part, cents, deposit_rate: it.depositRate != null ? it.depositRate : (it.totalCents ? it.deposit.amountCents / it.totalCents : DEPOSIT_RATE) }));
     if (p.cents != null) {
       /* Partial: a progress payment toward the part. No discount line — the
          amount typed is exactly what is asked for. */
@@ -1015,16 +1124,16 @@ export function buildTogetherInvoice(builds, selected, opts = {}) {
     }
     if (p.part === 'deposit') {
       const dc = discOf(it, 'deposit');
-      lines.push({ label: head + ' deposit (30%)' + tag + less(it.deposit.paidCents), amountCents: it.deposit.remainingCents + dc });
+      lines.push({ label: head + ' deposit (' + pct(partRate('deposit')) + '%)' + tag + less(it.deposit.paidCents), amountCents: it.deposit.remainingCents + dc });
       addDisc(it, 'Phase ' + p.g.phase + ' deposit', tag, dc);
       cover('deposit', it.deposit.remainingCents);
       return;
     }
     /* The rest of a phase whose deposit is in reads simply as what is left.
        If the deposit is still owed and not on this bill, say this is the 70%. */
-    const seventy = it.deposit.remainingCents > 0 ? ' — 70% of the phase' : '';
+    const restShare = it.deposit.remainingCents > 0 ? ' — ' + pct(partRate('remainder')) + '% of the phase' : '';
     const dcr = discOf(it, 'remainder');
-    lines.push({ label: 'Remainder of ' + head + ', due after completion' + seventy + tag + less(it.remainder.paidCents),
+    lines.push({ label: 'Remainder of ' + head + ', due after completion' + restShare + tag + less(it.remainder.paidCents),
                  amountCents: it.remainder.remainingCents + dcr });
     addDisc(it, 'the rest of Phase ' + p.g.phase, tag, dcr);
     cover('remainder', it.remainder.remainingCents);
@@ -1153,8 +1262,16 @@ function togetherMemo(ts, picks, what, builds, opts) {
     ? 'How payment works: your ' + (builds.length === 2 ? 'two sheds' : builds.length + ' sheds') + ' (' +
       builds.map((b) => shortBuild(b.name)).filter(Boolean).join(' and ') + ') are billed together, in phases: ' + list() + '. '
     : 'How payment works: your build is done in phases (' + list() + '). ';
-  const rule = 'Before each phase starts we collect a 30% deposit on that phase. ' +
-    'The rest of a phase is due once that phase is complete, and is added to the next invoice.';
+  const ruleRates = [];
+  ts.groups.forEach((g) => g.items.forEach((i) => {
+    const r = i.depositRate != null ? i.depositRate : DEPOSIT_RATE;
+    if (ruleRates.indexOf(r) === -1) ruleRates.push(r);
+  }));
+  const rule = ruleRates.length <= 1
+    ? ('Before each phase starts we collect a ' + pct(ruleRates[0] != null ? ruleRates[0] : DEPOSIT_RATE) + '% deposit on that phase. ' +
+       'The rest of a phase is due once that phase is complete, and is added to the next invoice.')
+    : ('Before each phase starts we collect a deposit on that phase (the share shown for that phase). ' +
+       'The rest of a phase is due once that phase is complete, and is added to the next invoice.');
   const applied = appliedSentence(ts, picks, many);
   const tail = what ? 'This invoice: ' + what + '.' : '';
   const tries = [

@@ -1,6 +1,6 @@
 /* THE QUOTE'S OWN ARITHMETIC, LIFTED OUT OF THE PAGE.
  *
- * Every figure a customer is billed — the phase rows, the 7.25% tax, the 30%
+ * Every figure a customer is billed — the phase rows, the 7.25% tax, the deposit (DEPOSIT_RATE, currently 50%)
  * deposit against each phase, and the way a discount scales through those
  * deposits — was computed in quote.html and nowhere else. That was fine while
  * the only thing that needed it was the page rendering it. It stops being fine
@@ -26,13 +26,27 @@
 /* Utah sales tax — applied to the shed and to each separately-billed item
    (concrete, interior finishing) since each is invoiced as its own sale. */
 export const TAX_RATE = 0.0725;
-/* 30% of each phase's tax-included price, collected before THAT phase begins;
+/* 50% of each phase's tax-included price, collected before THAT phase begins;
    the rest of the phase is due once it is complete (billed by phase from the
    CRM — see buildPhaseInvoice in invoices.js). The quote's note says exactly
    this, and invoices.test.mjs fails if the two drift apart again. The
    whole-job deposit invoice still exists for a job someone wants billed in
-   one go. */
-export const DEPOSIT_RATE = 0.30;
+   one go. Existing phases that already had a deposit billed or paid keep the
+   rate they were billed at (see inferPhaseDepositRates in invoices.js). */
+export const DEPOSIT_RATE = 0.50;
+/* The split used before 30 Nov 2026. Kept so a phase that already has a
+   deposit billed or paid can be grandfathered without restating 0.30 in
+   every caller. New unbilled phases use DEPOSIT_RATE. */
+export const LEGACY_DEPOSIT_RATE = 0.30;
+
+/* Rate for one phase: an explicit per-phase map, else a quote-level override,
+   else the current default. */
+export function depositRateForPhase(phase, opts) {
+  const map = opts && opts.phaseDepositRates;
+  if (map && map[phase] != null && isFinite(Number(map[phase]))) return Number(map[phase]);
+  if (opts && opts.depositRate != null && isFinite(Number(opts.depositRate))) return Number(opts.depositRate);
+  return DEPOSIT_RATE;
+}
 
 /* What the base shed price covers, named under the Base Shed line. NAMES ONLY,
    no figures: the shed line is a SELL price and the money behind these headings
@@ -220,15 +234,15 @@ function removalTotal(redline) {
    Returns null for a redline it cannot read, exactly as taxBreakdown does — a
    caller that treats null as "no charge" would be a bug either way, but this
    keeps the two identical. */
-export function quoteLines(redline, adjustments) {
+export function quoteLines(redline, adjustments, opts) {
   if (!redline || typeof redline !== 'object') return null;
   /* Fixed-dollar discounts at their sheet value (Nando, 12 Oct 2026), only
      on redlines stamped discountsAtSheet; every quote priced before (and
      Lee O'Shields, grandfathered) keeps the old uniform markup. */
-  if (redline.discountsAtSheet && cardUpliftOf(redline)) return sheetDiscountLines(redline, adjustments);
-  return withCardPrice(redline, quoteLinesCore(redline, adjustments));
+  if (redline.discountsAtSheet && cardUpliftOf(redline)) return sheetDiscountLines(redline, adjustments, opts);
+  return withCardPrice(redline, quoteLinesCore(redline, adjustments, opts));
 }
-function quoteLinesCore(redline, adjustments) {
+function quoteLinesCore(redline, adjustments, opts) {
   const COMPED = compedMap(redline, adjustments);
   const OVR = overrideMap(redline, adjustments);
   const ADJUSTMENTS = adjustments || [];
@@ -477,7 +491,8 @@ function quoteLinesCore(redline, adjustments) {
   rows.forEach(function (r) {
     r.tax = r.amt * TAX_RATE;
     r.total = r.amt + r.tax;
-    r.deposit = r.total * DEPOSIT_RATE;
+    r.depositRate = depositRateForPhase(r.phase, opts);
+    r.deposit = r.total * r.depositRate;
   });
   const subtotal = rows.reduce((t, r) => t + r.amt, 0);
   const percentBase = subtotal - travelTotal;
@@ -504,7 +519,8 @@ function quoteLinesCore(redline, adjustments) {
     rows.forEach(function (r) {
       r.tax = r.amt * ratio * TAX_RATE;
       r.total = r.amt * ratio + r.tax;
-      r.deposit = r.total * DEPOSIT_RATE;
+      r.depositRate = depositRateForPhase(r.phase, opts);
+      r.deposit = r.total * r.depositRate;
     });
   }
 
@@ -582,7 +598,7 @@ function quoteLinesCore(redline, adjustments) {
     const share = ratio < 1 ? r.amt * (1 - ratio) : 0;
     r.discountTotal = (own + share) * (1 + TAX_RATE);
     r.regularTotal = r.total + r.discountTotal;
-    r.regularDeposit = r.regularTotal * DEPOSIT_RATE;
+    r.regularDeposit = r.regularTotal * depositRateForPhase(r.phase, opts);
     r.discountNames = r.discounts.map(function (d) { return d.label; })
       .concat(share > 0 ? adjDiscounts.map(function (d) { return d.label; }) : []);
     if (!r.regularSubLines && r.subLines) r.regularSubLines = r.subLines.map(function (l) { return Object.assign({}, l); });
@@ -759,10 +775,10 @@ function markUpAdjustments(redline, adjustments, k) {
     return a;
   });
 }
-function sheetDiscountLines(redline, adjustments) {
+function sheetDiscountLines(redline, adjustments, opts) {
   const u = cardUpliftOf(redline), k = 1 + u;
-  const cash = quoteLinesCore(redline, adjustments);
-  const card = quoteLinesCore(markUpRegular(redline, k), markUpAdjustments(redline, adjustments, k));
+  const cash = quoteLinesCore(redline, adjustments, opts);
+  const card = quoteLinesCore(markUpRegular(redline, k), markUpAdjustments(redline, adjustments, k), opts);
   if (!cash || !card) return card;
   const eff = cash.total > 0 ? card.total / cash.total - 1 : u;
   /* Charges typed by staff are marked up; discounts typed by staff are not. */

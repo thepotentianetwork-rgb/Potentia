@@ -39,7 +39,8 @@ import { buildInvoice, splitPayments, fromCents, toCents, usd, fingerprint, bala
          buildPhaseInvoice, buildTogetherInvoice, togetherStatus, phaseStatus, parseAlloc,
          addCardFee, splitFee, bankFooterNote, LIMITS,
          addCashDiscount, paidDiscountCents, manualDiscountCents, creditCentsOf, discountCentsOf,
-         DISCOUNT_METHODS, cardBillFooterNote, bankBillFooterNote, addConcreteScope, depositAsQuote } from "./invoices.js";
+         DISCOUNT_METHODS, cardBillFooterNote, bankBillFooterNote, addConcreteScope, depositAsQuote,
+         quoteLinesForBuild, inferPhaseDepositRates } from "./invoices.js";
 import { ensureCustomer, createAndSendInvoice, voidInvoice, getInvoice, invoiceMethods, sendDraftInvoice } from "./stripe.js";
 import { verifyStripeSignature, timingSafeEqual } from "./stripewebhook.js";
 import { findCustomerDesign } from "./customerdesign.js";
@@ -1385,22 +1386,25 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
 
   let details = {};
   try { details = JSON.parse(sub.details) || {}; } catch (e) {}
-  const breakdown = quoteLines(details.redline, adjustmentsOf(sub));
-  if (!breakdown) throw Object.assign(new Error("this submission has no priced build to invoice"), { status: 400 });
-  const liveUplift = await liveCashUplift(env);
-  const uplift = invoiceCashUplift(details.redline, null, breakdown, liveUplift);
-
   const { results: payRows } = await env.DB.prepare(
     "SELECT id, amount, discount_amount, method, note, paid_at, submission_id, " + (await payCols(env)) + " FROM payments WHERE customer_id = ? ORDER BY paid_at, id"
   ).bind(sub.customer_id).all();
   const split = splitPayments(payRows || [], sub.id);
+  /* Needed for every kind: a paid whole-job deposit locks that build on its
+     original split, and a combined phase bill is stored against another build. */
+  const { results: invRows } = await env.DB.prepare(
+    "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
+  ).bind(sub.customer_id).all();
+  const breakdown = quoteLinesForBuild(details.redline, adjustmentsOf(sub), {
+    invoices: invRows || [], payments: split.applied, submissionId: sub.id
+  });
+  if (!breakdown) throw Object.assign(new Error("this submission has no priced build to invoice"), { status: 400 });
+  const liveUplift = await liveCashUplift(env);
+  const uplift = invoiceCashUplift(details.redline, null, breakdown, liveUplift);
 
   if (kind === "phase") {
     /* Every invoice of this customer, not just this build's: a combined bill
        is stored against its first build but covers parts of the others. */
-    const { results: invRows } = await env.DB.prepare(
-      "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
-    ).bind(sub.customer_id).all();
     const others = (together || []).map(Number).filter((n) => n && n !== Number(sub.id));
     const builds = [{ sub: sub.id, details, bd: breakdown, adjustments: adjustmentsOf(sub), payments: split.applied }];
     for (const id of others) {
@@ -1415,10 +1419,13 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
       }
       let d = {};
       try { d = JSON.parse(o.details) || {}; } catch (e) {}
-      const obd = quoteLines(d.redline, adjustmentsOf(o));
+      const opay = splitPayments(payRows || [], o.id).applied;
+      const obd = quoteLinesForBuild(d.redline, adjustmentsOf(o), {
+        invoices: invRows || [], payments: opay, submissionId: o.id
+      });
       if (!obd) throw Object.assign(new Error("order #" + id + " has no priced build to invoice"), { status: 400 });
       builds.push({ sub: o.id, details: d, bd: obd, adjustments: adjustmentsOf(o),
-                    payments: splitPayments(payRows || [], o.id).applied });
+                    payments: opay });
     }
     let invoice;
     try {
@@ -2304,10 +2311,14 @@ async function handleCustomerBalances(request, env, origin, customerId) {
   (subs || []).forEach((sub) => {
     let details = {};
     try { details = JSON.parse(sub.details) || {}; } catch (e) {}
-    let bd = null;
-    try { bd = quoteLines(details.redline, adjustmentsOf(sub)); } catch (e) { bd = null; }
-    if (!bd || !bd.rows || !bd.rows.length) return;          // consult / unpriced: nothing to bill
     const split = splitPayments(payRows || [], sub.id);
+    let bd = null;
+    try {
+      bd = quoteLinesForBuild(details.redline, adjustmentsOf(sub), {
+        invoices: invRows || [], payments: split.applied, submissionId: sub.id
+      });
+    } catch (e) { bd = null; }
+    if (!bd || !bd.rows || !bd.rows.length) return;          // consult / unpriced: nothing to bill
     const sum = balanceSummary(bd, split.applied);
     const open = (invRows || []).filter((i) => invoiceSubs(i).indexOf(Number(sub.id)) > -1 && i.status !== "paid");
     const ps = phaseStatus(bd, split.applied, openPhaseParts(invRows, sub.id));
@@ -2347,6 +2358,7 @@ async function handleCustomerBalances(request, env, origin, customerId) {
       /* Per phase: the 30% deposit and the rest, each with what is paid and
          what is left, and the parts the CRM suggests billing next. */
       phases: ps.phases.map((p) => ({ phase: p.phase, kind: p.kind, name: p.name, total: money(p.totalCents),
+                                      deposit_rate: p.depositRate,
                                       deposit: cents(p.deposit), remainder: cents(p.remainder) })),
       suggested: ps.suggested,
       /* Sent on Stripe and not paid yet. Not subtracted — it is not money in
@@ -2375,7 +2387,8 @@ async function handleCustomerBalances(request, env, origin, customerId) {
       phases: ts.groups.map((g) => ({
         phase: g.phase, kind: g.kind, name: g.name,
         items: g.items.map((i) => ({ submission_id: i.sub, build: i.build, phase: i.phase, name: i.name,
-                                     total: money(i.totalCents), deposit: cents(i.deposit), remainder: cents(i.remainder) }))
+                                     total: money(i.totalCents), deposit_rate: i.depositRate,
+                                     deposit: cents(i.deposit), remainder: cents(i.remainder) }))
       })),
       suggested: ts.suggested,
     };
@@ -2477,7 +2490,28 @@ async function handleGetSubmission(request, env, origin, id) {
   } catch (e) {}
   /* The quote prints the card-surcharge disclosure only while it is on. */
   try { submission.card_fee_percent = cardFeeSettings().enabled ? cardFeeSettings().percent : 0; } catch (e) { submission.card_fee_percent = 0; }
+  /* Already-billed phases keep their original deposit split on the quote
+     and the PDF, so a 30% deposit already collected is not redrawn as 50%. */
+  try { submission.phase_deposit_rates = await phaseDepositRatesForSub(env, submission); } catch (e) { submission.phase_deposit_rates = null; }
   return json({ submission, customer: customer || null }, 200, origin);
+}
+
+async function phaseDepositRatesForSub(env, sub) {
+  if (!sub || !sub.customer_id) return null;
+  await ensurePaymentsTable(env);
+  await ensureInvoicesTable(env);
+  const { results: invRows } = await env.DB.prepare(
+    "SELECT id, submission_id, kind, status, lines FROM invoices WHERE customer_id = ?"
+  ).bind(sub.customer_id).all();
+  const { results: payRows } = await env.DB.prepare(
+    "SELECT id, amount, method, submission_id, " + (await payCols(env)) + " FROM payments WHERE submission_id = ?"
+  ).bind(sub.id).all();
+  let details = {};
+  try { details = typeof sub.details === 'string' ? JSON.parse(sub.details) || {} : (sub.details || {}); } catch (e) {}
+  const bd = quoteLines(details.redline, adjustmentsOf(sub));
+  if (!bd) return null;
+  const rates = inferPhaseDepositRates(bd, { invoices: invRows || [], payments: payRows || [], submissionId: sub.id });
+  return Object.keys(rates).length ? rates : null;
 }
 
 // ---- one-time cleanup: for every customer, any "new" submission that

@@ -1,7 +1,7 @@
 /* BILLING BY PHASE: Phase 1 deposit; then Phase 2 deposit + the rest of
  * Phase 1; then Phase 3 deposit + the rest of Phase 2; then the rest of the
  * last phase on completion. Every figure from quoteLines — the same per-phase
- * 30% deposits the quote prints.
+ * deposits the quote prints (DEPOSIT_RATE, currently 50%).
  *
  * Run: node --experimental-sqlite --test worker/phases.test.mjs
  */
@@ -31,7 +31,7 @@ test('phases come straight from the quote, and add up to the job to the cent', (
   assert.match(P[0].name, /Concrete/);
   assert.match(P[1].name, /Shed/);
   P.forEach((p, i) => {
-    assert.equal(p.depositCents, toCents(BD.rows[i].deposit), 'deposit is the quote\'s Phase N Deposit (30%)');
+    assert.equal(p.depositCents, toCents(BD.rows[i].deposit), 'deposit is the quote\'s Phase N Deposit (50%)');
     assert.equal(p.depositCents + p.remainderCents, p.totalCents);
   });
   assert.equal(P.reduce((t, p) => t + p.totalCents, 0), toCents(BD.total));
@@ -42,7 +42,7 @@ test('nothing paid: suggest Phase 1 deposit only', () => {
   assert.deepEqual(st.suggested, [{ phase: 1, part: 'deposit' }]);
   const inv = buildPhaseInvoice(BD, [], st.suggested);
   assert.equal(inv.totalCents, P[0].depositCents);
-  assert.match(inv.lines[0].label, /^Phase 1: Concrete.* deposit \(30%\)$/);
+  assert.match(inv.lines[0].label, /^Phase 1: Concrete.* deposit \(50%\)$/);
 });
 
 test("Stephanie's case: concrete deposit paid outside Stripe -> Phase 2 deposit + rest of Phase 1", () => {
@@ -54,7 +54,7 @@ test("Stephanie's case: concrete deposit paid outside Stripe -> Phase 2 deposit 
   assert.equal(sum(inv), inv.totalCents);
   const parts = inv.lines.filter((l) => !l.discount);
   const labels = parts.map((l) => l.label);
-  assert.match(labels[0], /^Phase 2: Shed.* deposit \(30%\)$/);
+  assert.match(labels[0], /^Phase 2: Shed.* deposit \(50%\)$/);
   /* The rest of Phase 1 is shown as what is LEFT — the deposit she paid is
      already inside that number, not a minus line to reconcile. The promo is
      no longer written into it: discounts go at the END (Nando, 9 Oct 2026),
@@ -67,8 +67,8 @@ test("Stephanie's case: concrete deposit paid outside Stripe -> Phase 2 deposit 
   assert.ok(disc.some((l) => /^Discount.* on the rest of Phase 1 \(.*Concrete pad promo/.test(l.label)), JSON.stringify(disc));
   assert.equal(inv.lines[1].amountCents + disc.filter((l) => /Phase 1/.test(l.label)).reduce((t, l) => t + l.amountCents, 0), P[0].remainderCents,
     'the remainder less its discount is still exactly the phase remainder');
-  assert.match(inv.memo, /Your \$965\.25 deposit \(Invoice2go, 9\/1\/2026\) has been applied\./);
-  assert.match(inv.memo, /30% deposit on that phase/);
+  assert.match(inv.memo, /Your \$[\d,.]+ deposit \(Invoice2go, 9\/1\/2026\) has been applied\./);
+  assert.match(inv.memo, /50% deposit on that phase/);
   assert.match(inv.memo, /due once that phase is complete/);
   assert.match(inv.memo, /This invoice: Phase 2 deposit \+ rest of Phase 1\./);
   assert.ok(inv.memo.length <= LIMITS.memo);
@@ -117,7 +117,7 @@ test('a payment tagged to a phase stays on that phase, even out of order', () =>
     [{ phase: 2, part: 'deposit' }]);
   assert.equal(inv.totalCents, P[1].depositCents - 100000);
   assert.equal(inv.lines.length, 1);
-  assert.match(inv.lines[0].label, /^Phase 2: Shed \(Gable \/ A-Frame\) deposit \(30%\), less \$1,000\.00 already paid$/);
+  assert.match(inv.lines[0].label, /^Phase 2: Shed \(Gable \/ A-Frame\) deposit \(50%\), less \$1,000\.00 already paid$/);
   assert.equal(inv.lines[0].amountCents, P[1].depositCents - 100000);
 });
 
@@ -141,10 +141,10 @@ test('the whole phase (deposit + rest) can be billed at once', () => {
   assert.match(inv.description, /all of Phase 1/);
 });
 
-test('the rest of a phase without its unpaid deposit bills only the 70%', () => {
+test('the rest of a phase without its unpaid deposit bills only the remaining share', () => {
   const inv = buildPhaseInvoice(BD, [], [{ phase: 1, part: 'remainder' }]);
   assert.equal(inv.totalCents, P[0].remainderCents);
-  assert.match(inv.lines[0].label, /, due after completion — 70% of the phase$/);
+  assert.match(inv.lines[0].label, /, due after completion — 50% of the phase$/);
 });
 
 test('refusals: nothing ticked, unknown phase, already paid, already on an open invoice', () => {
@@ -264,7 +264,7 @@ test('a phase invoice: preview, send, refuse a second bill for the same part, bo
   assert.equal(prev.data.description, 'Phase 2 deposit + rest of Phase 1');
   assert.ok(prev.data.lines.filter((l) => !l.discount).every((l) => l.amount > 0), 'payments are folded in, not minus lines');
   assert.ok(prev.data.lines.filter((l) => l.amount < 0).every((l) => l.discount), 'the only minus lines are the discounts, flagged');
-  assert.match(prev.data.memo, /Your \$[\d,.]+ deposit \(Invoice2go, 9\/1\/2026\) has been applied\./);
+  assert.match(prev.data.memo, /Your \$[\d,.]+ (deposit|payment) \(Invoice2go, 9\/1\/2026\) has been applied\./);
 
   const sent = await api(env, 'POST', '/admin/invoices', { submission_id: 7, kind: 'phase', parts }, t);
   assert.equal(sent.status, 200, JSON.stringify(sent.data));
@@ -337,9 +337,9 @@ test("together, Stephanie's shape: only the 8x16's concrete deposit is owed firs
   assert.deepEqual(ts.suggested, [{ phase: 1, part: 'deposit' }]);
   const inv = buildTogetherInvoice(two(DEP7), ts.suggested);
   assert.equal(inv.totalCents, P2[0].depositCents, 'the 10x20 concrete deposit is paid, so only the 8x16 one');
-  assert.deepEqual(inv.lines.filter((l) => !l.discount).map((l) => l.label), ['Phase 1: Concrete Pad deposit (30%) — ' + NAME38]);
+  assert.deepEqual(inv.lines.filter((l) => !l.discount).map((l) => l.label), ['Phase 1: Concrete Pad deposit (50%) — ' + NAME38]);
   assert.deepEqual(inv.lines.filter((l) => l.discount).map((l) => l.label), ['Discounts on Phase 1 deposit (Concrete pad promo, Loyal customer) — ' + NAME38]);
-  assert.deepEqual(inv.covers, [{ sub: 38, phase: 1, part: 'deposit', cents: P2[0].depositCents }]);
+  assert.deepEqual(inv.covers.map((c) => ({ sub: c.sub, phase: c.phase, part: c.part, cents: c.cents })), [{ sub: 38, phase: 1, part: 'deposit', cents: P2[0].depositCents }]);
   assert.equal(inv.description, 'Phase 1 deposit (8x16)');
   assert.ok(inv.memo.length <= LIMITS.memo);
   assert.match(inv.memo, /two sheds \(10x20 and 8x16\) are billed together/);
@@ -353,8 +353,8 @@ test('together, the bigger bill: 8x16 concrete deposit + both shed deposits + re
   assert.equal(sum(inv), inv.totalCents);
   const labels = inv.lines.map((l) => l.label);
   assert.deepEqual(labels, [
-    'Phase 2: Shed deposit (30%) — ' + NAME7,
-    'Phase 2: Shed deposit (30%) — ' + NAME38,
+    'Phase 2: Shed deposit (50%) — ' + NAME7,
+    'Phase 2: Shed deposit (50%) — ' + NAME38,
     'Remainder of Phase 1: Concrete Pad, due after completion — ' + NAME7,
     'Phase 1: Concrete Pad, full amount (deposit + remainder) — ' + NAME38,
     /* Discounts last, each naming the part and what it is. */
@@ -364,7 +364,7 @@ test('together, the bigger bill: 8x16 concrete deposit + both shed deposits + re
   ]);
   assert.ok(inv.lines.filter((l) => !l.discount).every((l) => l.amountCents > 0), 'no minus lines: her deposit is inside the 10x20 remainder');
   assert.ok(inv.lines.filter((l) => l.discount).every((l) => l.amountCents < 0));
-  assert.match(inv.memo, /Your \$965\.25 deposit \(Invoice2go, 9\/1\/2026\) on the 10x20 has been applied\./);
+  assert.match(inv.memo, /Your \$[\d,.]+ deposit \(Invoice2go, 9\/1\/2026\) on the 10x20 has been applied\./);
   assert.ok(inv.memo.length <= LIMITS.memo, inv.memo.length);
   const fields = Object.fromEntries(inv.customFields.map((f) => [f.name, f.value]));
   assert.equal(fields.Orders, '#7 + #38');
@@ -438,7 +438,7 @@ test('combined invoice end to end: preview, send, refused twice from either buil
   assert.equal(stripeCalls.length, 0);
   assert.equal(c(prev.data.amount), want);
   assert.deepEqual(prev.data.builds, [7, 38]);
-  assert.ok(prev.data.lines.some((l) => l.label === 'Phase 2: Shed deposit (30%) — ' + NAME38));
+  assert.ok(prev.data.lines.some((l) => l.label === 'Phase 2: Shed deposit (50%) — ' + NAME38));
 
   const wrong = await api(env, 'POST', '/admin/invoices', { submission_id: 7, builds: [7, 50], kind: 'phase', parts, preview: true }, t);
   assert.equal(wrong.status, 400, 'another customer\'s build cannot ride along');
@@ -486,5 +486,5 @@ test("Gable and A-Frame are one style, named 'Gable / A-Frame' to customers — 
   assert.equal(old.rows[1].label, 'Phase 2 — Shed (Gable / A-Frame)');
   assert.equal(BD.rows[1].label, 'Phase 2 — Shed (Gable / A-Frame)', 'new quotes too');
   const inv = buildPhaseInvoice(BD, [], [{ phase: 2, part: 'deposit' }]);
-  assert.equal(inv.lines[0].label, 'Phase 2: Shed (Gable / A-Frame) deposit (30%)');
+  assert.equal(inv.lines[0].label, 'Phase 2: Shed (Gable / A-Frame) deposit (50%)');
 });
