@@ -384,9 +384,9 @@ test("partner lead page has confirm-before-send billing UI and no void/admin inv
   assert.equal(/\bVoid\b/.test(html), false);
   assert.equal(/Refund/.test(html), false);
   const quotes = html.indexOf('id="focus-builds"');
-  const billing = html.indexOf('id="billing-section"');
   const calls = html.indexOf(">Call Log<");
-  assert.ok(quotes > 0 && billing > quotes && calls > billing);
+  const billing = html.indexOf('id="billing-section"');
+  assert.ok(quotes > 0 && calls > quotes && billing > calls);
 });
 
 test("quote.html partner and tokenized views hide mailto Email quote", () => {

@@ -44,14 +44,16 @@ test("partner lead page has follow-up, add-note, log-call, and contact actions",
   assert.equal(/danger zone/i.test(html), false);
   assert.equal(/>Delete</.test(html), false);
   assert.equal(/Assign lead to Absolute Built/.test(html), false);
-  // Notes still sit under the info + follow-up block, above designs
+  // Same section order as admin-customer.html: info, notes, designs,
+  // follow-up, history, call log (billing follows the call log).
   const info = html.indexOf('class="info-grid"');
-  const follow = html.indexOf('id="followup"');
   const notes = html.indexOf('id="notes-section"');
   const form = html.indexOf('id="note-form"');
   const quotes = html.indexOf('id="focus-builds"');
+  const follow = html.indexOf('id="followup"');
   const calls = html.indexOf(">Call Log<");
-  assert.ok(info > 0 && follow > info && notes > follow && form > notes && quotes > notes && calls > quotes);
+  const billing = html.indexOf('id="billing-section"');
+  assert.ok(info > 0 && notes > info && form > notes && quotes > notes && follow > quotes && calls > follow && billing > calls);
 });
 
 test("partner list reuses admin filters and status dropdown, posts to partner endpoints", () => {

@@ -18,6 +18,7 @@
 import { fullAddress } from "./address.js";
 import { shedStyleName } from "./quotelines.js";
 import { handlePartnerBilling } from "./partnerbilling.js";
+import { handlePartnerCrm } from "./partnercrm.js";
 
 export const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
 
@@ -321,9 +322,18 @@ export function partnerLeadSubmission(s, deps) {
     id: s.id,
     status: s.status || "new",
     created_at: s.created_at || null,
+    chosen_at: s.chosen_at || null,
+    lost_reason: s.lost_reason || null,
+    lost_note: s.lost_note || null,
+    lost_competitor: s.lost_competitor || null,
     summary,
     design_url,
-    build: partnerBuildPreview(config)
+    build: partnerBuildPreview(config),
+    customer_notes: details.notes || "",
+    customer_notes_edited_at: details.notesEditedAt || null,
+    customer_notes_edited_by: details.notesEditedBy || null,
+    heard_about: details.heardAbout || (consult && consult.heard_about) || null,
+    heard_about_other: details.heardAboutOther || (consult && consult.heard_about_other) || null
   };
   if (consult) Object.assign(item, consult);
   return item;
@@ -519,16 +529,29 @@ export async function handlePortal(request, env, origin, path, deps) {
         "SELECT id, name, email, phone, address, city, state, zip, created_at, shared_at, shared_team, temp_override, follow_up_at FROM customers WHERE id = ? AND shared_team = ? AND shared_team IS NOT NULL"
       ).bind(cid, team).first();
       if (!c) return json({ error: "Not found" }, 404, origin);
-      const { results: subs } = await env.DB.prepare(
-        "SELECT id, status, created_at, details FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
-      ).bind(cid).all();
+      let subs = [];
+      try {
+        subs = (await env.DB.prepare(
+          "SELECT id, status, created_at, details, chosen_at, lost_reason, lost_note, lost_competitor FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      } catch (e) {
+        subs = (await env.DB.prepare(
+          "SELECT id, status, created_at, details FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+        ).bind(cid).all()).results || [];
+      }
       const submissions = (subs || []).map((s) => partnerLeadSubmission(s, deps));
       let notes = [], calls = [], installs = [];
       try {
         notes = (await env.DB.prepare(
-          "SELECT id, text, created_at FROM notes WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+          "SELECT id, text, created_at, edited_at, edited_by FROM notes WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
         ).bind(cid).all()).results || [];
-      } catch (e) { notes = []; }
+      } catch (e) {
+        try {
+          notes = (await env.DB.prepare(
+            "SELECT id, text, created_at FROM notes WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+          ).bind(cid).all()).results || [];
+        } catch (e2) { notes = []; }
+      }
       try {
         calls = (await env.DB.prepare(
           "SELECT id, direction, outcome, duration_min, notes, called_at FROM calls WHERE customer_id = ? ORDER BY called_at DESC, id DESC"
@@ -700,6 +723,10 @@ export async function handlePortal(request, env, origin, path, deps) {
       team, sess, json, deps
     });
     if (billed) return billed;
+    const crm = await handlePartnerCrm(request, env, origin, path, method, {
+      team, sess, json, deps
+    });
+    if (crm) return crm;
 
     return json({ error: "Not found" }, 404, origin);
   }

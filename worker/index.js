@@ -49,6 +49,7 @@ import { loadBriefing, loadEmails, loadLeadDetail, loadRows, buildBriefing, buil
 import { runAutoDormant, ensureStatusChangedColumn } from "./dormant.js";
 import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
+import { listPartnerActivity } from "./partnercrm.js";
 
 // Every (style, width) combination the designer's DOOR_SIZES catalog offers
 // a tile for — kept in sync with that catalog by hand, same as WINDOW_CATALOG
@@ -6444,7 +6445,16 @@ export default {
           orderHasDeposit, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
           createInvoice: handleCreateInvoice, listInvoices: handleListInvoices,
           syncInvoice: handleSyncInvoice, addPayment: handleAddPayment,
-          customerBalances: handleCustomerBalances
+          customerBalances: handleCustomerBalances,
+          editCrmNote, deleteCrmNote, listNoteEdits, editCustomerNotes, chooseQuote,
+          addInstall: handleAddInstall, deleteInstall: handleDeleteInstall,
+          installDone: handleInstallDone, planBuild: handlePlanBuild,
+          deleteCall: handleDeleteCall, editInstall, clearDelay,
+          listPartnerActivity: async (request, env, origin, team) => {
+            const url = new URL(request.url);
+            const out = await listPartnerActivity(env, team, { limit: url.searchParams.get("limit") });
+            return json(out, 200, origin);
+          }
         });
       }
       if (path.startsWith("/admin/") && path !== "/admin/login" && path !== "/admin/logout") {

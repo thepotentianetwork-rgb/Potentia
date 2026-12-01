@@ -58,6 +58,7 @@
   <nav class="shell-tabs" aria-label="Partner">
     <a class="shell-tab current" href="portal-partner.html#leads" id="tab-leads">Leads</a>
     <a class="shell-tab" href="portal-partner.html#schedule" id="tab-sched">Schedule</a>
+    <a class="shell-tab" href="portal-partner-activity.html" id="tab-activity">Activity</a>
   </nav>
   <div class="h-actions">
     <button class="logout" id="logout-btn">Log Out</button>
@@ -73,8 +74,21 @@
     <div class="info-item"><div class="il">Address</div><div class="iv" id="c-address">—</div></div>
     <div class="info-item"><div class="il">Location</div><div class="iv" id="c-location">—</div></div>
     <div class="info-item"><div class="il">Customer Since</div><div class="iv" id="c-since">—</div></div>
-    <div class="info-item"><div class="il">Status</div><div class="iv" id="c-status">—</div></div>
   </div>
+
+  <section id="notes-section">
+    <p class="sec-label">Interactions</p>
+    <h2>Notes</h2>
+    <form class="note-form" id="note-form">
+      <textarea id="note-text" placeholder="Add a note — call notes, follow-ups, anything worth remembering…" required></textarea>
+      <button type="submit" class="btn">Add Note</button>
+    </form>
+    <div id="notes-list"><p class="empty">Loading…</p></div>
+  </section>
+
+  <div id="focus-builds"></div>
+  <button type="button" class="show-all-btn" id="show-all-btn" hidden></button>
+  <p class="inv-note" id="new-design-wrap" hidden></p>
 
   <div class="followup" id="followup">
     <div class="fu-field">
@@ -101,31 +115,11 @@
     </p>
   </div>
 
-  <section id="notes-section">
-    <p class="sec-label">Interactions</p>
-    <h2>Notes</h2>
-    <form class="note-form" id="note-form">
-      <textarea id="note-text" placeholder="Add a note — call notes, follow-ups, anything worth remembering…" required></textarea>
-      <button type="submit" class="btn">Add Note</button>
-    </form>
-    <div id="notes-list"><p class="empty">Loading…</p></div>
-  </section>
-
-  <div id="focus-builds"></div>
-
   <section id="history-section">
     <p class="sec-label">History</p>
     <h2>Order History</h2>
     <div id="orders-list"><p class="empty">Loading…</p></div>
   </section>
-
-  <section id="billing-section" class="billing-sec">
-    <p class="sec-label">Billing</p>
-    <h2>Quote &amp; Payment</h2>
-    <p class="inv-note" id="billing-from">Quotes and invoices go out from info@shedpro-utah.com, signed Kayden, ShedPro. Fernando is copied at info@.</p>
-    <div id="billing-box"><p class="empty">Loading…</p></div>
-  </section>
-  <div id="confirm-root" hidden></div>
 
   <section>
     <p class="sec-label">Interactions</p>
@@ -165,6 +159,14 @@
     <div class="call-count" id="call-count"></div>
     <div id="calls-list"><p class="empty">Loading…</p></div>
   </section>
+  <section id="billing-section" class="billing-sec">
+    <p class="sec-label">Billing</p>
+    <h2>Quote &amp; Payment</h2>
+    <p class="inv-note" id="billing-from">Quotes and invoices go out from info@shedpro-utah.com, signed Kayden, ShedPro. Fernando is copied at info@.</p>
+    <div id="billing-box"><p class="empty">Loading…</p></div>
+  </section>
+  <div id="confirm-root" hidden></div>
+
 </main>
 
 <script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
@@ -266,149 +268,6 @@ function addBuildRow(host, label, value){
   row.querySelector('.iv').textContent = value;
   host.appendChild(row);
 }
-function orderCard(s, installs){
-  var card = document.createElement('div');
-  card.className = 'order-card' + (s.status === 'won' ? ' won-card' : ' focus-card');
-  var top = document.createElement('div');
-  top.className = 'order-top';
-  var date = document.createElement('div');
-  date.className = 'order-date';
-  date.textContent = fmtWhen(s.created_at);
-  var st = document.createElement('div');
-  st.innerHTML = '<span class="status-dot status-' + (s.status || 'new') + '"></span>';
-  st.appendChild(document.createTextNode(s.status || 'new'));
-  top.appendChild(date);
-  top.appendChild(st);
-  card.appendChild(top);
-  if (s.consult) {
-    var box = document.createElement('div');
-    box.className = 'consult-box';
-    var ctitle = document.createElement('div');
-    ctitle.className = 'consult-title';
-    ctitle.textContent = 'Requested a call back';
-    box.appendChild(ctitle);
-    if (s.best_time) {
-      var l1 = document.createElement('div');
-      l1.className = 'consult-line';
-      l1.textContent = 'Best time: ' + s.best_time;
-      box.appendChild(l1);
-    }
-    if (s.step) {
-      var l2 = document.createElement('div');
-      l2.className = 'consult-line';
-      l2.textContent = 'Was on: ' + s.step + (s.trigger === 'nudge' ? ' (stalled, we offered)' : '');
-      box.appendChild(l2);
-    }
-    if (s.question) {
-      var q = document.createElement('div');
-      q.className = 'consult-question';
-      q.textContent = '\u201c' + s.question + '\u201d';
-      box.appendChild(q);
-    }
-    card.appendChild(box);
-  }
-  if (s.summary) {
-    var sum = document.createElement('div');
-    sum.className = 'order-summary';
-    sum.textContent = s.summary;
-    card.appendChild(sum);
-  }
-  var b = s.build || {};
-  var rows = document.createElement('div');
-  rows.className = 'build-rows';
-  var size = (b.w && b.l) ? (b.w + 'x' + b.l + ' ft') : '';
-  addBuildRow(rows, 'Size', size);
-  addBuildRow(rows, 'Style', b.style_label || b.style || '');
-  addBuildRow(rows, 'Siding', b.siding || '');
-  addBuildRow(rows, 'Roof', b.roof || '');
-  if (b.colors) {
-    addBuildRow(rows, 'Siding color', b.colors.siding || '');
-    addBuildRow(rows, 'Trim color', b.colors.trim || '');
-    addBuildRow(rows, 'Roof color', b.colors.roof || '');
-  }
-  if (rows.childNodes.length) card.appendChild(rows);
-  var hasBuild = !!(s.summary || s.design_url || (b.w && b.l) || b.style || b.style_label || b.siding || b.roof);
-  if (!hasBuild) {
-    var empty = document.createElement('div');
-    empty.className = 'order-summary empty-design';
-    empty.textContent = 'No design details captured.';
-    card.appendChild(empty);
-  }
-  if (s.heard_about) {
-    var heardText = HEARD_LABELS[s.heard_about] || s.heard_about;
-    if (s.heard_about === 'other' && s.heard_about_other) heardText += ': ' + s.heard_about_other;
-    var heard = document.createElement('div');
-    heard.className = 'order-summary';
-    heard.textContent = 'Heard about us: ' + heardText;
-    card.appendChild(heard);
-  }
-  (installs || []).forEach(function (i) {
-    if (Number(i.submission_id) !== Number(s.id)) return;
-    var line = document.createElement('div');
-    line.className = 'install-line';
-    var bits = [ITEM_LABEL[i.item] || i.item, i.install_date || ''];
-    if (i.done_at) bits.push('done');
-    if (i.note) bits.push(i.note);
-    line.textContent = bits.filter(Boolean).join(' · ');
-    card.appendChild(line);
-  });
-  if (s.design_url) {
-    var acts = document.createElement('div');
-    acts.className = 'order-actions';
-    var a = document.createElement('a');
-    a.className = 'order-link';
-    a.href = s.design_url;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = 'View 3D Design ↗';
-    acts.appendChild(a);
-    card.appendChild(acts);
-  }
-  return card;
-}
-
-function renderLeadStatus(latest) {
-  var stEl = document.getElementById('c-status');
-  stEl.innerHTML = '';
-  var wrap = document.createElement('div');
-  wrap.className = 'status-wrap';
-  var current = (latest && latest.status) || 'new';
-  var dot = document.createElement('span');
-  dot.className = 'status-dot status-' + current;
-  wrap.appendChild(dot);
-  if (!latest || !latest.id) {
-    wrap.appendChild(document.createTextNode(current));
-    stEl.appendChild(wrap);
-    return;
-  }
-  var select = document.createElement('select');
-  select.id = 'lead-status';
-  ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'].forEach(function (opt) {
-    var o = document.createElement('option');
-    o.value = opt;
-    o.textContent = opt;
-    if (opt === current) o.selected = true;
-    select.appendChild(o);
-  });
-  select.addEventListener('change', function () {
-    var prev = current;
-    var revert = function () { select.value = prev; dot.className = 'status-dot status-' + prev; };
-    dot.className = 'status-dot status-' + select.value;
-    var send = function (extra) {
-      var body = { submission_id: latest.id, status: select.value };
-      if (extra) { body.lost_reason = extra.lost_reason; body.lost_note = extra.lost_note; body.lost_competitor = extra.lost_competitor; }
-      silentWrite(leadPath('/status'), body).then(function (r) {
-        if (!r.ok) { revert(); return; }
-        current = select.value;
-        latest.status = current;
-      }).catch(function () { revert(); });
-    };
-    if (select.value === 'lost' && window.askLostReason) window.askLostReason(null, send);
-    else send(null);
-  });
-  wrap.appendChild(select);
-  stEl.appendChild(wrap);
-}
 
 document.getElementById('fu-save').addEventListener('click', function () {
   var msg = document.getElementById('fu-msg');
@@ -487,28 +346,452 @@ var id = params.get('id');
 if (!id) { location.replace('portal-partner.html#leads'); }
 else { reloadLead(); }
 
+var DESIGNER_URL = 'https://www.shedpro-utah.com/designer.html';
+var CUSTOMER_REC = {};
+var PARTNER_NAME = 'partner';
+var SHOW_ALL_BUILDS = false;
+api('/portal/me').then(function (r) {
+  if (r.ok && r.data && r.data.name) PARTNER_NAME = r.data.name;
+}).catch(function () {});
+
+function appendContactParams(permalink, submission, details) {
+  var cr = CUSTOMER_REC || {};
+  var fields = {
+    name: (submission && submission.name) || cr.name || '',
+    email: (submission && submission.email) || cr.email || '',
+    phone: (submission && submission.phone) || cr.phone || '',
+    address: cr.address || '',
+    city: cr.city || '',
+    state: cr.state || '',
+    zip: cr.zip || ''
+  };
+  var qs = Object.keys(fields).filter(function (k) { return fields[k]; })
+    .map(function (k) { return 'prefill_' + k + '=' + encodeURIComponent(fields[k]); }).join('&');
+  if (!permalink) permalink = DESIGNER_URL;
+  if (!qs) return permalink;
+  var hashIdx = permalink.indexOf('#');
+  var base = hashIdx === -1 ? permalink : permalink.slice(0, hashIdx);
+  var hash = hashIdx === -1 ? '' : permalink.slice(hashIdx);
+  var sep = base.indexOf('?') === -1 ? '?' : '&';
+  return base + sep + qs + hash;
+}
+
+function startNewDesignHref() {
+  return appendContactParams(DESIGNER_URL, {}, {});
+}
+
+function noteEditor() { return PARTNER_NAME || 'partner'; }
+function plainBtn(label) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'payment-del';
+  b.textContent = label;
+  return b;
+}
+function noteEditBox(initial, onSave, onCancel, rows) {
+  var box = document.createElement('div'); box.className = 'note-edit-box';
+  var ta = document.createElement('textarea'); ta.className = 'note-edit-text'; ta.value = initial || '';
+  ta.rows = rows || 3; ta.style.cssText = 'width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--sp-blue,#3b82f6);color:inherit;font:inherit;padding:8px 10px;resize:vertical';
+  var bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:6px';
+  var save = plainBtn('Save'); save.className += ' note-save';
+  var cancel = plainBtn('Cancel'); cancel.className += ' note-cancel';
+  var st = document.createElement('span'); st.style.cssText = 'font-size:12px;opacity:.8';
+  save.addEventListener('click', function () { save.disabled = true; st.textContent = 'Saving\u2026'; onSave(ta.value, function (err) { save.disabled = false; st.textContent = err || ''; }); });
+  cancel.addEventListener('click', onCancel);
+  bar.appendChild(save); bar.appendChild(cancel); bar.appendChild(st);
+  box.appendChild(ta); box.appendChild(bar);
+  setTimeout(function () { try { ta.focus(); } catch (e) {} }, 0);
+  return box;
+}
+function renderNotes(notes) {
+  var wrap = document.getElementById('notes-list');
+  wrap.innerHTML = '';
+  if (!notes.length) wrap.innerHTML = '<p class="empty">No notes yet.</p>';
+  notes.forEach(function (n, i) {
+    var item = document.createElement('div');
+    item.className = 'note-item' + (i === 0 ? ' latest' : '');
+    item.dataset.noteId = n.id;
+    var text = document.createElement('div');
+    text.className = 'note-text';
+    text.textContent = n.text;
+    var time = document.createElement('div');
+    time.className = 'note-time';
+    time.textContent = (i === 0 ? 'Latest — ' : '') + fmtWhen(n.created_at) +
+      (n.edited_at ? '  \u00b7  edited ' + fmtWhen(n.edited_at) + (n.edited_by ? ' by ' + n.edited_by : '') : '');
+    var acts = document.createElement('span'); acts.className = 'note-actions'; acts.style.cssText = 'margin-left:10px;display:inline-flex;gap:6px';
+    var edit = document.createElement('button'); edit.type = 'button'; edit.className = 'payment-del note-edit'; edit.textContent = 'Edit';
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'payment-del note-delete'; del.textContent = 'Delete';
+    edit.addEventListener('click', function () {
+      var box = noteEditBox(n.text, function (val, done) {
+        if (!val.trim()) { done('A note can\u2019t be empty \u2014 use Delete.'); return; }
+        api('/portal/partner/notes/' + n.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: val, editor: noteEditor() }) })
+          .then(function (r) { if (!r.ok) { done((r.data && r.data.error) || 'Could not save'); return; } reloadLead(); })
+          .catch(function () { done('Could not reach the server.'); });
+      }, function () { item.replaceChild(text, box); acts.style.display = ''; });
+      item.replaceChild(box, text); acts.style.display = 'none';
+    });
+    del.addEventListener('click', function () {
+      if (!window.confirm('Delete this note?\n\n\u201c' + n.text.slice(0, 200) + '\u201d\n\nThe text is kept in the edit history.')) return;
+      api('/portal/partner/notes/' + n.id, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ editor: noteEditor() }) })
+        .then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not delete'); return; } reloadLead(); })
+        .catch(function () { alert('Could not reach the server.'); });
+    });
+    acts.appendChild(edit); acts.appendChild(del); time.appendChild(acts);
+    item.appendChild(text); item.appendChild(time); wrap.appendChild(item);
+  });
+  wrap.appendChild(noteHistoryToggle());
+}
+function noteHistoryToggle() {
+  var box = document.createElement('div'); box.className = 'note-history'; box.style.cssText = 'margin-top:14px;font-size:13px';
+  var btn = plainBtn('Edit history'); btn.className += ' note-history-btn';
+  var list = document.createElement('div'); list.className = 'note-history-list'; list.style.display = 'none';
+  btn.addEventListener('click', function () {
+    if (list.style.display !== 'none') { list.style.display = 'none'; return; }
+    list.style.display = ''; list.textContent = 'Loading\u2026';
+    api(leadPath('/note-edits')).then(function (r) {
+      var ed = (r.ok && r.data && r.data.edits) || [];
+      list.innerHTML = '';
+      if (!ed.length) { list.textContent = 'No edits yet.'; return; }
+      ed.forEach(function (e) {
+        var row = document.createElement('div'); row.className = 'note-history-row'; row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--dim,#333)';
+        var hd = document.createElement('div'); hd.style.cssText = 'font-family:DM Mono,monospace;font-size:10px;text-transform:uppercase;opacity:.75';
+        hd.textContent = fmtWhen(e.edited_at) + ' \u00b7 ' + (e.editor || 'staff') + ' \u00b7 ' +
+          (e.kind === 'customer_notes' ? 'Customer Notes on quote #' + e.submission_id : 'CRM note') + ' \u00b7 ' + (e.action === 'delete' ? 'deleted' : 'edited');
+        var old = document.createElement('div'); old.style.cssText = 'text-decoration:line-through;opacity:.6;white-space:pre-wrap'; old.textContent = e.old_text || '(empty)';
+        row.appendChild(hd); row.appendChild(old);
+        if (e.action !== 'delete') { var nw = document.createElement('div'); nw.style.cssText = 'white-space:pre-wrap'; nw.textContent = e.new_text || '(empty)'; row.appendChild(nw); }
+        list.appendChild(row);
+      });
+    }).catch(function () { list.textContent = 'Could not load the history.'; });
+  });
+  box.appendChild(btn); box.appendChild(list);
+  return box;
+}
+function customerNotesBlock(s) {
+  var wrap = document.createElement('div'); wrap.className = 'cust-notes';
+  wrap.style.cssText = 'margin:6px 0 10px;font-size:13px';
+  var hd = document.createElement('div'); hd.style.cssText = 'display:flex;gap:8px;align-items:center';
+  var lbl = document.createElement('span'); lbl.textContent = 'Customer Notes (on the quote):'; lbl.style.opacity = '.8';
+  var edit = plainBtn(s.customer_notes ? 'Edit' : 'Add'); edit.className += ' cust-notes-edit';
+  hd.appendChild(lbl); hd.appendChild(edit);
+  var body = document.createElement('div'); body.className = 'cust-notes-text'; body.style.cssText = 'white-space:pre-wrap;margin-top:4px;opacity:.95';
+  body.textContent = s.customer_notes || '\u2014';
+  var meta = document.createElement('div'); meta.style.cssText = 'font-size:11px;opacity:.6;margin-top:2px';
+  if (s.customer_notes_edited_at) meta.textContent = 'Edited ' + fmtWhen(s.customer_notes_edited_at) + (s.customer_notes_edited_by ? ' by ' + s.customer_notes_edited_by : '');
+  edit.addEventListener('click', function () {
+    var box = noteEditBox(s.customer_notes || '', function (val, done) {
+      api('/portal/partner/submissions/' + s.id + '/customer-notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: val, editor: noteEditor() }) })
+        .then(function (r) { if (!r.ok) { done((r.data && r.data.error) || 'Could not save'); return; } reloadLead(); })
+        .catch(function () { done('Could not reach the server.'); });
+    }, function () { wrap.replaceChild(body, box); edit.style.display = ''; }, 6);
+    wrap.replaceChild(box, body); edit.style.display = 'none';
+  });
+  wrap.appendChild(hd); wrap.appendChild(body); wrap.appendChild(meta);
+  return wrap;
+}
+
+function statusControl(s) {
+  var wrap = document.createElement('span');
+  wrap.style.display = 'inline-flex';
+  wrap.style.alignItems = 'center';
+  var dot = document.createElement('span');
+  dot.className = 'status-dot status-' + (s.status || 'new');
+  var select = document.createElement('select');
+  select.className = 'lead-status';
+  ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'].forEach(function (opt) {
+    var o = document.createElement('option');
+    o.value = opt; o.textContent = opt;
+    if (opt === s.status) o.selected = true;
+    select.appendChild(o);
+  });
+  select.addEventListener('change', function () {
+    dot.className = 'status-dot status-' + select.value;
+    var send = function (extra) {
+      var b = { status: select.value, submission_id: s.id };
+      if (extra) { b.lost_reason = extra.lost_reason; b.lost_note = extra.lost_note; b.lost_competitor = extra.lost_competitor; }
+      silentWrite(leadPath('/status'), b).then(function (r) {
+        if (r && r.status === 403) return;
+        if (r && r.ok) reloadLead();
+      });
+    };
+    if (select.value === 'lost' && window.askLostReason) window.askLostReason(s, send); else send(null);
+  });
+  wrap.appendChild(dot); wrap.appendChild(select);
+  return wrap;
+}
+
+function renderInstallBlock(card, s, installs) {
+  var block = document.createElement('div');
+  block.className = 'install-block';
+  var lab = document.createElement('div');
+  lab.className = 'install-label';
+  lab.textContent = 'Schedule';
+  block.appendChild(lab);
+  var mine = (installs || []).filter(function (i) { return Number(i.submission_id) === Number(s.id); });
+  mine.forEach(function (i) {
+    var row = document.createElement('div');
+    row.className = 'install-row';
+    var item = document.createElement('span');
+    item.className = 'install-item';
+    item.textContent = ITEM_LABEL[i.item] || i.item;
+    var done = document.createElement('span');
+    done.className = 'install-done';
+    done.textContent = (i.install_date || '') + (i.days ? ' \u00b7 ' + i.days + 'd' : '') + (i.note ? ' \u00b7 ' + i.note : '');
+    var st = document.createElement('span');
+    st.className = 'install-state ' + (i.done_at ? 'installed' : (i.install_date ? 'scheduled' : 'pending'));
+    st.textContent = i.done_at ? 'Done' : 'Scheduled';
+    var edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'install-del'; edit.textContent = 'Edit';
+    edit.addEventListener('click', function () {
+      var d = window.prompt('Date (YYYY-MM-DD)', String(i.install_date || '').slice(0, 10));
+      if (d == null) return;
+      api('/portal/partner/installs/' + i.id + '/edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: d }) })
+        .then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not edit'); return; } reloadLead(); });
+    });
+    var tog = document.createElement('button');
+    tog.type = 'button'; tog.className = 'install-del'; tog.textContent = i.done_at ? 'Undo done' : 'Mark done';
+    tog.addEventListener('click', function () {
+      api('/portal/partner/installs/' + i.id + '/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: !i.done_at }) })
+        .then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not update'); return; } reloadLead(); });
+    });
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'install-del'; del.textContent = 'Remove';
+    del.addEventListener('click', function () {
+      if (!confirm('Remove this ' + (ITEM_LABEL[i.item] || i.item) + ' date?')) return;
+      api('/portal/partner/installs/' + i.id, { method: 'DELETE' })
+        .then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not remove'); return; } reloadLead(); });
+    });
+    row.appendChild(item); row.appendChild(done); row.appendChild(st); row.appendChild(edit); row.appendChild(tog); row.appendChild(del);
+    block.appendChild(row);
+  });
+  if (s.status === 'won') {
+    var form = document.createElement('form');
+    form.className = 'install-form';
+    var sel = document.createElement('select');
+    ['prep', 'pour', 'gravel', 'materials', 'shop', 'shed'].forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; o.textContent = ITEM_LABEL[k] || k; sel.appendChild(o);
+    });
+    var date = document.createElement('input'); date.type = 'date'; date.required = true;
+    var days = document.createElement('input'); days.type = 'number'; days.min = '0'; days.placeholder = 'Days';
+    var go = document.createElement('button'); go.type = 'submit'; go.textContent = 'Add';
+    form.appendChild(sel); form.appendChild(date); form.appendChild(days); form.appendChild(go);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      api('/portal/partner/submissions/' + s.id + '/installs', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item: sel.value, install_date: date.value, days: days.value || null })
+      }).then(function (r) { if (!r.ok) { alert((r.data && r.data.error) || 'Could not schedule'); return; } reloadLead(); });
+    });
+    block.appendChild(form);
+    var plan = document.createElement('form');
+    plan.className = 'install-form';
+    var planDate = document.createElement('input'); planDate.type = 'date'; planDate.required = true;
+    var planBtn = document.createElement('button'); planBtn.type = 'submit'; planBtn.textContent = 'Plan build from date';
+    plan.appendChild(planDate); plan.appendChild(planBtn);
+    plan.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var body = { anchor_date: planDate.value };
+      api('/portal/partner/submissions/' + s.id + '/plan', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) {
+        if (!r.ok) { alert((r.data && r.data.error) || 'Could not plan'); return; }
+        var stages = (r.data && r.data.stages) || [];
+        var summary = stages.map(function (st) { return (st.label || st.item) + ' ' + (st.install_date || ''); }).join('\n');
+        var msg = 'Plan this build from ' + planDate.value + '?' + (summary ? '\n\n' + summary : '');
+        if (r.data && r.data.replaces) msg += '\n\nThis replaces ' + r.data.replaces + ' existing booking(s).';
+        if (!confirm(msg)) return;
+        body.confirm = true;
+        if (r.data && r.data.replaces) body.replace = true;
+        return api('/portal/partner/submissions/' + s.id + '/plan', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (res) { if (!res.ok) { alert((res.data && res.data.error) || 'Could not plan'); return; } reloadLead(); });
+      });
+    });
+    block.appendChild(plan);
+  } else if (!mine.length && (s.status === 'new' || s.status === 'contacted' || s.status === 'quoted')) {
+    var hint = document.createElement('div');
+    hint.style.cssText = 'font-size:11px;color:var(--dim);font-family:DM Mono,monospace;letter-spacing:0.04em';
+    hint.textContent = 'Mark this order won to schedule the install.';
+    block.appendChild(hint);
+  }
+  card.appendChild(block);
+}
+
+function orderCard(s, installs){
+  var card = document.createElement('div');
+  card.className = 'order-card' + (s.status === 'won' ? ' won-card' : ' focus-card');
+  var top = document.createElement('div');
+  top.className = 'order-top';
+  var date = document.createElement('div');
+  date.className = 'order-date';
+  date.textContent = fmtWhen(s.created_at);
+  top.appendChild(date);
+  if (s.chosen_at) {
+    var ch = document.createElement('div');
+    ch.style.cssText = "font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--sp-blue)";
+    ch.textContent = 'Chosen quote';
+    top.appendChild(ch);
+  }
+  card.appendChild(top);
+  if (s.consult) {
+    var box = document.createElement('div');
+    box.className = 'consult-box';
+    var ctitle = document.createElement('div');
+    ctitle.className = 'consult-title';
+    ctitle.textContent = 'Requested a call back';
+    box.appendChild(ctitle);
+    if (s.best_time) {
+      var l1 = document.createElement('div');
+      l1.className = 'consult-line';
+      l1.textContent = 'Best time: ' + s.best_time;
+      box.appendChild(l1);
+    }
+    if (s.step) {
+      var l2 = document.createElement('div');
+      l2.className = 'consult-line';
+      l2.textContent = 'Was on: ' + s.step + (s.trigger === 'nudge' ? ' (stalled, we offered)' : '');
+      box.appendChild(l2);
+    }
+    if (s.question) {
+      var q = document.createElement('div');
+      q.className = 'consult-question';
+      q.textContent = '\u201c' + s.question + '\u201d';
+      box.appendChild(q);
+    }
+    card.appendChild(box);
+  }
+  if (s.summary) {
+    var sum = document.createElement('div');
+    sum.className = 'order-summary';
+    sum.textContent = s.summary;
+    card.appendChild(sum);
+  }
+  var b = s.build || {};
+  var rows = document.createElement('div');
+  rows.className = 'build-rows';
+  var size = (b.w && b.l) ? (b.w + 'x' + b.l + ' ft') : '';
+  addBuildRow(rows, 'Size', size);
+  addBuildRow(rows, 'Style', b.style_label || b.style || '');
+  addBuildRow(rows, 'Siding', b.siding || '');
+  addBuildRow(rows, 'Roof', b.roof || '');
+  if (b.colors) {
+    addBuildRow(rows, 'Siding color', b.colors.siding || '');
+    addBuildRow(rows, 'Trim color', b.colors.trim || '');
+    addBuildRow(rows, 'Roof color', b.colors.roof || '');
+  }
+  if (rows.childNodes.length) card.appendChild(rows);
+  var hasBuild = !!(s.summary || s.design_url || (b.w && b.l) || b.style || b.style_label || b.siding || b.roof);
+  if (!hasBuild) {
+    var empty = document.createElement('div');
+    empty.className = 'order-summary empty-design';
+    empty.textContent = 'No design details captured.';
+    card.appendChild(empty);
+  }
+  var heardKey = s.heard_about;
+  if (heardKey) {
+    var heardText = HEARD_LABELS[heardKey] || heardKey;
+    if (heardKey === 'other' && s.heard_about_other) heardText += ': ' + s.heard_about_other;
+    var heard = document.createElement('div');
+    heard.className = 'order-summary';
+    heard.textContent = 'Heard about us: ' + heardText;
+    card.appendChild(heard);
+  }
+
+  var actions = document.createElement('div');
+  actions.className = 'order-actions';
+  var chooseBtn = document.createElement('button');
+  chooseBtn.type = 'button';
+  chooseBtn.className = 'sep-btn choose-btn';
+  chooseBtn.textContent = s.chosen_at ? 'Unmark chosen' : 'Mark as chosen \u2605';
+  chooseBtn.addEventListener('click', function () {
+    chooseBtn.disabled = true;
+    api('/portal/partner/submissions/' + s.id + '/choose', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chosen: !s.chosen_at })
+    }).then(function (r) { chooseBtn.disabled = false; if (r.ok) reloadLead(); });
+  });
+  actions.appendChild(chooseBtn);
+  actions.appendChild(statusControl(s));
+  if (s.status === 'lost' && window.lostReasonText) {
+    var lr = document.createElement('span');
+    lr.className = 'lost-reason-tag';
+    lr.style.cssText = "font-family:'DM Mono',monospace;font-size:11px;padding:3px 8px;border-radius:5px;border:1px solid var(--line);margin-left:8px;cursor:pointer";
+    lr.textContent = 'Lost: ' + window.lostReasonText(s) + ' \u270E';
+    lr.addEventListener('click', function () {
+      window.askLostReason(s, function (v) {
+        if (!v) return;
+        silentWrite(leadPath('/status'), { status: 'lost', submission_id: s.id, lost_reason: v.lost_reason, lost_note: v.lost_note, lost_competitor: v.lost_competitor })
+          .then(function (r) { if (r && r.ok) reloadLead(); });
+      });
+    });
+    actions.appendChild(lr);
+  }
+  if (s.design_url) {
+    var designLink = document.createElement('a');
+    designLink.className = 'order-link';
+    designLink.href = appendContactParams(s.design_url, Object.assign({}, CUSTOMER_REC, { id: s.id }), {});
+    designLink.target = '_blank';
+    designLink.rel = 'noopener';
+    designLink.textContent = 'View 3D Design \u2197';
+    designLink.title = 'Opens the design with this customer\'s info prefilled — for staff, not for sending.';
+    actions.appendChild(designLink);
+  }
+  var quoteLink = document.createElement('a');
+  quoteLink.className = 'btn';
+  quoteLink.href = 'quote.html?id=' + s.id + '&portal=partner';
+  quoteLink.target = '_blank';
+  quoteLink.textContent = 'Generate Quote';
+  actions.appendChild(quoteLink);
+  card.appendChild(actions);
+  card.appendChild(customerNotesBlock(s));
+  var hasInstalls = (installs || []).some(function (i) { return Number(i.submission_id) === Number(s.id); });
+  if (s.status === 'won' || hasInstalls || s.status === 'new' || s.status === 'contacted' || s.status === 'quoted') {
+    renderInstallBlock(card, s, installs);
+  }
+  return card;
+}
+
 function paintLead(d) {
-    if (d.team) document.getElementById('team').textContent = d.team + ' · Sales Partner';
+    if (d.team) document.getElementById('team').textContent = d.team + ' \u00b7 Sales Partner';
     var c = d.customer || {};
-    document.title = (c.name || 'Lead') + ' — ShedPro Partner';
+    CUSTOMER_REC = c;
+    document.title = (c.name || 'Lead') + ' \u2014 ShedPro Partner';
     document.getElementById('customer-name').textContent = c.name || 'Lead';
     setTextOrLink(document.getElementById('c-email'), c.email, c.email ? 'mailto:' + c.email : null);
     renderPhoneCell(document.getElementById('c-phone'), c.phone);
-    document.getElementById('c-address').textContent = c.address || '—';
+    document.getElementById('c-address').textContent = c.address || '\u2014';
     document.getElementById('c-location').textContent = locLine(c);
-    document.getElementById('c-since').textContent = c.created_at ? fmtWhen(c.created_at) : '—';
+    document.getElementById('c-since').textContent = c.created_at ? fmtWhen(c.created_at) : '\u2014';
     document.getElementById('fu-temp').value = c.temp_override || '';
     document.getElementById('fu-date').value = c.follow_up_at || '';
     var subs = d.submissions || [];
     var latest = subs[0];
-    renderLeadStatus(latest);
+
+    var nd = document.getElementById('new-design-wrap');
+    if (nd) {
+      nd.hidden = false;
+      nd.innerHTML = '';
+      var a = document.createElement('a');
+      a.className = 'inv-link';
+      a.href = startNewDesignHref();
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Start a new design in the 3D designer';
+      nd.appendChild(a);
+    }
 
     var focus = document.getElementById('focus-builds');
     focus.innerHTML = '';
     var list = document.getElementById('orders-list');
     list.innerHTML = '';
+    var btn = document.getElementById('show-all-btn');
+    var hist = document.getElementById('history-section');
     if (!subs.length) {
       list.innerHTML = '<p class="empty">No designs yet.</p>';
+      if (btn) btn.hidden = true;
+      if (hist) hist.classList.remove('collapsed');
     } else {
       var lab = document.createElement('p');
       lab.className = 'focus-label';
@@ -526,6 +809,20 @@ function paintLead(d) {
       } else {
         subs.slice(1).forEach(function (s) { list.appendChild(orderCard(s, d.installs || [])); });
       }
+      if (btn && hist) {
+        var hasMore = list.children.length > 0 && !list.querySelector('.empty');
+        btn.hidden = !hasMore;
+        function paint() {
+          hist.classList.toggle('collapsed', !SHOW_ALL_BUILDS);
+          btn.textContent = SHOW_ALL_BUILDS ? 'Hide billing & order history' : 'Show billing & order history';
+          btn.setAttribute('aria-expanded', SHOW_ALL_BUILDS ? 'true' : 'false');
+        }
+        btn.onclick = function () {
+          SHOW_ALL_BUILDS = !SHOW_ALL_BUILDS; paint();
+          if (SHOW_ALL_BUILDS) hist.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        paint();
+      }
     }
 
     var calls = d.calls || [];
@@ -536,7 +833,8 @@ function paintLead(d) {
       callCount.textContent = '';
       callBox.innerHTML = '<p class="empty">No calls logged yet.</p>';
     } else {
-      callCount.textContent = calls.length + (calls.length === 1 ? ' call' : ' calls');
+      var connected = calls.filter(function (c) { return c.outcome === 'connected'; }).length;
+      callCount.textContent = calls.length + (calls.length === 1 ? ' call' : ' calls') + '  \u00b7  ' + connected + ' connected';
       calls.forEach(function (call) {
         var row = document.createElement('div');
         row.className = 'call-row';
@@ -553,7 +851,7 @@ function paintLead(d) {
         top.appendChild(outcome);
         var when = document.createElement('span');
         when.className = 'note-time';
-        when.textContent = fmtWhen(call.called_at);
+        when.textContent = fmtWhen(call.called_at) + (call.duration_min ? '  \u00b7  ' + call.duration_min + ' min' : '');
         top.appendChild(when);
         body.appendChild(top);
         if (call.notes) {
@@ -562,32 +860,25 @@ function paintLead(d) {
           n.textContent = call.notes;
           body.appendChild(n);
         }
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'payment-del';
+        del.textContent = 'Delete';
+        del.addEventListener('click', function () {
+          if (!confirm('Delete this call?')) return;
+          api('/portal/partner/calls/' + call.id, { method: 'DELETE' }).then(function (r) {
+            if (!r.ok) { alert((r.data && r.data.error) || 'Could not delete'); return; }
+            reloadLead();
+          });
+        });
         row.appendChild(dir);
         row.appendChild(body);
+        row.appendChild(del);
         callBox.appendChild(row);
       });
     }
 
-    var notes = d.notes || [];
-    var wrap = document.getElementById('notes-list');
-    wrap.innerHTML = '';
-    if (!notes.length) {
-      wrap.innerHTML = '<p class="empty">No notes yet.</p>';
-    } else {
-      notes.forEach(function (n, i) {
-        var item = document.createElement('div');
-        item.className = 'note-item' + (i === 0 ? ' latest' : '');
-        var text = document.createElement('div');
-        text.className = 'note-text';
-        text.textContent = n.text;
-        var time = document.createElement('div');
-        time.className = 'note-time';
-        time.textContent = (i === 0 ? 'Latest — ' : '') + fmtWhen(n.created_at);
-        item.appendChild(text);
-        item.appendChild(time);
-        wrap.appendChild(item);
-      });
-    }
+    renderNotes(d.notes || []);
 }
 
 function money(n) {
