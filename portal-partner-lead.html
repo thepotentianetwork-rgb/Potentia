@@ -138,31 +138,6 @@
   <button type="button" class="show-all-btn" id="show-all-btn" hidden></button>
   <p class="inv-note" id="new-design-wrap" hidden></p>
 
-  <div class="followup" id="followup">
-    <div class="fu-field">
-      <label for="fu-temp">Lead Temperature</label>
-      <select id="fu-temp">
-        <option value="">Auto (from activity)</option>
-        <option value="hot">Hot</option>
-        <option value="warm">Warm</option>
-        <option value="cold">Cold</option>
-        <option value="dormant">Dormant</option>
-      </select>
-    </div>
-    <div class="fu-field">
-      <label for="fu-date">Revisit On</label>
-      <input id="fu-date" type="date">
-    </div>
-    <button class="btn" id="fu-save" type="button">Save</button>
-    <span class="fu-msg" id="fu-msg"></span>
-    <p class="fu-hint">
-      Set the temperature when the customer has told you their timeline — that
-      beats guessing from how long ago you spoke. Add a revisit date and they
-      turn up as <strong>Follow up due</strong> on the list that day, instead of
-      staying cold in a list nobody rereads.
-    </p>
-  </div>
-
   <section id="history-section">
     <p class="sec-label">History</p>
     <h2>Order History</h2>
@@ -317,40 +292,6 @@ function addBuildRow(host, label, value){
   row.querySelector('.iv').textContent = value;
   host.appendChild(row);
 }
-
-document.getElementById('fu-save').addEventListener('click', function () {
-  var msg = document.getElementById('fu-msg');
-  var btn = this;
-  btn.disabled = true;
-  msg.style.color = 'var(--silver)';
-  msg.textContent = 'Saving…';
-  silentWrite(leadPath('/followup'), {
-    temperature: document.getElementById('fu-temp').value || null,
-    follow_up_at: document.getElementById('fu-date').value || null
-  }).then(function (r) {
-    btn.disabled = false;
-    if (r.status === 403 || r.status === 404) { msg.textContent = ''; location.replace('portal-partner.html#leads'); return; }
-    if (!r.ok) {
-      msg.style.color = '#e0684f';
-      msg.textContent = (r.data && r.data.error) || 'Could not save.';
-      return;
-    }
-    msg.style.color = '#5fd08a';
-    msg.textContent = 'Saved.';
-    if (typeof reloadLead === 'function') reloadLead();
-    else if (CUSTOMER_REC) {
-      CUSTOMER_REC.temp_override = document.getElementById('fu-temp').value || null;
-      CUSTOMER_REC.follow_up_at = document.getElementById('fu-date').value || null;
-      paintHeaderBadges(CUSTOMER_REC, []);
-    }
-    setTimeout(function () { msg.textContent = ''; }, 2500);
-  }).catch(function (err) {
-    btn.disabled = false;
-    if (err && err.message === 'signed out') return;
-    msg.style.color = '#e0684f';
-    msg.textContent = 'Could not save.';
-  });
-});
 
 document.getElementById('note-form').addEventListener('submit', function (e) {
   e.preventDefault();
@@ -931,10 +872,6 @@ function paintHeaderBadges(customer, submissions) {
         CUSTOMER_REC.temp_override = lead.temp_override || null;
         CUSTOMER_REC.follow_up_at = lead.follow_up_at || null;
       }
-      if (kind === 'warmth') {
-        var sel = document.getElementById('fu-temp');
-        if (sel) sel.value = (lead && lead.temp_override) || '';
-      }
       if (kind === 'status' && typeof reloadLead === 'function') reloadLead();
     }
   });
@@ -952,8 +889,6 @@ function paintLead(d) {
     document.getElementById('c-address').textContent = c.address || '\u2014';
     document.getElementById('c-location').textContent = locLine(c);
     document.getElementById('c-since').textContent = c.created_at ? fmtWhen(c.created_at) : '\u2014';
-    document.getElementById('fu-temp').value = c.temp_override || '';
-    document.getElementById('fu-date').value = c.follow_up_at || '';
     var subs = d.submissions || [];
     renderCustomerNotesSection(subs);
     var latest = subs[0];

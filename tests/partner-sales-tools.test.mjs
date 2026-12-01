@@ -14,13 +14,18 @@ const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
 test("partner lead page has follow-up, add-note, log-call, and contact actions", () => {
   const html = read("portal-partner-lead.html");
-  assert.match(html, /id="fu-temp"/);
-  assert.match(html, /<option value="hot">Hot<\/option>/);
-  assert.match(html, /<option value="warm">Warm<\/option>/);
-  assert.match(html, /<option value="cold">Cold<\/option>/);
-  assert.match(html, /id="fu-date"/);
-  assert.match(html, /id="fu-save"/);
-  assert.match(html, /Follow up due/);
+  const badges = read("customer-header-badges.js");
+  assert.match(html, /customer-header-badges\.js/);
+  assert.match(html, /function paintHeaderBadges/);
+  assert.equal(/id="fu-temp"/.test(html), false);
+  assert.equal(/id="fu-date"/.test(html), false);
+  assert.equal(/id="fu-save"/.test(html), false);
+  assert.equal(/id="followup"/.test(html), false);
+  assert.equal(/class="followup"/.test(html), false);
+  assert.match(badges, /Follow up due/);
+  assert.match(badges, /formatFollowUpLabel/);
+  assert.match(badges, /bindFollowUpControl/);
+  assert.match(badges, /leadPath|followupPath/);
   assert.match(html, /id="note-form"/);
   assert.match(html, /id="note-text"/);
   assert.match(html, />Add Note</);
@@ -28,7 +33,6 @@ test("partner lead page has follow-up, add-note, log-call, and contact actions",
   assert.match(html, /id="call-form"/);
   assert.match(html, />Log Call</);
   assert.match(html, /call-form['"]\)\.addEventListener\(\s*['"]submit['"]/);
-  assert.match(html, /leadPath\('\/followup'\)/);
   assert.match(html, /leadPath\('\/notes'\)/);
   assert.match(html, /leadPath\('\/calls'\)/);
   assert.match(html, /leadPath\('\/status'\)/);
@@ -45,15 +49,15 @@ test("partner lead page has follow-up, add-note, log-call, and contact actions",
   assert.equal(/>Delete</.test(html), false);
   assert.equal(/Assign lead to Absolute Built/.test(html), false);
   // Same section order as admin-customer.html: info, notes, designs,
-  // follow-up, history, call log (billing follows the call log).
+  // history, call log (billing follows the call log). Follow-up lives in the header.
   const info = html.indexOf('class="info-grid"');
   const notes = html.indexOf('id="notes-section"');
   const form = html.indexOf('id="note-form"');
   const quotes = html.indexOf('id="focus-builds"');
-  const follow = html.indexOf('id="followup"');
+  const hist = html.indexOf('id="history-section"');
   const calls = html.indexOf(">Call Log<");
   const billing = html.indexOf('id="billing-section"');
-  assert.ok(info > 0 && notes > info && form > notes && quotes > notes && follow > quotes && calls > follow && billing > calls);
+  assert.ok(info > 0 && notes > info && form > notes && quotes > notes && hist > quotes && calls > hist && billing > calls);
 });
 
 test("partner list reuses admin filters and status dropdown, posts to partner endpoints", () => {

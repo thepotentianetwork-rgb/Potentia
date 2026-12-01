@@ -2,19 +2,20 @@
    partner/sales lead pages. Classes and labels match the customers list
    (.temp, .temp-hot, .status-dot, .status-new, …). */
 .cust-title{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 24px}
-.cust-title h2{margin-bottom:0}
-.cust-header-badges{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cust-title h2{margin-bottom:0;line-height:1.1}
+.cust-header-badges{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 .cust-header-badges .temp{margin-top:0}
-.cust-status-badge{display:inline-flex;align-items:center;gap:7px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;padding:3px 9px;border-radius:20px;border:1px solid var(--dim);color:var(--silver);white-space:nowrap}
+.cust-status-badge{display:inline-flex;align-items:center;gap:7px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;padding:7px 11px;min-height:32px;border-radius:20px;border:1px solid var(--dim);color:var(--silver);white-space:nowrap;box-sizing:border-box}
 .cust-status-badge .status-dot{margin-right:0}
 @media (max-width:760px){
   .cust-title{align-items:flex-start;margin-bottom:20px;gap:8px 10px}
-  .cust-header-badges{width:100%}
+  .cust-header-badges{width:100%;align-items:center}
+  .cust-status-badge,.cust-header-badges .temp{min-height:40px;padding:9px 12px}
 }
 
 /* Temperature pills — same rules as admin-customers.css (list). Copied here
    because the customer/lead detail pages do not load that stylesheet. */
-.temp{display:inline-flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;padding:3px 9px;border-radius:20px;margin-top:7px;border:1px solid;white-space:nowrap}
+.temp{display:inline-flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;padding:7px 11px;min-height:32px;box-sizing:border-box;border-radius:20px;margin-top:7px;border:1px solid;white-space:nowrap}
 .temp::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
 .temp-hot{color:#ff7a45;border-color:rgba(255,122,69,0.45);background:rgba(255,122,69,0.12)}
 .temp-warm{color:var(--sp-orange);border-color:rgba(246,148,31,0.4);background:rgba(246,148,31,0.1)}
@@ -25,22 +26,156 @@
 
 /* Clickable dropdowns for changing status / warmth from the header. */
 .cust-dd{position:relative;display:inline-flex;align-items:center}
-.cust-dd-btn{cursor:pointer;appearance:none;-webkit-appearance:none;background:inherit;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
-.cust-dd-btn:hover{filter:brightness(1.15)}
-.cust-dd-btn:focus-visible{outline:2px solid var(--sp-blue);outline-offset:2px}
-.cust-dd-btn:disabled{opacity:.6;cursor:default}
-.cust-dd-caret{display:inline-block;width:0;height:0;margin-left:4px;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4px solid currentColor;opacity:.75;flex-shrink:0}
+.cust-dd-btn{cursor:pointer;appearance:none;-webkit-appearance:none;background:inherit;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;transition:border-color 0.2s,background-color 0.2s,box-shadow 0.2s,color 0.2s}
+.cust-dd-btn:hover{box-shadow:inset 0 0 0 1px rgba(232,236,244,0.16)}
+.cust-dd-btn:focus-visible{outline:1px solid var(--sp-blue);outline-offset:3px}
+.cust-dd-btn:disabled{opacity:.55;cursor:default;box-shadow:none}
+.cust-dd-caret{display:inline-block;width:0;height:0;margin-left:6px;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4px solid currentColor;opacity:.7;flex-shrink:0}
 .cust-status-badge.cust-dd-btn{gap:7px}
-.cust-dd-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:188px;padding:6px;border:1px solid var(--dim, rgba(255,255,255,0.16));border-radius:10px;background:#15181f;box-shadow:0 10px 28px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px}
+.cust-dd-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:40;min-width:200px;padding:6px;border:1px solid var(--dim);border-radius:0;background:var(--deep,#08080f);box-shadow:0 16px 40px rgba(0,0,0,0.55);display:flex;flex-direction:column;gap:1px}
 .cust-dd-menu[hidden]{display:none}
-.cust-dd-opt{display:block;width:100%;text-align:left;appearance:none;border:0;background:transparent;color:var(--silver, #c5c8d0);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;padding:7px 9px;border-radius:6px;cursor:pointer}
-.cust-dd-opt:hover,.cust-dd-opt:focus-visible{background:rgba(255,255,255,0.06);color:#fff;outline:none}
-.cust-dd-opt.is-selected{color:#fff;background:rgba(44,192,253,0.12)}
-.cust-header-badge-msg{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;min-height:1em}
+.cust-dd-opt{display:flex;align-items:center;width:100%;text-align:left;appearance:none;border:0;background:transparent;color:var(--silver);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;padding:9px 11px;min-height:36px;border-radius:0;cursor:pointer;box-sizing:border-box}
+.cust-dd-opt:hover,.cust-dd-opt:focus-visible{background:rgba(255,255,255,0.05);color:var(--bright);outline:none}
+.cust-dd-opt.is-selected{color:var(--bright);background:rgba(44,192,253,0.1);box-shadow:inset 2px 0 0 var(--sp-blue)}
+.cust-dd[data-kind="status"] .cust-dd-opt::before{
+  content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:10px;flex-shrink:0;background:var(--dim);
+}
+.cust-dd[data-kind="status"] .cust-dd-opt[data-value="new"]::before{background:var(--sp-blue)}
+.cust-dd[data-kind="status"] .cust-dd-opt[data-value="contacted"]::before,
+.cust-dd[data-kind="status"] .cust-dd-opt[data-value="quoted"]::before{background:var(--sp-orange)}
+.cust-dd[data-kind="status"] .cust-dd-opt[data-value="won"]::before{background:#5fd08a}
+.cust-dd[data-kind="status"] .cust-dd-opt[data-value="lost"]::before,
+.cust-dd[data-kind="status"] .cust-dd-opt[data-value="dormant"]::before{background:var(--dim)}
+.cust-dd[data-kind="warmth"] .cust-dd-opt[data-value="hot"]{color:#ff7a45}
+.cust-dd[data-kind="warmth"] .cust-dd-opt[data-value="warm"]{color:var(--sp-orange)}
+.cust-dd[data-kind="warmth"] .cust-dd-opt[data-value="cold"]{color:var(--sp-blue)}
+.cust-dd[data-kind="warmth"] .cust-dd-opt[data-value="dormant"]{color:var(--silver)}
+.cust-dd[data-kind="warmth"] .cust-dd-opt[data-value=""]{color:var(--silver)}
+.cust-header-badge-msg{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;min-height:1em;color:var(--silver)}
 .cust-header-badge-msg.is-ok{color:#5fd08a}
 .cust-header-badge-msg.is-err{color:#e0684f}
-.cust-header-badge-msg.is-busy{color:var(--silver, #c5c8d0)}
+.cust-header-badge-msg.is-busy{color:var(--silver)}
 @media (max-width:760px){
   .cust-dd[data-kind="warmth"] .cust-dd-menu,
-  .cust-dd[data-kind="status"] .cust-dd-menu{min-width:min(220px, calc(100vw - 36px))}
+  .cust-dd[data-kind="status"] .cust-dd-menu{min-width:min(240px, calc(100vw - 36px))}
+  .cust-dd-opt{min-height:44px;padding:12px 14px}
+}
+
+/* Follow-up date, next to the warmth badge. One compact field — the native
+   date control is clipped to a calendar affordance so the header stays on-brand. */
+.cust-fu{
+  display:inline-flex;
+  align-items:stretch;
+  gap:8px;
+  position:relative;
+  z-index:1;
+  max-width:100%;
+}
+.cust-fu-when{
+  appearance:none;
+  -webkit-appearance:none;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  border:1px solid var(--dim);
+  background:rgba(255,255,255,0.03);
+  color:var(--silver);
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  font-weight:400;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  line-height:1;
+  padding:0 12px;
+  min-height:32px;
+  border-radius:0;
+  cursor:pointer;
+  white-space:nowrap;
+  box-sizing:border-box;
+  transition:border-color 0.2s,color 0.2s,background-color 0.2s;
+}
+.cust-fu-when::after{
+  content:'';
+  display:inline-block;
+  width:10px;
+  height:9px;
+  margin-left:6px;
+  border:1px solid currentColor;
+  border-top-width:2px;
+  opacity:0.7;
+  flex-shrink:0;
+  box-sizing:border-box;
+  align-self:center;
+}
+.cust-fu-when:hover{border-color:var(--silver);color:var(--bright);background:rgba(255,255,255,0.05)}
+.cust-fu-when:focus-visible{outline:1px solid var(--sp-blue);outline-offset:3px}
+.cust-fu-when.has-date{
+  color:var(--bright);
+  border-color:rgba(44,192,253,0.45);
+  background:rgba(44,192,253,0.08);
+}
+.cust-fu-when.has-date:hover{border-color:var(--sp-blue);background:rgba(44,192,253,0.14)}
+.cust-fu.is-due .cust-fu-when.has-date{
+  color:#5fd08a;
+  border-color:rgba(95,208,138,0.5);
+  background:rgba(95,208,138,0.12);
+}
+.cust-fu.is-due .cust-fu-when.has-date:hover{border-color:#5fd08a;background:rgba(95,208,138,0.18)}
+/* Native date input: icon-only slot, dark scheme, no mm/dd/yyyy chrome. */
+.cust-fu-input{
+  appearance:none;
+  -webkit-appearance:none;
+  color-scheme:dark;
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:0;
+  border:0;
+  opacity:0;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  pointer-events:none;
+}
+.cust-fu-clear{
+  appearance:none;
+  -webkit-appearance:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  margin:0;
+  border:1px solid var(--dim);
+  background:transparent;
+  color:var(--silver);
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  font-weight:400;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  text-decoration:none;
+  line-height:1;
+  padding:0 12px;
+  min-height:32px;
+  border-radius:0;
+  cursor:pointer;
+  white-space:nowrap;
+  box-sizing:border-box;
+  transition:border-color 0.2s,color 0.2s;
+}
+.cust-fu-clear:hover{border-color:var(--sp-blue);color:var(--bright)}
+.cust-fu-clear:focus-visible{outline:1px solid var(--sp-blue);outline-offset:3px}
+.cust-fu-clear[hidden]{display:none}
+.cust-fu-when:disabled,
+.cust-fu-input:disabled,
+.cust-fu-clear:disabled{opacity:.55;cursor:default}
+/* Read-only chip when badges are not editable. */
+.cust-header-badges > .cust-fu-when{
+  cursor:default;
+  pointer-events:none;
+}
+@media (max-width:760px){
+  .cust-fu{width:100%;flex-wrap:wrap;gap:8px}
+  .cust-fu-when{min-height:40px;padding:0 14px;flex:0 1 auto;max-width:100%}
+  .cust-fu-clear{min-height:40px;padding:0 14px}
 }

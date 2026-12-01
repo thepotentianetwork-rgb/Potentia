@@ -107,10 +107,22 @@
     return body;
   }
 
-  function buildFollowupBody(lead, temperature) {
+  function formatFollowUpLabel(iso) {
+    if (!iso) return '';
+    var raw = String(iso).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '';
+    var d = new Date(raw + 'T00:00:00');
+    if (isNaN(d.getTime())) return '';
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var s = 'Follow up ' + months[d.getMonth()] + ' ' + d.getDate();
+    if (d.getFullYear() !== new Date().getFullYear()) s += ', ' + d.getFullYear();
+    return s;
+  }
+
+  function buildFollowupBody(lead, temperature, followUpAt) {
     return {
       temperature: temperature || null,
-      follow_up_at: (lead && lead.follow_up_at) || null
+      follow_up_at: (arguments.length >= 3) ? (followUpAt || null) : ((lead && lead.follow_up_at) || null)
     };
   }
 
@@ -289,6 +301,84 @@
     });
   }
 
+
+  function bindFollowUpControl(host, lead, opts, doc) {
+    var wrap = doc.createElement('div');
+    wrap.className = 'cust-fu';
+    wrap.setAttribute('data-kind', 'followup');
+    var due = !!(lead.follow_up_at && lead.follow_up_at <= todayISO());
+    if (lead.follow_up_at) wrap.className += ' has-date';
+    if (due) wrap.className += ' is-due';
+
+    var when = doc.createElement('button');
+    when.type = 'button';
+    when.className = 'cust-fu-when' + (lead.follow_up_at ? ' has-date' : '');
+    when.textContent = formatFollowUpLabel(lead.follow_up_at) || 'Follow up on';
+    when.title = lead.follow_up_at ? ('Follow-up date ' + String(lead.follow_up_at).slice(0, 10)) : 'Set a follow-up date';
+    when.setAttribute('aria-label', 'Follow up on');
+
+    var input = doc.createElement('input');
+    input.type = 'date';
+    input.className = 'cust-fu-input';
+    input.setAttribute('aria-label', 'Follow up on');
+    if (lead.follow_up_at) input.value = String(lead.follow_up_at).slice(0, 10);
+
+    var clear = doc.createElement('button');
+    clear.type = 'button';
+    clear.className = 'cust-fu-clear';
+    clear.textContent = 'Clear';
+    clear.title = 'Remove follow-up date';
+    if (!lead.follow_up_at) clear.hidden = true;
+
+    function saveDate(next) {
+      setMsg(host, 'Saving…', 'busy');
+      when.disabled = true;
+      clear.disabled = true;
+      input.disabled = true;
+      postChange(opts, followupPath(opts.mode, opts.customerId), buildFollowupBody(lead, lead.temp_override, next)).then(function (r) {
+        when.disabled = false;
+        clear.disabled = false;
+        input.disabled = false;
+        if (!r || !r.ok) { failSave(host, opts, r, 'Could not save.'); return; }
+        lead.follow_up_at = next || null;
+        afterSave(host, opts, lead, 'followup');
+      }).catch(function () {
+        when.disabled = false;
+        clear.disabled = false;
+        input.disabled = false;
+        setMsg(host, 'Could not reach the server.', 'err');
+      });
+    }
+
+    when.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      closeAllMenus(host);
+      if (typeof input.showPicker === 'function') {
+        try { input.showPicker(); } catch (e) { input.focus(); }
+      } else {
+        input.focus();
+      }
+    });
+    input.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    input.addEventListener('change', function () {
+      var next = (input.value || '').trim() || null;
+      if (next === (lead.follow_up_at || null)) return;
+      saveDate(next);
+    });
+    clear.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!lead.follow_up_at) return;
+      saveDate(null);
+    });
+
+    wrap.appendChild(when);
+    wrap.appendChild(input);
+    wrap.appendChild(clear);
+    host.appendChild(wrap);
+  }
+
   function renderCustHeaderBadges(host, lead, opts) {
     if (!host) return;
     host.textContent = '';
@@ -357,10 +447,16 @@
     }
 
     if (editable && doc) {
+      bindFollowUpControl(host, c, opts, doc);
       var msg = doc.createElement('span');
       msg.className = 'cust-header-badge-msg';
       msg.setAttribute('aria-live', 'polite');
       host.appendChild(msg);
+    } else if (c.follow_up_at && doc) {
+      var staticFu = doc.createElement('span');
+      staticFu.className = 'cust-fu-when has-date';
+      staticFu.textContent = formatFollowUpLabel(c.follow_up_at);
+      host.appendChild(staticFu);
     }
   }
 
@@ -375,5 +471,6 @@
   global.followupPath = followupPath;
   global.buildStatusBody = buildStatusBody;
   global.buildFollowupBody = buildFollowupBody;
+  global.formatFollowUpLabel = formatFollowUpLabel;
   global.renderCustHeaderBadges = renderCustHeaderBadges;
 })(typeof window !== 'undefined' ? window : globalThis);

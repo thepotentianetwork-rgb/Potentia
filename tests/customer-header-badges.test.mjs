@@ -375,25 +375,105 @@ test("lost uses askLostReason; won hides warmth after a successful change; no pr
 });
 
 test("admin and partner pages wire paintHeaderBadges to the existing status and followup endpoints", () => {
+  const helper = fs.readFileSync(path.join(root, "customer-header-badges.js"), "utf8");
+  assert.match(helper, /function followupPath/);
+  assert.match(helper, /\/admin\/customers\/' \+ encodeURIComponent\(customerId\) \+ '\/followup/);
+  assert.match(helper, /\/portal\/partner\/leads\/' \+ encodeURIComponent\(customerId\) \+ '\/followup/);
+  assert.match(helper, /function bindFollowUpControl/);
   for (const file of ["admin-customer.html", "portal-partner-lead.html"]) {
     const html = fs.readFileSync(path.join(root, file), "utf8");
     assert.match(html, /function paintHeaderBadges/);
     assert.match(html, /paintHeaderBadges\(/);
+    assert.match(html, /customer-header-badges\.js/);
+    assert.equal(/id="fu-temp"|id="fu-date"|id="fu-save"|class="followup"/.test(html), false);
     if (file.startsWith("admin")) {
       assert.match(html, /mode: 'admin'/);
       assert.match(html, /fetchFn: authFetch/);
       assert.match(html, /\/admin\/submissions\/status/);
-      assert.match(html, /\/admin\/customers\/' \+ customerId \+ '\/followup/);
     } else {
       assert.match(html, /mode: 'partner'/);
       assert.match(html, /silentWrite/);
       assert.match(html, /leadPath\('\/status'\)/);
-      assert.match(html, /leadPath\('\/followup'\)/);
     }
     assert.match(html, /askLostReason/);
   }
   const css = fs.readFileSync(path.join(root, "customer-header-badges.css"), "utf8");
-  for (const cls of [".cust-dd-btn", ".cust-dd-menu", ".cust-dd-opt", ".cust-header-badge-msg", ".cust-dd-caret"]) {
+  for (const cls of [".cust-dd-btn", ".cust-dd-menu", ".cust-dd-opt", ".cust-header-badge-msg", ".cust-dd-caret", ".cust-fu", ".cust-fu-when", ".cust-fu-input", ".cust-fu-clear"]) {
     assert.match(css, new RegExp(cls.replaceAll(".", "\\.")));
   }
+});
+test("formatFollowUpLabel shows Follow up Dec 8 and adds the year when it is not this year", () => {
+  const ctx = loadHelper();
+  const year = new Date().getFullYear();
+  assert.equal(ctx.formatFollowUpLabel("2026-12-08"), year === 2026 ? "Follow up Dec 8" : "Follow up Dec 8, 2026");
+  assert.equal(ctx.formatFollowUpLabel("2020-01-01"), "Follow up Jan 1, 2020");
+  assert.equal(ctx.formatFollowUpLabel(null), "");
+  assert.equal(ctx.formatFollowUpLabel(""), "");
+  assert.equal(ctx.formatFollowUpLabel("not-a-date"), "");
+  const withYear = ctx.buildFollowupBody({ temp_override: "warm", follow_up_at: "2026-01-01" }, "warm", "2026-12-08");
+  assert.equal(JSON.stringify(withYear), JSON.stringify({ temperature: "warm", follow_up_at: "2026-12-08" }));
+  const cleared = ctx.buildFollowupBody({ temp_override: "warm", follow_up_at: "2026-12-08" }, "warm", null);
+  assert.equal(JSON.stringify(cleared), JSON.stringify({ temperature: "warm", follow_up_at: null }));
+  const preserve = ctx.buildFollowupBody({ temp_override: "warm", follow_up_at: "2026-12-08" }, "hot");
+  assert.equal(JSON.stringify(preserve), JSON.stringify({ temperature: "hot", follow_up_at: "2026-12-08" }));
+});
+
+test("header Follow up on control posts the date and Clear removes it, keeping the warmth pin", async () => {
+  const ctx = loadHelper();
+  const { host } = richDom(ctx);
+  const calls = [];
+  const fetchFn = (path, init) => {
+    calls.push({ path, body: JSON.parse(init.body) });
+    return Promise.resolve({ ok: true, status: 200, data: { ok: true } });
+  };
+  const lead = {
+    latest_status: "quoted",
+    latest_submission_id: 21,
+    latest_submission_at: new Date().toISOString(),
+    temp_override: "warm",
+    follow_up_at: "2026-12-08"
+  };
+  ctx.renderCustHeaderBadges(host, lead, { mode: "admin", customerId: 9, fetchFn });
+  const fu = host.querySelector('[data-kind="followup"]');
+  assert.ok(fu, "follow-up control should sit in the header");
+  const when = fu.querySelector(".cust-fu-when");
+  const year = new Date().getFullYear();
+  assert.equal(when.textContent, year === 2026 ? "Follow up Dec 8" : "Follow up Dec 8, 2026");
+  assert.match(when.className, /has-date/);
+  const input = fu.querySelector(".cust-fu-input");
+  assert.ok(input);
+  assert.equal(input.type, "date");
+  assert.equal(input.value, "2026-12-08");
+  const clear = fu.querySelector(".cust-fu-clear");
+  assert.equal(clear.hidden, false);
+
+  input.value = "2026-12-15";
+  (input._evs.change || []).forEach((fn) => fn());
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].path, "/admin/customers/9/followup");
+  assert.equal(JSON.stringify(calls[0].body), JSON.stringify({ temperature: "warm", follow_up_at: "2026-12-15" }));
+
+  const fu2 = host.querySelector('[data-kind="followup"]');
+  fu2.querySelector(".cust-fu-clear").click();
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(calls.length, 2);
+  assert.equal(JSON.stringify(calls[1].body), JSON.stringify({ temperature: "warm", follow_up_at: null }));
+  const after = host.querySelector('[data-kind="followup"]');
+  assert.equal(after.querySelector(".cust-fu-when").textContent, "Follow up on");
+  assert.equal(after.querySelector(".cust-fu-clear").hidden, true);
+
+  // still shown when warmth is hidden (won / dormant)
+  const lostLead = {
+    latest_status: "dormant",
+    latest_submission_id: 61,
+    latest_submission_at: new Date().toISOString(),
+    temp_override: null,
+    follow_up_at: null
+  };
+  ctx.renderCustHeaderBadges(host, lostLead, { mode: "partner", customerId: 4, fetchFn });
+  assert.equal(host.querySelector("[data-kind=\"warmth\"]"), null);
+  assert.ok(host.querySelector("[data-kind=\"followup\"]"));
 });

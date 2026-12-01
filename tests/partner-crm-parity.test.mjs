@@ -81,19 +81,21 @@ test("partner lead page matches admin section order and sales tools, without adm
   const info = html.indexOf('class="info-grid"');
   const notes = html.indexOf('id="notes-section"');
   const focus = html.indexOf('id="focus-builds"');
-  const follow = html.indexOf('id="followup"');
   const hist = html.indexOf('id="history-section"');
   const calls = html.indexOf(">Call Log<");
   const billing = html.indexOf('id="billing-section"');
-  assert.ok(info > 0 && notes > info && focus > notes && follow > focus && hist > follow && calls > hist && billing > calls);
+  assert.ok(info > 0 && notes > info && focus > notes && hist > focus && calls > hist && billing > calls);
+  assert.equal(/id="followup"|class="followup"/.test(html), false);
   const aInfo = admin.indexOf('class="info-grid"');
   const aNotes = admin.indexOf('id="notes-section"');
   const aFocus = admin.indexOf('id="focus-builds"');
-  const aFollow = admin.indexOf('class="followup"');
   const aHist = admin.indexOf('id="history-section"');
   const aCalls = admin.indexOf(">Call Log<");
   const aPay = admin.indexOf(">Payments<");
-  assert.ok(aInfo > 0 && aNotes > aInfo && aFocus > aNotes && aFollow > aFocus && aHist > aFollow && aCalls > aHist && aPay > aCalls);
+  assert.ok(aInfo > 0 && aNotes > aInfo && aFocus > aNotes && aHist > aFocus && aCalls > aHist && aPay > aCalls);
+  assert.equal(/id="followup"|class="followup"/.test(admin), false);
+  assert.match(html, /customer-header-badges\.js/);
+  assert.match(admin, /customer-header-badges\.js/);
 
   assert.match(html, /note-edit/);
   assert.match(html, /note-delete/);
