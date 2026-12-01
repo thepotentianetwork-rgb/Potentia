@@ -71,6 +71,16 @@
 .inc-local-why{display:block;margin:8px 0 0}
 .inc-local-why span{display:block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);margin:0 0 4px}
 .inc-local-why textarea{width:100%;min-height:56px;padding:6px 8px;background:#0e1015;border:1px solid var(--dim);color:var(--bright);font-family:inherit;font-size:13px;box-sizing:border-box}
+
+.design-hero{margin:12px 0 14px}
+.design-hero-img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;background:#0a0c10;border-radius:10px;border:1px solid var(--line,#2a2f3a)}
+.design-hero-empty{margin:0 0 12px;padding:16px 18px;border:1px dashed var(--line,#2a2f3a);border-radius:10px;color:var(--dim);font-size:13px;line-height:1.55}
+.design-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.design-hero-actions .btn{text-align:center}
+@media (max-width:760px){
+  .design-hero-img{max-height:280px}
+  .design-hero-actions .btn{flex:1 1 100%;min-height:44px;box-sizing:border-box}
+}
 </style>
 </head>
 <body class="admin-shell partner-shell">
@@ -723,6 +733,60 @@ function renderCustomerNotesSection(subs) {
 }
 
 
+
+/* Same https-only render source as admin (details.renders, already filtered
+   in the partner payload). */
+function designRenderUrl(s) {
+  var r = s && s.renders;
+  if (!r || typeof r !== 'object') return '';
+  var url = r.perspective || r.front || r.left || r.right || r.back;
+  return (typeof url === 'string' && /^https:\/\//i.test(url)) ? url : '';
+}
+
+function renderDesignHero(s) {
+  var hero = document.createElement('div');
+  hero.className = 'design-hero';
+  var url = designRenderUrl(s);
+  if (url) {
+    var img = document.createElement('img');
+    img.className = 'design-hero-img';
+    img.src = url;
+    img.alt = 'Saved render of this shed';
+    img.addEventListener('error', function () {
+      img.remove();
+      if (!hero.querySelector('.design-hero-empty')) hero.insertBefore(designHeroEmpty(), hero.firstChild);
+    });
+    hero.appendChild(img);
+  } else {
+    hero.appendChild(designHeroEmpty());
+  }
+  var row = document.createElement('div');
+  row.className = 'design-hero-actions';
+  if (s.design_url) {
+    var designLink = document.createElement('a');
+    designLink.className = 'btn';
+    designLink.href = appendContactParams(s.design_url, Object.assign({}, CUSTOMER_REC, { id: s.id }), {});
+    designLink.target = '_blank';
+    designLink.rel = 'noopener';
+    designLink.textContent = 'View full 3D design';
+    designLink.title = 'Opens the design with this customer\'s info prefilled — for staff, not for sending.';
+    row.appendChild(designLink);
+  }
+  var quoteLink = document.createElement('a');
+  quoteLink.className = 'btn';
+  quoteLink.href = 'quote.html?id=' + s.id + '&portal=partner';
+  quoteLink.target = '_blank';
+  quoteLink.textContent = 'Generate quote';
+  row.appendChild(quoteLink);
+  hero.appendChild(row);
+  return hero;
+}
+function designHeroEmpty() {
+  var p = document.createElement('p');
+  p.className = 'design-hero-empty';
+  p.textContent = 'No saved render for this design yet.';
+  return p;
+}
 function orderCard(s, installs){
   var card = document.createElement('div');
   card.className = 'order-card' + (s.status === 'won' ? ' won-card' : ' focus-card');
@@ -739,6 +803,7 @@ function orderCard(s, installs){
     top.appendChild(ch);
   }
   card.appendChild(top);
+  card.appendChild(renderDesignHero(s));
   if (s.consult) {
     var box = document.createElement('div');
     box.className = 'consult-box';
@@ -832,22 +897,6 @@ function orderCard(s, installs){
     });
     actions.appendChild(lr);
   }
-  if (s.design_url) {
-    var designLink = document.createElement('a');
-    designLink.className = 'order-link';
-    designLink.href = appendContactParams(s.design_url, Object.assign({}, CUSTOMER_REC, { id: s.id }), {});
-    designLink.target = '_blank';
-    designLink.rel = 'noopener';
-    designLink.textContent = 'View 3D Design \u2197';
-    designLink.title = 'Opens the design with this customer\'s info prefilled — for staff, not for sending.';
-    actions.appendChild(designLink);
-  }
-  var quoteLink = document.createElement('a');
-  quoteLink.className = 'btn';
-  quoteLink.href = 'quote.html?id=' + s.id + '&portal=partner';
-  quoteLink.target = '_blank';
-  quoteLink.textContent = 'Generate Quote';
-  actions.appendChild(quoteLink);
   card.appendChild(actions);
   /* Quote Customer Notes are shown in the Customer Notes section at the top. */
   var hasInstalls = (installs || []).some(function (i) { return Number(i.submission_id) === Number(s.id); });

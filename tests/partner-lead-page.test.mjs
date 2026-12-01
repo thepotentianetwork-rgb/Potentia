@@ -218,6 +218,7 @@ test("consult request shows call-back details and a no-design empty state", { ti
     assert.match(text, /No earlier designs on file/);
     assert.equal(/This is the only design on file/i.test(text), false);
     assert.equal(/View 3D Design/i.test(text), false);
+    assert.equal(/View full 3D design/i.test(text), false);
     assert.equal(/Lead not found|Could not load this lead/i.test(text), false);
     assert.match(page.url(), /portal-partner-lead\.html\?id=64/);
   } finally {

@@ -100,9 +100,11 @@ test("partner lead page matches admin section order and sales tools, without adm
   assert.match(html, /Edit history/);
   assert.match(html, /\/portal\/partner\/notes\//);
   assert.match(html, /\/portal\/partner\/calls\//);
-  assert.match(html, /Generate Quote/);
+  assert.match(html, /Generate quote/);
   assert.match(html, /quote\.html\?id=' \+ s\.id \+ '&portal=partner'/);
-  assert.match(html, /View 3D Design/);
+  assert.match(html, /View full 3D design/);
+  assert.equal((html.match(/Generate Quote/g) || []).length, 0);
+  assert.equal((html.match(/View 3D Design/g) || []).length, 0);
   assert.match(html, /shedpro-utah\.com\/designer\.html/);
   assert.match(html, /Start a new design/);
   assert.match(html, /prefill_/);

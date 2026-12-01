@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "d4d39a2";
-const WORKER_BUILT_AT = "2026-12-01T08:16:52.840Z";
+const WORKER_BUILD = "5300c3d";
+const WORKER_BUILT_AT = "2026-12-01T20:09:51.703Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -13699,6 +13699,20 @@ function partnerConsultPreview(details) {
   return q;
 }
 
+
+/** https-only render URLs from a saved design, for the partner payload.
+ *  Same preference/keys as the admin/dashboard thumb. Never includes data
+ *  URLs, http, or the rest of details (prices, redlines, etc.). */
+function partnerSafeRenders(details) {
+  const r = details && details.renders;
+  if (!r || typeof r !== "object") return null;
+  const out = {};
+  for (const key of ["perspective", "front", "left", "right", "back"]) {
+    const url = r[key];
+    if (typeof url === "string" && /^https:\/\//i.test(url)) out[key] = url;
+  }
+  return Object.keys(out).length ? out : null;
+}
 function partnerLeadListItem(row, deps) {
   const details = parsePortalDetails(row.latest_details);
   const config = details.config || null;
@@ -13763,6 +13777,8 @@ function partnerLeadSubmission(s, deps) {
     heard_about_other: details.heardAboutOther || (consult && consult.heard_about_other) || null
   };
   if (consult) Object.assign(item, consult);
+  const renders = partnerSafeRenders(details);
+  if (renders) item.renders = renders;
   return item;
 }
 

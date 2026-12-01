@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import worker from "./index.js";
-import { firstNameOrJob, partnerBuildPreview, partnerScheduleItem, partnerConsultPreview, hasMoneyFields } from "./portals.js";
+import { firstNameOrJob, partnerBuildPreview, partnerScheduleItem, partnerConsultPreview, hasMoneyFields, partnerSafeRenders } from "./portals.js";
 const SCHEMA = fs.readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
 
 function makeD1(db) {
@@ -207,6 +207,13 @@ test("partner lead list and detail: assigned lead opens with contact, design, no
     quotedPrice: 99999,
     redline: { total: 111 },
     permalink: "https://www.shedpro-utah.com/designer.html?d=previewAna",
+    renders: {
+      perspective: "https://preview.example/shed-render.jpg",
+      front: "http://insecure.example/front.jpg",
+      left: "javascript:alert(1)",
+      back: "/relative.jpg",
+      right: "https://preview.example/right.jpg"
+    },
     config: { w: 10, l: 16, style: "aframe", siding: "LP SmartSide", roofType: "shingle",
       colorNames: { siding: "Cyberspace", trim: "Alabaster", roof: "Black Asphalt" } }
   });
@@ -249,6 +256,13 @@ test("partner lead list and detail: assigned lead opens with contact, design, no
   assert.equal("payments" in detail.data, false);
   assert.equal("quotedPrice" in (detail.data.submissions[0] || {}), false);
   assert.ok(!("details" in (detail.data.submissions[0] || {})));
+  assert.deepEqual(detail.data.submissions[0].renders, {
+    perspective: "https://preview.example/shed-render.jpg",
+    right: "https://preview.example/right.jpg"
+  });
+  assert.equal(JSON.stringify(detail.data).includes("javascript:"), false);
+  assert.equal(JSON.stringify(detail.data).includes("http://insecure"), false);
+  assert.equal("renders" in (list.data.leads[0] || {}), false);
 
   assert.equal((await call(env, "GET", "/portal/partner/leads/2", { token: t })).status, 404);
   assert.equal((await call(env, "GET", "/admin/customers/1", { token: t })).status, 403);
@@ -561,4 +575,21 @@ test("partner sales writes: followup, note, call, status on shared leads only; u
   const notesAfterUnshare = noteCount();
   assert.equal((await call(env, "POST", "/portal/partner/leads/1/notes", { token: t, body: { text: "after unshare" } })).status, 403);
   assert.equal(noteCount(), notesAfterUnshare);
+});
+
+test("partnerSafeRenders keeps https elevations only and never returns prices", () => {
+  assert.deepEqual(partnerSafeRenders({
+    quotedPrice: 99999,
+    renders: {
+      perspective: "https://preview.example/p.jpg",
+      front: "http://insecure.example/f.jpg",
+      left: "javascript:alert(1)",
+      back: "/relative.jpg",
+      right: "https://preview.example/r.jpg"
+    }
+  }), { perspective: "https://preview.example/p.jpg", right: "https://preview.example/r.jpg" });
+  assert.equal(partnerSafeRenders({ renders: { perspective: "http://x/y.jpg" } }), null);
+  assert.equal(partnerSafeRenders({ renders: {} }), null);
+  assert.equal(partnerSafeRenders(null), null);
+  assert.equal(partnerSafeRenders({ quotedPrice: 1 }), null);
 });
