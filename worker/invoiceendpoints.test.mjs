@@ -967,7 +967,7 @@ test('a deposit bill lists the quote at $0 and charges one line per phase deposi
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.due_date, d);
   const money = r.data.lines.filter((l) => l.amount !== 0);
-  assert.ok(money.length >= 1 && money.every((l) => /^Phase \d+ Deposit \(30%\)$/.test(l.label) || l.discount), JSON.stringify(money));
+  assert.ok(money.length >= 1 && money.every((l) => /^Phase \d+ Deposit \(50%\)$/.test(l.label) || l.discount), JSON.stringify(money));
   assert.ok(!r.data.lines.some((l) => /Less balance due/.test(l.label)));
   assert.ok(Math.abs(r.data.lines.reduce((t2, l) => t2 + l.amount, 0) - r.data.amount) < 0.005);
 });

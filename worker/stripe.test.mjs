@@ -92,8 +92,8 @@ test("Stripe's own error message is what surfaces", async () => {
 // ── the invoice sequence ───────────────────────────────────────────────────
 
 const LINES = [
-  { label: 'Phase 1 — Concrete Pad (4" slab) — 30% deposit (tax included)', amountCents: 64350 },
-  { label: 'Phase 2 — Shed — 30% deposit (tax included)', amountCents: 181350 },
+  { label: 'Phase 1 — Concrete Pad (4" slab) — 50% deposit (tax included)', amountCents: 64350 },
+  { label: 'Phase 2 — Shed — 50% deposit (tax included)', amountCents: 181350 },
 ];
 
 async function sendOne(extra = {}) {

@@ -152,8 +152,8 @@ test("mailer stays silent unless a hook is injected — no provider fallback", a
   assert.equal(seen.to, "jordan@example.com");
 });
 
-test("this branch does not change CRM deposit math (50% lives on PR #146)", () => {
-  assert.equal(DEPOSIT_RATE, 0.30);
+test("new quotes use a 50% deposit (DEPOSIT_RATE); already-billed 30% invoices stay grandfathered", () => {
+  assert.equal(DEPOSIT_RATE, 0.50);
 });
 
 test("billing GET is share-scoped, shows this lead only, hides void invoices", async () => {

@@ -179,6 +179,7 @@ test("caps are evaluated separately for free items and percentages", () => {
   assert.equal(inferIncentiveScope({ percent: 5 }).scope, "percent");
   assert.equal(INCENTIVE_MATH.order, "comps_then_percent_on_remaining");
   assert.ok(INCENTIVE_EXCLUDED_CATEGORIES.some((c) => c.id === "base_shed"));
+  assert.ok(INCENTIVE_EXCLUDED_CATEGORIES.some((c) => c.id === "site_prep"));
 });
 
 test("line names still map, but eligibility is not an allow-list", () => {
@@ -187,6 +188,9 @@ test("line names still map, but eligibility is not an allow-list", () => {
   assert.equal(incentiveExcludeReason("Base Shed"), "base_shed");
   assert.equal(incentiveExcludeReason("Concrete Pad (4\" slab)", { foundName: "Concrete Pad (4\" slab)" }), "foundation");
   assert.equal(incentiveExcludeReason("Casement Window"), null);
+  assert.equal(incentiveExcludeReason("Shed Removal"), "site_prep");
+  assert.equal(incentiveExcludeReason("Concrete Removal"), "site_prep");
+  assert.equal(incentiveExcludeReason("Sprinkler Relocation — 3 heads"), "site_prep");
   const { errors, items, error_code } = resolveIncentiveFree({}, {}, [{ key: "skylight", add: true }]);
   assert.equal(items.length, 0);
   assert.equal(error_code, "partner_incentive_not_on_quote");
@@ -216,14 +220,19 @@ test("GET incentives lists on-quote optional items, local-job availability, and 
   const id = await inr.json();
   assert.equal(id.local_job.status, "in_range");
   assert.equal(id.local_job.available, true);
-  assert.match(id.local_job.message, /Local job within 25 mi of Logan — 2% off, auto-approved/);
+  assert.match(id.local_job.message, /Local job within 25 mi of Logan — 2% off, auto-applied/);
+  assert.ok((id.current_percent || []).some((a) => a.local_job && a.value === -2), "in-range GET auto-adds the 2% to the discount list");
+  const stored = JSON.parse(db.prepare("SELECT adjustments FROM submissions WHERE id = 58").get().adjustments);
+  assert.ok(stored.some((a) => a.local_job && a.value === -2 && a.source === "partner_incentive"));
+  assert.ok(!stored.some((a) => a.reason), "no reason note is required or stored for auto local 2%");
 
-  setJobGeo(db, 40.56, -111.86);
-  const out = await bill(envOf(db), "GET", "/portal/partner/leads/7/incentives?submission_id=58");
+  setJobGeo(db, 40.56, -111.86, 59);
+  const out = await bill(envOf(db), "GET", "/portal/partner/leads/7/incentives?submission_id=59");
   const od = await out.json();
   assert.equal(od.local_job.status, "out_of_range");
   assert.equal(od.local_job.available, false);
   assert.match(od.local_job.message, /request approval/i);
+  assert.ok(!(od.current_percent || []).some((a) => a.local_job), "out of range does not auto-add the 2%");
 });
 
 test("a window at $200 can be included free; a window at $300 needs approval; a base shed cannot", async () => {
@@ -343,32 +352,31 @@ test("percentages apply to the remaining subtotal after comps, and are additive 
     body: { submission_id: 58, scope: "free", free: [{ item: "Casement Window" }] }
   });
   const local = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
-    body: { submission_id: 58, scope: "percent", percent: 5, local_job: true, local_reason: "Customer asked for help closing" }
+    body: { submission_id: 58, scope: "percent", percent: 5 }
   });
   assert.equal(local.status, 200, JSON.stringify(await local.json().catch(() => ({}))));
+  const lj = await local.json();
+  assert.ok((lj.adjustments || []).some((a) => a.local_job && a.value === -2), "in-range 5% apply also includes auto local 2%");
 });
 
-test("local 2% is rejected when out of range or unknown, and requires a reason; approval is a separate percent request", async () => {
+test("local 2% is auto-applied in range with no reason; out of range or unknown is not applied and can be requested", async () => {
   const { db } = makeDb();
   const env = envOf(db);
 
-  const noReason = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
-    body: { submission_id: 58, scope: "percent", local_job: true }
-  });
-  assert.equal(noReason.status, 400);
-  assert.equal((await noReason.json()).code, "partner_incentive_reason_required");
-
+  /* Unknown distance: apply of local 2% is not automatic and needs approval. No reason required. */
   const unknown = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
-    body: { submission_id: 58, scope: "percent", local_job: true, local_reason: "Needs the deal" }
+    body: { submission_id: 58, scope: "percent", local_job: true }
   });
   assert.equal(unknown.status, 403);
   const u = await unknown.json();
   assert.equal(u.code, "partner_incentive_local_needs_approval");
   assert.match(u.error, /could not be determined/i);
+  const adjUnknown = db.prepare("SELECT adjustments FROM submissions WHERE id = 58").get().adjustments;
+  assert.ok(!String(adjUnknown).includes('"local_job":true'));
 
   setJobGeo(db, 40.56, -111.86);
   const far = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
-    body: { submission_id: 58, scope: "percent", local_job: true, local_reason: "Needs the deal" }
+    body: { submission_id: 58, scope: "percent", local_job: true }
   });
   assert.equal(far.status, 403);
   const f = await far.json();
@@ -376,14 +384,13 @@ test("local 2% is rejected when out of range or unknown, and requires a reason; 
   assert.match(f.error, /outside the 25-mile/i);
 
   const req = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
-    body: { submission_id: 58, scope: "percent", local_job: true, local_reason: "Needs the deal" }
+    body: { submission_id: 58, scope: "percent", local_job: true }
   });
   assert.equal(req.status, 200, JSON.stringify(await req.json().catch(() => ({}))));
   const r = await req.json();
   assert.equal(r.request.scope, "percent");
-  assert.equal(r.request.payload.local_reason, "Needs the deal");
+  assert.equal(r.request.payload.local_job, true);
 
-  // A free-item request can still be opened while a percent request is pending.
   const freeReq = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
     body: { submission_id: 58, scope: "free", free: [{ key: "flowerboxes" }, { key: "ridge_vent" }] }
   });
@@ -393,6 +400,51 @@ test("local 2% is rejected when out of range or unknown, and requires a reason; 
   const miles = milesBetween(LOGAN_ORIGIN, { lat: 40.56, lng: -111.86 });
   assert.ok(miles > 25);
   assert.equal(localJobFromMiles(miles).status, "out_of_range");
+});
+
+test("site-prep lines cannot be included free", async () => {
+  const { db } = makeDb();
+  const env = envOf(db);
+  const row = db.prepare("SELECT details FROM submissions WHERE id = 58").get();
+  const d = JSON.parse(row.details);
+  d.redline.addonLines = (d.redline.addonLines || []).concat([
+    { name: "Shed Removal", amt: 1000 },
+    { name: "Sprinkler Relocation — 3 heads", amt: 450 }
+  ]);
+  db.prepare("UPDATE submissions SET details = ? WHERE id = ?").run(JSON.stringify(d), 58);
+  for (const item of ["Shed Removal", "Sprinkler Relocation — 3 heads"]) {
+    const res = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+      body: { submission_id: 58, scope: "free", free: [{ item }] }
+    });
+    assert.equal(res.status, 400, item);
+    assert.equal((await res.json()).code, "partner_incentive_excluded", item);
+  }
+  const got = await bill(env, "GET", "/portal/partner/leads/7/incentives?submission_id=58");
+  const data = await got.json();
+  assert.ok(data.on_quote.some((x) => x.item === "Shed Removal" && x.excluded === "site_prep" && !x.eligible));
+});
+
+test("partner 5% stacks on existing quote discounts; only the partner percent counts toward the 5% cap", async () => {
+  const { db, redline } = makeDb();
+  const env = envOf(db);
+  const applied = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "percent", percent: 5 }
+  });
+  assert.equal(applied.status, 200, JSON.stringify(await applied.json().catch(() => ({}))));
+  const a = await applied.json();
+  assert.equal(a.caps.percentOff, 5);
+  assert.equal(a.caps.percentOver, 0);
+  assert.equal(a.caps.withinCaps, true);
+  const list = JSON.parse(db.prepare("SELECT adjustments FROM submissions WHERE id = 58").get().adjustments);
+  const loyalty = list.filter((x) => x.kind === "percent" && x.source !== "partner_incentive");
+  const partner = list.filter((x) => x.kind === "percent" && x.source === "partner_incentive" && !x.local_job);
+  assert.equal(loyalty.length, 1);
+  assert.equal(loyalty[0].value, -10);
+  assert.equal(partner.length, 1);
+  assert.equal(partner[0].value, -5);
+  const bd = quoteLines(redline, list);
+  assert.ok((bd.discounts || []).some((d) => d.kind === "percent" && /10%/.test(d.label || "")));
+  assert.ok((bd.discounts || []).some((d) => d.kind === "percent" && /5%/.test(d.label || "") && /partner incentive/i.test(d.label || "")));
 });
 
 test("over-cap free items and over-cap percent are requested and approved separately; approval applies to that quote only", async () => {

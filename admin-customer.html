@@ -1566,7 +1566,7 @@ function salesIncentiveControls(s, data) {
   panel.style.margin = '8px 0';
   var help = document.createElement('p');
   help.className = 'adj-note-shown';
-  help.textContent = 'Free items (up to $250) and percent discounts (up to 5%, plus local 2%) are separate. Apply or request them separately. Cash/check 2.9% is also separate.';
+  help.textContent = 'Free items (up to $250; site prep cannot be included free) and percent discounts are separate. Up to 5% partner off stacks on discounts already on the quote. The local 2% is added automatically when the job is within 25 mi of Logan — no checkbox or reason. Out of range, request approval. Cash/check 2.9% is also separate.';
   panel.appendChild(help);
 
   var freeBox = document.createElement('div');
@@ -1629,33 +1629,30 @@ function salesIncentiveControls(s, data) {
   pctLab.appendChild(pct);
   pctBox.appendChild(pctLab);
   var local = data.local_job || {};
-  var localLab = document.createElement('label');
-  localLab.style.cssText = 'display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px';
-  var localCb = document.createElement('input');
-  localCb.type = 'checkbox';
-  localLab.appendChild(localCb);
-  localLab.appendChild(document.createTextNode(local.message || (local.available
-    ? 'Local job within 25 mi of Logan — 2% off, auto-approved'
-    : 'Local job (within 25 mi of Logan) — 2% off is not auto-approved. You can request approval instead.')));
-  pctBox.appendChild(localLab);
-  var reason = document.createElement('input');
-  reason.type = 'text';
-  reason.maxLength = 200;
-  reason.placeholder = 'Why the customer needs the local 2% (required, shown to Fernando)';
-  reason.style.cssText = 'display:block;width:100%;max-width:420px;margin:4px 0 8px;padding:6px 8px';
-  pctBox.appendChild(reason);
-  function pctBody() {
-    return { submission_id: s.id, scope: 'percent', percent: Number(pct.value || 0), local_job: !!localCb.checked, local_reason: String(reason.value || '').trim() };
+  var localP = document.createElement('p');
+  localP.className = 'adj-note-shown';
+  localP.textContent = local.available
+    ? (local.message || 'Local job within 25 mi of Logan — 2% off, auto-applied')
+    : (local.message || 'Local job (within 25 mi of Logan) — 2% off is not applied. You can request approval.');
+  pctBox.appendChild(localP);
+  function pctBody(opts) {
+    opts = opts || {};
+    return { submission_id: s.id, scope: 'percent', percent: Number(pct.value || 0), local_job: !!opts.requestLocal };
   }
   var applyPct = document.createElement('button');
   applyPct.type = 'button'; applyPct.className = 'ghost'; applyPct.textContent = 'Apply percent off';
   applyPct.addEventListener('click', function () {
     var b = pctBody();
-    if (!(b.percent || b.local_job)) return;
-    if (b.local_job && !b.local_reason) { alert('A short note is required explaining why the customer needs the local-job incentive.'); return; }
+    if (!b.percent) return;
     postIncentive('apply', b);
   });
   pctBox.appendChild(applyPct);
+  if (!local.available) {
+    var reqLocal = document.createElement('button');
+    reqLocal.type = 'button'; reqLocal.className = 'ghost'; reqLocal.textContent = 'Request approval for local 2%';
+    reqLocal.addEventListener('click', function () { postIncentive('request', pctBody({ requestLocal: true })); });
+    pctBox.appendChild(reqLocal);
+  }
   panel.appendChild(pctBox);
   return panel;
 }
@@ -2362,13 +2359,23 @@ function renderBalanceBox(bal) {
 
 /* ---- Bill by phase -------------------------------------------------------
  *
- * The quote splits the job into phases and prints a 30% deposit for each. A
+ * The quote splits the job into phases and prints a deposit for each (50% going forward;
+ * already-billed phases keep the rate they were billed at). A
  * phase's deposit is collected before it starts; the rest of it once it is
  * done, on the next phase's bill. The worker works out what is paid and what
  * is left per part, and suggests the next bill (ticked here); any box can be
  * changed. The total shown is the sum of what is LEFT on the ticked parts,
  * which is what the worker bills — and the preview is the worker's own figure.
  */
+function phaseDepositPct(ph) {
+  var r = ph && ph.deposit_rate != null ? Number(ph.deposit_rate) : 0.5;
+  if (!isFinite(r)) r = 0.5;
+  return Math.round(r * 100);
+}
+function phasePartLabels(ph) {
+  var pct = phaseDepositPct(ph);
+  return [['deposit', pct + '% deposit (before it starts)'], ['remainder', 'Rest, after it is done (' + (100 - pct) + '%)']];
+}
 function phaseCoversText(covers) {
   var deps = [], rests = [];
   (covers || []).forEach(function (c) {
@@ -2394,7 +2401,7 @@ function renderPhasePanel(block, s, bal) {
   panel.appendChild(head);
   var ex = document.createElement('div');
   ex.className = 'ph-explain';
-  ex.textContent = 'Each phase: a 30% deposit before it starts, the rest once it is done (added to the next bill). ' +
+  ex.textContent = 'Each phase: a 50% deposit before it starts (already-billed phases keep the split they were billed at), the rest once it is done (added to the next bill). ' +
     'Next bill is ticked for you \u2014 change it if you need to.' +
     (bal.status === 'won' && wonPhaseBuilds().length > 1
       ? ' Billing this with their other build? Use \u201cBill builds together\u201d at the top of Orders instead.' : '');
@@ -2415,7 +2422,7 @@ function renderPhasePanel(block, s, bal) {
     t.appendChild(tn); t.appendChild(tv);
     wrap.appendChild(t);
 
-    [['deposit', '30% deposit (before it starts)'], ['remainder', 'Rest, after it is done (70%)']].forEach(function (pp) {
+    phasePartLabels(ph).forEach(function (pp) {
       var part = ph[pp[0]];
       var lab = document.createElement('label');
       lab.className = 'ph-part';
@@ -2733,7 +2740,7 @@ function drawTogether(body, tg) {
     t.appendChild(tn); t.appendChild(tv);
     wrap.appendChild(t);
 
-    [['deposit', '30% deposit (before it starts)'], ['remainder', 'Rest, after it is done (70%)']].forEach(function (pp) {
+    phasePartLabels(g.items && g.items[0] ? g.items[0] : g).forEach(function (pp) {
       var leftC = 0, anyOpen = false;
       g.items.forEach(function (i) {
         var x = i[pp[0]];

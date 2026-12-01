@@ -795,7 +795,7 @@ check('next combined bill ticked: Phase 1 deposit', JSON.stringify(R.tgTicked) =
 check('each build is listed under the part', Array.isArray(R.tgPer) && R.tgPer.length === 2 &&
   /^10x16: \$[\d,.]+$/.test(R.tgPer[0]) && /^10x14: \$[\d,.]+$/.test(R.tgPer[1]), R.tgPer);
 check('preview: one line per build, named', Array.isArray(R.tgPreviewLines) && R.tgPreviewLines.length === 2 &&
-  R.tgPreviewLines.every((l) => /^Phase 1: Concrete Pad[^(]* deposit \(30%\) — 10x1[46] Gable \/ A-Frame$/.test(l)), R.tgPreviewLines);
+  R.tgPreviewLines.every((l) => /^Phase 1: Concrete Pad[^(]* deposit \(50%\) — 10x1[46] Gable \/ A-Frame$/.test(l)), R.tgPreviewLines);
 check('the combined preview went to the worker with both builds',
   invoicePosts.some((b) => b.preview && JSON.stringify(b.builds) === '[7,11]'), invoicePosts.length);
 check('the phase panel ticks Phase 1 deposit first', JSON.stringify(R.phaseTicked) === '["1deposit"]', R.phaseTicked);

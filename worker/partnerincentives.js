@@ -3,20 +3,26 @@
  * Value-based, and only for lines already on that quote. Optional items
  * already priced on the quote can be included free up to $250 of regular
  * price, plus up to 5% off. An additional labeled 2% "Local job (within
- * 25 mi of Logan)" may be applied on top of the 5% when the job address
- * is in range (auto-approved) and the partner records why the customer
- * needs it. Anything beyond those auto limits is a request for Nando to
- * approve or deny; an approval applies to that quote only.
+ * 25 mi of Logan)" is added automatically to the quote discounts when the
+ * job is within 25 miles of Logan — no checkbox or reason note required.
+ * Out of range or unknown distance: the 2% is not applied; the partner
+ * can request approval. Anything beyond the auto limits is a request for
+ * Nando to approve or deny; an approval applies to that quote only.
+ *
+ * The partner 5% stacks on top of discounts already on the quote; only
+ * the partner-applied percent counts toward the 5% cap. The local 2%
+ * does not count toward that cap.
  *
  * Core structure and fees cannot be included free: base shed, labor/build,
  * concrete/foundation, travel/delivery, permits, tax, existing discounts,
- * and deposits / invoice-only lines.
+ * deposits / invoice-only lines, and site-prep (shed/concrete removal,
+ * sprinkler relocation).
  *
  * Items cannot be added to the quote just to be comped. Prices come from
  * the quote line. Cash/check 2.9% is separate and is not counted in the caps.
  */
 
-import { quoteLines, withIncentiveAdds, compItemPrices } from "./quotelines.js";
+import { quoteLines, withIncentiveAdds, compItemPrices, isSitePrep } from "./quotelines.js";
 
 export const PARTNER_INCENTIVE_FREE_CAP = 250;
 export const PARTNER_INCENTIVE_PERCENT_CAP = 5;
@@ -66,7 +72,8 @@ export const INCENTIVE_EXCLUDED_CATEGORIES = Object.freeze([
   Object.freeze({ id: "permits", label: "Permits" }),
   Object.freeze({ id: "tax", label: "Tax" }),
   Object.freeze({ id: "discounts", label: "Existing discounts, promos, and already-included-free lines" }),
-  Object.freeze({ id: "deposits", label: "Deposits and invoice-only lines" })
+  Object.freeze({ id: "deposits", label: "Deposits and invoice-only lines" }),
+  Object.freeze({ id: "site_prep", label: "Site prep (shed removal, concrete removal, and sprinkler relocation)" })
 ]);
 
 /* Cash/check 2.9% (card uplift reversed) may be chosen on a partner/sales
@@ -110,7 +117,7 @@ export function localJobFromMiles(miles) {
       status: "in_range",
       miles: n,
       label: "Local job (within 25 mi of Logan)",
-      message: "Local job within 25 mi of Logan — 2% off, auto-approved"
+      message: "Local job within 25 mi of Logan — 2% off, auto-applied"
     };
   }
   return {
@@ -196,6 +203,7 @@ export function incentiveExcludeReason(name, redline) {
   if (/^Tax\b/i.test(n) || /sales tax/i.test(n)) return "tax";
   if (/^Concrete pad promo$/i.test(n) || /included free/i.test(n)) return "discounts";
   if (/\bdeposit\b/i.test(n) || /^invoice\b/i.test(n)) return "deposits";
+  if (isSitePrep(n) || /^Site Prep\b/i.test(n) || /^Site Clearance\b/i.test(n)) return "site_prep";
   return null;
 }
 
@@ -357,6 +365,45 @@ export function splitIncentiveAdjustments(list, scope) {
   return { kept, ours };
 }
 
+
+export function localJobAdjustment() {
+  return {
+    kind: "percent",
+    value: -LOCAL_JOB_PERCENT,
+    source: PARTNER_INCENTIVE_SOURCE,
+    local_job: true,
+    note: "Local job (within 25 mi of Logan)"
+  };
+}
+
+export function hasLocalJobAdjustment(list) {
+  return (list || []).some((a) => isPartnerIncentiveAdj(a) && a.kind === "percent" && a.local_job);
+}
+
+/* When the job is within 25 mi of Logan, add the labeled 2% to this quote's
+ * discount list automatically. No checkbox or reason. Does not apply when
+ * distance is out of range or unknown. */
+export async function ensureAutoLocalJobDiscount(env, customer, sub) {
+  const local = await localJobEligibility(env, customer, sub);
+  if (!sub) return { local, added: false, adjustments: [] };
+  let list = parseAdjustmentsField(sub.adjustments);
+  if (local.auto_approved && !hasLocalJobAdjustment(list)) {
+    list = list.concat([localJobAdjustment()]);
+    const written = await writeMergedAdjustments(env, sub, list);
+    sub.adjustments = written.adjustments ? JSON.stringify(written.adjustments) : JSON.stringify(list);
+    if (written.effective_price != null) sub.effective_price = written.effective_price;
+    try {
+      await logIncentiveEvent(env, {
+        actor_role: "system", actor_name: "auto", team: null,
+        customer_id: customer && customer.id, submission_id: sub.id, action: "apply",
+        details: { scope: INCENTIVE_SCOPE_PERCENT, auto_local: true, local_job: local, adjustments: [localJobAdjustment()] }
+      });
+    } catch (e) {}
+    return { local, added: true, adjustments: list };
+  }
+  return { local, added: false, adjustments: list };
+}
+
 export function inferIncentiveScope(body) {
   const wanted = (body && body.free) || (body && body.items) || [];
   const hasFree = Array.isArray(wanted) && wanted.length > 0;
@@ -483,16 +530,13 @@ async function evaluateBody(env, customer, sub, body, opts) {
     if (!Number.isFinite(percent)) resolved.errors.push("Percent must be a number");
   }
   const note = body && body.note ? String(body.note).trim().slice(0, 200) : "";
-  const localWanted = inferred.scope !== INCENTIVE_SCOPE_FREE && !!(body && (body.local_job === true || body.local_job === "true" || body.local_job === 1));
+  const askedLocal = !!(body && (body.local_job === true || body.local_job === "true" || body.local_job === 1));
   const localReason = String((body && (body.local_reason || body.needs_reason)) || "").trim().slice(0, 200);
   const localStatus = await localJobEligibility(env, customer, sub);
-  if (localWanted && !localReason) {
-    resolved.errors.push("A short note is required explaining why the customer needs the local-job incentive");
-    resolved.error_code = resolved.error_code || "partner_incentive_reason_required";
-  }
-  /* An approved request may apply the local 2% even when the job is out of range
-     or the distance could not be determined. Auto-apply still requires in-range. */
-  const localAuto = localWanted && !!localReason && (!!localStatus.auto_approved || !!opts.approved);
+  /* In range: the 2% is automatic — no checkbox or reason required.
+     Out of range / unknown: only if they asked, and only after approval. */
+  const localWanted = inferred.scope !== INCENTIVE_SCOPE_FREE && (askedLocal || !!localStatus.auto_approved);
+  const localAuto = inferred.scope !== INCENTIVE_SCOPE_FREE && (!!localStatus.auto_approved || (!!opts.approved && askedLocal));
   const caps = incentiveCapsOf(resolved.items, percent, { wanted: localWanted, auto: localAuto });
   const local = Object.assign({}, localStatus, {
     wanted: localWanted,
@@ -661,6 +705,7 @@ async function incentiveGet(env, origin, customer, submissionId, json, team, sha
   }
   const details = sub ? parseDetails(sub) : {};
   const redline = details.redline || null;
+  if (sub) await ensureAutoLocalJobDiscount(env, customer, sub);
   const existing = sub ? parseAdjustmentsField(sub.adjustments) : [];
   const split = splitIncentiveAdjustments(existing);
   const currentFree = splitIncentiveAdjustments(existing, INCENTIVE_SCOPE_FREE).ours;
@@ -737,13 +782,16 @@ export async function incentivePreviewOrApply(env, origin, customer, body, json,
       const existing = parseAdjustmentsField(gate.sub.adjustments);
       const clearScope = ev.scope || body.scope || null;
       const next = splitIncentiveAdjustments(existing, clearScope).kept;
+      gate.sub.adjustments = next.length ? JSON.stringify(next) : null;
       const written = await writeMergedAdjustments(env, gate.sub, next);
       await logIncentiveEvent(env, {
         actor_role: actor.role, actor_name: actor.name, actor_id: actor.id, team,
         customer_id: customer.id, submission_id: gate.sub.id, action: "remove",
         details: { previous: splitIncentiveAdjustments(existing).ours }
       });
-      return json({ ok: true, cleared: true, ...written }, 200, origin);
+      /* In-range local 2% is automatic and comes back after a percent clear. */
+      const ensured = await ensureAutoLocalJobDiscount(env, customer, Object.assign({}, gate.sub, { adjustments: written.adjustments ? JSON.stringify(written.adjustments) : null }));
+      return json({ ok: true, cleared: true, ...written, local_job: ensured.local, adjustments: ensured.adjustments.length ? ensured.adjustments : written.adjustments }, 200, origin);
     }
     return json({ error: "Choose a free item, a percent off, or the local-job 2%", code: "partner_incentive_empty" }, 400, origin);
   }

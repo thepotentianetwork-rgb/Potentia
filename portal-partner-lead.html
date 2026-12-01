@@ -1188,7 +1188,7 @@ function paintIncentives(panel, q, data) {
   panel.appendChild(h);
   var help = document.createElement('p');
   help.className = 'inc-help';
-  help.textContent = 'Free items and percentage discounts are separate. You can include optional add-on lines that are already on this quote for free, up to $250 of regular price. Percent off is a separate discount: up to 5%, plus a labeled local 2% when the job is within 25 miles of Logan. The 2.9% cash/check discount is also separate and does not count toward these caps. Anything over a cap needs Fernando’s approval, and only applies to this quote. On the official quote, each included-free item is its own discount line, and each percentage is its own labeled line, listed just above the total. Line-item comps come off first; percentages then apply to the remaining subtotal (travel not included).';
+  help.textContent = 'Free items and percentage discounts are separate. You can include optional add-on lines that are already on this quote for free, up to $250 of regular price (site prep cannot be included free). Percent off is a separate discount: up to 5%, which stacks on top of discounts already on the quote. If the job is within 25 miles of Logan, a labeled local 2% is added automatically to the discounts — no checkbox or reason needed. Out of range or unknown distance, that 2% is not applied; you can request approval. The 2.9% cash/check discount is also separate and does not count toward these caps. Anything over a cap needs Fernando’s approval, and only applies to this quote. On the official quote, each included-free item is its own discount line, and each percentage is its own labeled line, listed just above the total. Line-item comps come off first; percentages then apply to the remaining subtotal (travel not included).';
   panel.appendChild(help);
 
   var requests = data.requests || [];
@@ -1273,7 +1273,7 @@ function paintIncentives(panel, q, data) {
   if (eligible.length) freeSec.appendChild(list);
   var freeCaps = document.createElement('div');
   freeCaps.className = 'inc-caps';
-  freeCaps.textContent = 'Cap: $' + (data.caps && data.caps.freeCap || 250) + ' of regular price. Core structure, foundation, labor, travel, permits, tax, existing discounts, and deposits cannot be included free.';
+  freeCaps.textContent = 'Cap: $' + (data.caps && data.caps.freeCap || 250) + ' of regular price. Core structure, foundation, labor, travel, permits, tax, existing discounts, deposits, and site prep (shed/concrete removal, sprinkler relocation) cannot be included free.';
   freeSec.appendChild(freeCaps);
   function collectFree() {
     var free = [];
@@ -1342,55 +1342,46 @@ function paintIncentives(panel, q, data) {
   pctSec.appendChild(pctRow);
 
   var local = data.local_job || {};
+  var curLocal = currentPct.filter(function (a) { return a.local_job; })[0];
   var localBox = document.createElement('div');
   localBox.className = 'inc-local ' + (local.available ? 'available' : 'unavailable');
-  var localLab = document.createElement('label');
-  var localCb = document.createElement('input');
-  localCb.type = 'checkbox';
-  var curLocal = currentPct.filter(function (a) { return a.local_job; })[0];
-  if (curLocal) localCb.checked = true;
-  localLab.appendChild(localCb);
-  var localMsg = document.createElement('span');
+  var localMsg = document.createElement('div');
   localMsg.className = 'inc-local-msg';
-  localMsg.textContent = local.message || (local.available
-    ? 'Local job within 25 mi of Logan — 2% off, auto-approved'
-    : 'Local job (within 25 mi of Logan) — 2% off is not auto-approved for this job. You can request approval instead.');
-  localLab.appendChild(localMsg);
-  localBox.appendChild(localLab);
-  if (!local.available) {
+  localMsg.textContent = local.available
+    ? (local.message || 'Local job within 25 mi of Logan — 2% off, auto-applied')
+    : (local.message || 'Local job (within 25 mi of Logan) — 2% off is not applied. You can request approval instead.');
+  localBox.appendChild(localMsg);
+  if (local.available) {
+    var auto = document.createElement('p');
+    auto.className = 'inc-help';
+    auto.style.margin = '6px 0 0';
+    auto.textContent = curLocal
+      ? 'This 2% is already on the quote discount list. No checkbox or reason is required.'
+      : 'This 2% is added automatically to the quote discount list. No checkbox or reason is required.';
+    localBox.appendChild(auto);
+  } else {
     var whyNot = document.createElement('p');
     whyNot.className = 'inc-help';
     whyNot.style.margin = '6px 0 0';
     whyNot.textContent = local.status === 'out_of_range' && local.miles != null
-      ? ('Unavailable for auto-approval: this job is about ' + Math.round(local.miles) + ' miles from Logan. Use Request approval if the customer needs it.')
-      : 'Unavailable for auto-approval: distance from Logan could not be determined. Use Request approval if the customer needs it.';
+      ? ('Not applied: this job is about ' + Math.round(local.miles) + ' miles from Logan, outside the 25-mile range. You can request approval.')
+      : 'Not applied: distance from Logan could not be determined. You can request approval.';
     localBox.appendChild(whyNot);
   }
-  var reasonWrap = document.createElement('label');
-  reasonWrap.className = 'inc-local-why';
-  var reasonLab = document.createElement('span');
-  reasonLab.textContent = 'Why the customer needs this incentive (required for the local 2%)';
-  var reason = document.createElement('textarea');
-  reason.maxLength = 200;
-  reason.placeholder = 'Short note — this is logged and shown to Fernando';
-  if (curLocal && curLocal.reason) reason.value = curLocal.reason;
-  reasonWrap.appendChild(reasonLab);
-  reasonWrap.appendChild(reason);
-  localBox.appendChild(reasonWrap);
   pctSec.appendChild(localBox);
 
   var pctCaps = document.createElement('div');
   pctCaps.className = 'inc-caps';
-  pctCaps.textContent = 'Caps: ' + (data.caps && data.caps.percentCap || 5) + '% partner off, plus 2% local when eligible. These are separate from the $250 free-item cap. Cash/check 2.9% is also separate. The 5% and 2% each appear as their own line and are both taken after free items, on the remaining subtotal.';
+  pctCaps.textContent = 'Caps: ' + (data.caps && data.caps.percentCap || 5) + '% partner off (only the partner-applied percent counts toward this cap; it stacks on discounts already on the quote), plus 2% local when the job is within 25 mi of Logan. These are separate from the $250 free-item cap. Cash/check 2.9% is also separate.';
   pctSec.appendChild(pctCaps);
 
-  function collectPercent() {
+  function collectPercent(opts) {
+    opts = opts || {};
     return {
       submission_id: q.submission_id,
       scope: 'percent',
       percent: Number(pct.value || 0),
-      local_job: !!localCb.checked,
-      local_reason: String(reason.value || '').trim()
+      local_job: !!opts.requestLocal
     };
   }
   var pctBtns = document.createElement('div');
@@ -1401,14 +1392,10 @@ function paintIncentives(panel, q, data) {
   applyPct.textContent = 'Apply percent off';
   applyPct.addEventListener('click', function () {
     var body = collectPercent();
-    if (!(body.percent || body.local_job)) return;
-    if (body.local_job && !body.local_reason) {
-      openConfirm({ title: 'A short note is required', meta: 'Please explain why the customer needs the local-job 2% incentive.', confirmLabel: 'OK', onConfirm: function () { return Promise.resolve(); } });
-      return;
-    }
+    if (!body.percent) return;
     var bits = [];
     if (body.percent) bits.push(body.percent + '% partner off');
-    if (body.local_job) bits.push('Local job within 25 mi of Logan — 2% off' + (body.local_reason ? ' (' + body.local_reason + ')' : ''));
+    if (local.available) bits.push('Local job within 25 mi of Logan — 2% off, auto-applied');
     openConfirm({
       title: 'Apply these percent discounts to this quote only?',
       meta: 'Each percentage is its own labeled discount line, just above the total, separate from any included-free items. Percentages apply after free items, on the remaining subtotal. The 2.9% cash/check discount is also separate.',
@@ -1424,20 +1411,32 @@ function paintIncentives(panel, q, data) {
   reqPct.className = 'inv-btn';
   reqPct.textContent = 'Request approval for percent off';
   reqPct.addEventListener('click', function () {
-    var body = collectPercent();
-    if (body.local_job && !body.local_reason) {
-      openConfirm({ title: 'A short note is required', meta: 'Please explain why the customer needs the local-job 2% incentive.', confirmLabel: 'OK', onConfirm: function () { return Promise.resolve(); } });
-      return;
-    }
+    var body = collectPercent({ requestLocal: !local.available });
     openConfirm({
       title: 'Request approval for these percent discounts?',
-      meta: 'Fernando will see this as a percent-discount request, separate from any free-item request. An approval applies to this quote only.',
+      meta: 'Fernando will see this as a percent-discount request, separate from any free-item request. An approval applies to this quote only. No reason note is required.',
       confirmLabel: 'Request approval',
       onConfirm: function () { return run('request', body); }
     });
   });
   pctBtns.appendChild(applyPct);
   pctBtns.appendChild(reqPct);
+  if (!local.available) {
+    var reqLocal = document.createElement('button');
+    reqLocal.type = 'button';
+    reqLocal.className = 'inv-btn';
+    reqLocal.textContent = 'Request approval for local 2%';
+    reqLocal.addEventListener('click', function () {
+      var body = { submission_id: q.submission_id, scope: 'percent', percent: 0, local_job: true };
+      openConfirm({
+        title: 'Request approval for the local 2%?',
+        meta: 'This job is not automatically eligible for the local 2%. Fernando can approve it for this quote only. No reason note is required.',
+        confirmLabel: 'Request approval',
+        onConfirm: function () { return run('request', body); }
+      });
+    });
+    pctBtns.appendChild(reqLocal);
+  }
   pctSec.appendChild(pctBtns);
   panel.appendChild(pctSec);
 }

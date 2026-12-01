@@ -14,7 +14,7 @@
  */
 
 import { quoteLines } from "./quotelines.js";
-import { partnerAllowsCashCheck, handlePartnerIncentiveRoutes } from "./partnerincentives.js";
+import { partnerAllowsCashCheck, handlePartnerIncentiveRoutes, ensureAutoLocalJobDiscount } from "./partnerincentives.js";
 import { partnerQuoteEmail, SHEDPRO_FROM, PARTNER_EMAIL_SIGNATORY, NANDO_NOTIFY_BCC } from "./quoteemail.js";
 import { sendShedProEmail } from "./shedpromail.js";
 
@@ -306,7 +306,9 @@ async function billingGet(env, origin, customer, json, deps) {
   const { results: subs } = await env.DB.prepare(
     "SELECT id, status, details, adjustments, price_adjustment, adjustment_note, created_at FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
   ).bind(customer.id).all();
-  const quotes = (subs || []).map((s) => {
+  const list = subs || [];
+  for (const s of list) await ensureAutoLocalJobDiscount(env, customer, s);
+  const quotes = list.map((s) => {
     const { details, bd } = quoteBreakdown(s);
     return {
       submission_id: s.id,
@@ -368,6 +370,7 @@ function designUrlOf(details, deps) {
 }
 
 async function buildQuoteDraft(env, customer, sub, deps) {
+  await ensureAutoLocalJobDiscount(env, customer, sub);
   const { details, bd } = quoteBreakdown(sub);
   const token = await mintQuoteDocToken(env, { submissionId: sub.id, customerId: customer.id });
   const quoteUrl = token ? (QUOTE_PAGE + "?id=" + sub.id + "&doc=" + encodeURIComponent(token)) : null;
@@ -515,6 +518,7 @@ async function invoicePreview(env, origin, customer, body, json, deps) {
   if (blocked) return partnerPricingDenied(blocked, json, origin);
   const gate = await assertOwnedSubmission(env, customer.shared_team, customer, body);
   if (gate.error) return json({ error: gate.error }, gate.status, origin);
+  if (gate.sub) await ensureAutoLocalJobDiscount(env, customer, gate.sub);
   if (!deps.createInvoice) return json({ error: "Not available" }, 501, origin);
   const req = jsonReq("/admin/invoices", invoiceBody(customer, body, { preview: true }));
   const res = await deps.createInvoice(req, env, origin, { name: "partner:" + (customer.shared_team || "team") });
@@ -539,6 +543,7 @@ async function invoiceSend(env, origin, customer, body, json, deps, sess, team) 
   if (blocked) return partnerPricingDenied(blocked, json, origin);
   const gate = await assertOwnedSubmission(env, team, customer, body);
   if (gate.error) return json({ error: gate.error }, gate.status, origin);
+  if (gate.sub) await ensureAutoLocalJobDiscount(env, customer, gate.sub);
   if (!deps.createInvoice) return json({ error: "Not available" }, 501, origin);
   const req = jsonReq("/admin/invoices", invoiceBody(customer, body, { preview: false, draft: false }));
   const res = await deps.createInvoice(req, env, origin, { name: "partner:" + ((sess && sess.name) || team) });

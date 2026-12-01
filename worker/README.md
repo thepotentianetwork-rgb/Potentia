@@ -1167,7 +1167,7 @@ Stripe webhook / Check Stripe when an invoice is paid — is subtracted before
 anything is billed:
 
 - **Balance invoice** = job total (tax incl.) − all payments on that build.
-- **Deposit invoice** = 30% deposit − all payments on that build (it used to
+- **Deposit invoice** = 50% deposit − all payments on that build (it used to
   ignore them, so a deposit taken by check or on Invoice2go was billed again).
 - Nothing left → no Stripe call; the endpoint answers `code: "paid_in_full"`
   or `"deposit_covered"` and the CRM shows "Paid in full".
@@ -1192,8 +1192,8 @@ old buttons if `/balances` is missing, but the Edit button needs the new route.
 ## Billing by phase
 
 The quote already splits each job into phases (quoteLines rows: site
-clearance if any, Concrete Pad, Shed, Interior) and prints a 30% deposit per
-phase. Phase billing uses those figures: each phase = its 30% deposit
+clearance if any, Concrete Pad, Shed, Interior) and prints a 50% deposit per
+phase. Phase billing uses those figures: each phase = its 50% deposit
 (collected before it starts) + the remaining 70% (due once it is done, added
 to the next phase's bill). The CRM ticks the next bill for you (next unpaid
 deposit + the rest of earlier started phases) and you can change it.
@@ -1221,7 +1221,7 @@ bills a customer's builds as one job: one Stripe invoice per step. Phases are
 matched by kind (quoteLines tags rows clearance / foundation / shed / interior),
 numbered over the kinds any of the builds has; `phase` in `parts` is that
 combined number, and `sub` narrows a part to one build. Lines are one per build
-per part ("Phase 2: Shed deposit (30%) — 10x20 Gable / A-Frame"). Every cover
+per part ("Phase 2: Shed deposit (50%) — 10x20 Gable / A-Frame"). Every cover
 carries its `sub`; the invoice row is stored against the first build.
 Paid -> one payment per build (each with its own `phase_alloc`), written in one
 batch with the status flip. Parts on any open phase invoice — combined or not —
