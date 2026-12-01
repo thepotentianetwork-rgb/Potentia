@@ -64,7 +64,8 @@ test("sales: CRM lead routes allowed, money/pricing routes 403 (not 401)", async
   assert.equal((await call(env, "GET", "/admin/customers", { token: s })).status, 200);
   assert.equal((await call(env, "GET", "/admin/pricing", { token: s })).status, 403);
   assert.equal((await call(env, "GET", "/admin/dashboard", { token: s })).status, 403);
-  assert.equal((await call(env, "POST", "/admin/customers/1/payments", { token: s, body: {} })).status, 403);
+  assert.equal((await call(env, "POST", "/admin/submissions/10/adjustments", { token: s, body: { adjustments: [] } })).status, 403);
+  assert.equal((await call(env, "POST", "/admin/invoices/1/void", { token: s, body: {} })).status, 403);
   assert.equal((await call(env, "GET", "/admin/pricing", { token: admin })).status, 200); // owner unchanged
 });
 

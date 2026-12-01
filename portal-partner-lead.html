@@ -813,7 +813,8 @@ function paintLead(d) {
         var hasMore = list.children.length > 0 && !list.querySelector('.empty');
         btn.hidden = !hasMore;
         function paint() {
-          hist.classList.toggle('collapsed', !SHOW_ALL_BUILDS);
+          /* With nothing extra to reveal, leave the empty-history note visible. */
+          hist.classList.toggle('collapsed', hasMore && !SHOW_ALL_BUILDS);
           btn.textContent = SHOW_ALL_BUILDS ? 'Hide billing & order history' : 'Show billing & order history';
           btn.setAttribute('aria-expanded', SHOW_ALL_BUILDS ? 'true' : 'false');
         }

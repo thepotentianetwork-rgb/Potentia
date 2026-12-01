@@ -50,6 +50,7 @@ import { runAutoDormant, ensureStatusChangedColumn } from "./dormant.js";
 import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
 import { listPartnerActivity } from "./partnercrm.js";
+import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS } from "./partnerbilling.js";
 
 // Every (style, width) combination the designer's DOOR_SIZES catalog offers
 // a tile for — kept in sync with that catalog by hand, same as WINDOW_CATALOG
@@ -405,6 +406,19 @@ async function requireAuth(request, env) {
 }
 async function requireOwner(request, env) {
   return verifySession(env, "admin", bearerToken(request));
+}
+function isLimitedSeller(actor) {
+  return !!(actor && actor.role === "sales");
+}
+function rejectLimitedSellerPricing(actor, body, surface, origin) {
+  if (!isLimitedSeller(actor)) return null;
+  const field = partnerPriceOverrideField(body, surface);
+  if (!field) return null;
+  return json({
+    error: "Sales accounts cannot apply or change discounts or prices. Quotes and invoices use standard CRM pricing. Existing discounts already on the quote are kept as-is.",
+    code: "discounts_forbidden",
+    field
+  }, 403, origin);
 }
 // Potentia's own client CRM session — see the CRM section further down.
 async function requireCrmAuth(request, env) {
@@ -1745,6 +1759,18 @@ function parseInvoiceDueDate(v) {
 
 async function handleCreateInvoice(request, env, origin, actor) {
   const body = await request.json().catch(() => ({}));
+  if (isLimitedSeller(actor)) {
+    const k = String(body.kind || "").toLowerCase();
+    if (!PARTNER_INVOICE_KINDS.includes(k)) {
+      return json({
+        error: "Sales accounts can send a deposit or balance invoice only, at the quote's standard amounts.",
+        code: "sales_invoice_kind"
+      }, 403, origin);
+    }
+    const denied = rejectLimitedSellerPricing(actor, body, "invoice", origin);
+    if (denied) return denied;
+    if (!partnerAllowsDiscount("cash")) body.pay_by = "card";
+  }
   const submissionId = Number(body.submission_id);
   const kind = String(body.kind || "").toLowerCase();
   if (!submissionId) return json({ error: "submission_id required" }, 400, origin);
@@ -1921,6 +1947,10 @@ async function handleCreateInvoice(request, env, origin, actor) {
     note: note || null,
     warnings
   };
+  if (isLimitedSeller(actor) && !partnerAllowsDiscount("cash")) {
+    delete shape.cash_discount;
+    if (shape.pay_by && String(shape.pay_by).toLowerCase() !== "card") shape.pay_by = "card";
+  }
   if (body.preview) return json({ ok: true, preview: true, ...shape }, 200, origin);
 
   /* One live invoice of a kind per shed. Voiding is how you replace one, and
@@ -2104,8 +2134,10 @@ async function manualDiscountFor(env, submissionId, method, amount, excludeId, w
   return d ? fromCents(d) : null;
 }
 
-async function handleAddPayment(request, env, origin, customerId) {
+async function handleAddPayment(request, env, origin, customerId, actor) {
   const body = await request.json().catch(() => ({}));
+  const deniedPay = rejectLimitedSellerPricing(actor, body, "payment", origin);
+  if (deniedPay) return deniedPay;
   const amount = paymentAmount(body.amount);
   const method = String(body.method || "").toLowerCase().trim();
   const note = String(body.note || "").slice(0, 500);
@@ -2138,7 +2170,10 @@ async function handleAddPayment(request, env, origin, customerId) {
   }
 
   const now = new Date().toISOString();
-  const discount = await manualDiscountFor(env, submissionId, method, amount, 0, body.cash_discount === false ? false : true);
+  const wantCash = (isLimitedSeller(actor) && !partnerAllowsDiscount("cash"))
+    ? false
+    : (body.cash_discount === false ? false : true);
+  const discount = await manualDiscountFor(env, submissionId, method, amount, 0, wantCash);
   const res = tag
     ? await env.DB.prepare(
         "INSERT INTO payments (customer_id, amount, discount_amount, method, note, paid_at, created_at, submission_id, phase_alloc) VALUES (?,?,?,?,?,?,?,?,?)"
@@ -6621,10 +6656,11 @@ export default {
         return await handleSetPaymentSubmission(request, env, origin, pid);
       }
       if (path.startsWith("/admin/customers/") && path.endsWith("/payments") && request.method === "POST") {
-        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const whoPay = await requireAuth(request, env);
+        if (!whoPay) return json({ error: "Unauthorized" }, 401, origin);
         const id = Number(path.slice("/admin/customers/".length, -"/payments".length));
         if (!id) return json({ error: "Invalid id" }, 400, origin);
-        return await handleAddPayment(request, env, origin, id);
+        return await handleAddPayment(request, env, origin, id, whoPay);
       }
       if (path.startsWith("/admin/customers/") && path.endsWith("/balances") && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
