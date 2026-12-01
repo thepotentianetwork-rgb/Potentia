@@ -176,7 +176,7 @@ export async function geocodeJobAddress(contact, fetchFn) {
 }
 
 export async function localJobEligibility(env, customer, sub) {
-  const details = parseDetails(sub);
+  const details = parseIncentiveDetails(sub);
   const contact = jobContactFrom(customer, details);
   let geo = contact.geo;
   if (!geo && env && typeof env.geocodeAddress === "function") {
@@ -505,7 +505,7 @@ function actorOf(sess) {
   };
 }
 
-function parseDetails(sub) {
+function parseIncentiveDetails(sub) {
   let details = {};
   try { details = sub && sub.details ? JSON.parse(sub.details) : {}; } catch (e) { details = {}; }
   return details && typeof details === "object" ? details : {};
@@ -513,7 +513,7 @@ function parseDetails(sub) {
 
 async function evaluateBody(env, customer, sub, body, opts) {
   opts = opts || {};
-  const details = parseDetails(sub);
+  const details = parseIncentiveDetails(sub);
   const redline = details.redline || null;
   const inferred = inferIncentiveScope(body);
   const wanted = inferred.scope === INCENTIVE_SCOPE_PERCENT
@@ -571,7 +571,7 @@ export function quoteItemsForIncentives(redline) {
 }
 
 async function writeMergedAdjustments(env, sub, nextList) {
-  const details = parseDetails(sub);
+  const details = parseIncentiveDetails(sub);
   const redline = details.redline || null;
   const quoted = details.quotedPrice != null ? Number(details.quotedPrice) : null;
   const items = [];
@@ -630,7 +630,7 @@ async function maybeNote(env, customerId, text) {
   } catch (e) {}
 }
 
-function describePackage(items, percent, local) {
+export function describePackage(items, percent, local) {
   const bits = (items || []).map((it) => (it.label || it.item) + " included free ($" + Math.round(it.amount) + ")");
   const pct = Number(percent);
   if (Number.isFinite(pct) && pct !== 0) bits.push(Math.abs(pct) + "% off");
@@ -703,7 +703,7 @@ async function incentiveGet(env, origin, customer, submissionId, json, team, sha
     ).bind(customer.id).all();
     sub = (results || [])[0] || null;
   }
-  const details = sub ? parseDetails(sub) : {};
+  const details = sub ? parseIncentiveDetails(sub) : {};
   const redline = details.redline || null;
   if (sub) await ensureAutoLocalJobDiscount(env, customer, sub);
   const existing = sub ? parseAdjustmentsField(sub.adjustments) : [];
@@ -1033,4 +1033,3 @@ export async function handleAdminIncentiveRoutes(request, env, origin, path, met
   return null;
 }
 
-export { describePackage };
