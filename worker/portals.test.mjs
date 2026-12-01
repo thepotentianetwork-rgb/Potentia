@@ -203,10 +203,20 @@ test("firstNameOrJob: first name, or Job when empty", () => {
   assert.equal(firstNameOrJob(null), "Job");
 });
 
-test("partnerBuildPreview keeps only style/size/siding", () => {
-  assert.deepEqual(partnerBuildPreview({ w: 10, l: 16, style: "aframe", siding: "LP", quotedPrice: 99, redline: { total: 1 } }),
-    { w: 10, l: 16, style: "aframe", siding: "LP" });
+test("partnerBuildPreview keeps style/size/siding/roof/colors, never prices", () => {
+  assert.deepEqual(partnerBuildPreview({
+    w: 10, l: 16, style: "aframe", siding: "LP SmartSide", roofType: "shingle",
+    quotedPrice: 99, redline: { total: 1 },
+    colorNames: { siding: "Cyberspace", trim: "Alabaster", roof: "Black Asphalt" }
+  }), {
+    w: 10, l: 16, style: "aframe", style_label: "Gable / A-Frame", siding: "LP SmartSide",
+    roof: "Shingle", colors: { siding: "Cyberspace", trim: "Alabaster", roof: "Black Asphalt" }
+  });
   assert.equal(partnerBuildPreview(null), null);
+  const blob = JSON.stringify(partnerBuildPreview({ w: 8, l: 12, quotedPrice: 99999, redline: { total: 12 }, notes: "secret" }));
+  assert.equal(blob.includes("99999"), false);
+  assert.equal(blob.includes("redline"), false);
+  assert.equal(blob.includes("secret"), false);
 });
 
 test("partnerScheduleItem redacts other customers and keeps own contact", () => {
@@ -214,7 +224,7 @@ test("partnerScheduleItem redacts other customers and keeps own contact", () => 
     configSummary: (c) => (c && c.w && c.l ? c.w + "x" + c.l + " ft" : ""),
     designLinkFor: (d) => (d && d.permalink ? "https://www.shedpro-utah.com/designer.html?d=abc" : "")
   };
-  const details = JSON.stringify({ quotedPrice: 99999, permalink: "https://x.test/?d=abc", config: { w: 12, l: 20, style: "aframe" } });
+  const details = JSON.stringify({ quotedPrice: 99999, permalink: "https://x.test/?d=abc", config: { w: 12, l: 20, style: "aframe", roofType: "metal", colorNames: { roof: "Charcoal" } } });
   const other = partnerScheduleItem({
     id: 1, submission_id: 11, item: "shed", install_date: "2027-02-12", days: 1,
     note: "gate code 9999", done_at: null, customer_id: 2, customer_name: "Stephanie Padilla",
@@ -226,6 +236,8 @@ test("partnerScheduleItem redacts other customers and keeps own contact", () => 
   assert.equal(other.summary, "12x20 ft");
   assert.equal(other.design_url, "https://www.shedpro-utah.com/designer.html?d=abc");
   assert.equal(other.build.w, 12);
+  assert.equal(other.build.roof, "Metal");
+  assert.equal(other.build.colors.roof, "Charcoal");
   assert.equal("customer_phone" in other, false);
   assert.equal("customer_email" in other, false);
   assert.equal("address" in other, false);
@@ -270,7 +282,8 @@ test("partner schedule: own jobs full contact, others preview only; admin schedu
   const details = JSON.stringify({
     quotedPrice: 99999,
     permalink: "https://www.shedpro-utah.com/designer.html?d=abc123xyz",
-    config: { w: 10, l: 16, style: "aframe", siding: "LP SmartSide" }
+    config: { w: 10, l: 16, style: "aframe", siding: "LP SmartSide", roofType: "shingle",
+      colorNames: { siding: "Cyberspace", trim: "Alabaster", roof: "Black Asphalt" } }
   });
   db.prepare("UPDATE submissions SET details=? WHERE id IN (10,11,12)").run(details);
   db.exec(`INSERT INTO installs (submission_id, item, install_date, days, note, created_at) VALUES
@@ -314,6 +327,10 @@ test("partner schedule: own jobs full contact, others preview only; admin schedu
   assert.ok(steph.summary.includes("10x16"));
   assert.ok(steph.design_url && steph.design_url.includes("d=abc123xyz"));
   assert.equal(steph.build.style, "aframe");
+  assert.equal(steph.build.style_label, "Gable / A-Frame");
+  assert.equal(steph.build.roof, "Shingle");
+  assert.equal(steph.build.colors.siding, "Cyberspace");
+  assert.equal(ana.build.colors.roof, "Black Asphalt");
   for (const k of ["customer_phone", "customer_email", "address", "note", "customer_id", "submission_id", "quoted_price", "calendar_url"]) {
     assert.equal(k in steph, false, k);
   }

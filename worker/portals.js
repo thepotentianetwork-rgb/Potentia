@@ -16,6 +16,7 @@
  */
 
 import { fullAddress } from "./address.js";
+import { shedStyleName } from "./quotelines.js";
 
 export const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
 
@@ -140,14 +141,37 @@ export function firstNameOrJob(name) {
   return t.split(/\s+/)[0] || "Job";
 }
 
-/* Style / size / siding only — never redline, prices, or the rest of config. */
+/* What is being built — size, style, siding, roof, colour names.
+   Never redline, prices, notes, or the rest of config. */
+function cleanLabel(s, max) {
+  const t = String(s == null ? "" : s).trim();
+  if (!t) return "";
+  return t.length <= (max || 80) ? t : t.slice(0, max || 80);
+}
+function roofLabel(t) {
+  const v = cleanLabel(t, 40);
+  if (!v) return "";
+  if (/^shingle/i.test(v)) return "Shingle";
+  if (/^metal/i.test(v)) return "Metal";
+  return v.charAt(0).toUpperCase() + v.slice(1);
+}
 export function partnerBuildPreview(config) {
   if (!config || typeof config !== "object") return null;
   const q = {};
   if (config.w != null && config.w !== "") q.w = config.w;
   if (config.l != null && config.l !== "") q.l = config.l;
-  if (config.style) q.style = config.style;
-  if (config.siding) q.siding = config.siding;
+  if (config.style) {
+    q.style = config.style;
+    q.style_label = shedStyleName(config.style);
+  }
+  if (config.siding) q.siding = cleanLabel(config.siding);
+  if (config.roofType) q.roof = roofLabel(config.roofType);
+  const names = config.colorNames || {};
+  const colors = {};
+  if (names.siding) colors.siding = cleanLabel(names.siding);
+  if (names.trim) colors.trim = cleanLabel(names.trim);
+  if (names.roof) colors.roof = cleanLabel(names.roof);
+  if (Object.keys(colors).length) q.colors = colors;
   return Object.keys(q).length ? q : null;
 }
 
