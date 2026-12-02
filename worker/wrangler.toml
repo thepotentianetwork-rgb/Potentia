@@ -40,3 +40,9 @@ bucket_name = "potentia-shed-renders"
 
 [vars]
 RENDERS_PUBLIC_BASE = "https://pub-cccde765f8c347f7bd7c9ca08b53eab4.r2.dev"
+
+# Owner submission alerts (SP-37): optional override of the default recipient
+# (Fernando.shedpro@gmail.com). Comma-separated for a second address later.
+# Set as a Worker variable or secret in the dashboard — not pasted into a
+# deploy metadata body. SUBMISSION_ALERT_ENABLED=0 disables sending.
+# SUBMISSION_ALERT_TO = "Fernando.shedpro@gmail.com"
