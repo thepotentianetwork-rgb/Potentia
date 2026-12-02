@@ -234,7 +234,7 @@ test("public designer submit sends one owner alert via waitUntil", async () => {
 });
 
 test("honeypot submit stores nothing and sends no alert", async () => {
-  const { env, sent } = mkEnv();
+  const { env, sent, shed } = mkEnv();
   const { ctx, flush } = makeCtx();
   const res = await call(env, "POST", "/shed/submit", {
     ctx,
@@ -492,7 +492,7 @@ test("a public submit sends email and ntfy independently on the same claim", asy
 });
 
 test("a mailer failure does not stop the push, and a push failure does not stop email", async () => {
-  const { env, sent, shed } = mkEnv();
+  const { env, sent } = mkEnv();
   env.sendShedProEmail = async () => { throw new Error("provider down"); };
   const calls = [];
   env.NTFY_TOPIC = TEST_NTFY_TOPIC;
