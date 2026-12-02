@@ -13,12 +13,15 @@
  *
  * Recipients: env.SUBMISSION_ALERT_TO (comma-separated), else an optional
  * app_settings row (key submission_alert_to) if that table exists, else
- * Fernando.shedpro@gmail.com. Set SUBMISSION_ALERT_ENABLED=0 to disable.
+ * info@shedpro-utah.com — the same address the mail is sent from. That
+ * same-address case is intentional (shared inbox) and must still send.
+ * A second recipient (e.g. Katie) can be added later via SUBMISSION_ALERT_TO.
+ * Set SUBMISSION_ALERT_ENABLED=0 to disable.
  *
  * No imports — the worker bundler inlines this file at top level.
  */
 
-export const DEFAULT_SUBMISSION_ALERT_TO = "Fernando.shedpro@gmail.com";
+export const DEFAULT_SUBMISSION_ALERT_TO = "info@shedpro-utah.com";
 export const SUBMISSION_ALERT_FROM = "info@shedpro-utah.com";
 export const SUBMISSION_ALERT_FROM_NAME = "ShedPro";
 

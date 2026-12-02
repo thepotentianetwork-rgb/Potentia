@@ -90,17 +90,57 @@ const PRICEY_CONFIG = {
   redline: { customer: 12345, cost: 8000 }
 };
 
-test("default recipient is Nando's address; env and settings can add a second", async () => {
-  assert.equal(DEFAULT_SUBMISSION_ALERT_TO, "Fernando.shedpro@gmail.com");
+test("default recipient is info@ (same as From); env and settings can add a second", async () => {
+  assert.equal(DEFAULT_SUBMISSION_ALERT_TO, "info@shedpro-utah.com");
+  assert.equal(DEFAULT_SUBMISSION_ALERT_TO, SUBMISSION_ALERT_FROM);
   assert.deepEqual(parseSubmissionAlertRecipients("a@x.com, b@y.com;b@y.com"), ["a@x.com", "b@y.com"]);
   const { env, shed } = mkEnv();
   assert.deepEqual(await submissionAlertRecipients(env), [DEFAULT_SUBMISSION_ALERT_TO]);
-  env.SUBMISSION_ALERT_TO = "ops@shedpro-utah.com, Fernando.shedpro@gmail.com";
-  assert.deepEqual(await submissionAlertRecipients(env), ["ops@shedpro-utah.com", "Fernando.shedpro@gmail.com"]);
+  env.SUBMISSION_ALERT_TO = "info@shedpro-utah.com, katie@shedpro-utah.com";
+  assert.deepEqual(await submissionAlertRecipients(env), ["info@shedpro-utah.com", "katie@shedpro-utah.com"]);
   delete env.SUBMISSION_ALERT_TO;
   shed.exec("CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT)");
   shed.exec("INSERT INTO app_settings (key, value) VALUES ('submission_alert_to', 'katie@shedpro-utah.com')");
   assert.deepEqual(await submissionAlertRecipients(env), ["katie@shedpro-utah.com"]);
+});
+
+test("From and To may be the same address and the alert still sends", async () => {
+  const { env, sent } = mkEnv();
+  assert.equal(SUBMISSION_ALERT_FROM, DEFAULT_SUBMISSION_ALERT_TO);
+  const hook = await deliverSubmissionAlert(env, {
+    kind: "shed_submit",
+    id: 11,
+    actorKind: "public",
+    customerId: 1,
+    name: "Dana West",
+    email: "dana@westfamily.com"
+  });
+  assert.equal(hook.ok, true);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].from, SUBMISSION_ALERT_FROM);
+  assert.deepEqual(sent[0].to, [SUBMISSION_ALERT_FROM]);
+
+  delete env.sendShedProEmail;
+  const calls = [];
+  env.RESEND_API_KEY = "re_test_not_real";
+  env.fetch = async (url, opts) => {
+    calls.push({ url, opts });
+    return { status: 200, json: async () => ({ id: "email_same" }) };
+  };
+  const viaResend = await deliverSubmissionAlert(env, {
+    kind: "shed_consult",
+    id: 12,
+    actorKind: "public",
+    customerId: 2,
+    name: "Rene",
+    email: "rene@westfamily.com"
+  });
+  assert.equal(viaResend.ok, true);
+  assert.equal(calls.length, 1);
+  const body = JSON.parse(calls[0].opts.body);
+  assert.deepEqual(body.to, [SUBMISSION_ALERT_FROM]);
+  assert.match(body.from, /info@shedpro-utah.com/);
+  assert.ok(!body.cc && !body.bcc);
 });
 
 test("alert body has name, source, style/size, phone, email, CRM link, and no prices", () => {
