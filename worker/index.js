@@ -53,6 +53,7 @@ import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, e
 import { listPartnerActivity } from "./partnercrm.js";
 import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS } from "./partnerbilling.js";
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
+import { scheduleSubmissionAlert } from "./submissionalert.js";
 
 // Every (style, width) combination the designer's DOOR_SIZES catalog offers
 // a tile for — kept in sync with that catalog by hand, same as WINDOW_CATALOG
@@ -3688,7 +3689,23 @@ async function geocodeAddress(contact) {
   return null;
 }
 
-async function handleShedSubmit(request, env, origin) {
+
+/* Who is posting this lead: a public visitor, a partner/sales login, or
+   the owner admin. Admin-created entries must not fire an owner alert
+   (Nando already knows). Partner/sales new leads should. */
+async function classifySubmissionActor(request, env) {
+  const tok = bearerToken(request);
+  if (!tok) return { kind: "public", name: null };
+  const admin = await verifySession(env, "admin", tok);
+  if (admin) return { kind: "admin", name: admin.name || null };
+  const portal = await verifySession(env, "portal", tok);
+  if (portal && (portal.role === "partner" || portal.role === "sales")) {
+    return { kind: portal.role, name: portal.name || null };
+  }
+  return { kind: "public", name: null };
+}
+
+async function handleShedSubmit(request, env, origin, ctx) {
   const body = await request.json().catch(() => ({}));
   // Answered as if it worked. See looksAutomated: nothing is stored.
   if (looksAutomated(body)) return json({ ok: true }, 200, origin);
@@ -3820,9 +3837,25 @@ async function handleShedSubmit(request, env, origin) {
       .run();
   }
 
-  await env.DB.prepare("INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)")
+  const submitted = await env.DB.prepare("INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)")
     .bind(customerId, name, email, phone, details, "new", new Date().toISOString())
     .run();
+  const actor = await classifySubmissionActor(request, env);
+  const alertSource = (actor.kind === "partner" || actor.kind === "sales")
+    ? (actor.name ? ("Partner lead (" + actor.name + ")") : "Partner lead")
+    : "Designer quote";
+  scheduleSubmissionAlert(ctx, env, {
+    kind: "shed_submit",
+    id: submitted && submitted.meta && submitted.meta.last_row_id,
+    actorKind: actor.kind,
+    actorName: actor.name,
+    customerId,
+    name,
+    email,
+    phone,
+    config: body.config || null,
+    source: alertSource
+  });
   return json({ ok: true }, 200, origin);
 }
 
@@ -3844,7 +3877,7 @@ async function handleShedSubmit(request, env, origin) {
 //
 // The design they had going when they asked is stored alongside, so the
 // call-back starts from what they were looking at rather than from nothing.
-async function handleShedConsult(request, env, origin) {
+async function handleShedConsult(request, env, origin, ctx) {
   const body = await request.json().catch(() => ({}));
   if (looksAutomated(body)) return json({ ok: true }, 200, origin);
   const contact = body.contact || {};
@@ -3903,11 +3936,24 @@ async function handleShedConsult(request, env, origin) {
   // one), so an email-less consult stores "" rather than null. The customers
   // row takes null happily, and findOrCreateCustomer's COALESCE keeps any
   // address we already had on file for them.
-  await env.DB.prepare(
+  const consulted = await env.DB.prepare(
     "INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)"
   )
     .bind(customerId, name, email, phone, details, "new", new Date().toISOString())
     .run();
+  const actor = await classifySubmissionActor(request, env);
+  scheduleSubmissionAlert(ctx, env, {
+    kind: "shed_consult",
+    id: consulted && consulted.meta && consulted.meta.last_row_id,
+    actorKind: actor.kind,
+    actorName: actor.name,
+    customerId,
+    name,
+    email,
+    phone,
+    config: (engaged && body.config) || null,
+    source: "Consult request"
+  });
   return json({ ok: true }, 200, origin);
 }
 
@@ -6032,9 +6078,10 @@ async function handleCrmDeleteCall(request, env, origin, id) {
 // existing Formspree submit, so an inquiry becomes a CRM lead on its own.
 // An inquiry from someone already in the CRM is logged as a note on their
 // record instead of creating a second one.
-async function handleCrmLead(request, env, origin) {
+async function handleCrmLead(request, env, origin, ctx) {
   await ensureCrmTables(env);
   const body = await request.json().catch(() => ({}));
+  if (looksAutomated(body)) return json({ ok: true }, 200, origin);
   const name = crmStr(body.name, 120);
   const email = crmStr(body.email, 200);
   const phone = crmStr(body.phone, 40);
@@ -6066,6 +6113,18 @@ async function handleCrmLead(request, env, origin) {
   )
     .bind(name, name, email, phone, service, message, now, now)
     .run();
+  scheduleSubmissionAlert(ctx, env, {
+    kind: "crm_lead",
+    store: "crm",
+    id: res.meta && res.meta.last_row_id,
+    clientId: res.meta && res.meta.last_row_id,
+    actorKind: "public",
+    name,
+    email,
+    phone,
+    service,
+    source: "Website inquiry"
+  });
   return json({ ok: true, id: res.meta.last_row_id }, 200, origin);
 }
 
@@ -6471,7 +6530,7 @@ async function handleBriefing(request, env, path) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     configureOrigins(env);
     const origin = request.headers.get("Origin") || "";
     const url = new URL(request.url);
@@ -6947,7 +7006,7 @@ export default {
       if (path === "/crm/lead" && request.method === "POST") {
         const rl = await rateLimit(request, env, "crmlead", 10, 3600);
         if (!rl.ok) return tooMany(rl.retryAfter, origin);
-        return await handleCrmLead(request, env, origin);
+        return await handleCrmLead(request, env, origin, ctx);
       }
       /* Manual trigger for testing. Admin-gated and capped the same as the
          cron path — ?dry=1 sources and dedupes without spending on AI. */
@@ -7340,12 +7399,12 @@ export default {
       if (path === "/shed/submit" && request.method === "POST") {
         const rl = await rateLimit(request, env, "submit", 10, 3600);
         if (!rl.ok) return tooMany(rl.retryAfter, origin);
-        return await handleShedSubmit(request, env, origin);
+        return await handleShedSubmit(request, env, origin, ctx);
       }
       if (path === "/shed/consult" && request.method === "POST") {
         const rl = await rateLimit(request, env, "consult", 10, 3600);
         if (!rl.ok) return tooMany(rl.retryAfter, origin);
-        return await handleShedConsult(request, env, origin);
+        return await handleShedConsult(request, env, origin, ctx);
       }
       if (path === "/shed/pricing-config" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

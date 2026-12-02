@@ -40,3 +40,17 @@ bucket_name = "potentia-shed-renders"
 
 [vars]
 RENDERS_PUBLIC_BASE = "https://pub-cccde765f8c347f7bd7c9ca08b53eab4.r2.dev"
+
+# Owner submission alerts (SP-37): To defaults to info@shedpro-utah.com;
+# From defaults to ShedPro Alerts <alerts@potentianetwork.com> (the verified
+# Resend domain). Both are overridable. Comma-separated To for a second
+# address later (e.g. Katie). Set as a Worker variable or secret in the
+# dashboard — not pasted into a deploy metadata body.
+# SUBMISSION_ALERT_ENABLED=0 disables sending.
+# SUBMISSION_ALERT_TO = "info@shedpro-utah.com"
+# SUBMISSION_ALERT_FROM = "ShedPro Alerts <alerts@potentianetwork.com>"
+
+# Phone push for the same events: set NTFY_TOPIC as a Worker *secret* the
+# same way RESEND_API_KEY is set (dashboard or the Cloudflare secrets API).
+# Do not put the topic in this file or in deploy metadata. Push is skipped
+# when the secret is unset. NTFY_URL is optional and defaults to https://ntfy.sh.
