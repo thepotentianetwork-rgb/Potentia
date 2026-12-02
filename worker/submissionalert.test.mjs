@@ -13,7 +13,10 @@ import { fileURLToPath } from "node:url";
 import worker from "./index.js";
 import {
   DEFAULT_SUBMISSION_ALERT_TO,
-  SUBMISSION_ALERT_FROM,
+  DEFAULT_SUBMISSION_ALERT_FROM,
+  DEFAULT_SUBMISSION_ALERT_FROM_NAME,
+  submissionAlertFrom,
+  submissionAlertFromHeader,
   buildSubmissionAlert,
   submissionAlertRecipients,
   parseSubmissionAlertRecipients,
@@ -94,9 +97,14 @@ const PRICEY_CONFIG = {
   redline: { customer: 12345, cost: 8000 }
 };
 
-test("default recipient is info@ (same as From); env and settings can add a second", async () => {
+test("default recipient is info@; From is alerts@ on the verified domain; env can override both", async () => {
   assert.equal(DEFAULT_SUBMISSION_ALERT_TO, "info@shedpro-utah.com");
-  assert.equal(DEFAULT_SUBMISSION_ALERT_TO, SUBMISSION_ALERT_FROM);
+  assert.equal(DEFAULT_SUBMISSION_ALERT_FROM, "alerts@potentianetwork.com");
+  assert.equal(DEFAULT_SUBMISSION_ALERT_FROM_NAME, "ShedPro Alerts");
+  assert.deepEqual(submissionAlertFrom({}), { email: DEFAULT_SUBMISSION_ALERT_FROM, name: DEFAULT_SUBMISSION_ALERT_FROM_NAME });
+  assert.equal(submissionAlertFromHeader({}), "ShedPro Alerts <alerts@potentianetwork.com>");
+  assert.deepEqual(submissionAlertFrom({ SUBMISSION_ALERT_FROM: "ops@potentianetwork.com" }), { email: "ops@potentianetwork.com", name: "ShedPro Alerts" });
+  assert.equal(submissionAlertFromHeader({ SUBMISSION_ALERT_FROM: "Nando <nando@potentianetwork.com>" }), "Nando <nando@potentianetwork.com>");
   assert.deepEqual(parseSubmissionAlertRecipients("a@x.com, b@y.com;b@y.com"), ["a@x.com", "b@y.com"]);
   const { env, shed } = mkEnv();
   assert.deepEqual(await submissionAlertRecipients(env), [DEFAULT_SUBMISSION_ALERT_TO]);
@@ -108,9 +116,9 @@ test("default recipient is info@ (same as From); env and settings can add a seco
   assert.deepEqual(await submissionAlertRecipients(env), ["katie@shedpro-utah.com"]);
 });
 
-test("From and To may be the same address and the alert still sends", async () => {
+test("when From is overridden to match To, the alert still sends", async () => {
   const { env, sent } = mkEnv();
-  assert.equal(SUBMISSION_ALERT_FROM, DEFAULT_SUBMISSION_ALERT_TO);
+  env.SUBMISSION_ALERT_FROM = DEFAULT_SUBMISSION_ALERT_TO;
   const hook = await deliverSubmissionAlert(env, {
     kind: "shed_submit",
     id: 11,
@@ -121,8 +129,8 @@ test("From and To may be the same address and the alert still sends", async () =
   });
   assert.equal(hook.ok, true);
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].from, SUBMISSION_ALERT_FROM);
-  assert.deepEqual(sent[0].to, [SUBMISSION_ALERT_FROM]);
+  assert.equal(sent[0].from, DEFAULT_SUBMISSION_ALERT_TO);
+  assert.deepEqual(sent[0].to, [DEFAULT_SUBMISSION_ALERT_TO]);
 
   delete env.sendShedProEmail;
   const calls = [];
@@ -142,8 +150,9 @@ test("From and To may be the same address and the alert still sends", async () =
   assert.equal(viaResend.ok, true);
   assert.equal(calls.length, 1);
   const body = JSON.parse(calls[0].opts.body);
-  assert.deepEqual(body.to, [SUBMISSION_ALERT_FROM]);
+  assert.deepEqual(body.to, [DEFAULT_SUBMISSION_ALERT_TO]);
   assert.match(body.from, /info@shedpro-utah.com/);
+  assert.match(body.from, /ShedPro Alerts/);
   assert.ok(!body.cc && !body.bcc);
 });
 
@@ -168,7 +177,8 @@ test("alert body has name, source, style/size, phone, email, CRM link, and no pr
   assert.match(built.text, /admin-customer\.html\?id=42/);
   assert.match(built.html, /admin-customer\.html\?id=42/);
   assert.match(built.html, /Dana &lt;b&gt;West&lt;\/b&gt;/);
-  assert.equal(built.from, SUBMISSION_ALERT_FROM);
+  assert.equal(built.from, DEFAULT_SUBMISSION_ALERT_FROM);
+  assert.equal(built.from_name, DEFAULT_SUBMISSION_ALERT_FROM_NAME);
   const blob = built.subject + built.text + built.html;
   assert.doesNotMatch(blob, /12345|9876|8000|quotedPrice|redline|\$/);
 });
@@ -218,7 +228,8 @@ test("public designer submit sends one owner alert via waitUntil", async () => {
   assert.equal(sent.length, 1);
   const msg = sent[0];
   assert.deepEqual(msg.to, [DEFAULT_SUBMISSION_ALERT_TO]);
-  assert.equal(msg.from, SUBMISSION_ALERT_FROM);
+  assert.equal(msg.from, DEFAULT_SUBMISSION_ALERT_FROM);
+  assert.equal(msg.from_name, DEFAULT_SUBMISSION_ALERT_FROM_NAME);
   assert.match(msg.subject, /Dana West/);
   assert.match(msg.body, /Designer quote/);
   assert.match(msg.body, /10x16 ft/);
@@ -404,7 +415,8 @@ test("without the hook, alerts use Resend only — and never the customer addres
   assert.equal(calls[0].url, "https://api.resend.com/emails");
   const body = JSON.parse(calls[0].opts.body);
   assert.deepEqual(body.to, [DEFAULT_SUBMISSION_ALERT_TO]);
-  assert.match(body.from, /info@shedpro-utah.com/);
+  assert.match(body.from, /alerts@potentianetwork.com/);
+  assert.match(body.from, /ShedPro Alerts/);
   assert.ok(!JSON.stringify(body).includes("rene@westfamily.com") || body.text.includes("rene@westfamily.com"),
     "customer email may appear as the lead's contact, not as a recipient");
   assert.deepEqual(body.to, [DEFAULT_SUBMISSION_ALERT_TO]);

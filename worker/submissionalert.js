@@ -28,8 +28,8 @@
  */
 
 export const DEFAULT_SUBMISSION_ALERT_TO = "info@shedpro-utah.com";
-export const SUBMISSION_ALERT_FROM = "info@shedpro-utah.com";
-export const SUBMISSION_ALERT_FROM_NAME = "ShedPro";
+export const DEFAULT_SUBMISSION_ALERT_FROM = "alerts@potentianetwork.com";
+export const DEFAULT_SUBMISSION_ALERT_FROM_NAME = "ShedPro Alerts";
 export const DEFAULT_NTFY_URL = "https://ntfy.sh";
 
 const SUBMISSION_ALERT_STYLE = {
@@ -58,6 +58,32 @@ export function parseSubmissionAlertRecipients(raw) {
     out.push(addr);
   }
   return out;
+}
+
+
+export function parseSubmissionAlertFrom(raw, fallbackEmail, fallbackName) {
+  const email0 = fallbackEmail || DEFAULT_SUBMISSION_ALERT_FROM;
+  const name0 = fallbackName || DEFAULT_SUBMISSION_ALERT_FROM_NAME;
+  const s = String(raw == null ? "" : raw).trim();
+  if (!s) return { email: email0, name: name0 };
+  const angled = /^(.+?)\s*<([^>]+)>$/.exec(s);
+  if (angled) {
+    const email = angled[2].trim();
+    const name = angled[1].trim().replace(/^["']|["']$/g, "");
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { email: email, name: name || name0 };
+    return { email: email0, name: name0 };
+  }
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return { email: s, name: name0 };
+  return { email: email0, name: name0 };
+}
+
+export function submissionAlertFrom(env) {
+  return parseSubmissionAlertFrom(env && env.SUBMISSION_ALERT_FROM, DEFAULT_SUBMISSION_ALERT_FROM, DEFAULT_SUBMISSION_ALERT_FROM_NAME);
+}
+
+export function submissionAlertFromHeader(env) {
+  const f = submissionAlertFrom(env);
+  return f.name + " <" + f.email + ">";
 }
 
 export async function submissionAlertRecipients(env) {
@@ -234,9 +260,10 @@ export function buildSubmissionAlert(env, payload) {
     + escapeSubmissionAlertHtml(link) + "</p>"
     + "</td></tr></table></td></tr></table></body></html>";
 
+  const from = submissionAlertFrom(env);
   return {
-    from: SUBMISSION_ALERT_FROM,
-    from_name: SUBMISSION_ALERT_FROM_NAME,
+    from: from.email,
+    from_name: from.name,
     subject,
     text,
     body: text,
@@ -272,7 +299,7 @@ export async function claimSubmissionAlert(db, kind, recordId) {
 async function sendSubmissionAlertViaResend(env, msg, recipients, idemKey) {
   if (!env || !env.RESEND_API_KEY) return { ok: false, skipped: true, error: "mailer_unconfigured" };
   const f = (typeof env.fetch === "function" ? env.fetch : fetch);
-  const from = SUBMISSION_ALERT_FROM_NAME + " <" + SUBMISSION_ALERT_FROM + ">";
+  const from = submissionAlertFromHeader(env);
   let res;
   try {
     res = await f("https://api.resend.com/emails", {
