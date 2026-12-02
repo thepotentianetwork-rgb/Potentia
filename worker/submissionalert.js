@@ -18,12 +18,19 @@
  * A second recipient (e.g. Katie) can be added later via SUBMISSION_ALERT_TO.
  * Set SUBMISSION_ALERT_ENABLED=0 to disable.
  *
+ * The same events also get a phone push via ntfy when env.NTFY_TOPIC is set
+ * (Worker secret; never hardcoded). env.NTFY_URL defaults to https://ntfy.sh.
+ * The push body is name-in-the-title plus source and shed style/size only —
+ * no prices, phone, or email. Email and push are independent: one failing
+ * must not stop the other. Push is skipped when NTFY_TOPIC is unset.
+ *
  * No imports — the worker bundler inlines this file at top level.
  */
 
 export const DEFAULT_SUBMISSION_ALERT_TO = "info@shedpro-utah.com";
 export const SUBMISSION_ALERT_FROM = "info@shedpro-utah.com";
 export const SUBMISSION_ALERT_FROM_NAME = "ShedPro";
+export const DEFAULT_NTFY_URL = "https://ntfy.sh";
 
 const SUBMISSION_ALERT_STYLE = {
   gable: "Gable / A-Frame",
@@ -92,6 +99,44 @@ export function submissionAlertBuildLabel(config) {
   const style = String(config.style == null ? "" : config.style).trim();
   if (style) bits.push(SUBMISSION_ALERT_STYLE[style] || (/^(gable|a-?frame)$/i.test(style) ? "Gable / A-Frame" : style));
   return bits.join(" · ");
+}
+
+
+export function submissionAlertNtfyEndpoint(env) {
+  const topic = String((env && env.NTFY_TOPIC) || "").trim();
+  if (!topic) return null;
+  /* Topics are path segments. Restrict the charset so a bad secret cannot
+     turn the POST into a different host or path. */
+  if (!/^[A-Za-z0-9_-]+$/.test(topic)) return null;
+  const raw = env && env.NTFY_URL;
+  const base = String(raw == null || String(raw).trim() === "" ? DEFAULT_NTFY_URL : raw).trim().replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(base)) return null;
+  return base + "/" + encodeURIComponent(topic);
+}
+
+export function submissionAlertPushShed(config) {
+  if (!config || typeof config !== "object") return "";
+  const w = Number(config.w);
+  const l = Number(config.l);
+  const size = (w && l) ? (w + "x" + l) : "";
+  const style = String(config.style == null ? "" : config.style).trim();
+  const styleName = style
+    ? (SUBMISSION_ALERT_STYLE[style] || (/^(gable|a-?frame)$/i.test(style) ? "Gable / A-Frame" : style))
+    : "";
+  return [size, styleName].filter(Boolean).join(" ");
+}
+
+export function buildSubmissionAlertPush(env, payload) {
+  const name = String((payload && payload.name) || "").trim() || "Unknown";
+  const source = submissionAlertSourceLabel(payload);
+  const shed = submissionAlertPushShed(payload && payload.config);
+  const body = shed ? (source + ", " + shed) : source;
+  return {
+    title: "New ShedPro lead: " + name.replace(/[\r\n]+/g, " ").slice(0, 80),
+    body: body,
+    click: submissionAlertLink(env, payload),
+    tags: "hut"
+  };
 }
 
 export function escapeSubmissionAlertHtml(value) {
@@ -252,14 +297,9 @@ async function sendSubmissionAlertViaResend(env, msg, recipients, idemKey) {
   return { ok: false, error: "resend " + (res && res.status) };
 }
 
-export async function deliverSubmissionAlert(env, payload) {
-  if (!submissionAlertEnabled(env)) return { ok: false, skipped: true, error: "disabled" };
-  if (shouldSkipSubmissionAlert(payload)) return { ok: false, skipped: true, error: "skipped" };
+async function sendSubmissionAlertEmail(env, payload) {
   const recipients = await submissionAlertRecipients(env);
   if (!recipients.length) return { ok: false, skipped: true, error: "no_recipients" };
-  const db = payload && payload.store === "crm" ? (env && env.CRM_DB) : (env && env.DB);
-  const claimed = await claimSubmissionAlert(db, payload.kind, payload.id);
-  if (!claimed) return { ok: false, skipped: true, error: "duplicate_or_unclaimable" };
   const built = buildSubmissionAlert(env, payload);
   const msg = {
     from: built.from,
@@ -275,6 +315,55 @@ export async function deliverSubmissionAlert(env, payload) {
   }
   const idem = "submission-alert/" + payload.kind + "/" + payload.id;
   return sendSubmissionAlertViaResend(env, msg, recipients, idem);
+}
+
+export async function sendSubmissionAlertPush(env, payload) {
+  const url = submissionAlertNtfyEndpoint(env);
+  if (!url) return { ok: false, skipped: true, error: "ntfy_unconfigured" };
+  const push = buildSubmissionAlertPush(env, payload);
+  const f = (env && typeof env.fetch === "function") ? env.fetch : fetch;
+  let res;
+  try {
+    res = await f(url, {
+      method: "POST",
+      headers: {
+        "Title": push.title,
+        "Click": push.click,
+        "Tags": push.tags,
+        "Content-Type": "text/plain; charset=utf-8"
+      },
+      body: push.body
+    });
+  } catch (e) {
+    return { ok: false, error: "network: " + String(e && e.message || e).slice(0, 200) };
+  }
+  if (res && res.status >= 200 && res.status < 300) return { ok: true };
+  return { ok: false, error: "ntfy " + (res && res.status) };
+}
+
+function submissionAlertChannelResult(p) {
+  return Promise.resolve()
+    .then(p)
+    .catch(function (err) {
+      return { ok: false, error: String(err && err.message || err).slice(0, 200) };
+    });
+}
+
+export async function deliverSubmissionAlert(env, payload) {
+  if (!submissionAlertEnabled(env)) return { ok: false, skipped: true, error: "disabled" };
+  if (shouldSkipSubmissionAlert(payload)) return { ok: false, skipped: true, error: "skipped" };
+  const db = payload && payload.store === "crm" ? (env && env.CRM_DB) : (env && env.DB);
+  const claimed = await claimSubmissionAlert(db, payload.kind, payload.id);
+  if (!claimed) return { ok: false, skipped: true, error: "duplicate_or_unclaimable" };
+  /* Claim once for the event, then fire email and push independently so a
+     mailer failure cannot block the phone push and vice versa. */
+  const email = await submissionAlertChannelResult(function () { return sendSubmissionAlertEmail(env, payload); });
+  const push = await submissionAlertChannelResult(function () { return sendSubmissionAlertPush(env, payload); });
+  return {
+    ok: !!(email.ok || push.ok || email.skipped || push.skipped),
+    email: email,
+    push: push
+  };
 }
 
 export function scheduleSubmissionAlert(ctx, env, payload) {

@@ -1,7 +1,8 @@
 /* Owner submission alerts (SP-37).
  *
  * Run: node --experimental-sqlite --test worker/submissionalert.test.mjs
- * Mail is always mocked — this file must never call Resend or any live provider.
+ * Mail and ntfy are always mocked — this file must never call Resend, ntfy.sh,
+ * or any live provider. Tests use a placeholder NTFY_TOPIC, never a real one.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -18,7 +19,10 @@ import {
   parseSubmissionAlertRecipients,
   shouldSkipSubmissionAlert,
   deliverSubmissionAlert,
-  scheduleSubmissionAlert
+  scheduleSubmissionAlert,
+  buildSubmissionAlertPush,
+  submissionAlertNtfyEndpoint,
+  DEFAULT_NTFY_URL
 } from "./submissionalert.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -230,7 +234,7 @@ test("public designer submit sends one owner alert via waitUntil", async () => {
 });
 
 test("honeypot submit stores nothing and sends no alert", async () => {
-  const { env, sent, shed } = mkEnv();
+  const { env, sent } = mkEnv();
   const { ctx, flush } = makeCtx();
   const res = await call(env, "POST", "/shed/submit", {
     ctx,
@@ -428,4 +432,138 @@ test("scheduleSubmissionAlert uses waitUntil when ctx is present", async () => {
   assert.equal(sent.length, 0);
   await flush();
   assert.equal(sent.length, 1);
+});
+
+const TEST_NTFY_TOPIC = "test-ntfy-topic";
+const TEST_NTFY_URL = "https://ntfy.example.test";
+
+test("push payload is title + one-line source/shed, with a CRM click link and no PII prices", () => {
+  const push = buildSubmissionAlertPush({}, {
+    kind: "shed_submit",
+    customerId: 42,
+    name: "Dana West",
+    email: "dana@westfamily.com",
+    phone: "(435) 555-0101",
+    source: "Designer quote",
+    config: { style: "gable", w: 12, l: 20, quotedPrice: 12345, redline: { customer: 12345 } }
+  });
+  assert.equal(push.title, "New ShedPro lead: Dana West");
+  assert.equal(push.body, "Designer quote, 12x20 Gable / A-Frame");
+  assert.equal(push.click, "https://www.potentianetwork.com/admin-customer.html?id=42");
+  const blob = push.title + " " + push.body + " " + push.click + " " + (push.tags || "");
+  assert.doesNotMatch(blob, /12345|9876|quotedPrice|redline|\$|435|555-0101|dana@westfamily\.com/);
+});
+
+test("NTFY_TOPIC unset skips the push; a placeholder topic posts to NTFY_URL", () => {
+  assert.equal(submissionAlertNtfyEndpoint({}), null);
+  assert.equal(submissionAlertNtfyEndpoint({ NTFY_TOPIC: "" }), null);
+  assert.equal(submissionAlertNtfyEndpoint({ NTFY_TOPIC: TEST_NTFY_TOPIC }), DEFAULT_NTFY_URL + "/" + TEST_NTFY_TOPIC);
+  assert.equal(
+    submissionAlertNtfyEndpoint({ NTFY_TOPIC: TEST_NTFY_TOPIC, NTFY_URL: TEST_NTFY_URL + "/" }),
+    TEST_NTFY_URL + "/" + TEST_NTFY_TOPIC
+  );
+  assert.equal(submissionAlertNtfyEndpoint({ NTFY_TOPIC: "bad/topic" }), null);
+});
+
+test("a public submit sends email and ntfy independently on the same claim", async () => {
+  const { env, sent } = mkEnv();
+  const calls = [];
+  env.NTFY_TOPIC = TEST_NTFY_TOPIC;
+  env.NTFY_URL = TEST_NTFY_URL;
+  env.fetch = async (url, opts) => {
+    calls.push({ url, opts });
+    return { status: 200, json: async () => ({}) };
+  };
+  const { ctx, flush } = makeCtx();
+  const res = await call(env, "POST", "/shed/submit", {
+    ctx,
+    body: { name: "Dana West", email: "dana@westfamily.com", phone: "4355550101", config: { style: "barn", w: 10, l: 16 } }
+  });
+  assert.equal(res.status, 200);
+  await flush();
+  assert.equal(sent.length, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, TEST_NTFY_URL + "/" + TEST_NTFY_TOPIC);
+  assert.equal(calls[0].opts.method, "POST");
+  assert.equal(calls[0].opts.headers.Title, "New ShedPro lead: Dana West");
+  assert.match(calls[0].opts.headers.Click, /admin-customer\.html\?id=/);
+  assert.equal(calls[0].opts.body, "Designer quote, 10x16 Barn");
+  assert.doesNotMatch(JSON.stringify(calls[0]), /4355550101|dana@westfamily\.com|\$/);
+});
+
+test("a mailer failure does not stop the push, and a push failure does not stop email", async () => {
+  const { env, sent, shed } = mkEnv();
+  env.sendShedProEmail = async () => { throw new Error("provider down"); };
+  const calls = [];
+  env.NTFY_TOPIC = TEST_NTFY_TOPIC;
+  env.NTFY_URL = TEST_NTFY_URL;
+  env.fetch = async (url, opts) => {
+    calls.push({ url, opts });
+    return { status: 200, json: async () => ({}) };
+  };
+  const first = await deliverSubmissionAlert(env, {
+    kind: "shed_submit", id: 21, actorKind: "public", customerId: 1,
+    name: "Dana West", email: "dana@westfamily.com", phone: "4355550101",
+    source: "Designer quote", config: { style: "gable", w: 12, l: 20 }
+  });
+  assert.equal(first.email.ok, false);
+  assert.equal(first.push.ok, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].opts.body, "Designer quote, 12x20 Gable / A-Frame");
+
+  // Fresh env so the claim is new; push throws, email still records.
+  const b = mkEnv();
+  const pushCalls = [];
+  b.env.NTFY_TOPIC = TEST_NTFY_TOPIC;
+  b.env.NTFY_URL = TEST_NTFY_URL;
+  b.env.fetch = async () => { pushCalls.push(1); throw new Error("ntfy down"); };
+  const second = await deliverSubmissionAlert(b.env, {
+    kind: "shed_submit", id: 22, actorKind: "public", customerId: 2,
+    name: "Rene", email: "rene@westfamily.com", source: "Consult request"
+  });
+  assert.equal(second.email.ok, true);
+  assert.equal(second.push.ok, false);
+  assert.equal(b.sent.length, 1);
+});
+
+test("push is skipped when NTFY_TOPIC is unset, and a second deliver does not push again", async () => {
+  const { env, sent } = mkEnv();
+  const calls = [];
+  env.fetch = async (url, opts) => { calls.push({ url, opts }); return { status: 200, json: async () => ({}) }; };
+  const none = await deliverSubmissionAlert(env, {
+    kind: "shed_submit", id: 31, actorKind: "public", customerId: 1,
+    name: "Dana", email: "dana@westfamily.com"
+  });
+  assert.equal(sent.length, 1);
+  assert.equal(none.push.skipped, true);
+  assert.equal(calls.length, 0);
+
+  env.NTFY_TOPIC = TEST_NTFY_TOPIC;
+  env.NTFY_URL = TEST_NTFY_URL;
+  const again = await deliverSubmissionAlert(env, {
+    kind: "shed_submit", id: 31, actorKind: "public", customerId: 1,
+    name: "Dana", email: "dana@westfamily.com"
+  });
+  assert.equal(again.skipped, true);
+  assert.equal(calls.length, 0);
+});
+
+test("admin and honeypot events do not send a push", async () => {
+  const { env, sent } = mkEnv();
+  const calls = [];
+  env.NTFY_TOPIC = TEST_NTFY_TOPIC;
+  env.NTFY_URL = TEST_NTFY_URL;
+  env.fetch = async (url, opts) => { calls.push({ url, opts }); return { status: 200, json: async () => ({}) }; };
+  const { ctx, flush } = makeCtx();
+  const tok = (await call(env, "POST", "/admin/login", { body: { password: "pw" } })).data.token;
+  assert.equal((await call(env, "POST", "/shed/submit", {
+    ctx, token: tok,
+    body: { name: "Walk-in", email: "walkin@westfamily.com" }
+  })).status, 200);
+  assert.equal((await call(env, "POST", "/shed/submit", {
+    ctx, body: { name: "Bot", email: "bot@westfamily.com", website: "https://spam.test" }
+  })).status, 200);
+  await flush();
+  assert.equal(sent.length, 0);
+  assert.equal(calls.length, 0);
 });
