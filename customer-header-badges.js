@@ -8,13 +8,14 @@
    or the share-checked partner /portal/partner/leads/:id/status and /followup.
    Changing status or warmth does not invent new side effects. */
 (function (global) {
-  var OPEN_STATUSES = ['new', 'contacted', 'quoted'];
-  var EDITABLE_STATUSES = ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'];
+  var OPEN_STATUSES = ['new', 'contacted', 'quoted', 'scheduled'];
+  var EDITABLE_STATUSES = ['new', 'contacted', 'quoted', 'scheduled', 'dormant', 'won', 'lost'];
   var WARMTH_PINS = ['hot', 'warm', 'cold', 'dormant'];
   var STATUS_LABELS = {
     new: 'New',
     contacted: 'Contacted',
     quoted: 'Quoted',
+    scheduled: 'Scheduled',
     dormant: 'Dormant',
     won: 'Won',
     lost: 'Lost',
@@ -129,6 +130,12 @@
   function closeAllMenus(root) {
     var doc = (root && root.ownerDocument) || (typeof document !== 'undefined' ? document : null);
     if (!doc || !doc.querySelectorAll) return;
+    var panels = doc.querySelectorAll('.cust-sched-panel');
+    for (var p = 0; p < panels.length; p++) {
+      panels[p].hidden = true;
+      var pb = panels[p].parentNode && panels[p].parentNode.querySelector('.cust-sched-btn');
+      if (pb) pb.setAttribute('aria-expanded', 'false');
+    }
     var nodes = doc.querySelectorAll('.cust-dd-menu');
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].hidden = true;
@@ -196,6 +203,7 @@
   }
 
   function afterSave(host, opts, lead, kind) {
+    host._pending = null;
     renderCustHeaderBadges(host, lead, opts);
     setMsg(host, 'Saved.', 'ok');
     var hide = function () {
@@ -379,6 +387,254 @@
     host.appendChild(wrap);
   }
 
+
+  /* ---- Schedule control: consult or build, right beside status + warmth ----
+     Booking either one makes the worker set status "scheduled" (open orders
+     only — never won/lost) and temperature "hot". Admin pages only. */
+  var DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function fmtDay(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return DAY_NAMES[d.getDay()] + ', ' + MONTH_NAMES[d.getMonth()] + ' ' + d.getDate();
+  }
+  function fmtTime(t) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(String(t || ''));
+    if (!m) return String(t || '');
+    var h = Number(m[1]);
+    return ((h % 12) || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM');
+  }
+  function schedNote(view) {
+    if (!view) return '';
+    if (view.status === 'lost') return 'This lead is closed (Lost): a booking is saved, but status and temperature are left alone.';
+    if (view.status === 'won') return 'Order is Won: status stays Won, temperature is set to Hot.';
+    return 'Sets status to Scheduled and temperature to Hot. Nothing is sent to the customer.';
+  }
+  function el(doc, tag, cls, text) {
+    var n = doc.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function upcomingConsults(view) {
+    var today = todayISO();
+    return ((view && view.consults) || []).filter(function (c) { return c.status === 'scheduled' && c.scheduled_date >= today; })
+      .sort(function (a, b) { return (a.scheduled_date + a.scheduled_time) < (b.scheduled_date + b.scheduled_time) ? -1 : 1; });
+  }
+
+  function bindScheduleControl(host, lead, opts, doc) {
+    var wrap = el(doc, 'div', 'cust-dd cust-sched');
+    wrap.setAttribute('data-kind', 'schedule');
+    var btn = el(doc, 'button', 'cust-sched-btn cust-dd-btn', 'Schedule');
+    btn.type = 'button';
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.title = 'Book a consult or a build';
+    addCaret(btn, doc);
+    var sum = el(doc, 'span', 'cust-sched-sum');
+    var panel = el(doc, 'div', 'cust-sched-panel');
+    panel.hidden = true;
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Schedule');
+    wrap.appendChild(btn);
+    wrap.appendChild(sum);
+    wrap.appendChild(panel);
+    host.appendChild(wrap);
+
+    var base = '/admin/customers/' + encodeURIComponent(opts.customerId);
+    var view = null;
+    var kind = 'consult';
+    var plan = null;
+
+    function get(path) { return Promise.resolve(opts.fetchFn(path, { method: 'GET' })); }
+
+    function paintSummary() {
+      sum.textContent = '';
+      var up = upcomingConsults(view);
+      if (up.length) {
+        var c = up[0];
+        sum.textContent = 'Consult ' + fmtDay(c.scheduled_date) + ' \u00b7 ' + fmtTime(c.scheduled_time) + (up.length > 1 ? ' +' + (up.length - 1) : '');
+        sum.title = c.notes || 'Upcoming consult';
+      }
+      var inst = (view && view.installs) || [];
+      var shed = inst.filter(function (i) { return i.item === 'shed'; })[0];
+      if (shed && shed.install_date >= todayISO()) {
+        var b = el(doc, 'span', 'cust-sched-build', 'Build ' + fmtDay(shed.install_date));
+        sum.appendChild(b);
+      }
+    }
+
+    function reload() {
+      return get(base + '/scheduling').then(function (r) {
+        view = (r && r.ok && r.data) ? r.data : view;
+        paintSummary();
+        if (!panel.hidden) paintPanel();
+      }).catch(function () {});
+    }
+
+    function booked(res, label) {
+      var d = res.data || {};
+      var m = d.marked || {};
+      if (m.status) lead.latest_status = m.status;
+      if (m.temperature_set || m.temperature === 'hot') { if (!m.skipped || m.skipped.indexOf('closed') !== 0) lead.temp_override = 'hot'; }
+      var parts = [label];
+      if (m.status_changed) parts.push('status Scheduled');
+      if (m.temperature_set) parts.push('temperature Hot');
+      if (m.skipped) parts.push(m.skipped);
+      if (d.warnings && d.warnings.length) parts.push('\u26a0 ' + d.warnings.map(function (w) { return w.message; }).join(' '));
+      host._pending = { text: parts.join(' \u00b7 '), kind: (d.warnings && d.warnings.length) ? 'err' : 'ok', at: Date.now() };
+      renderCustHeaderBadges(host, lead, opts);
+      if (typeof opts.onSaved === 'function') opts.onSaved('schedule', lead);
+    }
+
+    function paintPanel() {
+      panel.textContent = '';
+      var seg = el(doc, 'div', 'cust-sched-seg');
+      [['consult', 'Consult'], ['build', 'Build']].forEach(function (k) {
+        var b = el(doc, 'button', 'cust-sched-type' + (kind === k[0] ? ' is-on' : ''), k[1]);
+        b.type = 'button';
+        b.setAttribute('data-type', k[0]);
+        b.addEventListener('click', function (ev) { ev.stopPropagation(); kind = k[0]; plan = null; paintPanel(); });
+        seg.appendChild(b);
+      });
+      panel.appendChild(seg);
+
+      var err = el(doc, 'div', 'cust-sched-err');
+      err.hidden = true;
+      function fail(text) { err.textContent = text; err.hidden = false; }
+
+      if (kind === 'consult') {
+        var row = el(doc, 'div', 'cust-sched-row');
+        var date = el(doc, 'input', 'cust-sched-in'); date.type = 'date'; date.min = todayISO(); date.setAttribute('aria-label', 'Consult date');
+        var time = el(doc, 'input', 'cust-sched-in'); time.type = 'time'; time.value = '10:00'; time.step = 900; time.setAttribute('aria-label', 'Consult time');
+        row.appendChild(date); row.appendChild(time);
+        panel.appendChild(row);
+        var notes = el(doc, 'input', 'cust-sched-in cust-sched-notes'); notes.type = 'text'; notes.placeholder = 'Notes (optional)'; notes.maxLength = 500;
+        panel.appendChild(notes);
+        panel.appendChild(el(doc, 'div', 'cust-sched-hint', 'Consult length ' + ((view && view.default_consult_minutes) || 30) + ' min.'));
+        var go = el(doc, 'button', 'cust-sched-go', 'Book consult'); go.type = 'button';
+        go.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          err.hidden = true;
+          if (!date.value) { fail('Pick a date.'); return; }
+          if (!time.value) { fail('Pick a time.'); return; }
+          go.disabled = true;
+          postChange(opts, base + '/consults', { date: date.value, time: time.value, notes: notes.value || null }).then(function (r) {
+            go.disabled = false;
+            if (!r || !r.ok) { fail((r && r.data && r.data.error) || 'Could not save.'); return; }
+            booked(r, 'Consult booked ' + fmtDay(date.value) + ' ' + fmtTime(time.value));
+          }).catch(function () { go.disabled = false; fail('Could not reach the server.'); });
+        });
+        panel.appendChild(go);
+      } else {
+        var can = !!(view && view.can_plan_build && view.submission_id);
+        var crew = view && view.crew;
+        var satOnly = !!(crew && crew.kind === 'partner');
+        if (!can) {
+          panel.appendChild(el(doc, 'div', 'cust-sched-hint', 'Builds are scheduled once the order is Won. Mark it Won first.'));
+        } else {
+          panel.appendChild(el(doc, 'div', 'cust-sched-hint', satOnly
+            ? (crew.label + ' builds on Saturdays only, one job per Saturday. Pick any date; the next open Saturday is used.')
+            : 'Pick the first on-site date (pour date, pad date or install date). Shop days are worked out for you.'));
+          var bdate = el(doc, 'input', 'cust-sched-in'); bdate.type = 'date'; bdate.min = todayISO(); bdate.setAttribute('aria-label', 'Build date');
+          panel.appendChild(bdate);
+          var slots = el(doc, 'div', 'cust-sched-slots');
+          panel.appendChild(slots);
+          if (satOnly) {
+            get('/admin/crew-slots?from=' + todayISO() + '&weeks=8').then(function (r) {
+              var list = (r && r.ok && r.data && r.data.slots) || [];
+              slots.textContent = '';
+              slots.appendChild(el(doc, 'span', 'cust-sched-slots-k', 'Saturdays'));
+              list.forEach(function (sl) {
+                var chip = el(doc, 'button', 'cust-sched-slot' + (sl.open ? ' open' : ' taken'), fmtDay(sl.date).replace(/^Sat, /, ''));
+                chip.type = 'button';
+                chip.title = sl.open ? 'Open slot \u2014 click to use' : 'Taken';
+                chip.disabled = !sl.open;
+                chip.addEventListener('click', function (ev) { ev.stopPropagation(); bdate.value = sl.date; previewPlan(); });
+                slots.appendChild(chip);
+              });
+            }).catch(function () {});
+          }
+          var out = el(doc, 'div', 'cust-sched-plan');
+          panel.appendChild(out);
+          var prev = el(doc, 'button', 'cust-sched-alt', 'Preview dates'); prev.type = 'button';
+          var go2 = el(doc, 'button', 'cust-sched-go', 'Book build'); go2.type = 'button'; go2.disabled = true;
+          var previewPlan = function () {
+            err.hidden = true; out.textContent = ''; go2.disabled = true;
+            if (!bdate.value) { fail('Pick a date.'); return; }
+            postChange(opts, '/admin/submissions/' + view.submission_id + '/plan', { anchor_date: bdate.value }).then(function (r) {
+              if (!r || !r.ok) { fail((r && r.data && r.data.error) || 'Could not plan.'); return; }
+              plan = r.data;
+              var ul = el(doc, 'ul', 'cust-sched-stages');
+              plan.stages.forEach(function (st) {
+                ul.appendChild(el(doc, 'li', null, (st.label || st.item) + ' \u00b7 ' + fmtDay(st.install_date) + (st.days > 1 ? ' (' + st.days + ' days)' : '')));
+              });
+              out.appendChild(ul);
+              if (plan.saturday_only && plan.saturday_only.note) out.appendChild(el(doc, 'div', 'cust-sched-hint', plan.saturday_only.note));
+              if (plan.replaces) out.appendChild(el(doc, 'div', 'cust-sched-warn', 'This replaces ' + plan.replaces + ' date(s) already booked for this order.'));
+              (plan.warnings || []).forEach(function (w) { out.appendChild(el(doc, 'div', 'cust-sched-warn', '\u26a0 ' + w.message)); });
+              go2.disabled = false;
+            }).catch(function () { fail('Could not reach the server.'); });
+          };
+          prev.addEventListener('click', function (ev) { ev.stopPropagation(); previewPlan(); });
+          bdate.addEventListener('change', function () { plan = null; out.textContent = ''; go2.disabled = true; });
+          go2.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            if (!plan) return;
+            go2.disabled = true;
+            postChange(opts, '/admin/submissions/' + view.submission_id + '/plan', { anchor_date: bdate.value, confirm: true, replace: !!plan.replaces }).then(function (r) {
+              if (!r || !r.ok) { go2.disabled = false; fail((r && r.data && r.data.error) || 'Could not save.'); return; }
+              var first = (r.data.stages || [])[0];
+              booked(r, 'Build booked' + (first ? ' from ' + fmtDay(first.install_date) : ''));
+            }).catch(function () { go2.disabled = false; fail('Could not reach the server.'); });
+          });
+          var acts = el(doc, 'div', 'cust-sched-acts');
+          acts.appendChild(prev); acts.appendChild(go2);
+          panel.appendChild(acts);
+        }
+      }
+      panel.appendChild(err);
+      panel.appendChild(el(doc, 'div', 'cust-sched-hint cust-sched-rule', schedNote(view)));
+
+      var up = upcomingConsults(view);
+      if (up.length) {
+        var list = el(doc, 'div', 'cust-sched-up');
+        list.appendChild(el(doc, 'div', 'cust-sched-up-k', 'Booked consults'));
+        up.forEach(function (c) {
+          var li = el(doc, 'div', 'cust-sched-up-row');
+          li.appendChild(el(doc, 'span', null, fmtDay(c.scheduled_date) + ' \u00b7 ' + fmtTime(c.scheduled_time) + ' (' + c.duration_minutes + ' min)' + (c.notes ? ' \u2014 ' + c.notes : '')));
+          var x = el(doc, 'button', 'cust-sched-cancel', 'Cancel'); x.type = 'button';
+          x.title = 'Cancel this consult. Status and temperature are not changed.';
+          x.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            x.disabled = true;
+            postChange(opts, '/admin/consults/' + c.id + '/cancel', {}).then(function (r) {
+              if (!r || !r.ok) { x.disabled = false; fail('Could not cancel.'); return; }
+              c.status = 'cancelled';
+              paintSummary(); paintPanel();
+            }).catch(function () { x.disabled = false; fail('Could not reach the server.'); });
+          });
+          li.appendChild(x);
+          list.appendChild(li);
+        });
+        panel.appendChild(list);
+      }
+    }
+
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var open = !panel.hidden;
+      closeAllMenus(host);
+      panel.hidden = open;
+      btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+      if (!open) { plan = null; if (view) paintPanel(); else reload().then(function () { if (!panel.hidden) paintPanel(); }); }
+    });
+    panel.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    reload();
+  }
+
   function renderCustHeaderBadges(host, lead, opts) {
     if (!host) return;
     host.textContent = '';
@@ -448,10 +704,12 @@
 
     if (editable && doc) {
       bindFollowUpControl(host, c, opts, doc);
+      if (opts.schedule && opts.mode === 'admin') bindScheduleControl(host, c, opts, doc);
       var msg = doc.createElement('span');
       msg.className = 'cust-header-badge-msg';
       msg.setAttribute('aria-live', 'polite');
       host.appendChild(msg);
+      if (host._pending && Date.now() - host._pending.at < 12000) setMsg(host, host._pending.text, host._pending.kind);
     } else if (c.follow_up_at && doc) {
       var staticFu = doc.createElement('span');
       staticFu.className = 'cust-fu-when has-date';

@@ -649,20 +649,40 @@ test("build partner: assign only when won; default is ShedPro; partner sees only
   assert.deepEqual((await call(env, "GET", "/portal/builder/jobs", { token: t })).data.jobs.map((j) => j.id), []);
 });
 
-test("plan warns only when the same crew is double-booked on the same stage", async () => {
+test("build partner: Saturday only, one job per Saturday; ShedPro keeps normal days", async () => {
   const { env, admin, db } = await setup();
   const now = new Date().toISOString();
-  db.exec(`INSERT INTO installs (submission_id,item,install_date,days,created_at) VALUES (10,'shed','2026-12-15',2,'${now}')`);
+  /* 2026-12-19 is a Saturday. Job 10 (partner) already has the shed that day. */
+  db.exec(`INSERT INTO installs (submission_id,item,install_date,days,created_at) VALUES (10,'shed','2026-12-19',1,'${now}')`);
   const crews = (await call(env, "GET", "/portal/crews", { token: admin })).data.crews;
   const partner = crews.find((c) => c.key === "build_partner");
   await call(env, "POST", "/portal/jobs/10/crew", { token: admin, body: { crew_id: partner.id } });
   await call(env, "POST", "/portal/jobs/11/crew", { token: admin, body: { crew_id: partner.id } });
-  /* Job 11, no foundation in details — install date is the anchor. Same day as job 10's install. */
-  const same = await call(env, "POST", "/admin/submissions/11/plan", { token: admin, body: { anchor_date: "2026-12-15", install_days: 1 } });
+  /* Job 11 (no foundation): asking for the taken Saturday moves it to the next open one. */
+  const same = await call(env, "POST", "/admin/submissions/11/plan", { token: admin, body: { anchor_date: "2026-12-19", install_days: 3 } });
   assert.equal(same.status, 200);
-  assert.ok((same.data.warnings || []).some((w) => w.item === "shed"), JSON.stringify(same.data.warnings));
-  /* ShedPro job on the same install day is not a conflict for the partner job. */
-  await call(env, "POST", "/portal/jobs/10/crew", { token: admin, body: { crew_id: null } });
-  const mixed = await call(env, "POST", "/admin/submissions/11/plan", { token: admin, body: { anchor_date: "2026-12-15", install_days: 1 } });
-  assert.equal((mixed.data.warnings || []).some((w) => w.item === "shed"), false);
+  const shed = same.data.stages.find((s) => s.item === "shed");
+  assert.equal(shed.install_date, "2026-12-26", JSON.stringify(same.data.stages));
+  assert.equal(shed.days, 1, "one Saturday per shed");
+  assert.equal(same.data.saturday_only.skipped_saturdays, 1);
+  assert.deepEqual((same.data.warnings || []), []);
+  /* Asking for a Tuesday lands on the Saturday after it; shop is that Friday. */
+  const tue = await call(env, "POST", "/admin/submissions/11/plan", { token: admin, body: { anchor_date: "2026-12-08" } });
+  assert.equal(tue.data.stages.find((s) => s.item === "shed").install_date, "2026-12-12");
+  assert.equal(tue.data.stages.find((s) => s.item === "shop").install_date, "2026-12-11");
+  assert.equal(tue.data.stages.find((s) => s.item === "materials").install_date, "2026-12-10");
+  /* A hand-entered Tuesday for the partner is flagged, not blocked. */
+  const hand = await call(env, "POST", "/admin/submissions/11/installs", { token: admin, body: { item: "shed", install_date: "2026-12-15", days: 1 } });
+  assert.ok((hand.data.warnings || []).some((w) => w.kind === "not_saturday"), JSON.stringify(hand.data));
+  /* And a hand-entered taken Saturday says the slot is taken. */
+  const taken = await call(env, "POST", "/admin/submissions/11/installs", { token: admin, body: { item: "shed", install_date: "2026-12-19", days: 1 } });
+  assert.ok((taken.data.warnings || []).some((w) => w.kind === "slot_taken"), JSON.stringify(taken.data));
+  /* ShedPro's crew keeps its normal weekday plan, and a partner Saturday does not block it. */
+  await call(env, "POST", "/portal/jobs/11/crew", { token: admin, body: { crew_id: null } });
+  const shedpro = await call(env, "POST", "/admin/submissions/11/plan", { token: admin, body: { anchor_date: "2026-12-15", install_days: 2 } });
+  const sh = shedpro.data.stages.find((s) => s.item === "shed");
+  assert.equal(sh.install_date, "2026-12-15");
+  assert.equal(sh.days, 2);
+  assert.equal(shedpro.data.saturday_only, undefined);
+  assert.deepEqual(shedpro.data.warnings || [], []);
 });

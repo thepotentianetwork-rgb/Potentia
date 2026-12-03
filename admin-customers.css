@@ -38,6 +38,7 @@ input.cell{width:100%;font-family:'Cormorant Garamond',serif;font-size:15px}
 .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;flex-shrink:0}
 .status-new{background:var(--sp-blue)}
 .status-contacted,.status-quoted{background:var(--sp-orange)}
+.status-scheduled{background:#a78bfa}
 .status-won{background:#5fd08a}
 .status-lost{background:var(--dim)}
 /* The flex lives on an inner wrapper, never on the <td> itself. A table cell

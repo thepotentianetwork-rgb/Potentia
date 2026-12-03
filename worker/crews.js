@@ -100,6 +100,142 @@ export function conflictWarningText(hits, crewsById) {
     " on that day.";
 }
 
+/* ---------- SATURDAY-ONLY SECOND CREW ----------
+ *
+ * The build partner can only build on Saturdays (Nando, 3 Dec 2026), and has
+ * ONE job per Saturday: every Saturday is one open slot for a shed. ShedPro's
+ * own crew keeps the normal Monday-to-Friday availability and is untouched by
+ * any of this. Shop and materials days always stay ShedPro's (Mon-Fri), so a
+ * Saturday install gets its shop day on the Friday before and materials on the
+ * Thursday.
+ *
+ * Planning a partner job moves every on-site stage onto an open Saturday on
+ * its own. Typing a date by hand is still allowed (the owner can always
+ * override) but is flagged when it is not a Saturday or the slot is taken.
+ */
+export const PARTNER_WORK_DAY = 6; // Saturday (Date#getUTCDay)
+
+function crewDayUtc(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCMonth() === Number(m[2]) - 1 ? d : null;
+}
+function crewIso(d) {
+  return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+}
+function crewShiftIso(iso, n) {
+  const d = crewDayUtc(iso);
+  return d ? crewIso(new Date(d.getTime() + n * 86400000)) : null;
+}
+const CREW_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export function isSaturdayIso(iso) {
+  const d = crewDayUtc(iso);
+  return !!d && d.getUTCDay() === PARTNER_WORK_DAY;
+}
+export function weekdayName(iso) {
+  const d = crewDayUtc(iso);
+  return d ? CREW_WEEKDAYS[d.getUTCDay()] : "";
+}
+/* The Saturday on or after the given day. */
+export function saturdayOnOrAfter(iso) {
+  const d = crewDayUtc(iso);
+  if (!d) return null;
+  return crewIso(new Date(d.getTime() + ((PARTNER_WORK_DAY - d.getUTCDay() + 7) % 7) * 86400000));
+}
+export function isSaturdayOnlyCrew(crew) {
+  return !!crew && crew.kind === "partner";
+}
+/* The days of a stage that are not Saturdays. */
+export function nonSaturdayDays(installDate, days) {
+  return daysOccupied(installDate, days).filter((d) => !isSaturdayIso(d));
+}
+
+/* Plan a build for the Saturday-only crew from one date. The anchor is moved to
+   the next Saturday (on or after it) whose slot is free, then everything hangs
+   off it:
+     concrete  prep the Saturday before the pour, pour, install the Saturday
+               after (7 days: the same cure the ShedPro plan uses)
+     gravel    pad and install on the same Saturday (one slot, one day)
+     none      install on the Saturday
+   Shop = the Friday before the install, materials = the Thursday before it.
+   takenSaturdays: ISO days the partner already has a job on (other jobs). */
+export function planPartnerBuild(anchorISO, opts = {}) {
+  const first = saturdayOnOrAfter(anchorISO);
+  if (!first) return null;
+  const kind = opts.foundation || "none";
+  const taken = opts.takenSaturdays instanceof Set ? opts.takenSaturdays : new Set(opts.takenSaturdays || []);
+  const st = (item, date, days) => ({ item, install_date: date, days });
+  const build = (sat) => {
+    if (kind === "concrete") {
+      const install = crewShiftIso(sat, 7);
+      return {
+        site: [st("prep", crewShiftIso(sat, -7), 1), st("pour", sat, 1), st("shed", install, 1)],
+        install,
+        before: (shop) => shop
+      };
+    }
+    if (kind === "gravel") return { site: [st("gravel", sat, 1), st("shed", sat, 1)], install: sat };
+    return { site: [st("shed", sat, 1)], install: sat };
+  };
+  let sat = first;
+  let skipped = 0;
+  for (let i = 0; i < 104; i++) {
+    const b = build(sat);
+    const days = b.site.map((x) => x.install_date);
+    if (!days.some((d) => taken.has(d))) {
+      const shop = crewShiftIso(b.install, -1);
+      const materials = crewShiftIso(b.install, -2);
+      const stages = [st("materials", materials, 1), st("shop", shop, 1)]
+        .concat(b.site)
+        .sort((x, y) => (x.install_date < y.install_date ? -1 : x.install_date > y.install_date ? 1 : 0));
+      return { stages, skipped_saturdays: skipped, first_saturday: first };
+    }
+    sat = crewShiftIso(sat, 7);
+    skipped++;
+  }
+  return null;
+}
+
+/* Days (any site stage) the partner is already booked, excluding one job. */
+export function partnerBookedDays(events, opts = {}) {
+  const partnerId = opts.partnerId;
+  const ignoreSid = opts.ignoreSubmissionId != null ? Number(opts.ignoreSubmissionId) : null;
+  const out = new Map();
+  for (const ev of events || []) {
+    if (!isSiteItem(ev.item)) continue;
+    if (ignoreSid != null && Number(ev.submission_id) === ignoreSid) continue;
+    const cid = effectiveCrewId(ev.item, ev.assigned_crew_id, opts.shedproId);
+    if (Number(cid) !== Number(partnerId)) continue;
+    for (const d of daysOccupied(ev.install_date, ev.days)) {
+      if (!out.has(d)) out.set(d, []);
+      out.get(d).push(ev);
+    }
+  }
+  return out;
+}
+
+/* Open / taken Saturdays for the second crew, `weeks` of them starting at the
+   first Saturday on or after `from`. */
+export function saturdaySlots(events, opts = {}) {
+  const start = saturdayOnOrAfter(opts.from);
+  if (!start) return [];
+  const weeks = Math.max(1, Math.min(Number(opts.weeks) || 12, 104));
+  const booked = partnerBookedDays(events, { partnerId: opts.partnerId, shedproId: opts.shedproId });
+  const out = [];
+  for (let i = 0; i < weeks; i++) {
+    const date = crewShiftIso(start, i * 7);
+    const hits = booked.get(date) || [];
+    out.push({
+      date,
+      open: hits.length === 0,
+      taken_by: hits.map((h) => ({ submission_id: h.submission_id, item: h.item }))
+    });
+  }
+  return out;
+}
+
 /* Strip money from the shop-order / quote payload a builder or build partner
    receives. Config and what is being built stay; prices, redlines, costs,
    adjustments, payments and invoices do not. */
@@ -251,13 +387,37 @@ export async function warningsForStages(env, submissionId, stages) {
   const existing = await scheduleEvents(env);
   const warnings = [];
   for (const st of stages) {
+    const crewId = effectiveCrewId(st.item, assigned, shedpro.id);
+    const crew = byId[crewId] || shedpro;
+    if (isSaturdayOnlyCrew(crew) && isSiteItem(st.item)) {
+      const off = nonSaturdayDays(st.install_date, st.days);
+      if (off.length) {
+        warnings.push({
+          kind: "not_saturday", item: st.item, install_date: st.install_date, crew_id: crewId,
+          message: crew.label + " only builds on Saturdays, and " + off[0] + " is a " + weekdayName(off[0]) + "."
+        });
+      }
+      const booked = partnerBookedDays(existing, { partnerId: crewId, shedproId: shedpro.id, ignoreSubmissionId: submissionId });
+      const taken = daysOccupied(st.install_date, st.days).filter((d) => booked.has(d));
+      if (taken.length) {
+        warnings.push({
+          kind: "slot_taken", item: st.item, install_date: st.install_date, crew_id: crewId,
+          message: "The " + crew.label + " Saturday slot on " + taken[0] + " is already taken.",
+          conflicts_with: booked.get(taken[0]).map((h) => ({
+            id: h.id, submission_id: h.submission_id, item: h.item, install_date: h.install_date
+          }))
+        });
+      }
+      continue;
+    }
     const cand = { item: st.item, install_date: st.install_date, days: st.days, assigned_crew_id: assigned };
     const hits = findCrewConflicts(existing, cand, { shedproId: shedpro.id, ignoreSubmissionId: submissionId });
     if (!hits.length) continue;
     warnings.push({
+      kind: "double_book",
       item: st.item,
       install_date: st.install_date,
-      crew_id: effectiveCrewId(st.item, assigned, shedpro.id),
+      crew_id: crewId,
       message: conflictWarningText(hits, byId),
       conflicts_with: hits.map((h) => ({
         id: h.id, submission_id: h.submission_id, item: h.item, install_date: h.install_date
@@ -265,6 +425,24 @@ export async function warningsForStages(env, submissionId, stages) {
     });
   }
   return warnings;
+}
+
+/* Everything the partner Saturday planner needs for one job: free Saturdays
+   (other jobs' site stages excluded). */
+export async function partnerTakenDays(env, submissionId) {
+  const { shedpro, list } = await crewMap(env);
+  const partner = list.find((c) => c.kind === "partner");
+  if (!partner) return new Set();
+  const existing = await scheduleEvents(env);
+  return new Set(partnerBookedDays(existing, { partnerId: partner.id, shedproId: shedpro.id, ignoreSubmissionId: submissionId }).keys());
+}
+
+export async function openSaturdaySlots(env, { from, weeks } = {}) {
+  const { shedpro, list } = await crewMap(env);
+  const partner = list.find((c) => c.kind === "partner");
+  if (!partner) return { crew: null, slots: [] };
+  const existing = await scheduleEvents(env);
+  return { crew: partner, slots: saturdaySlots(existing, { from, weeks, partnerId: partner.id, shedproId: shedpro.id }) };
 }
 
 /* Annotate calendar rows with the effective crew and a same-crew conflict flag. */
@@ -279,11 +457,27 @@ export function annotateSchedule(installs, crews) {
     days: r.days,
     assigned_crew_id: r.assigned_crew_id != null ? r.assigned_crew_id : (r.crew_id != null ? r.crew_id : null)
   }));
+  const partner = (crews.list || []).find((c) => c.kind === "partner");
   return (installs || []).map((r, idx) => {
     const assigned = slim[idx].assigned_crew_id;
     const eid = effectiveCrewId(r.item, assigned, shedpro.id);
     const crew = byId[eid] || shedpro;
-    const hits = findCrewConflicts(slim, slim[idx], { shedproId: shedpro.id, ignoreInstallId: r.id });
+    let hits, message = null, offSaturday = false;
+    if (isSaturdayOnlyCrew(crew) && isSiteItem(r.item)) {
+      /* The second crew: one job per Saturday, and Saturdays only. */
+      const booked = partnerBookedDays(slim, { partnerId: crew.id, shedproId: shedpro.id });
+      hits = [];
+      for (const d of daysOccupied(r.install_date, r.days)) {
+        for (const h of booked.get(d) || []) if (Number(h.id) !== Number(r.id) && Number(h.submission_id) !== Number(r.submission_id)) hits.push(h);
+      }
+      offSaturday = nonSaturdayDays(r.install_date, r.days).length > 0;
+      if (hits.length) message = crew.label + " Saturday slot is already taken by another job.";
+      else if (offSaturday) message = crew.label + " only builds on Saturdays.";
+    } else {
+      hits = findCrewConflicts(slim, slim[idx], { shedproId: shedpro.id, ignoreInstallId: r.id });
+      if (hits.length) message = (crew.label || "This crew") + " already has another " +
+        (crewStageKind(r.item) === "shed" ? "install" : crewStageKind(r.item)) + " on this day.";
+    }
     return {
       ...r,
       assigned_crew_id: assigned,
@@ -292,7 +486,9 @@ export function annotateSchedule(installs, crews) {
       crew_label: crew.label,
       crew_color: crew.color,
       crew_kind: crew.kind,
-      conflict: hits.length > 0
+      conflict: hits.length > 0 || offSaturday,
+      conflict_message: message,
+      off_saturday: offSaturday
     };
   });
 }

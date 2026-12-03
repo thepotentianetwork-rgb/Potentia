@@ -172,6 +172,8 @@ const SALES_ALLOW = [
   ["POST", `^/admin/invoices$`], ["POST", `^/admin/invoices/${N}/sync$`],
   ["POST", `^/admin/customers/${N}/payments$`],
   ["GET", `^/admin/customers/${N}/incentives$`],
+  ["GET", `^/admin/customers/${N}/scheduling$`], ["POST", `^/admin/customers/${N}/consults$`],
+  ["POST", `^/admin/consults/${N}/cancel$`], ["GET", `^/admin/crew-slots$`],
   ["POST", `^/admin/customers/${N}/incentives/(preview|apply|request)$`]
 ].map(([m, r]) => [m, new RegExp(r)]);
 export function salesMayUse(method, path) {
@@ -732,7 +734,7 @@ export async function handlePortal(request, env, origin, path, deps) {
       }
 
       if (action === "status") {
-        const PARTNER_STATUSES = ["new", "contacted", "quoted", "dormant", "won", "lost"];
+        const PARTNER_STATUSES = ["new", "contacted", "quoted", "scheduled", "dormant", "won", "lost"];
         const status = String(b.status || "").toLowerCase().trim();
         if (PARTNER_STATUSES.indexOf(status) === -1) return json({ error: "Invalid status" }, 400, origin);
         let sid = Number(b.submission_id || b.id);

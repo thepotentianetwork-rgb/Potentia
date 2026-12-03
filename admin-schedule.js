@@ -225,7 +225,12 @@ function jobRow(i) {
     tagc.style.borderColor = i.crew_color || 'var(--dim)';
     tagc.style.color = i.crew_color || 'var(--silver)';
     tagc.innerHTML = '<i style="background:' + (i.crew_color || '#888') + '"></i>' + schedEsc(i.crew_label);
-    name.appendChild(tagc);
+    /* Its own line, not inside the name link: the link text stays just the name. */
+    var crewLine = document.createElement('div');
+    crewLine.className = 'job-crew';
+    tagc.style.marginLeft = '0';
+    crewLine.appendChild(tagc);
+    body.appendChild(crewLine);
   }
 
   if (i.summary) {
@@ -250,7 +255,7 @@ function jobRow(i) {
     job.className += ' conflict';
     var cw = document.createElement('div');
     cw.className = 'job-conflict';
-    cw.textContent = (i.crew_label || 'This crew') + ' already has another ' + (ITEM_LABEL[i.item] || i.item).toLowerCase() + ' on this day.';
+    cw.textContent = i.conflict_message || ((i.crew_label || 'This crew') + ' already has another ' + (ITEM_LABEL[i.item] || i.item).toLowerCase() + ' on this day.');
     body.appendChild(cw);
   }
 
@@ -440,6 +445,16 @@ function renderCalendar(installs) {
   var grid = document.createElement('div');
   grid.className = 'cal-grid';
 
+  /* From every row loaded, not the crew-filtered ones, so filtering to one crew
+     cannot make a taken Saturday look open. */
+  var partnerCrew = (CREWS || []).filter(function (c) { return c.kind === 'partner'; })[0] || null;
+  var partnerDays = {};
+  if (partnerCrew && ScheduleOpts.mode !== 'partner') {
+    var allMap = byDay(LOADED_ALL || []);
+    Object.keys(allMap).forEach(function (k) {
+      if (allMap[k].some(function (e) { return e.job.crew_kind === 'partner' && e.job.item !== 'shop' && e.job.item !== 'materials'; })) partnerDays[k] = true;
+    });
+  }
   gridDays(viewY, viewM).forEach(function (d) {
     var key = isoDay(d);
     var jobs = map[key] || [];
@@ -473,7 +488,7 @@ function renderCalendar(installs) {
       chip.textContent = entry.first ? who : '· ' + who;
       chip.title = (ITEM_LABEL[entry.job.item] || '') + ' — ' + (entry.job.customer_name || '') +
         (entry.job.crew_label ? ' · ' + entry.job.crew_label : '') +
-        (entry.job.conflict ? ' · double-booked' : '');
+        (entry.job.conflict ? ' · ' + (entry.job.conflict_message || 'double-booked') : '');
       if (ScheduleOpts.mode === 'partner') {
         chip.style.cursor = 'pointer';
         chip.addEventListener('click', function (ev) {
@@ -492,6 +507,15 @@ function renderCalendar(installs) {
       dots.appendChild(more);
     }
     cell.appendChild(dots);
+    /* The second crew builds Saturdays only, one job per Saturday: every
+       Saturday without a partner job is one open slot. */
+    if (partnerCrew && d.getDay() === 6 && d.getMonth() === viewM && key >= isoDay(t) && !partnerDays[key]) {
+      var slot = document.createElement('span');
+      slot.className = 'cal-slot';
+      slot.textContent = 'Open slot';
+      slot.title = partnerCrew.label + ' has an open Saturday slot for a shed';
+      cell.appendChild(slot);
+    }
 
     if (jobs.length) {
       cell.addEventListener('click', function () {

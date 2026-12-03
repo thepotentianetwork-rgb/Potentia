@@ -65,6 +65,7 @@ select:focus{border-color:var(--sp-blue)}
 .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
 .status-new{background:var(--sp-blue)}
 .status-contacted,.status-quoted{background:var(--sp-orange)}
+.status-scheduled{background:#a78bfa}
 .status-won{background:#5fd08a}
 .status-lost{background:var(--dim)}
 

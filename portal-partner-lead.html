@@ -494,7 +494,7 @@ function statusControl(s) {
   dot.className = 'status-dot status-' + (s.status || 'new');
   var select = document.createElement('select');
   select.className = 'lead-status';
-  ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'].forEach(function (opt) {
+  ['new', 'contacted', 'quoted', 'scheduled', 'dormant', 'won', 'lost'].forEach(function (opt) {
     var o = document.createElement('option');
     o.value = opt; o.textContent = opt;
     if (opt === s.status) o.selected = true;

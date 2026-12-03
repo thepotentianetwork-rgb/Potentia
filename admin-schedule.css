@@ -163,3 +163,4 @@ button.job-name{
 .job-conflict{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;color:#e0a020;margin-top:6px}
 .cal-day.conflict{outline:2px solid #e0a020;outline-offset:1px}
 .conflict-banner{font-family:'DM Mono',monospace;font-size:11px;color:#e0a020;margin:8px 0}
+.cal-slot{margin-top:auto;font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.12em;text-transform:uppercase;padding:2px 5px;border:1px dashed rgba(125,206,130,0.7);background:#0d1f14;color:#7dce82;border-radius:3px;align-self:flex-start}

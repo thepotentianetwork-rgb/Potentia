@@ -74,6 +74,7 @@ select:focus{border-color:var(--sp-blue)}
 .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
 .status-new{background:var(--sp-blue)}
 .status-contacted,.status-quoted{background:var(--sp-orange)}
+.status-scheduled{background:#a78bfa}
 .status-won{background:#5fd08a}
 .status-lost{background:var(--dim)}
 
@@ -3360,7 +3361,7 @@ function renderOrders(submissions, installs) {
       var dot = document.createElement('span');
       dot.className = 'status-dot status-' + s.status;
       var select = document.createElement('select');
-      ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'].forEach(function (opt) {
+      ['new', 'contacted', 'quoted', 'scheduled', 'dormant', 'won', 'lost'].forEach(function (opt) {
         var o = document.createElement('option');
         o.value = opt;
         o.textContent = opt;
@@ -4035,12 +4036,13 @@ function paintHeaderBadges(customer, submissions) {
     customerId: customerId,
     fetchFn: authFetch,
     askLostReason: window.askLostReason,
+    schedule: true,
     onSaved: function (kind, lead) {
       if (CUSTOMER_REC && lead) {
         CUSTOMER_REC.temp_override = lead.temp_override || null;
         CUSTOMER_REC.follow_up_at = lead.follow_up_at || null;
       }
-      if (kind === 'status' && typeof loadCustomer === 'function') loadCustomer();
+      if ((kind === 'status' || kind === 'schedule') && typeof loadCustomer === 'function') loadCustomer();
     }
   });
 }
