@@ -54,6 +54,8 @@ import { listPartnerActivity } from "./partnercrm.js";
 import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS } from "./partnerbilling.js";
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
 import { scheduleSubmissionAlert } from "./submissionalert.js";
+import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView } from "./scheduling.js";
+import { ensureCrewTables, crewMap, annotateSchedule, warningsForStages, assignmentOf, isSaturdayOnlyCrew, planPartnerBuild, partnerTakenDays, openSaturdaySlots } from "./crews.js";
 
 // Every (style, width) combination the designer's DOOR_SIZES catalog offers
 // a tile for — kept in sync with that catalog by hand, same as WINDOW_CATALOG
@@ -1145,10 +1147,31 @@ async function handlePlanBuild(request, env, origin, submissionId) {
   try { details = JSON.parse(sub.details) || {}; } catch (e) {}
   const kind = foundationKind(details.config);
 
-  const stages = planBuild(String(body.anchor_date || ""), {
-    foundation: kind,
-    installDays: body.install_days,
-  });
+  /* The build partner only builds on Saturdays and has one job per Saturday,
+     so its jobs are planned onto the next open Saturday instead (crews.js).
+     ShedPro's own plan is unchanged. */
+  const assignment = await assignmentOf(env, submissionId);
+  const saturdayCrew = isSaturdayOnlyCrew(assignment.crew);
+  let stages, saturday = null;
+  if (saturdayCrew) {
+    const p = planPartnerBuild(String(body.anchor_date || ""), {
+      foundation: kind,
+      takenSaturdays: await partnerTakenDays(env, submissionId),
+    });
+    stages = p ? p.stages : null;
+    if (p) saturday = {
+      crew: assignment.crew.label,
+      first_saturday: p.first_saturday,
+      skipped_saturdays: p.skipped_saturdays,
+      note: assignment.crew.label + " builds on Saturdays only, one job per Saturday" +
+        (p.skipped_saturdays ? ". " + p.skipped_saturdays + " earlier Saturday(s) were already taken, so this moved later." : "."),
+    };
+  } else {
+    stages = planBuild(String(body.anchor_date || ""), {
+      foundation: kind,
+      installDays: body.install_days,
+    });
+  }
   if (!stages) {
     return json({ error: "a date is needed, as YYYY-MM-DD", anchor_label: anchorLabel(kind) },
       400, origin);
@@ -1158,14 +1181,16 @@ async function handlePlanBuild(request, env, origin, submissionId) {
     foundation: kind,
     anchor_label: anchorLabel(kind),
     stages: stages.map((s) => ({ ...s, label: STAGE_LABELS[s.item] || s.item })),
+    ...(saturday ? { saturday_only: saturday } : {}),
   };
 
   const { results: existing } = await env.DB.prepare(
     "SELECT id, item, install_date FROM installs WHERE submission_id = ?"
   ).bind(submissionId).all();
 
+  const warnings = await warningsForStages(env, submissionId, stages);
   if (!body.confirm) {
-    return json({ ok: true, preview: true, replaces: (existing || []).length, ...shape }, 200, origin);
+    return json({ ok: true, preview: true, replaces: (existing || []).length, warnings, ...shape }, 200, origin);
   }
 
   /* Replacing is the normal case — dates slip and the whole run moves — but
@@ -1190,7 +1215,11 @@ async function handlePlanBuild(request, env, origin, submissionId) {
      customer's tracking link has to exist by now. Idempotent: an order won
      first already has one and keeps it. */
   await ensureTrackToken(env, submissionId);
-  return json({ ok: true, booked: stages.length, replaced: (existing || []).length, ...shape }, 200, origin);
+  /* Booking a build schedules the customer: status -> scheduled (open orders
+     only, never won/lost) and temperature -> hot. See scheduling.js. */
+  let marked = null;
+  try { marked = await markCustomerScheduled(env, { customerId: sub.customer_id, submissionId }); } catch (e) {}
+  return json({ ok: true, booked: stages.length, replaced: (existing || []).length, warnings, marked, ...shape }, 200, origin);
 }
 
 /* GET /admin/activity — what has happened lately, newest first.
@@ -1320,6 +1349,8 @@ async function handleActivity(request, env, origin) {
 async function handleSchedule(request, env, origin) {
   await ensureInstallsTable(env);
   await ensureSubmissionAdjustColumns(env);
+  await ensureCrewTables(env);
+  const crews = await crewMap(env);
 
   const url = new URL(request.url);
   const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
@@ -1343,10 +1374,12 @@ async function handleSchedule(request, env, origin) {
     `SELECT i.id, i.submission_id, i.item, i.install_date, i.days, i.note, i.created_at, i.done_at,
             c.id AS customer_id, c.name AS customer_name, c.email AS customer_email,
             c.phone AS customer_phone, c.address, c.city, c.state, c.zip,
-            s.details, s.status AS order_status
+            s.details, s.status AS order_status,
+            a.crew_id AS assigned_crew_id
      FROM installs i
      JOIN submissions s ON i.submission_id = s.id
-     JOIN customers c ON s.customer_id = c.id` +
+     JOIN customers c ON s.customer_id = c.id
+     LEFT JOIN job_crew_assignments a ON a.submission_id = i.submission_id` +
     " WHERE " + where.join(" AND ") +
     " ORDER BY i.install_date ASC, i.id ASC";
 
@@ -1374,10 +1407,11 @@ async function handleSchedule(request, env, origin) {
       /* The build's own price, not the customer's running total — this is a
          list of jobs, and what each one is worth is the useful figure. */
       quoted_price: details.quotedPrice != null ? Number(details.quotedPrice) : null,
+      assigned_crew_id: r.assigned_crew_id != null ? Number(r.assigned_crew_id) : null,
     };
   });
 
-  return json({ installs }, 200, origin);
+  return json({ installs: annotateSchedule(installs, crews), crews: crews.list }, 200, origin);
 }
 
 /* Everything an invoice needs, gathered and priced, without sending anything.
@@ -2475,7 +2509,13 @@ async function handleAddInstall(request, env, origin, submissionId) {
   )
     .bind(submissionId, item, installDate, days, note || null, now)
     .run();
-  return json({ ok: true, id: res.meta.last_row_id }, 200, origin);
+  const warnings = await warningsForStages(env, submissionId, [{ item, install_date: installDate, days }]);
+  let marked = null;
+  try {
+    const so = await env.DB.prepare("SELECT customer_id FROM submissions WHERE id = ?").bind(submissionId).first();
+    if (so && so.customer_id) marked = await markCustomerScheduled(env, { customerId: so.customer_id, submissionId });
+  } catch (e) {}
+  return json({ ok: true, id: res.meta.last_row_id, warnings, marked }, 200, origin);
 }
 
 async function handleDeleteInstall(request, env, origin, id) {
@@ -6740,6 +6780,30 @@ export default {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleDashboard(request, env, origin);
       }
+      {
+        /* Scheduling control on the customer record (scheduling.js). */
+        const sm2 = path.match(/^\/admin\/customers\/(\d+)\/(scheduling|consults)$/);
+        const cm2 = path.match(/^\/admin\/consults\/(\d+)\/cancel$/);
+        if ((sm2 || cm2 || path === "/admin/crew-slots") && request.method !== "OPTIONS") {
+          const who = await requireAuth(request, env);
+          if (!who) return json({ error: "Unauthorized" }, 401, origin);
+          let out = null;
+          if (sm2 && sm2[2] === "scheduling" && request.method === "GET") {
+            await ensureCrewTables(env);
+            out = await customerSchedulingView(env, Number(sm2[1]), { assignmentOf });
+          } else if (sm2 && sm2[2] === "consults" && request.method === "POST") {
+            const b = await request.json().catch(() => ({}));
+            out = await createConsult(env, Number(sm2[1]), b, (who && who.name) || "Owner");
+          } else if (cm2 && request.method === "POST") {
+            out = await cancelConsult(env, Number(cm2[1]));
+          } else if (path === "/admin/crew-slots" && request.method === "GET") {
+            const u = new URL(request.url);
+            const from = /^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get("from") || "") ? u.searchParams.get("from") : new Date().toISOString().slice(0, 10);
+            out = await openSaturdaySlots(env, { from, weeks: Number(u.searchParams.get("weeks")) || 12 });
+          }
+          if (out) return json(out, out.error ? (out.status || 400) : 200, origin);
+        }
+      }
       if (path === "/admin/schedule" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleSchedule(request, env, origin);
@@ -6836,6 +6900,10 @@ export default {
           const b = await request.json().catch(() => ({}));
           const out = await editInstall(env, { installId: Number(em[1]), date: b.date, days: b.days, reason: b.reason, delay: !!b.delay,
             author: (who && who.name) || (who && who.role === "sales" ? "Advisor" : "Owner"), role: who && who.role === "sales" ? "sales" : "admin" });
+          if (!out.error && out.submission_id) {
+            const inst = await env.DB.prepare("SELECT item, install_date, days FROM installs WHERE id=?").bind(Number(em[1])).first();
+            if (inst) out.warnings = await warningsForStages(env, out.submission_id, [inst]);
+          }
           return json(out, out.error ? 400 : 200, origin);
         }
         const sm = path.match(/^\/admin\/submissions\/(\d+)\/(schedule-view|undelay)$/);

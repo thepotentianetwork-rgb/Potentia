@@ -165,7 +165,7 @@ test("leadFromDetail includes latest_submission_id and payload helpers match exi
   });
   eq(ctx.buildFollowupBody(lead, "hot"), { temperature: "hot", follow_up_at: "2027-01-15" });
   eq(ctx.buildFollowupBody(lead, ""), { temperature: null, follow_up_at: "2027-01-15" });
-  eq(ctx.EDITABLE_STATUSES, ["new", "contacted", "quoted", "dormant", "won", "lost"]);
+  eq(ctx.EDITABLE_STATUSES, ["new", "contacted", "quoted", "scheduled", "dormant", "won", "lost"]);
   eq(ctx.WARMTH_PINS, ["hot", "warm", "cold", "dormant"]);
 });
 

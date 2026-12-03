@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "36b9fbf";
-const WORKER_BUILT_AT = "2026-12-02T21:31:15.889Z";
+const WORKER_BUILD = "aec31ee";
+const WORKER_BUILT_AT = "2026-12-03T19:24:25.183Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -13829,6 +13829,714 @@ async function listPartnerActivity(env, team, { limit = 60 } = {}) {
 
 // ---- end inlined partnercrm.js ----
 
+// ---- inlined from worker/crews.js by build-bundle.mjs — do not edit below by hand ----
+/* TWO-CREW SCHEDULING — ShedPro (default) and one on-site build partner.
+ *
+ * Shop work (materials + shop build) always belongs to ShedPro, even when the
+ * won order is assigned to the partner. The partner only does on-site stages:
+ * site prep, pour, gravel, and the install.
+ *
+ * A missing job_crew_assignments row, or a null crew_id, is ShedPro. Existing
+ * quotes, prices, and install dates are never rewritten by this module.
+ */
+
+const SHEDPRO_KEY = "shedpro";
+const BUILD_PARTNER_KEY = "build_partner";
+
+const SITE_ITEMS = ["prep", "pour", "gravel", "shed", "concrete"];
+const SHOP_ITEMS = ["materials", "shop"];
+
+const SEED = [
+  { id: 1, key: SHEDPRO_KEY, label: "ShedPro", kind: "shedpro", color: "#2cc0fd" },
+  { id: 2, key: BUILD_PARTNER_KEY, label: "Build partner", kind: "partner", color: "#7dce82" }
+];
+
+/* Same kind names the Shop calendar already uses, so a warning lines up with
+   the square the person is looking at. */
+function crewStageKind(item) {
+  if (item === "shop") return "shop";
+  if (item === "materials") return "materials";
+  if (item === "prep" || item === "gravel") return "prep";
+  if (item === "pour" || item === "concrete") return "pour";
+  if (item === "shed") return "shed";
+  return "other";
+}
+
+function isSiteItem(item) {
+  return SITE_ITEMS.indexOf(String(item || "")) !== -1;
+}
+
+function isShopItem(item) {
+  return SHOP_ITEMS.indexOf(String(item || "")) !== -1;
+}
+
+/* Calendar days a stage occupies. A 2-day install starting the 15th covers
+   the 15th and the 16th. */
+function daysOccupied(installDate, days) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(installDate || ""));
+  if (!m) return [];
+  const start = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const n = Number(days);
+  const span = Number.isFinite(n) && n > 0 ? Math.max(1, Math.ceil(n)) : 1;
+  const out = [];
+  for (let i = 0; i < span; i++) {
+    const d = new Date(start + i * 86400000);
+    const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(d.getUTCDate()).padStart(2, "0");
+    out.push(d.getUTCFullYear() + "-" + mm + "-" + dd);
+  }
+  return out;
+}
+
+/* Shop/materials always resolve to ShedPro. Site stages use the assignment,
+   defaulting to ShedPro when unassigned. */
+function effectiveCrewId(item, assignedCrewId, shedproId) {
+  if (isShopItem(item)) return shedproId;
+  return assignedCrewId != null ? Number(assignedCrewId) : shedproId;
+}
+
+/* Same-crew, same-day, same stage kind — the only conflict we warn about.
+   Two crews on the same day is allowed. A different stage on the same day
+   (install + pour) is allowed. ignoreSubmissionId skips the job being planned
+   so a re-plan is not a conflict with itself. */
+function findCrewConflicts(existing, candidate, opts = {}) {
+  const shedproId = opts.shedproId;
+  const ignoreSid = opts.ignoreSubmissionId != null ? Number(opts.ignoreSubmissionId) : null;
+  const ignoreInstallId = opts.ignoreInstallId != null ? Number(opts.ignoreInstallId) : null;
+  const candKind = crewStageKind(candidate.item);
+  if (candKind === "other") return [];
+  const candCrew = effectiveCrewId(candidate.item, candidate.assigned_crew_id, shedproId);
+  const candDays = new Set(daysOccupied(candidate.install_date, candidate.days));
+  const hits = [];
+  for (const ev of existing || []) {
+    if (ignoreSid != null && Number(ev.submission_id) === ignoreSid) continue;
+    if (ignoreInstallId != null && ev.id != null && Number(ev.id) === ignoreInstallId) continue;
+    if (crewStageKind(ev.item) !== candKind) continue;
+    const evCrew = effectiveCrewId(ev.item, ev.assigned_crew_id, shedproId);
+    if (Number(evCrew) !== Number(candCrew)) continue;
+    const overlap = daysOccupied(ev.install_date, ev.days).some((d) => candDays.has(d));
+    if (overlap) hits.push(ev);
+  }
+  return hits;
+}
+
+function conflictWarningText(hits, crewsById) {
+  if (!hits || !hits.length) return null;
+  const ev = hits[0];
+  const crew = crewsById && ev ? crewsById[effectiveCrewId(ev.item, ev.assigned_crew_id)] : null;
+  const who = (crew && crew.label) || "This crew";
+  const kind = crewStageKind(ev.item);
+  const label = kind === "shed" ? "install" : kind;
+  const n = hits.length;
+  return who + " already has " + (n === 1 ? "another " + label : n + " other " + label + "s") +
+    " on that day.";
+}
+
+/* ---------- SATURDAY-ONLY SECOND CREW ----------
+ *
+ * The build partner can only build on Saturdays (Nando, 3 Dec 2026), and has
+ * ONE job per Saturday: every Saturday is one open slot for a shed. ShedPro's
+ * own crew keeps the normal Monday-to-Friday availability and is untouched by
+ * any of this. Shop and materials days always stay ShedPro's (Mon-Fri), so a
+ * Saturday install gets its shop day on the Friday before and materials on the
+ * Thursday.
+ *
+ * Planning a partner job moves every on-site stage onto an open Saturday on
+ * its own. Typing a date by hand is still allowed (the owner can always
+ * override) but is flagged when it is not a Saturday or the slot is taken.
+ */
+const PARTNER_WORK_DAY = 6; // Saturday (Date#getUTCDay)
+
+function crewDayUtc(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCMonth() === Number(m[2]) - 1 ? d : null;
+}
+function crewIso(d) {
+  return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+}
+function crewShiftIso(iso, n) {
+  const d = crewDayUtc(iso);
+  return d ? crewIso(new Date(d.getTime() + n * 86400000)) : null;
+}
+const CREW_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function isSaturdayIso(iso) {
+  const d = crewDayUtc(iso);
+  return !!d && d.getUTCDay() === PARTNER_WORK_DAY;
+}
+function weekdayName(iso) {
+  const d = crewDayUtc(iso);
+  return d ? CREW_WEEKDAYS[d.getUTCDay()] : "";
+}
+/* The Saturday on or after the given day. */
+function saturdayOnOrAfter(iso) {
+  const d = crewDayUtc(iso);
+  if (!d) return null;
+  return crewIso(new Date(d.getTime() + ((PARTNER_WORK_DAY - d.getUTCDay() + 7) % 7) * 86400000));
+}
+function isSaturdayOnlyCrew(crew) {
+  return !!crew && crew.kind === "partner";
+}
+/* The days of a stage that are not Saturdays. */
+function nonSaturdayDays(installDate, days) {
+  return daysOccupied(installDate, days).filter((d) => !isSaturdayIso(d));
+}
+
+/* Plan a build for the Saturday-only crew from one date. The anchor is moved to
+   the next Saturday (on or after it) whose slot is free, then everything hangs
+   off it:
+     concrete  prep the Saturday before the pour, pour, install the Saturday
+               after (7 days: the same cure the ShedPro plan uses)
+     gravel    pad and install on the same Saturday (one slot, one day)
+     none      install on the Saturday
+   Shop = the Friday before the install, materials = the Thursday before it.
+   takenSaturdays: ISO days the partner already has a job on (other jobs). */
+function planPartnerBuild(anchorISO, opts = {}) {
+  const first = saturdayOnOrAfter(anchorISO);
+  if (!first) return null;
+  const kind = opts.foundation || "none";
+  const taken = opts.takenSaturdays instanceof Set ? opts.takenSaturdays : new Set(opts.takenSaturdays || []);
+  const st = (item, date, days) => ({ item, install_date: date, days });
+  const build = (sat) => {
+    if (kind === "concrete") {
+      const install = crewShiftIso(sat, 7);
+      return {
+        site: [st("prep", crewShiftIso(sat, -7), 1), st("pour", sat, 1), st("shed", install, 1)],
+        install,
+        before: (shop) => shop
+      };
+    }
+    if (kind === "gravel") return { site: [st("gravel", sat, 1), st("shed", sat, 1)], install: sat };
+    return { site: [st("shed", sat, 1)], install: sat };
+  };
+  let sat = first;
+  let skipped = 0;
+  for (let i = 0; i < 104; i++) {
+    const b = build(sat);
+    const days = b.site.map((x) => x.install_date);
+    if (!days.some((d) => taken.has(d))) {
+      const shop = crewShiftIso(b.install, -1);
+      const materials = crewShiftIso(b.install, -2);
+      const stages = [st("materials", materials, 1), st("shop", shop, 1)]
+        .concat(b.site)
+        .sort((x, y) => (x.install_date < y.install_date ? -1 : x.install_date > y.install_date ? 1 : 0));
+      return { stages, skipped_saturdays: skipped, first_saturday: first };
+    }
+    sat = crewShiftIso(sat, 7);
+    skipped++;
+  }
+  return null;
+}
+
+/* Days (any site stage) the partner is already booked, excluding one job. */
+function partnerBookedDays(events, opts = {}) {
+  const partnerId = opts.partnerId;
+  const ignoreSid = opts.ignoreSubmissionId != null ? Number(opts.ignoreSubmissionId) : null;
+  const out = new Map();
+  for (const ev of events || []) {
+    if (!isSiteItem(ev.item)) continue;
+    if (ignoreSid != null && Number(ev.submission_id) === ignoreSid) continue;
+    const cid = effectiveCrewId(ev.item, ev.assigned_crew_id, opts.shedproId);
+    if (Number(cid) !== Number(partnerId)) continue;
+    for (const d of daysOccupied(ev.install_date, ev.days)) {
+      if (!out.has(d)) out.set(d, []);
+      out.get(d).push(ev);
+    }
+  }
+  return out;
+}
+
+/* Open / taken Saturdays for the second crew, `weeks` of them starting at the
+   first Saturday on or after `from`. */
+function saturdaySlots(events, opts = {}) {
+  const start = saturdayOnOrAfter(opts.from);
+  if (!start) return [];
+  const weeks = Math.max(1, Math.min(Number(opts.weeks) || 12, 104));
+  const booked = partnerBookedDays(events, { partnerId: opts.partnerId, shedproId: opts.shedproId });
+  const out = [];
+  for (let i = 0; i < weeks; i++) {
+    const date = crewShiftIso(start, i * 7);
+    const hits = booked.get(date) || [];
+    out.push({
+      date,
+      open: hits.length === 0,
+      taken_by: hits.map((h) => ({ submission_id: h.submission_id, item: h.item }))
+    });
+  }
+  return out;
+}
+
+/* Strip money from the shop-order / quote payload a builder or build partner
+   receives. Config and what is being built stay; prices, redlines, costs,
+   adjustments, payments and invoices do not. */
+function shopOrderWithoutPrices(payload) {
+  if (!payload || typeof payload !== "object") return payload;
+  const sub = payload.submission ? { ...payload.submission } : null;
+  const customer = payload.customer ? { ...payload.customer } : null;
+  if (sub) {
+    delete sub.adjustment_list;
+    delete sub.adjustments;
+    delete sub.price_adjustment;
+    delete sub.adjustment_note;
+    delete sub.card_fee_percent;
+    delete sub.quoted_price;
+    delete sub.quotedPrice;
+    if (sub.details) {
+      try {
+        const d = typeof sub.details === "string" ? JSON.parse(sub.details) : { ...sub.details };
+        const safe = {};
+        if (d.config) safe.config = d.config;
+        if (d.design) safe.design = d.design;
+        if (d.saved_design_id) safe.saved_design_id = d.saved_design_id;
+        if (d.colorNames) safe.colorNames = d.colorNames;
+        if (d.colors) safe.colors = d.colors;
+        sub.details = JSON.stringify(safe);
+      } catch (e) {
+        sub.details = "{}";
+      }
+    }
+  }
+  if (customer) {
+    delete customer.stripe_customer_id;
+    delete customer.total;
+    delete customer.balance;
+  }
+  return { submission: sub, customer };
+}
+
+const MONEY_RE = /quotedPrice|quoted_price|"price"|redline|adjustment|margin|subtotal|tax|deposit|invoice|payment|cost|retail|sellPrice/i;
+function payloadHasMoney(obj) {
+  try { return MONEY_RE.test(JSON.stringify(obj)); } catch (e) { return false; }
+}
+
+/* ---------- D1 helpers ---------- */
+
+const crewTablesEnsured = new WeakSet();
+
+async function ensureCrewTables(env) {
+  if (!env || !env.DB || crewTablesEnsured.has(env.DB)) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS build_crews (
+       id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE,
+       label TEXT NOT NULL, kind TEXT NOT NULL, color TEXT, created_at TEXT NOT NULL)`
+  ).run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS job_crew_assignments (
+       submission_id INTEGER PRIMARY KEY, crew_id INTEGER NOT NULL,
+       assigned_at TEXT NOT NULL, assigned_by TEXT)`
+  ).run();
+  try { await env.DB.prepare("ALTER TABLE portal_users ADD COLUMN crew_id INTEGER").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE job_assignments ADD COLUMN crew_id INTEGER").run(); } catch (e) {}
+  const now = "2026-11-30T00:00:00Z";
+  for (const c of SEED) {
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO build_crews (id, key, label, kind, color, created_at) VALUES (?,?,?,?,?,?)"
+    ).bind(c.id, c.key, c.label, c.kind, c.color, now).run();
+  }
+  crewTablesEnsured.add(env.DB);
+}
+
+async function listCrews(env) {
+  await ensureCrewTables(env);
+  const { results } = await env.DB.prepare(
+    "SELECT id, key, label, kind, color FROM build_crews ORDER BY id"
+  ).all();
+  return results || [];
+}
+
+async function crewMap(env) {
+  const list = await listCrews(env);
+  const byId = {}, byKey = {};
+  for (const c of list) { byId[c.id] = c; byKey[c.key] = c; }
+  return { list, byId, byKey, shedpro: byKey[SHEDPRO_KEY] || list[0] };
+}
+
+async function assignedCrewId(env, submissionId) {
+  await ensureCrewTables(env);
+  const row = await env.DB.prepare(
+    "SELECT crew_id FROM job_crew_assignments WHERE submission_id=?"
+  ).bind(Number(submissionId)).first();
+  return row && row.crew_id != null ? Number(row.crew_id) : null;
+}
+
+async function setJobCrew(env, submissionId, crewId, assignedBy) {
+  await ensureCrewTables(env);
+  const sid = Number(submissionId);
+  const sub = await env.DB.prepare("SELECT id, status FROM submissions WHERE id=?").bind(sid).first();
+  if (!sub) return { error: "no such order", status: 404 };
+  if (sub.status !== "won") return { error: "Assign a build partner only once the job is won", status: 409 };
+  const { byId, shedpro } = await crewMap(env);
+  /* ShedPro (default) is stored as no row, so existing jobs stay unassigned
+     and still count as Nando's crew. */
+  if (crewId == null || Number(crewId) === Number(shedpro.id)) {
+    await env.DB.prepare("DELETE FROM job_crew_assignments WHERE submission_id=?").bind(sid).run();
+    return { ok: true, submission_id: sid, crew_id: null, crew: shedpro };
+  }
+  const crew = byId[Number(crewId)];
+  if (!crew) return { error: "Unknown crew", status: 400 };
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO job_crew_assignments (submission_id, crew_id, assigned_at, assigned_by)
+     VALUES (?,?,?,?)
+     ON CONFLICT(submission_id) DO UPDATE SET
+       crew_id=excluded.crew_id, assigned_at=excluded.assigned_at, assigned_by=excluded.assigned_by`
+  ).bind(sid, Number(crewId), now, assignedBy || null).run();
+  return { ok: true, submission_id: sid, crew_id: Number(crewId), crew };
+}
+
+async function assignmentOf(env, submissionId) {
+  const { shedpro, byId } = await crewMap(env);
+  const cid = await assignedCrewId(env, submissionId);
+  const crew = cid != null && byId[cid] ? byId[cid] : shedpro;
+  return { crew_id: cid, crew, defaulted: cid == null };
+}
+
+/* Load every won-order install in a date window, with assigned crew (null =
+   ShedPro). Used by the Shop calendar and by conflict checks. */
+async function scheduleEvents(env, { from, to } = {}) {
+  await ensureCrewTables(env);
+  const where = ["s.status = 'won'"];
+  const args = [];
+  if (from) { where.push("i.install_date >= ?"); args.push(from); }
+  if (to) { where.push("i.install_date <= ?"); args.push(to); }
+  const sql =
+    `SELECT i.id, i.submission_id, i.item, i.install_date, i.days,
+            a.crew_id AS assigned_crew_id
+     FROM installs i
+     JOIN submissions s ON i.submission_id = s.id
+     LEFT JOIN job_crew_assignments a ON a.submission_id = i.submission_id
+     WHERE ` + where.join(" AND ");
+  const { results } = await env.DB.prepare(sql).bind(...args).all();
+  return results || [];
+}
+
+async function warningsForStages(env, submissionId, stages) {
+  if (!stages || !stages.length) return [];
+  const { shedpro, byId } = await crewMap(env);
+  const assigned = await assignedCrewId(env, submissionId);
+  const existing = await scheduleEvents(env);
+  const warnings = [];
+  for (const st of stages) {
+    const crewId = effectiveCrewId(st.item, assigned, shedpro.id);
+    const crew = byId[crewId] || shedpro;
+    if (isSaturdayOnlyCrew(crew) && isSiteItem(st.item)) {
+      const off = nonSaturdayDays(st.install_date, st.days);
+      if (off.length) {
+        warnings.push({
+          kind: "not_saturday", item: st.item, install_date: st.install_date, crew_id: crewId,
+          message: crew.label + " only builds on Saturdays, and " + off[0] + " is a " + weekdayName(off[0]) + "."
+        });
+      }
+      const booked = partnerBookedDays(existing, { partnerId: crewId, shedproId: shedpro.id, ignoreSubmissionId: submissionId });
+      const taken = daysOccupied(st.install_date, st.days).filter((d) => booked.has(d));
+      if (taken.length) {
+        warnings.push({
+          kind: "slot_taken", item: st.item, install_date: st.install_date, crew_id: crewId,
+          message: "The " + crew.label + " Saturday slot on " + taken[0] + " is already taken.",
+          conflicts_with: booked.get(taken[0]).map((h) => ({
+            id: h.id, submission_id: h.submission_id, item: h.item, install_date: h.install_date
+          }))
+        });
+      }
+      continue;
+    }
+    const cand = { item: st.item, install_date: st.install_date, days: st.days, assigned_crew_id: assigned };
+    const hits = findCrewConflicts(existing, cand, { shedproId: shedpro.id, ignoreSubmissionId: submissionId });
+    if (!hits.length) continue;
+    warnings.push({
+      kind: "double_book",
+      item: st.item,
+      install_date: st.install_date,
+      crew_id: crewId,
+      message: conflictWarningText(hits, byId),
+      conflicts_with: hits.map((h) => ({
+        id: h.id, submission_id: h.submission_id, item: h.item, install_date: h.install_date
+      }))
+    });
+  }
+  return warnings;
+}
+
+/* Everything the partner Saturday planner needs for one job: free Saturdays
+   (other jobs' site stages excluded). */
+async function partnerTakenDays(env, submissionId) {
+  const { shedpro, list } = await crewMap(env);
+  const partner = list.find((c) => c.kind === "partner");
+  if (!partner) return new Set();
+  const existing = await scheduleEvents(env);
+  return new Set(partnerBookedDays(existing, { partnerId: partner.id, shedproId: shedpro.id, ignoreSubmissionId: submissionId }).keys());
+}
+
+async function openSaturdaySlots(env, { from, weeks } = {}) {
+  const { shedpro, list } = await crewMap(env);
+  const partner = list.find((c) => c.kind === "partner");
+  if (!partner) return { crew: null, slots: [] };
+  const existing = await scheduleEvents(env);
+  return { crew: partner, slots: saturdaySlots(existing, { from, weeks, partnerId: partner.id, shedproId: shedpro.id }) };
+}
+
+/* Annotate calendar rows with the effective crew and a same-crew conflict flag. */
+function annotateSchedule(installs, crews) {
+  const shedpro = crews.shedpro;
+  const byId = crews.byId;
+  const slim = (installs || []).map((r) => ({
+    id: r.id,
+    submission_id: r.submission_id,
+    item: r.item,
+    install_date: r.install_date,
+    days: r.days,
+    assigned_crew_id: r.assigned_crew_id != null ? r.assigned_crew_id : (r.crew_id != null ? r.crew_id : null)
+  }));
+  const partner = (crews.list || []).find((c) => c.kind === "partner");
+  return (installs || []).map((r, idx) => {
+    const assigned = slim[idx].assigned_crew_id;
+    const eid = effectiveCrewId(r.item, assigned, shedpro.id);
+    const crew = byId[eid] || shedpro;
+    let hits, message = null, offSaturday = false;
+    if (isSaturdayOnlyCrew(crew) && isSiteItem(r.item)) {
+      /* The second crew: one job per Saturday, and Saturdays only. */
+      const booked = partnerBookedDays(slim, { partnerId: crew.id, shedproId: shedpro.id });
+      hits = [];
+      for (const d of daysOccupied(r.install_date, r.days)) {
+        for (const h of booked.get(d) || []) if (Number(h.id) !== Number(r.id) && Number(h.submission_id) !== Number(r.submission_id)) hits.push(h);
+      }
+      offSaturday = nonSaturdayDays(r.install_date, r.days).length > 0;
+      if (hits.length) message = crew.label + " Saturday slot is already taken by another job.";
+      else if (offSaturday) message = crew.label + " only builds on Saturdays.";
+    } else {
+      hits = findCrewConflicts(slim, slim[idx], { shedproId: shedpro.id, ignoreInstallId: r.id });
+      if (hits.length) message = (crew.label || "This crew") + " already has another " +
+        (crewStageKind(r.item) === "shed" ? "install" : crewStageKind(r.item)) + " on this day.";
+    }
+    return {
+      ...r,
+      assigned_crew_id: assigned,
+      crew_id: crew.id,
+      crew_key: crew.key,
+      crew_label: crew.label,
+      crew_color: crew.color,
+      crew_kind: crew.kind,
+      conflict: hits.length > 0 || offSaturday,
+      conflict_message: message,
+      off_saturday: offSaturday
+    };
+  });
+}
+
+function partnerSiteInstalls(installs) {
+  return (installs || []).filter((i) => isSiteItem(i.item));
+}
+
+function isBuildPartnerRole(role) {
+  return role === "build_partner";
+}
+
+function isBuilderLikeRole(role) {
+  return role === "builder" || role === "build_partner";
+}
+
+// ---- end inlined crews.js ----
+
+// ---- inlined from worker/scheduling.js by build-bundle.mjs — do not edit below by hand ----
+/* SCHEDULING A CUSTOMER — consult or build — from the customer/lead record.
+ *
+ * One control beside the status and temperature badges books either a consult
+ * (a date and time to talk, stored here) or a build (the existing planner,
+ * crews.js Saturday rule included). Booking either one does two things to the
+ * customer, automatically and nothing else:
+ *
+ *   status       -> "scheduled"   only from an open pre-sale status
+ *                                 (new / contacted / quoted / dormant).
+ *                                 Won, lost, replaced and already-scheduled
+ *                                 orders are never touched, so a paid job or a
+ *                                 closed lead is not pulled back into the
+ *                                 pipeline by a calendar entry.
+ *   temperature  -> "hot"         the pinned override on the customer. Never
+ *                                 applied to a lost lead. The revisit date and
+ *                                 every other field are left alone.
+ *
+ * Nothing is ever downgraded automatically: a cancelled or finished consult
+ * leaves the customer as it found them (status "scheduled" stays until the
+ * owner moves it).
+ *
+ * No email, text or calendar invite is sent by any of this.
+ */
+
+
+const SCHEDULED_STATUS = "scheduled";
+/* Statuses a booking is allowed to move to "scheduled". */
+const SCHEDULABLE_FROM = ["new", "contacted", "quoted", "dormant"];
+/* Closed: no status or temperature change at all. */
+const CLOSED_STATUSES = ["lost"];
+const DEFAULT_CONSULT_MINUTES = 30;
+
+/* What a booking does to a submission's status (null = leave it). */
+function statusAfterScheduling(status) {
+  return SCHEDULABLE_FROM.indexOf(String(status || "")) !== -1 ? SCHEDULED_STATUS : null;
+}
+
+const consultTableReady = new WeakSet();
+async function ensureConsultTable(env) {
+  if (!env || !env.DB || consultTableReady.has(env.DB)) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS consultations (
+       id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, submission_id INTEGER,
+       scheduled_date TEXT NOT NULL, scheduled_time TEXT NOT NULL, duration_minutes INTEGER NOT NULL,
+       notes TEXT, status TEXT NOT NULL DEFAULT 'scheduled', created_at TEXT NOT NULL, created_by TEXT)`
+  ).run();
+  consultTableReady.add(env.DB);
+}
+
+async function ensureCustomerTemp(env) {
+  const { results } = await env.DB.prepare("PRAGMA table_info(customers)").all();
+  const have = new Set((results || []).map((r) => r.name));
+  if (!have.has("temp_override")) await env.DB.prepare("ALTER TABLE customers ADD COLUMN temp_override TEXT").run();
+  if (!have.has("follow_up_at")) await env.DB.prepare("ALTER TABLE customers ADD COLUMN follow_up_at TEXT").run();
+}
+
+/* Apply the booking's side effects. Returns what it did, so the response (and
+   the owner) can see exactly which of the two changed and why not. */
+async function markCustomerScheduled(env, { customerId, submissionId } = {}) {
+  const out = { status: null, status_changed: false, temperature_set: false, skipped: null };
+  if (!customerId) { out.skipped = "no customer"; return out; }
+  await ensureCustomerTemp(env);
+  let sub = null;
+  if (submissionId) {
+    sub = await env.DB.prepare("SELECT id, status FROM submissions WHERE id=? AND customer_id=?")
+      .bind(Number(submissionId), Number(customerId)).first();
+  }
+  if (!sub) {
+    sub = await env.DB.prepare(
+      "SELECT id, status FROM submissions WHERE customer_id=? AND status != 'superseded' ORDER BY created_at DESC, id DESC LIMIT 1"
+    ).bind(Number(customerId)).first();
+  }
+  out.status = sub ? sub.status : null;
+  out.submission_id = sub ? sub.id : null;
+  if (sub && CLOSED_STATUSES.indexOf(sub.status) !== -1) {
+    out.skipped = "closed (" + sub.status + "): status and temperature left alone";
+    return out;
+  }
+  const next = sub ? statusAfterScheduling(sub.status) : null;
+  if (next) {
+    await ensureStatusChangedColumn(env.DB);
+    await env.DB.prepare("UPDATE submissions SET status=?, status_changed_at=? WHERE id=? AND status=?")
+      .bind(next, new Date().toISOString(), sub.id, sub.status).run();
+    out.status = next;
+    out.status_changed = true;
+  } else if (sub && sub.status === "won") {
+    out.skipped = "won: status kept";
+  }
+  const cust = await env.DB.prepare("SELECT temp_override FROM customers WHERE id=?").bind(Number(customerId)).first();
+  if (cust && cust.temp_override !== "hot") {
+    await env.DB.prepare("UPDATE customers SET temp_override='hot', updated_at=? WHERE id=?")
+      .bind(new Date().toISOString(), Number(customerId)).run();
+    out.temperature_set = true;
+  }
+  out.temperature = "hot";
+  return out;
+}
+
+function parseConsultInput(body) {
+  const date = String((body && body.date) || "").trim();
+  const time = String((body && body.time) || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date + "T00:00:00Z"))) return { error: "date must be YYYY-MM-DD" };
+  const m = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return { error: "time must be HH:MM (24-hour)" };
+  const dur = body.duration_minutes != null && body.duration_minutes !== "" ? Math.round(Number(body.duration_minutes)) : DEFAULT_CONSULT_MINUTES;
+  if (!Number.isFinite(dur) || dur < 5 || dur > 480) return { error: "duration_minutes must be 5 to 480" };
+  return {
+    date, time: String(Number(m[1])).padStart(2, "0") + ":" + m[2], duration: dur,
+    notes: String((body && body.notes) || "").trim().slice(0, 1000) || null
+  };
+}
+
+function minutesOf(t) { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; }
+
+async function listCustomerConsults(env, customerId) {
+  await ensureConsultTable(env);
+  const { results } = await env.DB.prepare(
+    "SELECT id, customer_id, submission_id, scheduled_date, scheduled_time, duration_minutes, notes, status, created_at, created_by " +
+    "FROM consultations WHERE customer_id=? ORDER BY scheduled_date DESC, scheduled_time DESC LIMIT 50"
+  ).bind(Number(customerId)).all();
+  return results || [];
+}
+
+/* Another scheduled consult overlapping this slot (any customer). */
+async function consultOverlaps(env, date, time, duration, ignoreId) {
+  await ensureConsultTable(env);
+  const { results } = await env.DB.prepare(
+    "SELECT c.id, c.customer_id, c.scheduled_time, c.duration_minutes, cu.name FROM consultations c LEFT JOIN customers cu ON cu.id=c.customer_id " +
+    "WHERE c.scheduled_date=? AND c.status='scheduled'"
+  ).bind(date).all();
+  const a0 = minutesOf(time), a1 = a0 + duration;
+  return (results || []).filter((r) => Number(r.id) !== Number(ignoreId) &&
+    minutesOf(r.scheduled_time) < a1 && a0 < minutesOf(r.scheduled_time) + Number(r.duration_minutes));
+}
+
+async function createConsult(env, customerId, body, who) {
+  const cust = await env.DB.prepare("SELECT id FROM customers WHERE id=?").bind(Number(customerId)).first();
+  if (!cust) return { error: "Not found", status: 404 };
+  const p = parseConsultInput(body);
+  if (p.error) return { error: p.error, status: 400 };
+  await ensureConsultTable(env);
+  const target = await env.DB.prepare(
+    "SELECT id FROM submissions WHERE customer_id=? AND status != 'superseded' ORDER BY created_at DESC, id DESC LIMIT 1"
+  ).bind(Number(customerId)).first();
+  const overlaps = await consultOverlaps(env, p.date, p.time, p.duration);
+  const res = await env.DB.prepare(
+    "INSERT INTO consultations (customer_id, submission_id, scheduled_date, scheduled_time, duration_minutes, notes, status, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,?)"
+  ).bind(Number(customerId), target ? target.id : null, p.date, p.time, p.duration, p.notes, "scheduled", new Date().toISOString(), who || null).run();
+  const marked = await markCustomerScheduled(env, { customerId, submissionId: target && target.id });
+  return {
+    ok: true, id: res.meta.last_row_id,
+    consult: { id: res.meta.last_row_id, scheduled_date: p.date, scheduled_time: p.time, duration_minutes: p.duration, notes: p.notes, status: "scheduled" },
+    marked,
+    warnings: overlaps.map((o) => ({ kind: "consult_overlap", message: (o.name || "Another customer") + " already has a consult at " + o.scheduled_time + " that day." }))
+  };
+}
+
+async function cancelConsult(env, consultId) {
+  await ensureConsultTable(env);
+  const row = await env.DB.prepare("SELECT id, status FROM consultations WHERE id=?").bind(Number(consultId)).first();
+  if (!row) return { error: "Not found", status: 404 };
+  await env.DB.prepare("UPDATE consultations SET status='cancelled' WHERE id=?").bind(Number(consultId)).run();
+  /* Deliberately no status/temperature change: nothing is downgraded by hand-off. */
+  return { ok: true, id: Number(consultId), status: "cancelled" };
+}
+
+/* What the customer-record control needs in one call. */
+async function customerSchedulingView(env, customerId, deps) {
+  const cust = await env.DB.prepare("SELECT id, temp_override FROM customers WHERE id=?").bind(Number(customerId)).first();
+  if (!cust) return { error: "Not found", status: 404 };
+  const consults = await listCustomerConsults(env, customerId);
+  const sub = await env.DB.prepare(
+    "SELECT id, status FROM submissions WHERE customer_id=? AND status != 'superseded' ORDER BY created_at DESC, id DESC LIMIT 1"
+  ).bind(Number(customerId)).first();
+  let builds = [];
+  let crew = null;
+  if (sub) {
+    try {
+      const { results } = await env.DB.prepare(
+        "SELECT id, item, install_date, days FROM installs WHERE submission_id=? ORDER BY install_date"
+      ).bind(sub.id).all();
+      builds = results || [];
+    } catch (e) { builds = []; }
+    if (deps && deps.assignmentOf) {
+      try { const a = await deps.assignmentOf(env, sub.id); crew = a && a.crew ? { id: a.crew.id, key: a.crew.key, label: a.crew.label, kind: a.crew.kind } : null; } catch (e) {}
+    }
+  }
+  return {
+    customer_id: cust.id, submission_id: sub ? sub.id : null, status: sub ? sub.status : null,
+    temperature: cust.temp_override || null, consults, installs: builds, crew,
+    can_plan_build: !!sub && sub.status === "won",
+    default_consult_minutes: DEFAULT_CONSULT_MINUTES
+  };
+}
+
+// ---- end inlined scheduling.js ----
+
 // ---- inlined from worker/portals.js by build-bundle.mjs — do not edit below by hand ----
 /* ROLE PORTALS — sales, builder, customer on the live ShedPro CRM data.
  *
@@ -13848,12 +14556,16 @@ async function listPartnerActivity(env, team, { limit = 60 } = {}) {
  *              403. Owner/admin is unchanged.
  *  builder  -> /portal/builder/*: only jobs assigned to them; clock in/out,
  *              expense photos, notes, install-date changes / delays.
+ *  build_partner -> same portal, but only jobs assigned to their crew, and
+ *              only on-site stages (prep/pour/gravel/install). No shop or
+ *              materials, no prices or payments, no other crews' jobs.
  *  customer -> /portal/customer/*: only their own won order, and only once a
  *              deposit is on it. Agreement, progress, warranties. Nothing else.
  */
 
 
-const PORTAL_ROLES = ["sales", "builder", "customer", "partner"];
+
+const PORTAL_ROLES = ["sales", "builder", "customer", "partner", "build_partner"];
 
 /* PARTNER SALES TEAMS — outside companies that help sell sheds.
  *
@@ -13976,6 +14688,7 @@ async function ensurePortalTables(env) {
   for (const c of ["shared_team TEXT", "shared_at TEXT", "temp_override TEXT", "follow_up_at TEXT"]) {
     try { await env.DB.prepare("ALTER TABLE customers ADD COLUMN " + c).run(); } catch (e) {}
   }
+  await ensureCrewTables(env);
   ensured.add(env.DB);
 }
 
@@ -13994,6 +14707,8 @@ const SALES_ALLOW = [
   ["POST", `^/admin/invoices$`], ["POST", `^/admin/invoices/${N}/sync$`],
   ["POST", `^/admin/customers/${N}/payments$`],
   ["GET", `^/admin/customers/${N}/incentives$`],
+  ["GET", `^/admin/customers/${N}/scheduling$`], ["POST", `^/admin/customers/${N}/consults$`],
+  ["POST", `^/admin/consults/${N}/cancel$`], ["GET", `^/admin/crew-slots$`],
   ["POST", `^/admin/customers/${N}/incentives/(preview|apply|request)$`]
 ].map(([m, r]) => [m, new RegExp(r)]);
 function salesMayUse(method, path) {
@@ -14226,7 +14941,7 @@ async function handlePortal(request, env, origin, path, deps) {
   if (path === "/portal/users") {
     if (!(await deps.requireAdmin(request, env))) return json({ error: "Unauthorized" }, 401, origin);
     if (method === "GET") {
-      const { results } = await env.DB.prepare("SELECT id, role, login, name, customer_id, disabled_at, created_at, needs_password, auto_created_at, sales_team FROM portal_users ORDER BY id").all();
+      const { results } = await env.DB.prepare("SELECT id, role, login, name, customer_id, disabled_at, created_at, needs_password, auto_created_at, sales_team, crew_id FROM portal_users ORDER BY id").all();
       return json({ users: results || [] }, 200, origin);
     }
     if (method === "POST") {
@@ -14237,6 +14952,14 @@ async function handlePortal(request, env, origin, path, deps) {
       let customerId = null;
       const team = role === "partner" ? String(b.sales_team || "") : null;
       if (role === "partner" && !SALES_TEAMS[team]) return json({ error: "sales_team required" }, 400, origin);
+      let crewId = null;
+      if (role === "build_partner") {
+        await ensureCrewTables(env);
+        const crews = await listCrews(env);
+        const partner = crews.find((c) => c.kind === "partner");
+        if (!partner) return json({ error: "No build partner crew is set up" }, 500, origin);
+        crewId = partner.id;
+      }
       if (role === "customer") {
         customerId = Number(b.customer_id) || null;
         const c = customerId && await env.DB.prepare("SELECT id FROM customers WHERE id = ?").bind(customerId).first();
@@ -14246,8 +14969,8 @@ async function handlePortal(request, env, origin, path, deps) {
       }
       const { password, password_source } = role === "customer" ? await customerPassword(env, customerId) : { password: generatePassword(), password_source: "random" };
       try {
-        await env.DB.prepare("INSERT INTO portal_users (role, login, name, pass_hash, customer_id, created_at, sales_team) VALUES (?,?,?,?,?,?,?)")
-          .bind(role, login, String(b.name || "").slice(0, 80), await hashPassword(password), customerId, now(), team).run();
+        await env.DB.prepare("INSERT INTO portal_users (role, login, name, pass_hash, customer_id, created_at, sales_team, crew_id) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(role, login, String(b.name || "").slice(0, 80), await hashPassword(password), customerId, now(), team, crewId).run();
       } catch (e) { return json({ error: "Login already exists" }, 409, origin); }
       /* The ONLY time the password exists in the clear. */
       return json({ ok: true, role, login, password, password_source }, 200, origin);
@@ -14343,6 +15066,25 @@ async function handlePortal(request, env, origin, path, deps) {
       await env.DB.prepare("INSERT INTO job_assignments (submission_id, builder_id, assigned_at, assigned_by) VALUES (?,?,?,?) ON CONFLICT(submission_id) DO UPDATE SET builder_id=excluded.builder_id, assigned_at=excluded.assigned_at, assigned_by=excluded.assigned_by")
         .bind(sid, bu.id, now(), sess ? sess.name || "sales" : "owner").run();
       return json({ ok: true }, 200, origin);
+    }
+  }
+
+  // ---------- sales/admin: build partner crew assignment (won orders only) ----------
+  if (path === "/portal/crews" && method === "GET" && (role === "sales" || isAdmin)) {
+    return json({ crews: await listCrews(env) }, 200, origin);
+  }
+  const cm = path.match(/^\/portal\/jobs\/(\d+)\/crew$/);
+  if (cm && (role === "sales" || isAdmin)) {
+    const sid = Number(cm[1]);
+    if (method === "GET") {
+      const a = await assignmentOf(env, sid);
+      return json({ submission_id: sid, crew_id: a.crew_id, crew: a.crew, defaulted: a.defaulted }, 200, origin);
+    }
+    if (method === "POST") {
+      const b = await body();
+      const crewId = b.crew_id == null || b.crew_id === "" ? null : Number(b.crew_id);
+      const out = await setJobCrew(env, sid, crewId, sess ? sess.name || "sales" : "owner");
+      return json(out.error ? out : out, out.error ? (out.status || 400) : 200, origin);
     }
   }
 
@@ -14527,7 +15269,7 @@ async function handlePortal(request, env, origin, path, deps) {
       }
 
       if (action === "status") {
-        const PARTNER_STATUSES = ["new", "contacted", "quoted", "dormant", "won", "lost"];
+        const PARTNER_STATUSES = ["new", "contacted", "quoted", "scheduled", "dormant", "won", "lost"];
         const status = String(b.status || "").toLowerCase().trim();
         if (PARTNER_STATUSES.indexOf(status) === -1) return json({ error: "Invalid status" }, 400, origin);
         let sid = Number(b.submission_id || b.id);
@@ -14585,46 +15327,74 @@ async function handlePortal(request, env, origin, path, deps) {
     return json({ error: "Not found" }, 404, origin);
   }
 
-  // ---------- builder ----------
+  // ---------- builder / build partner ----------
   if (path.startsWith("/portal/builder/")) {
-    if (role !== "builder") return json({ error: "Forbidden" }, 403, origin);
+    if (!isBuilderLikeRole(role)) return json({ error: "Forbidden" }, 403, origin);
     const uid = sess.uid;
+    const pu = await env.DB.prepare("SELECT id, role, crew_id FROM portal_users WHERE id=? AND disabled_at IS NULL").bind(uid).first();
+    const partnerCrew = role === "build_partner" || (pu && pu.role === "build_partner");
+    const crewId = pu && pu.crew_id != null ? Number(pu.crew_id) : null;
+    const jobMineSql = partnerCrew
+      ? "SELECT 1 AS ok FROM job_crew_assignments a JOIN submissions s ON s.id=a.submission_id WHERE a.submission_id=? AND a.crew_id=? AND s.status='won'"
+      : "SELECT 1 AS ok FROM job_assignments j JOIN submissions s ON s.id=j.submission_id WHERE j.submission_id=? AND j.builder_id=? AND s.status='won'";
+    const jobMineArg = partnerCrew ? crewId : uid;
+    async function isMine(sid) {
+      if (partnerCrew && !crewId) return null;
+      return env.DB.prepare(jobMineSql).bind(sid, jobMineArg).first();
+    }
     if (path === "/portal/builder/jobs" && method === "GET") {
-      const { results } = await env.DB.prepare(
-        `SELECT s.id, s.details, c.name AS customer_name, c.address, c.city, c.phone
-         FROM job_assignments j JOIN submissions s ON s.id=j.submission_id JOIN customers c ON c.id=s.customer_id
-         WHERE j.builder_id=? AND s.status='won' ORDER BY s.id DESC`).bind(uid).all();
+      let results;
+      if (partnerCrew) {
+        if (!crewId) return json({ jobs: [], crew: "Build partner" }, 200, origin);
+        results = (await env.DB.prepare(
+          `SELECT s.id, s.details, c.name AS customer_name, c.address, c.city, c.phone, c.email
+           FROM job_crew_assignments a JOIN submissions s ON s.id=a.submission_id JOIN customers c ON c.id=s.customer_id
+           WHERE a.crew_id=? AND s.status='won' ORDER BY s.id DESC`).bind(crewId).all()).results;
+      } else {
+        results = (await env.DB.prepare(
+          `SELECT s.id, s.details, c.name AS customer_name, c.address, c.city, c.phone
+           FROM job_assignments j JOIN submissions s ON s.id=j.submission_id JOIN customers c ON c.id=s.customer_id
+           WHERE j.builder_id=? AND s.status='won' ORDER BY s.id DESC`).bind(uid).all()).results;
+      }
       const jobs = [];
       for (const r of results || []) {
         let d = {}; try { d = JSON.parse(r.details) || {}; } catch (e) {}
-        const inst = (await env.DB.prepare("SELECT id, item, install_date, days, note, done_at FROM installs WHERE submission_id=? ORDER BY install_date").bind(r.id).all()).results || [];
+        let inst = (await env.DB.prepare("SELECT id, item, install_date, days, note, done_at FROM installs WHERE submission_id=? ORDER BY install_date").bind(r.id).all()).results || [];
+        if (partnerCrew) inst = partnerSiteInstalls(inst);
         const open = await env.DB.prepare("SELECT id, clock_in FROM time_entries WHERE submission_id=? AND builder_id=? AND clock_out IS NULL").bind(r.id, uid).first();
         const notes = (await env.DB.prepare("SELECT id, author, role, text, created_at FROM job_notes WHERE submission_id=? ORDER BY id DESC LIMIT 20").bind(r.id).all()).results || [];
-        const exps = (await env.DB.prepare("SELECT id, amount, note, created_at, photo IS NOT NULL AS has_photo FROM job_expenses WHERE submission_id=? AND builder_id=? ORDER BY id DESC").bind(r.id, uid).all()).results || [];
+        const exps = partnerCrew ? [] : ((await env.DB.prepare("SELECT id, amount, note, created_at, photo IS NOT NULL AS has_photo FROM job_expenses WHERE submission_id=? AND builder_id=? ORDER BY id DESC").bind(r.id, uid).all()).results || []);
         /* Build info only: NO price, redline cost, payments or pipeline. */
         jobs.push({ id: r.id, customer: r.customer_name, address: [r.address, r.city].filter(Boolean).join(", "), phone: r.phone,
+          email: partnerCrew ? (r.email || null) : undefined,
           summary: deps.configSummary ? deps.configSummary(d.config) : "", spec: deps.buildSpecLines ? deps.buildSpecLines(d.config) : [],
           design_url: deps.designLinkFor ? deps.designLinkFor(d) : null, installs: inst, clocked_in: open || null, notes, expenses: exps,
           /* Quote Customer Notes (details.notes) and consult questions — no prices. */
           customer_notes: typeof d.notes === "string" ? d.notes : "",
-          consult_question: (d.consult && d.question) ? String(d.question) : "" });
+          consult_question: (d.consult && d.question) ? String(d.question) : "",
+          on_site_only: !!partnerCrew });
       }
-      return json({ jobs }, 200, origin);
+      return json({ jobs, on_site_only: !!partnerCrew }, 200, origin);
     }
-    /* The quote / shop order the CRM opens (quote.html), for an assigned won job only. */
+    /* The quote / shop order the CRM opens (quote.html), for an assigned won job only.
+       Money is stripped here — this used to return the full admin submission. */
     const qm = path.match(/^\/portal\/builder\/jobs\/(\d+)\/quote$/);
     if (qm && method === "GET") {
       const sid = Number(qm[1]);
-      const mine = await env.DB.prepare("SELECT 1 AS ok FROM job_assignments j JOIN submissions s ON s.id=j.submission_id WHERE j.submission_id=? AND j.builder_id=? AND s.status='won'").bind(sid, uid).first();
+      const mine = await isMine(sid);
       if (!mine) return json({ error: "Not your job" }, 403, origin);
       if (!deps.getSubmission) return json({ error: "Not available" }, 501, origin);
-      return deps.getSubmission(request, env, origin, sid);
+      const raw = await deps.getSubmission(request, env, origin, sid);
+      if (!raw || !raw.ok) return raw;
+      const data = await raw.json();
+      return json(shopOrderWithoutPrices(data), 200, origin);
     }
     const jm = path.match(/^\/portal\/builder\/jobs\/(\d+)\/(clock|expenses|notes|dates|undelay)$/);
     if (jm && method === "POST") {
       const sid = Number(jm[1]);
-      const mine = await env.DB.prepare("SELECT 1 AS ok FROM job_assignments j JOIN submissions s ON s.id=j.submission_id WHERE j.submission_id=? AND j.builder_id=? AND s.status='won'").bind(sid, uid).first();
+      const mine = await isMine(sid);
       if (!mine) return json({ error: "Not your job" }, 403, origin);
+      if (partnerCrew && jm[2] === "expenses") return json({ error: "Forbidden" }, 403, origin);
       const b = await body();
       if (jm[2] === "clock") {
         const open = await env.DB.prepare("SELECT id FROM time_entries WHERE builder_id=? AND clock_out IS NULL").bind(uid).first();
@@ -14650,7 +15420,11 @@ async function handlePortal(request, env, origin, path, deps) {
         return json(out.error ? out : { ok: true }, out.error ? 400 : 200, origin);
       }
       if (jm[2] === "dates") {
-        const out = await editInstall(env, { sid, installId: Number(b.install_id), date: b.date, days: b.days, reason: b.reason, delay: b.delay, author: sess.name || "builder", role: "builder" });
+        if (partnerCrew) {
+          const inst = await env.DB.prepare("SELECT item FROM installs WHERE id=? AND submission_id=?").bind(Number(b.install_id), sid).first();
+          if (!inst || !isSiteItem(inst.item)) return json({ error: "Shop and materials dates stay with ShedPro" }, 403, origin);
+        }
+        const out = await editInstall(env, { sid, installId: Number(b.install_id), date: b.date, days: b.days, reason: b.reason, delay: b.delay, author: sess.name || "builder", role: partnerCrew ? "build_partner" : "builder" });
         return json(out.error ? out : { ok: true, ...out }, out.error ? 400 : 200, origin);
       }
     }
@@ -16023,10 +16797,31 @@ async function handlePlanBuild(request, env, origin, submissionId) {
   try { details = JSON.parse(sub.details) || {}; } catch (e) {}
   const kind = foundationKind(details.config);
 
-  const stages = planBuild(String(body.anchor_date || ""), {
-    foundation: kind,
-    installDays: body.install_days,
-  });
+  /* The build partner only builds on Saturdays and has one job per Saturday,
+     so its jobs are planned onto the next open Saturday instead (crews.js).
+     ShedPro's own plan is unchanged. */
+  const assignment = await assignmentOf(env, submissionId);
+  const saturdayCrew = isSaturdayOnlyCrew(assignment.crew);
+  let stages, saturday = null;
+  if (saturdayCrew) {
+    const p = planPartnerBuild(String(body.anchor_date || ""), {
+      foundation: kind,
+      takenSaturdays: await partnerTakenDays(env, submissionId),
+    });
+    stages = p ? p.stages : null;
+    if (p) saturday = {
+      crew: assignment.crew.label,
+      first_saturday: p.first_saturday,
+      skipped_saturdays: p.skipped_saturdays,
+      note: assignment.crew.label + " builds on Saturdays only, one job per Saturday" +
+        (p.skipped_saturdays ? ". " + p.skipped_saturdays + " earlier Saturday(s) were already taken, so this moved later." : "."),
+    };
+  } else {
+    stages = planBuild(String(body.anchor_date || ""), {
+      foundation: kind,
+      installDays: body.install_days,
+    });
+  }
   if (!stages) {
     return json({ error: "a date is needed, as YYYY-MM-DD", anchor_label: anchorLabel(kind) },
       400, origin);
@@ -16036,14 +16831,16 @@ async function handlePlanBuild(request, env, origin, submissionId) {
     foundation: kind,
     anchor_label: anchorLabel(kind),
     stages: stages.map((s) => ({ ...s, label: STAGE_LABELS[s.item] || s.item })),
+    ...(saturday ? { saturday_only: saturday } : {}),
   };
 
   const { results: existing } = await env.DB.prepare(
     "SELECT id, item, install_date FROM installs WHERE submission_id = ?"
   ).bind(submissionId).all();
 
+  const warnings = await warningsForStages(env, submissionId, stages);
   if (!body.confirm) {
-    return json({ ok: true, preview: true, replaces: (existing || []).length, ...shape }, 200, origin);
+    return json({ ok: true, preview: true, replaces: (existing || []).length, warnings, ...shape }, 200, origin);
   }
 
   /* Replacing is the normal case — dates slip and the whole run moves — but
@@ -16068,7 +16865,11 @@ async function handlePlanBuild(request, env, origin, submissionId) {
      customer's tracking link has to exist by now. Idempotent: an order won
      first already has one and keeps it. */
   await ensureTrackToken(env, submissionId);
-  return json({ ok: true, booked: stages.length, replaced: (existing || []).length, ...shape }, 200, origin);
+  /* Booking a build schedules the customer: status -> scheduled (open orders
+     only, never won/lost) and temperature -> hot. See scheduling.js. */
+  let marked = null;
+  try { marked = await markCustomerScheduled(env, { customerId: sub.customer_id, submissionId }); } catch (e) {}
+  return json({ ok: true, booked: stages.length, replaced: (existing || []).length, warnings, marked, ...shape }, 200, origin);
 }
 
 /* GET /admin/activity — what has happened lately, newest first.
@@ -16198,6 +16999,8 @@ async function handleActivity(request, env, origin) {
 async function handleSchedule(request, env, origin) {
   await ensureInstallsTable(env);
   await ensureSubmissionAdjustColumns(env);
+  await ensureCrewTables(env);
+  const crews = await crewMap(env);
 
   const url = new URL(request.url);
   const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
@@ -16221,10 +17024,12 @@ async function handleSchedule(request, env, origin) {
     `SELECT i.id, i.submission_id, i.item, i.install_date, i.days, i.note, i.created_at, i.done_at,
             c.id AS customer_id, c.name AS customer_name, c.email AS customer_email,
             c.phone AS customer_phone, c.address, c.city, c.state, c.zip,
-            s.details, s.status AS order_status
+            s.details, s.status AS order_status,
+            a.crew_id AS assigned_crew_id
      FROM installs i
      JOIN submissions s ON i.submission_id = s.id
-     JOIN customers c ON s.customer_id = c.id` +
+     JOIN customers c ON s.customer_id = c.id
+     LEFT JOIN job_crew_assignments a ON a.submission_id = i.submission_id` +
     " WHERE " + where.join(" AND ") +
     " ORDER BY i.install_date ASC, i.id ASC";
 
@@ -16252,10 +17057,11 @@ async function handleSchedule(request, env, origin) {
       /* The build's own price, not the customer's running total — this is a
          list of jobs, and what each one is worth is the useful figure. */
       quoted_price: details.quotedPrice != null ? Number(details.quotedPrice) : null,
+      assigned_crew_id: r.assigned_crew_id != null ? Number(r.assigned_crew_id) : null,
     };
   });
 
-  return json({ installs }, 200, origin);
+  return json({ installs: annotateSchedule(installs, crews), crews: crews.list }, 200, origin);
 }
 
 /* Everything an invoice needs, gathered and priced, without sending anything.
@@ -17353,7 +18159,13 @@ async function handleAddInstall(request, env, origin, submissionId) {
   )
     .bind(submissionId, item, installDate, days, note || null, now)
     .run();
-  return json({ ok: true, id: res.meta.last_row_id }, 200, origin);
+  const warnings = await warningsForStages(env, submissionId, [{ item, install_date: installDate, days }]);
+  let marked = null;
+  try {
+    const so = await env.DB.prepare("SELECT customer_id FROM submissions WHERE id = ?").bind(submissionId).first();
+    if (so && so.customer_id) marked = await markCustomerScheduled(env, { customerId: so.customer_id, submissionId });
+  } catch (e) {}
+  return json({ ok: true, id: res.meta.last_row_id, warnings, marked }, 200, origin);
 }
 
 async function handleDeleteInstall(request, env, origin, id) {
@@ -21618,6 +22430,30 @@ export default {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleDashboard(request, env, origin);
       }
+      {
+        /* Scheduling control on the customer record (scheduling.js). */
+        const sm2 = path.match(/^\/admin\/customers\/(\d+)\/(scheduling|consults)$/);
+        const cm2 = path.match(/^\/admin\/consults\/(\d+)\/cancel$/);
+        if ((sm2 || cm2 || path === "/admin/crew-slots") && request.method !== "OPTIONS") {
+          const who = await requireAuth(request, env);
+          if (!who) return json({ error: "Unauthorized" }, 401, origin);
+          let out = null;
+          if (sm2 && sm2[2] === "scheduling" && request.method === "GET") {
+            await ensureCrewTables(env);
+            out = await customerSchedulingView(env, Number(sm2[1]), { assignmentOf });
+          } else if (sm2 && sm2[2] === "consults" && request.method === "POST") {
+            const b = await request.json().catch(() => ({}));
+            out = await createConsult(env, Number(sm2[1]), b, (who && who.name) || "Owner");
+          } else if (cm2 && request.method === "POST") {
+            out = await cancelConsult(env, Number(cm2[1]));
+          } else if (path === "/admin/crew-slots" && request.method === "GET") {
+            const u = new URL(request.url);
+            const from = /^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get("from") || "") ? u.searchParams.get("from") : new Date().toISOString().slice(0, 10);
+            out = await openSaturdaySlots(env, { from, weeks: Number(u.searchParams.get("weeks")) || 12 });
+          }
+          if (out) return json(out, out.error ? (out.status || 400) : 200, origin);
+        }
+      }
       if (path === "/admin/schedule" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleSchedule(request, env, origin);
@@ -21714,6 +22550,10 @@ export default {
           const b = await request.json().catch(() => ({}));
           const out = await editInstall(env, { installId: Number(em[1]), date: b.date, days: b.days, reason: b.reason, delay: !!b.delay,
             author: (who && who.name) || (who && who.role === "sales" ? "Advisor" : "Owner"), role: who && who.role === "sales" ? "sales" : "admin" });
+          if (!out.error && out.submission_id) {
+            const inst = await env.DB.prepare("SELECT item, install_date, days FROM installs WHERE id=?").bind(Number(em[1])).first();
+            if (inst) out.warnings = await warningsForStages(env, out.submission_id, [inst]);
+          }
           return json(out, out.error ? 400 : 200, origin);
         }
         const sm = path.match(/^\/admin\/submissions\/(\d+)\/(schedule-view|undelay)$/);

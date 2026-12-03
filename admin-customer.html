@@ -74,6 +74,7 @@ select:focus{border-color:var(--sp-blue)}
 .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
 .status-new{background:var(--sp-blue)}
 .status-contacted,.status-quoted{background:var(--sp-orange)}
+.status-scheduled{background:#a78bfa}
 .status-won{background:#5fd08a}
 .status-lost{background:var(--dim)}
 
@@ -271,7 +272,7 @@ select:focus{border-color:var(--sp-blue)}
 .payment-edit input,.payment-edit select{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:12px;padding:6px 8px}
 .payment-edit input[type=number]{width:110px}
 .payment-btns{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
-/* Bill by phase: tick the parts, see the total, one Stripe bill. */
+/* Bill by phase: pick the next part(s) from a dropdown, see the total, one Stripe bill. */
 .ph-panel{margin:0 0 14px;padding:12px 14px;border:1px solid rgba(43,181,232,0.45);border-radius:8px;background:rgba(43,181,232,0.04)}
 .ph-head{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--sp-blue);margin-bottom:4px}
 .ph-explain{font-size:12px;color:var(--silver);line-height:1.5;margin-bottom:10px}
@@ -289,6 +290,18 @@ select:focus{border-color:var(--sp-blue)}
 .ph-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(43,181,232,0.35);font-size:16px;color:var(--bright)}
 .ph-total strong{font-variant-numeric:tabular-nums}
 .ph-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ph-next{display:flex;flex-direction:column;gap:10px;margin:8px 0 4px}
+.ph-slot{display:flex;flex-direction:column;gap:4px}
+.ph-slot-lab{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim)}
+.ph-slot-row{display:flex;gap:8px;align-items:center}
+.ph-pick{flex:1 1 auto;min-width:0;width:100%;min-height:44px;font-size:14px;background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);border-radius:6px;padding:8px 10px}
+.ph-pick:disabled{opacity:0.55}
+.ph-remove,.ph-add{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--sp-blue);background:none;border:1px solid rgba(43,181,232,0.5);padding:8px 10px;min-height:36px;cursor:pointer;border-radius:6px;white-space:nowrap}
+.ph-remove{color:var(--silver);border-color:var(--dim)}
+.ph-auto-note{font-size:11px;color:#e0b44f;margin:0}
+.ph-breakdown{margin-top:12px;border-top:1px solid var(--dim);padding-top:8px}
+.ph-breakdown>summary{cursor:pointer;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);list-style-position:inside}
+.ph-breakdown .ph-explain{margin-top:8px}
 .tg-panel{margin:0 0 18px}
 .tg-panel>summary{cursor:pointer;list-style-position:inside}
 .tg-builds{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 8px}
@@ -335,6 +348,8 @@ select:focus{border-color:var(--sp-blue)}
   .inv-kind{flex-shrink:1;min-width:0;max-width:100%;overflow-wrap:anywhere}
   .install-row{flex-wrap:wrap}
   .install-done{min-width:0;overflow-wrap:anywhere}
+  .ph-pick{width:100%;font-size:12px}
+  .ph-slot-row{flex-wrap:wrap}
 }
 @media (max-width:420px){
   .h-title{font-size:11px}
@@ -956,6 +971,14 @@ function renderPlanner(block, s, details, installs) {
       warn.className = 'plan-warn';
       warn.textContent = 'This replaces ' + plan.replaces + ' booking(s) already on this order.';
       out.appendChild(warn);
+    }
+    if (plan.warnings && plan.warnings.length) {
+      plan.warnings.forEach(function (w) {
+        var cw = document.createElement('div');
+        cw.className = 'plan-warn';
+        cw.textContent = w.message || 'This crew already has another job of the same kind on that day.';
+        out.appendChild(cw);
+      });
     }
 
     var acts = document.createElement('div');
@@ -2444,6 +2467,33 @@ function phaseInvoiceCovers(inv) {
   return holder ? holder.covers : [];
 }
 
+function phasePartRate(ph, partKey) {
+  if (ph.deposit_rate != null) return partKey === 'deposit' ? ph.deposit_rate : (1 - ph.deposit_rate);
+  var part = ph[partKey];
+  if (ph.total > 0 && part && part.amount != null) return Number(part.amount) / Number(ph.total);
+  return partKey === 'deposit' ? 0.5 : 0.5;
+}
+function phasePartPct(ph, partKey) {
+  var n = Math.round(phasePartRate(ph, partKey) * 1000) / 10;
+  return (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : String(n));
+}
+function phasePartWord(ph, partKey) {
+  return partKey === 'deposit'
+    ? 'Deposit (' + phasePartPct(ph, partKey) + '%)'
+    : 'Rest (' + phasePartPct(ph, partKey) + '%)';
+}
+function phasePartKeyOf(phase, part) { return Number(phase) + ':' + part; }
+function phasePartLabel(ph, partKey, moneyFn) {
+  var part = ph[partKey];
+  var word = phasePartWord(ph, partKey);
+  var shown = (part.open_invoice || !(part.remaining > 0)) ? part.amount : part.remaining;
+  /* Amount first so a 390px phone does not clip the dollars off the end. */
+  var label = moneyFn(shown) + ' \u00b7 Phase ' + ph.phase + ' \u00b7 ' + word;
+  if (part.open_invoice) return { label: label + ' \u2014 billed', status: 'billed', disabled: true };
+  if (!(part.remaining > 0)) return { label: label + ' \u2014 paid', status: 'paid', disabled: true };
+  return { label: label, status: 'open', disabled: false, remaining: part.remaining };
+}
+
 function renderPhasePanel(block, s, bal) {
   var panel = document.createElement('div');
   panel.className = 'ph-panel';
@@ -2451,73 +2501,30 @@ function renderPhasePanel(block, s, bal) {
   head.className = 'ph-head';
   head.textContent = 'Bill by phase';
   panel.appendChild(head);
-  var ex = document.createElement('div');
-  ex.className = 'ph-explain';
-  ex.textContent = 'Each phase: a 50% deposit before it starts (already-billed phases keep the split they were billed at), the rest once it is done (added to the next bill). ' +
-    'Next bill is ticked for you \u2014 change it if you need to.' +
-    (bal.status === 'won' && wonPhaseBuilds().length > 1
-      ? ' Billing this with their other build? Use \u201cBill builds together\u201d at the top of Orders instead.' : '');
-  panel.appendChild(ex);
 
   var want = {};
   (bal.suggested || []).forEach(function (x) { want[x.phase + ':' + x.part] = true; });
   var nextDeposit = (bal.suggested || []).filter(function (x) { return x.part === 'deposit'; })[0];
-  var boxes = [];
 
-  bal.phases.forEach(function (ph) {
-    var wrap = document.createElement('div');
-    wrap.className = 'ph-phase';
-    var t = document.createElement('div');
-    t.className = 'ph-title';
-    var tn = document.createElement('span'); tn.textContent = 'Phase ' + ph.phase + ' \u00b7 ' + ph.name;
-    var tv = document.createElement('span'); tv.textContent = money(ph.total);
-    t.appendChild(tn); t.appendChild(tv);
-    wrap.appendChild(t);
-
-    phasePartLabels(ph).forEach(function (pp) {
-      var part = ph[pp[0]];
-      var lab = document.createElement('label');
-      lab.className = 'ph-part';
-      var cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.dataset.phase = ph.phase;
-      cb.dataset.part = pp[0];
-      cb.dataset.left = part.remaining;
-      var what = document.createElement('span');
-      what.className = 'ph-what';
-      what.textContent = pp[1];
-      /* An earlier phase's rest, ticked because the next deposit is: say so. */
-      if (pp[0] === 'remainder' && want[ph.phase + ':remainder'] && nextDeposit && nextDeposit.phase > ph.phase) {
-        var auto = document.createElement('span');
-        auto.className = 'ph-auto';
-        auto.textContent = 'Auto-added';
-        auto.title = 'Phase ' + ph.phase + ' has started, so what is left of it goes on the Phase ' + nextDeposit.phase + ' bill. Untick to leave it off.';
-        what.appendChild(auto);
-      }
-      var nums = document.createElement('span');
-      nums.className = 'ph-nums';
-      nums.textContent = money(part.amount) + (part.paid > 0 ? ' \u00b7 paid ' + money(part.paid) : '');
-      var left = document.createElement('span');
-      left.className = 'ph-left';
-      if (part.open_invoice) {
-        left.className += ' done'; left.style.color = 'var(--sp-blue)';
-        left.textContent = 'Billed \u2014 awaiting';
-        cb.disabled = true;
-      } else if (!(part.remaining > 0)) {
-        left.className += ' done';
-        left.textContent = 'Paid';
-        cb.disabled = true;
-      } else {
-        left.textContent = money(part.remaining);
-        cb.checked = !!want[ph.phase + ':' + pp[0]];
-      }
-      if (cb.disabled) lab.className += ' off';
-      lab.appendChild(cb); lab.appendChild(what); lab.appendChild(left); lab.appendChild(nums);
-      wrap.appendChild(lab);
-      boxes.push(cb);
+  var parts = [];
+  (bal.phases || []).forEach(function (ph) {
+    ['deposit', 'remainder'].forEach(function (partKey) {
+      var meta = phasePartLabel(ph, partKey, money);
+      parts.push({
+        phase: ph.phase, part: partKey, key: phasePartKeyOf(ph.phase, partKey),
+        left: ph[partKey].remaining, meta: meta, ph: ph
+      });
     });
-    panel.appendChild(wrap);
   });
+  var openParts = parts.filter(function (p) { return !p.meta.disabled; });
+  /* Start with the same combination the checkboxes used to tick. */
+  var selected = (bal.suggested || []).map(function (x) { return phasePartKeyOf(x.phase, x.part); })
+    .filter(function (k) { return openParts.some(function (p) { return p.key === k; }); });
+  if (!selected.length && openParts.length) selected = [openParts[0].key];
+
+  var nextWrap = document.createElement('div');
+  nextWrap.className = 'ph-next';
+  panel.appendChild(nextWrap);
 
   var tot = document.createElement('div');
   tot.className = 'ph-total';
@@ -2540,23 +2547,112 @@ function renderPhasePanel(block, s, bal) {
   panel.appendChild(actions);
   panel.appendChild(err);
 
-  function picked() {
-    return boxes.filter(function (b) { return b.checked && !b.disabled; })
-      .map(function (b) { return { phase: Number(b.dataset.phase), part: b.dataset.part }; });
+  function findPart(key) {
+    return parts.filter(function (p) { return p.key === key; })[0];
   }
-  /* Cents, so ticking three boxes cannot show $0.30000000000000004. */
+  function picked() {
+    return selected.map(findPart).filter(function (p) { return p && !p.meta.disabled; })
+      .map(function (p) { return { phase: Number(p.phase), part: p.part }; });
+  }
+  function drawSlots() {
+    nextWrap.innerHTML = '';
+    if (!openParts.length) {
+      var none = document.createElement('div');
+      none.className = 'ph-explain';
+      none.textContent = 'Nothing left to bill by phase.';
+      nextWrap.appendChild(none);
+      return;
+    }
+    selected.forEach(function (key, i) {
+      var slot = document.createElement('div');
+      slot.className = 'ph-slot';
+      var lab = document.createElement('div');
+      lab.className = 'ph-slot-lab';
+      lab.textContent = i === 0 ? 'Next bill' : 'Also include';
+      var row = document.createElement('div');
+      row.className = 'ph-slot-row';
+      var sel = document.createElement('select');
+      sel.className = 'ph-pick';
+      sel.setAttribute('aria-label', lab.textContent);
+      /* Paid and billed parts stay in the list, disabled, so the old boxes
+         are not just hidden. */
+      parts.forEach(function (p) {
+        var opt = document.createElement('option');
+        opt.value = p.key;
+        opt.textContent = p.meta.label;
+        opt.dataset.phase = p.phase;
+        opt.dataset.part = p.part;
+        opt.dataset.left = p.left;
+        var taken = selected.indexOf(p.key) > -1 && p.key !== key;
+        opt.disabled = p.meta.disabled || taken;
+        if (p.key === key) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.value = key;
+      sel.addEventListener('change', function () {
+        if (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].disabled) {
+          sel.value = key;
+          return;
+        }
+        selected[i] = sel.value;
+        drawSlots();
+        refresh();
+      });
+      row.appendChild(sel);
+      if (i > 0) {
+        var rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'ph-remove';
+        rm.textContent = 'Remove';
+        rm.addEventListener('click', function () {
+          selected.splice(i, 1);
+          drawSlots();
+          refresh();
+        });
+        row.appendChild(rm);
+      }
+      slot.appendChild(lab);
+      slot.appendChild(row);
+      var cur = findPart(key);
+      if (cur && cur.part === 'remainder' && want[cur.key] && nextDeposit && nextDeposit.phase > cur.phase) {
+        var auto = document.createElement('div');
+        auto.className = 'ph-auto-note';
+        auto.textContent = 'Auto-added \u2014 Phase ' + cur.phase + ' has started, so what is left of it goes on the Phase ' + nextDeposit.phase + ' bill. Remove it to leave it off.';
+        slot.appendChild(auto);
+      }
+      nextWrap.appendChild(slot);
+    });
+    var unused = openParts.filter(function (p) { return selected.indexOf(p.key) === -1; });
+    if (unused.length) {
+      var add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'ph-add';
+      add.textContent = 'Add another';
+      add.addEventListener('click', function () {
+        selected.push(unused[0].key);
+        drawSlots();
+        refresh();
+      });
+      nextWrap.appendChild(add);
+    }
+  }
+
+  /* Cents, so combining three parts cannot show $0.30000000000000004. */
   function refresh() {
-    var c = boxes.reduce(function (t, b) { return t + (b.checked && !b.disabled ? Math.round(Number(b.dataset.left) * 100) : 0); }, 0);
+    var c = selected.reduce(function (t, key) {
+      var p = findPart(key);
+      return t + (p && !p.meta.disabled ? Math.round(Number(p.left) * 100) : 0);
+    }, 0);
     tv2.textContent = money(c / 100);
-    btn.textContent = c > 0 ? 'Bill ' + money(c / 100) + ' with Stripe' : 'Tick a phase to bill';
+    btn.textContent = c > 0 ? 'Bill ' + money(c / 100) + ' with Stripe' : 'Pick a phase to bill';
     btn.disabled = !(c > 0);
   }
-  boxes.forEach(function (b) { b.addEventListener('change', refresh); });
+  drawSlots();
   refresh();
 
   btn.addEventListener('click', function () {
-    var parts = picked();
-    if (!parts.length) return;
+    var partsSel = picked();
+    if (!partsSel.length) return;
     var label = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Working it out\u2026';
@@ -2564,7 +2660,7 @@ function renderPhasePanel(block, s, bal) {
     var sentExtras = extras.values();
     authFetch('/admin/invoices', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({ submission_id: s.id, kind: 'phase', parts: parts, preview: true }, extras.values()))
+      body: JSON.stringify(Object.assign({ submission_id: s.id, kind: 'phase', parts: partsSel, preview: true }, extras.values()))
     }).then(function (r) {
       btn.disabled = false;
       btn.textContent = label;
@@ -2576,7 +2672,7 @@ function renderPhasePanel(block, s, bal) {
       var prev = invPreviewPanel('phase', r.data, function (fail) {
         authFetch('/admin/invoices', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.assign({ submission_id: s.id, kind: 'phase', parts: parts, pay_by: INV_PAY_BY }, sentExtras))
+          body: JSON.stringify(Object.assign({ submission_id: s.id, kind: 'phase', parts: partsSel, pay_by: INV_PAY_BY }, sentExtras))
         }).then(function (sent) {
           if (sent.ok) { loadCustomer(); return; }
           fail((sent.data && sent.data.error) || 'Stripe would not take it.');
@@ -2595,6 +2691,53 @@ function renderPhasePanel(block, s, bal) {
     });
   });
 
+  var breakdown = document.createElement('details');
+  breakdown.className = 'ph-breakdown';
+  var sum = document.createElement('summary');
+  sum.textContent = 'Phase breakdown';
+  breakdown.appendChild(sum);
+  var ex = document.createElement('div');
+  ex.className = 'ph-explain';
+  var rates = (bal.phases || []).map(function (ph) { return ph.deposit_rate != null ? ph.deposit_rate : 0.5; });
+  var same = rates.length && rates.every(function (r) { return r === rates[0]; });
+  var share = same ? Math.round(rates[0] * 100) + '%' : 'a';
+  ex.textContent = 'Each phase: ' + (same ? 'a ' + share + ' deposit' : 'a deposit') + ' before it starts, the rest once it is done (added to the next bill). ' +
+    'The next bill is picked for you \u2014 change it, or add another part, if you need to.' +
+    (bal.status === 'won' && wonPhaseBuilds().length > 1
+      ? ' Billing this with their other build? Use \u201cBill builds together\u201d at the top of Orders instead.' : '');
+  breakdown.appendChild(ex);
+  (bal.phases || []).forEach(function (ph) {
+    var wrap = document.createElement('div');
+    wrap.className = 'ph-phase';
+    var title = document.createElement('div');
+    title.className = 'ph-title';
+    var tn = document.createElement('span'); tn.textContent = 'Phase ' + ph.phase + ' \u00b7 ' + ph.name;
+    var tv = document.createElement('span'); tv.textContent = money(ph.total);
+    title.appendChild(tn); title.appendChild(tv);
+    wrap.appendChild(title);
+    ['deposit', 'remainder'].forEach(function (partKey) {
+      var part = ph[partKey];
+      var row = document.createElement('div');
+      row.className = 'ph-part' + ((part.open_invoice || !(part.remaining > 0)) ? ' off' : '');
+      var what = document.createElement('span');
+      what.className = 'ph-what';
+      what.style.gridColumn = '1 / 3';
+      what.textContent = phasePartWord(ph, partKey);
+      var nums = document.createElement('span');
+      nums.className = 'ph-nums';
+      nums.textContent = money(part.amount) + (part.paid > 0 ? ' \u00b7 paid ' + money(part.paid) : '');
+      var left = document.createElement('span');
+      left.className = 'ph-left';
+      if (part.open_invoice) { left.className += ' done'; left.style.color = 'var(--sp-blue)'; left.textContent = 'Billed \u2014 awaiting'; }
+      else if (!(part.remaining > 0)) { left.className += ' done'; left.textContent = 'Paid'; }
+      else left.textContent = money(part.remaining);
+      row.appendChild(what); row.appendChild(left); row.appendChild(nums);
+      wrap.appendChild(row);
+    });
+    breakdown.appendChild(wrap);
+  });
+  panel.appendChild(breakdown);
+
   /* Phase bills already sent for this build. */
   INVOICES.filter(function (i) {
     return i.kind === 'phase' && invoiceSubsOf(i).indexOf(Number(s.id)) > -1 && i.status !== 'void' && i.status !== 'draft_failed';
@@ -2607,7 +2750,7 @@ function renderPhasePanel(block, s, bal) {
     k.style.width = 'auto';
     var subsOf = invoiceSubsOf(inv);
     k.textContent = subsOf.length > 1
-      ? 'Combined bill (' + subsOf.map(function (n) { return '#' + n; }).join(' + ') + ') · ' + phaseInvoiceAbout(inv)
+      ? 'Combined bill (' + subsOf.map(function (n) { return '#' + n; }).join(' + ') + ') \u00b7 ' + phaseInvoiceAbout(inv)
       : phaseInvoiceAbout(inv);
     row.appendChild(k);
     fillExistingRow(row, inv, 'phase');
@@ -2808,7 +2951,13 @@ function drawTogether(body, tg) {
       cb.dataset.left = leftC / 100;
       var what = document.createElement('span');
       what.className = 'ph-what';
-      what.textContent = pp[1];
+      var rates = g.items.map(function (i) { return i.deposit_rate != null ? i.deposit_rate : 0.5; });
+      var same = rates.length && rates.every(function (r) { return r === rates[0]; });
+      var depPct = same ? Math.round(rates[0] * 100) : null;
+      var restPct = same ? Math.round((1 - rates[0]) * 100) : null;
+      what.textContent = pp[0] === 'deposit'
+        ? (depPct != null ? depPct + '% deposit (before it starts)' : 'Deposit (before it starts)')
+        : (restPct != null ? 'Rest, after it is done (' + restPct + '%)' : 'Rest, after it is done');
       if (pp[0] === 'remainder' && want[g.phase + ':remainder'] && nextDeposit && nextDeposit.phase > g.phase) {
         var auto = document.createElement('span');
         auto.className = 'ph-auto';
@@ -3352,7 +3501,7 @@ function renderOrders(submissions, installs) {
       var dot = document.createElement('span');
       dot.className = 'status-dot status-' + s.status;
       var select = document.createElement('select');
-      ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'].forEach(function (opt) {
+      ['new', 'contacted', 'quoted', 'scheduled', 'dormant', 'won', 'lost'].forEach(function (opt) {
         var o = document.createElement('option');
         o.value = opt;
         o.textContent = opt;
@@ -4027,12 +4176,13 @@ function paintHeaderBadges(customer, submissions) {
     customerId: customerId,
     fetchFn: authFetch,
     askLostReason: window.askLostReason,
+    schedule: true,
     onSaved: function (kind, lead) {
       if (CUSTOMER_REC && lead) {
         CUSTOMER_REC.temp_override = lead.temp_override || null;
         CUSTOMER_REC.follow_up_at = lead.follow_up_at || null;
       }
-      if (kind === 'status' && typeof loadCustomer === 'function') loadCustomer();
+      if ((kind === 'status' || kind === 'schedule') && typeof loadCustomer === 'function') loadCustomer();
     }
   });
 }

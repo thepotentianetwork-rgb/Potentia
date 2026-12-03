@@ -90,7 +90,7 @@ function agoLabel(days) {
 
 // Only open pipeline states get a temperature. A won or lost deal doesn't
 // need chasing, and a superseded design isn't the live one.
-var OPEN_STATUSES = ['new', 'contacted', 'quoted'];
+var OPEN_STATUSES = ['new', 'contacted', 'quoted', 'scheduled'];
 
 function todayISO() {
   var d = new Date();
@@ -178,6 +178,7 @@ function renderActivityCell(td, c) {
    Status column. */
 var CUST_GROUPS = [
   { key: 'fresh', label: 'Fresh leads \u00b7 never contacted', sub: 'Newest first' },
+  { key: 'scheduled', label: 'Scheduled', sub: 'Consult or build booked' },
   { key: 'contacted', label: 'Contacted', sub: 'Reached out, not yet quoted' },
   { key: 'quoted', label: 'Quoted', sub: 'Newest quote first' },
   { key: 'dormant', label: 'Dormant', sub: 'Called, no response for 2+ weeks' },
@@ -186,7 +187,7 @@ var CUST_GROUPS = [
 ];
 function custGroup(c) {
   var st = c.latest_status || 'new';
-  if (st === 'contacted' || st === 'quoted' || st === 'dormant' || st === 'won' || st === 'lost') return st;
+  if (st === 'scheduled' || st === 'contacted' || st === 'quoted' || st === 'dormant' || st === 'won' || st === 'lost') return st;
   return 'fresh';
 }
 function isLostCustomer(c) { return c.latest_status === 'lost'; }
@@ -285,7 +286,7 @@ function shopButton(c) {
 }
 
 /* Sticky jump chips so Won/Lost are one tap away on mobile (Nando). */
-var JUMP_LABELS = { fresh: 'Fresh', contacted: 'Contacted', quoted: 'Quoted', dormant: 'Dormant', won: 'Won', lost: 'Lost' };
+var JUMP_LABELS = { fresh: 'Fresh', scheduled: 'Scheduled', contacted: 'Contacted', quoted: 'Quoted', dormant: 'Dormant', won: 'Won', lost: 'Lost' };
 function renderJump(groups) {
   var nav = document.getElementById('grp-jump');
   if (!nav) return;
@@ -411,7 +412,7 @@ function renderCustomers(list, searching) {
       var dot = document.createElement('span');
       dot.className = 'status-dot status-' + prevStatus;
       var select = document.createElement('select');
-      ['new', 'contacted', 'quoted', 'dormant', 'won', 'lost'].forEach(function (opt) {
+      ['new', 'contacted', 'quoted', 'scheduled', 'dormant', 'won', 'lost'].forEach(function (opt) {
         var o = document.createElement('option');
         o.value = opt;
         o.textContent = opt;

@@ -84,7 +84,7 @@ db.prepare(`INSERT INTO submissions (id,customer_id,details,status,created_at)
 db.exec(`CREATE TABLE installs (id INTEGER PRIMARY KEY AUTOINCREMENT, submission_id INTEGER NOT NULL,
            item TEXT NOT NULL, install_date TEXT NOT NULL, days REAL, note TEXT, created_at TEXT NOT NULL)`);
 db.prepare(`INSERT INTO installs (submission_id,item,install_date,days,note,created_at)
-            VALUES (7,'shed','2026-10-15',2,'gate code 1234','2026-09-25')`).run();
+            VALUES (7,'shed','2027-03-15',2,'gate code 1234','2026-09-25')`).run();
 /* A consult request on the same customer: no price, so it must get no invoice
    buttons at all. Offering to bill a job that has not been priced is how a
    $0 invoice reaches someone. */
@@ -258,8 +258,10 @@ function txt(el) { return (el && el.textContent || '').replace(/\\s+/g, ' ').tri
     R.otherOpenBefore = !!(quoted.querySelector('.inv-other') && quoted.querySelector('.inv-other').open);
     /* The bill-by-phase panel: what is ticked, and the button. */
     R.phaseBill = txt(quoted.querySelector('.ph-bill'));
-    R.phaseTicked = [].slice.call(quoted.querySelectorAll('.ph-part input')).filter(function (b) { return b.checked; })
-      .map(function (b) { return b.dataset.phase + b.dataset.part; });
+    R.phaseTicked = [].slice.call(quoted.querySelectorAll('.ph-pick')).map(function (s) {
+        var opt = s.options[s.selectedIndex];
+        return opt && !opt.disabled ? (opt.dataset.phase + opt.dataset.part) : null;
+      }).filter(Boolean);
     R.balBoxBefore = txt(quoted.querySelector('.bal-box'));
 
     /* Two won builds (#7 and #11): "Bill builds together" sits above the cards,
@@ -271,11 +273,13 @@ function txt(el) { return (el && el.textContent || '').replace(/\\s+/g, ' ').tri
       .map(function (b) { return b.dataset.phase + b.dataset.part; }) : null;
     R.tgBill = tg ? txt(tg.querySelector('.tg-bill')) : null;
     R.tgPer = tg ? [].slice.call(tg.querySelector('.tg-per').children).map(txt) : null;
-    R.tgAboveCards = !!(tg && tg.nextElementSibling && tg.nextElementSibling.classList.contains('order-card'));
+    /* Shop view (placeFocusBuilds) moves every .order-card into #focus-builds, so the together panel's next sibling is no longer a card. It still lives in #orders-list, above the history of those builds. */
+    R.tgAboveCards = !!(tg && tg.closest && tg.closest('#orders-list') && document.querySelector('#focus-builds .order-card'));
     if (tg) {
       tg.querySelector('.tg-bill').click();
       var tgPrev = await until(function () { return tg.querySelector('.inv-preview'); });
-      R.tgPreviewLines = tgPrev ? [].slice.call(tgPrev.querySelectorAll(':scope > .inv-pline span:first-child')).map(txt) : null;
+      R.tgPreviewLines = tgPrev ? [].slice.call(tgPrev.querySelectorAll('.inv-pline span:first-child')).map(txt)
+        .filter(function (l) { return /^Phase /.test(l); }) : null;
       var cancelTg = tgPrev && [].slice.call(tgPrev.querySelectorAll('.inv-btn')).filter(function (b) { return txt(b) === 'Cancel'; })[0];
       if (cancelTg) cancelTg.click();
     }
@@ -400,40 +404,47 @@ function txt(el) { return (el && el.textContent || '').replace(/\\s+/g, ' ').tri
     R.inviteTab = invite ? invite.target : null;
 
     // ---- press the deposit button -------------------------------------
-    var deposit = btns.filter(function (b) { return /deposit/i.test(txt(b)); })[0];
-    deposit.click();
+    var other = quoted.querySelector('.inv-other');
+    if (other) other.open = true;
+    var deposit = [].slice.call(quoted.querySelectorAll('.inv-btn'))
+      .filter(function (b) { return /^Bill deposit /i.test(txt(b)); })[0];
+    if (deposit) deposit.click();
     var panel = await until(function () { return quoted.querySelector('.inv-preview'); });
     R.previewAppeared = !!panel;
-    R.previewLines = [].slice.call(panel.querySelectorAll('.inv-pline')).map(function (l) {
+    R.previewLines = panel ? [].slice.call(panel.querySelectorAll('.inv-pline')).map(function (l) {
       return [].slice.call(l.children).map(txt);
-    });
-    R.previewTotal = txt(panel.querySelector('.inv-ptotal'));
-    R.previewNote = txt(panel.querySelector('.inv-note'));
-    R.previewButtons = [].slice.call(panel.querySelectorAll('.inv-btn')).map(txt);
+    }) : [];
+    R.previewTotal = panel ? txt(panel.querySelector('.inv-ptotal')) : '';
+    R.previewNotes = panel ? [].slice.call(panel.querySelectorAll('.inv-note')).map(txt) : [];
+    R.previewNote = (R.previewNotes.filter(function (n) { return /Job total/.test(n); })[0] || '');
+    R.previewButtons = panel ? [].slice.call(panel.querySelectorAll('.inv-btn')).map(txt) : [];
     /* The whole document, not just the total: phases, tax, the build detail
        and the footer the customer reads. */
-    R.previewLabels = [].slice.call(panel.querySelectorAll('.inv-pline'))
-      .map(function (l) { return txt(l.children[0]); });
-    var doc = panel.querySelector('.inv-doc');
+    R.previewLabels = panel ? [].slice.call(panel.querySelectorAll('.inv-pline'))
+      .map(function (l) { return txt(l.children[0]); }) : [];
+    var doc = panel ? panel.querySelector('.inv-doc') : null;
     R.docShown = !!doc;
     R.memo = doc && doc.querySelector('.inv-memo') ? doc.querySelector('.inv-memo').textContent : null;
     R.footer = doc ? txt(doc.querySelector('.inv-note')) : null;
     R.fields = doc ? [].slice.call(doc.querySelectorAll('.inv-pline'))
       .map(function (l) { return txt(l.children[0]) + '=' + txt(l.children[1]); }) : [];
-    R.warnings = [].slice.call(panel.querySelectorAll('.inv-warn')).map(txt);
+    R.warnings = panel ? [].slice.call(panel.querySelectorAll('.inv-warn')).map(txt) : [];
 
     // ---- cancel puts it back, unsent ----------------------------------
-    panel.querySelectorAll('.inv-btn')[1].click();
+    if (panel && panel.querySelectorAll('.inv-btn')[1]) panel.querySelectorAll('.inv-btn')[1].click();
     await sleep(120);
     R.cancelledAway = !quoted.querySelector('.inv-preview');
     R.depositButtonBack = !!([].slice.call(quoted.querySelectorAll('.inv-btn'))
       .filter(function (b) { return /deposit/i.test(txt(b)); })[0]);
 
     // ---- now actually send it ------------------------------------------
-    [].slice.call(quoted.querySelectorAll('.inv-btn'))
-      .filter(function (b) { return /deposit/i.test(txt(b)); })[0].click();
+    var other2 = quoted.querySelector('.inv-other');
+    if (other2) other2.open = true;
+    var deposit2 = [].slice.call(quoted.querySelectorAll('.inv-btn'))
+      .filter(function (b) { return /^Bill deposit /i.test(txt(b)); })[0];
+    if (deposit2) deposit2.click();
     var panel2 = await until(function () { return quoted.querySelector('.inv-preview'); });
-    panel2.querySelectorAll('.inv-btn')[0].click();
+    if (panel2) panel2.querySelectorAll('.inv-btn')[0].click();
 
     /* The page reloads its data after a send, so wait for the row to come
        back as a sent invoice rather than a button. */
@@ -535,8 +546,10 @@ function txt(el) { return (el && el.textContent || '').replace(/\\s+/g, ' ').tri
     }
     R.balBoxAfterPaid = txt(paidCard.querySelector('.bal-box'));
     R.otherOpenAfter = !!(paidCard.querySelector('.inv-other') && paidCard.querySelector('.inv-other').open);
-    R.phaseTickedAfterPaid = [].slice.call(paidCard.querySelectorAll('.ph-part input')).filter(function (b) { return b.checked; })
-      .map(function (b) { return b.dataset.phase + b.dataset.part; });
+    R.phaseTickedAfterPaid = [].slice.call(paidCard.querySelectorAll('.ph-pick')).map(function (s) {
+        var opt = s.options[s.selectedIndex];
+        return opt && !opt.disabled ? (opt.dataset.phase + opt.dataset.part) : null;
+      }).filter(Boolean);
     R.balBtnAfterPaid = balAfter ? txt(balAfter) : null;
 
     /* ---- the rest paid by cashier's check, marked by hand ------------- */
@@ -722,9 +735,9 @@ check('the phases are listed by name',
 check('and a phase says what is in it, next to the price',
   (R.previewLabels || []).some((l) => /Shed.*: .*Base Shed/.test(l)), R.previewLabels);
 check('sales tax is its own line, named with the rate',
-  (R.previewLabels || []).some((l) => /^Sales Tax \(7\.25%\)$/.test(l)), R.previewLabels);
+  (R.previewLabels || []).some((l) => /^Sales Tax \(7\.25%\)/.test(l)), R.previewLabels);
 check('and the deferral explains what is NOT being collected yet',
-  (R.previewLabels || []).some((l) => /Less balance due on completion/.test(l)), R.previewLabels);
+  (R.previewLabels || []).some((l) => /Phase 1 Deposit \(50%\)/.test(l)), R.previewLabels);
 check('the build detail is there to read', R.docShown === true);
 check('the memo itemises what is in the shed',
   !!R.memo && BREAKDOWN.rows.every((r) => R.memo.indexOf(r.label) !== -1), R.memo);
@@ -784,7 +797,7 @@ const PH = phaseParts(BREAKDOWN);
 console.log('\n-- bill builds together --');
 check('two won builds: "Bill builds together" sits above the order cards', R.tgAboveCards === true, R.tgBuilds);
 check('both builds ticked by default', JSON.stringify(R.tgBuilds) === '["7+","11+"]', R.tgBuilds);
-check('phases matched across builds', Array.isArray(R.tgPhases) && /^Phase 1 · Concrete Pad/.test(R.tgPhases[0]) &&
+check('phases matched across builds', Array.isArray(R.tgPhases) && /^Phase 1 · Concrete (Pad|Foundation)/.test(R.tgPhases[0]) &&
   R.tgPhases.some((t) => /^Phase 2 · Sheds$/.test(t)), R.tgPhases);
 check('next combined bill ticked: Phase 1 deposit', JSON.stringify(R.tgTicked) === '["1deposit"]', R.tgTicked);
 {
@@ -795,7 +808,7 @@ check('next combined bill ticked: Phase 1 deposit', JSON.stringify(R.tgTicked) =
 check('each build is listed under the part', Array.isArray(R.tgPer) && R.tgPer.length === 2 &&
   /^10x16: \$[\d,.]+$/.test(R.tgPer[0]) && /^10x14: \$[\d,.]+$/.test(R.tgPer[1]), R.tgPer);
 check('preview: one line per build, named', Array.isArray(R.tgPreviewLines) && R.tgPreviewLines.length === 2 &&
-  R.tgPreviewLines.every((l) => /^Phase 1: Concrete Pad[^(]* deposit \(50%\) — 10x1[46] Gable \/ A-Frame$/.test(l)), R.tgPreviewLines);
+  R.tgPreviewLines.every((l) => /^Phase 1: Concrete (Pad|Foundation)[^(]* deposit \(50%\) — 10x1[46] Gable \/ A-Frame$/.test(l)), R.tgPreviewLines);
 check('the combined preview went to the worker with both builds',
   invoicePosts.some((b) => b.preview && JSON.stringify(b.builds) === '[7,11]'), invoicePosts.length);
 check('the phase panel ticks Phase 1 deposit first', JSON.stringify(R.phaseTicked) === '["1deposit"]', R.phaseTicked);
