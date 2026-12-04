@@ -249,3 +249,8 @@ export async function sendDraftInvoice(env, stripeInvoiceId) {
 export async function voidInvoice(env, stripeInvoiceId) {
   return stripeCall(env, `/invoices/${stripeInvoiceId}/void`, {});
 }
+
+/* A draft invoice was never finalized, so Stripe will not void it; it is deleted. */
+export async function deleteDraftInvoice(env, stripeInvoiceId) {
+  return stripeCall(env, `/invoices/${encodeURIComponent(stripeInvoiceId)}`, undefined, { method: 'DELETE' });
+}
