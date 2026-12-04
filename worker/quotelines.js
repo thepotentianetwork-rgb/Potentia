@@ -441,7 +441,9 @@ function quoteLinesCore(redline, adjustments, opts) {
     const t = travelAmount(a);
     if (t > 0) { travelTotal += t; travelLines.push({ label: travelLabel(a), amt: t }); }
   });
-  const shedRow = add('Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
+  /* SP-44: an upsell add-on's redline holds only the added items, so its
+     shed row is the add-ons, not the shed. */
+  const shedRow = add(redline.addonOf ? 'Add-ons to your shed' : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
   if (intRow) intRow.kind = 'interior';

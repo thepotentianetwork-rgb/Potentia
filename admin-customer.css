@@ -333,3 +333,4 @@ select:focus{border-color:var(--sp-blue)}
 #sched-top .st i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid #555}
 #sched-top .k-shop{background:#f6941f}#sched-top .k-shed{background:#2cc0fd}#sched-top .k-prep{background:#fff}#sched-top .k-pour{background:#8a8f99}#sched-top .k-materials{background:#a78bfa}#sched-top .k-other{background:#3a4050}
 #sched-top .st.done{opacity:.55}#sched-top .warn{color:#ff8a72;margin-top:8px;font-size:13px}
+.btn.btn-upsell{background:#6fcf97;color:#0b1a12}.btn.btn-upsell:hover{background:#8fe0b0}
