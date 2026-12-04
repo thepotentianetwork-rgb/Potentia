@@ -763,9 +763,12 @@ export let SELL = {
        12x30 White HT1230TLEC $139.95, Black $142.20. No 14x36 is sold, so
        14x36 is priced from the nearest larger unit, 16x36: White $179.95,
        Black $120.60. */
-    "White Transom 12x24": 200, "Black Transom 12x24": 135,
+    /* Black 12x24 and 14x36 are set to the white price (Nando, 4 Dec 2026):
+       the supplier's lower black prices are "Coming Soon" listings that look
+       like placeholders, and black shouldn't sell for less than white. */
+    "White Transom 12x24": 200, "Black Transom 12x24": 200,
     "White Transom 12x30": 210, "Black Transom 12x30": 215,
-    "White Transom 14x36": 270, "Black Transom 14x36": 180,
+    "White Transom 14x36": 270, "Black Transom 14x36": 270,
 
     /* PREMIUM \u2014 ShedPro's own numbers, replacing the placeholders these
        shipped with. Same four sizes for both products, so the two ladders read
