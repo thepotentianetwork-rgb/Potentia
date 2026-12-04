@@ -1188,6 +1188,20 @@ function quoteMeta(r, email) {
     + '\nTo: ' + email.to + '\nFernando copied (BCC): ' + (email.bcc || r.data.nando_copied)
     + '\nSubject: ' + (email.subject || '');
 }
+function sendQuote(submissionId, closerId) {
+  return api(leadPath('/quote/send'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirm: true, submission_id: submissionId, closer: closerId })
+  }).then(function (res) {
+    if (!res.ok) throw new Error((res.data && res.data.error === 'mailer_unconfigured')
+      ? 'The mailer is not configured yet, so the quote was not sent and the lead was not marked quoted.'
+      : ((res.data && res.data.error) || 'Could not send the quote'));
+    closeConfirm();
+    loadBilling();
+    reloadLead();
+  });
+}
 function fetchQuotePreview(submissionId, closerId) {
   return api(leadPath('/quote/preview'), {
     method: 'POST',
@@ -1204,6 +1218,17 @@ function fetchQuotePreview(submissionId, closerId) {
    (this customer's last pick, or this team's, is pre-selected). */
 function previewQuote(submissionId) {
   var closers = (BILLING && BILLING.closers) || [];
+  if (!closers.length) {
+    /* This team has no closers on the list: no picker, signed with the rep's
+       own first name by the worker. */
+    fetchQuotePreview(submissionId, null).then(function (r) {
+      openConfirm({
+        title: 'Send this quote?', meta: r.meta, body: r.body, confirmLabel: 'Send quote',
+        onConfirm: function () { return sendQuote(submissionId, null); }
+      });
+    }).catch(function (e) { alert((e && e.message) || 'Could not preview the quote.'); });
+    return;
+  }
   var q = ((BILLING && BILLING.quotes) || []).filter(function (x) { return Number(x.submission_id) === Number(submissionId); })[0] || {};
   var pre = q.closer && closers.some(function (c) { return c.id === q.closer; }) ? q.closer : (BILLING && BILLING.closer_default) || '';
   if (!closers.some(function (c) { return c.id === pre; })) pre = '';
@@ -1217,20 +1242,7 @@ function previewQuote(submissionId) {
     closerSelected: pre,
     onCloser: function (id) { return fetchQuotePreview(submissionId, id); },
     confirmLabel: 'Send quote',
-    onConfirm: function (o) {
-      return api(leadPath('/quote/send'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirm: true, submission_id: submissionId, closer: o.closer })
-      }).then(function (res) {
-        if (!res.ok) throw new Error((res.data && res.data.error === 'mailer_unconfigured')
-          ? 'The mailer is not configured yet, so the quote was not sent and the lead was not marked quoted.'
-          : ((res.data && res.data.error) || 'Could not send the quote'));
-        closeConfirm();
-        loadBilling();
-        reloadLead();
-      });
-    }
+    onConfirm: function (o) { return sendQuote(submissionId, o.closer); }
   });
   if (pre) {
     fetchQuotePreview(submissionId, pre).then(function (r) {

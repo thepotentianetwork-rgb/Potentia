@@ -7,7 +7,7 @@
  * From address is always info@shedpro-utah.com. A quote email is signed by
  * whoever worked with the customer ("<First>, ShedPro", chosen in the picker,
  * list in closers.js). PARTNER_EMAIL_SIGNATORY is only the fallback for
- * messages with no closer (partner invoice notices). Admin compose is built
+ * partner invoice notices on a quote with no closer saved. Admin compose is built
  * in quote.html from the same closers list.
  */
 
@@ -105,7 +105,10 @@ export function partnerQuoteEmail({ customer, config, totalDue, designUrl, quote
   };
 }
 
-export function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate } = {}) {
+/* Signed by the closer saved on that quote (pass signatory, e.g. from
+   savedCloserSignatory); "Kayden, ShedPro" when none is saved. */
+export function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate, signatory } = {}) {
+  const signedAs = String(signatory || "").trim() || PARTNER_EMAIL_SIGNATORY;
   const to = String((customer && customer.email) || "").trim();
   if (!to) return null;
   const who = quoteFirstName(customer && customer.name);
@@ -123,7 +126,7 @@ export function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, d
     body.push(hostedUrl);
   }
   body.push("");
-  body.push(PARTNER_EMAIL_SIGNATORY);
+  body.push(signedAs);
   return {
     from: SHEDPRO_FROM,
     from_name: SHEDPRO_FROM_NAME,
@@ -131,6 +134,6 @@ export function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, d
     bcc: NANDO_NOTIFY_BCC,
     subject,
     body: body.join("\n"),
-    signatory: PARTNER_EMAIL_SIGNATORY
+    signatory: signedAs
   };
 }

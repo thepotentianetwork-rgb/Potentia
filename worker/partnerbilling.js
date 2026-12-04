@@ -17,7 +17,7 @@ import { quoteLines } from "./quotelines.js";
 import { partnerAllowsCashCheck, handlePartnerIncentiveRoutes, ensureAutoLocalJobDiscount } from "./partnerincentives.js";
 import { partnerQuoteEmail, SHEDPRO_FROM, PARTNER_EMAIL_SIGNATORY, NANDO_NOTIFY_BCC } from "./quoteemail.js";
 import { sendShedProEmail } from "./shedpromail.js";
-import { closerSignatory, findCloserFor, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
+import { closerSignatory, findCloserFor, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns, closersFor, ownSignatory, savedCloserSignatory } from "./closers.js";
 
 const QUOTE_PAGE = "https://www.potentianetwork.com/quote.html";
 const DOC_TTL_SEC = 90 * 24 * 3600;
@@ -262,7 +262,7 @@ export async function handlePartnerBilling(request, env, origin, path, method, c
   if (qPrev && method === "POST") {
     const c = await sharedCustomer(env, team, Number(qPrev[1]));
     if (!c) return forbidden();
-    return quotePreview(env, origin, c, await readBody(request), json, deps);
+    return quotePreview(env, origin, c, await readBody(request), json, deps, sess);
   }
   const qSend = path.match(/^\/portal\/partner\/leads\/(\d+)\/quote\/send$/);
   if (qSend && method === "POST") {
@@ -399,6 +399,14 @@ async function buildQuoteDraft(env, customer, sub, deps, signatory) {
 function pickedCloser(actor, body) {
   return findCloserFor(actor, body && body.closer);
 }
+/* { closer, signatory } for this send, or null when a pick is required and
+   missing. A team with no closers on the list skips the picker: signed with
+   the rep's own first name, nothing stored. */
+function resolveSigner(actor, body, sess) {
+  if (!closersFor(actor).length) return { closer: null, signatory: ownSignatory(sess && sess.name) };
+  const closer = pickedCloser(actor, body);
+  return closer ? { closer, signatory: closerSignatory(closer) } : null;
+}
 function closerRequired(json, origin, actor, body) {
   const given = body && body.closer != null && String(body.closer).trim() !== "";
   return json({
@@ -410,7 +418,7 @@ function closerRequired(json, origin, actor, body) {
   }, 400, origin);
 }
 
-async function quotePreview(env, origin, customer, body, json, deps) {
+async function quotePreview(env, origin, customer, body, json, deps, sess) {
   const blocked = partnerPriceOverrideField(body, "quote");
   if (blocked) return partnerPricingDenied(blocked, json, origin);
   const team = customer.shared_team;
@@ -418,15 +426,16 @@ async function quotePreview(env, origin, customer, body, json, deps) {
   if (!sub) return json({ error: "No submission to quote" }, 400, origin);
   if (!customer.email) return json({ error: "This lead has no email address on file" }, 400, origin);
   const actor = { kind: "partner", team };
-  const closer = pickedCloser(actor, body);
-  if (!closer) return closerRequired(json, origin, actor, body);
-  const built = await buildQuoteDraft(env, customer, sub, deps, closerSignatory(closer));
+  const signer = resolveSigner(actor, body, sess);
+  if (!signer) return closerRequired(json, origin, actor, body);
+  const closer = signer.closer;
+  const built = await buildQuoteDraft(env, customer, sub, deps, signer.signatory);
   if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
   return json({
     ok: true, preview: true,
     submission_id: sub.id,
     confirm_required: true,
-    closer: closer.id,
+    closer: closer ? closer.id : null,
     signatory: built.draft.signatory,
     from: SHEDPRO_FROM,
     nando_copied: NANDO_NOTIFY_BCC,
@@ -444,9 +453,10 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
   if (!sub) return json({ error: "No submission to quote" }, 400, origin);
   if (!customer.email) return json({ error: "This lead has no email address on file" }, 400, origin);
   const actor = { kind: "partner", team };
-  const closer = pickedCloser(actor, body);
-  if (!closer) return closerRequired(json, origin, actor, body);
-  const built = await buildQuoteDraft(env, customer, sub, deps, closerSignatory(closer));
+  const signer = resolveSigner(actor, body, sess);
+  if (!signer) return closerRequired(json, origin, actor, body);
+  const closer = signer.closer;
+  const built = await buildQuoteDraft(env, customer, sub, deps, signer.signatory);
   if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
   const sent = await sendShedProEmail(env, built.draft);
   if (!sent || !sent.ok) {
@@ -463,19 +473,19 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
   }
   /* The closer is recorded only once the email really went out, so the quote
      record never names someone for a send that did not happen. */
-  await saveCloser(env, actor, sub.id, closer.id);
+  if (closer) await saveCloser(env, actor, sub.id, closer.id);
   await logSend(env, {
     customer_id: customer.id, submission_id: sub.id, kind: "quote",
     partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
     to_email: built.draft.to, bcc: built.draft.bcc, subject: built.draft.subject,
-    signatory: built.draft.signatory, meta: { quote_url: built.quoteUrl, closer: closer.id, closer_name: closer.name }
+    signatory: built.draft.signatory, meta: { quote_url: built.quoteUrl, closer: closer ? closer.id : null, closer_name: closer ? closer.name : null }
   });
   return json({
     ok: true,
     submission_id: sub.id,
     status: "quoted",
-    closer: closer.id,
-    closer_name: closer.name,
+    closer: closer ? closer.id : null,
+    closer_name: closer ? closer.name : null,
     signatory: built.draft.signatory,
     from: SHEDPRO_FROM,
     nando_copied: NANDO_NOTIFY_BCC,
@@ -564,7 +574,7 @@ async function invoicePreview(env, origin, customer, body, json, deps) {
   if (data && !data.error) {
     sanitizeInvoiceResult(data);
     data.confirm_required = true;
-    data.signatory = PARTNER_EMAIL_SIGNATORY;
+    data.signatory = await savedCloserSignatory(env, gate.sub && gate.sub.id, PARTNER_EMAIL_SIGNATORY);
     data.from = SHEDPRO_FROM;
     data.nando_copied = NANDO_NOTIFY_BCC;
     data.sent_by_stripe = true;
@@ -588,14 +598,15 @@ async function invoiceSend(env, origin, customer, body, json, deps, sess, team) 
   const status = res.status || (data.error ? 400 : 200);
   if (data && data.ok) {
     sanitizeInvoiceResult(data);
+    const invSignatory = await savedCloserSignatory(env, gate.sub && gate.sub.id, PARTNER_EMAIL_SIGNATORY);
     await logSend(env, {
       customer_id: customer.id, submission_id: gate.sub.id, kind: "invoice:" + (body.kind || "invoice"),
       partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
       to_email: data.sent_to || customer.email, bcc: NANDO_NOTIFY_BCC,
-      subject: "invoice " + (body.kind || ""), signatory: PARTNER_EMAIL_SIGNATORY,
+      subject: "invoice " + (body.kind || ""), signatory: invSignatory,
       meta: { invoice_id: data.id, hosted_url: data.hosted_url, amount: data.amount, kind: body.kind }
     });
-    data.signatory = PARTNER_EMAIL_SIGNATORY;
+    data.signatory = invSignatory;
     data.from = SHEDPRO_FROM;
     data.nando_copied = NANDO_NOTIFY_BCC;
     data.sent_by_stripe = true;

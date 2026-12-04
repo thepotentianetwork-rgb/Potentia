@@ -13,6 +13,11 @@
  *          this closer. Leave it off and every team sees them. Admin and the
  *          sales role always see every closer.
  *
+ * A partner team with NO closers on this list gets no picker and no
+ * requirement: its quote emails are signed with the logged-in rep's own first
+ * name ("<First>, ShedPro", plain "ShedPro" if the login has no name), and no
+ * closer is stored. They are never signed as somebody from another team.
+ *
  * The owner is a separate choice (OWNER_CLOSER): offered on the admin
  * (owner) login only, never to partner teams or the sales role.
  *
@@ -21,9 +26,9 @@
  */
 
 export const CLOSERS = [
-  { id: "kayden", name: "Kayden Carlos", first: "Kayden" },
-  { id: "cameron", name: "Cameron Cornejo", first: "Cameron" },
-  { id: "jonathon", name: "Jonathon Flaks", first: "Jonathon" }
+  { id: "kayden", name: "Kayden Carlos", first: "Kayden", teams: ["absolute_built"] },
+  { id: "cameron", name: "Cameron Cornejo", first: "Cameron", teams: ["absolute_built"] },
+  { id: "jonathon", name: "Jonathon Flaks", first: "Jonathon", teams: ["absolute_built"] }
 ];
 
 export const OWNER_CLOSER = { id: "fernando", name: "Fernando (owner)", first: "Fernando", owner: true };
@@ -111,4 +116,19 @@ export async function saveCloser(env, actor, submissionId, id) {
     "UPDATE submissions SET closer = ?, closer_name = ?, closer_set_at = ?, closer_set_by = ? WHERE id = ?"
   ).bind(closer.id, closer.name, new Date().toISOString(), closerActorKey(actor), Number(submissionId)).run();
   return closer;
+}
+
+/* Sign-off for a team with no closers: the logged-in rep's own first name. */
+export function ownSignatory(sessName) {
+  const first = String(sessName || "").trim().split(/\s+/)[0] || "";
+  return /^[A-Za-z'\-]+$/.test(first) ? first.charAt(0).toUpperCase() + first.slice(1) + ", ShedPro" : "ShedPro";
+}
+
+/* "<First>, ShedPro" for the closer saved on a quote, else the fallback. */
+export async function savedCloserSignatory(env, submissionId, fallback) {
+  if (!submissionId) return fallback;
+  await ensureCloserColumns(env);
+  const row = await env.DB.prepare("SELECT closer FROM submissions WHERE id = ?").bind(Number(submissionId)).first();
+  const c = closerById(row && row.closer);
+  return c ? closerSignatory(c) : fallback;
 }

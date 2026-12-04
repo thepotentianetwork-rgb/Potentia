@@ -63,14 +63,14 @@ test('the draft is addressed, titled and written', () => {
   assert.match(d.body, /ShedPro$/);
 });
 
-test('the phone number is ShedPro’s own, and only written down once', () => {
+test('the email carries no contact or call line; the number is written down once', () => {
   const d = page().quoteEmailDraft(CUST, CFG, 1000);
-  /* The quote header above already carries the number. A second copy typed
-     into the email body is how a business ends up with two in circulation. */
-  assert.match(d.body, /435-277-0764/);
-  /* ONCE in the file. The header and the footer of the quote each carried
-     their own copy, and this email would have been a third — three places to
-     miss on the day the number changes. They all read one constant now. */
+  /* Nando, 4 Dec 2026: no "Any questions, just reply / give us a call" line. */
+  assert.doesNotMatch(d.body, /435-277-0764/);
+  assert.doesNotMatch(d.body, /any questions/i);
+  assert.doesNotMatch(d.body, /just reply/i);
+  assert.doesNotMatch(d.body, /give us a call/i);
+  /* The quote DOCUMENT still shows the number, from one constant. */
   assert.equal((HTML.match(/435-277-0764/g) || []).length, 1,
     'the number is written down more than once again');
   assert.equal((HTML.match(/shedprollc\.utah@gmail\.com/g) || []).length, 1,

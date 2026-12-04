@@ -1306,8 +1306,11 @@ An emailed quote is signed `<First name>, ShedPro` by whoever the sender picks i
 **Who worked with this customer?** It is required before sending.
 
 - **The list:** `worker/closers.js` (`CLOSERS`, plus `OWNER_CLOSER` for the admin login only). Edit it there; the
-  pickers, the signature and the server-side check all read it. Add `teams: ["absolute_built"]` to a closer to limit
-  them to a partner team.
+  pickers, the signature and the server-side check all read it. All three closers have `teams: ["absolute_built"]` (Kayden's
+  team). A partner team with no closers gets no picker: its quote emails are signed with the rep's own first name
+  and no closer is stored.
+- **Invoice notices:** signed by the closer saved on that quote, else `Kayden, ShedPro`.
+- **No contact or call line** in either quote email.
 - **Admin:** `quote.html` (toolbar, above the quote). Email quote stays off until a closer is picked; picking saves it
   via `POST /admin/submissions/:id/closer` and the mailto draft is signed with their name. The sales role may use
   the same routes (no owner option).

@@ -15,8 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import worker from './index.js';
 import { handlePartnerBilling } from './partnerbilling.js';
-import { partnerQuoteEmail } from './quoteemail.js';
-import { CLOSERS, OWNER_CLOSER, closersFor, findCloserFor, closerSignatory, publicClosers } from './closers.js';
+import { partnerQuoteEmail, partnerInvoiceNoticeEmail } from './quoteemail.js';
+import { CLOSERS, OWNER_CLOSER, closersFor, findCloserFor, closerSignatory, publicClosers, ownSignatory, savedCloserSignatory, saveCloser } from './closers.js';
 import { assemble } from './build-bundle.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -50,7 +50,9 @@ function makeDb() {
     .run(7, 'Jordan Example', 'jordan@example.com', '4355550100', now, now, 'absolute_built', now);
   db.prepare('INSERT INTO customers (id,name,email,phone,created_at,updated_at,shared_team,shared_at) VALUES (?,?,?,?,?,?,?,?)')
     .run(8, 'Alex Other', 'alex@other.com', '4355550199', now, now, null, null);
-  for (const [id, cust, st, at] of [[58, 7, 'contacted', '2026-12-01T10:00:00Z'], [59, 7, 'new', '2026-12-03T10:00:00Z'], [99, 8, 'new', '2026-12-02T10:00:00Z']]) {
+  db.prepare('INSERT INTO customers (id,name,email,phone,created_at,updated_at,shared_team,shared_at) VALUES (?,?,?,?,?,?,?,?)')
+    .run(9, 'Riley Other', 'riley@example.com', '4355550111', now, now, 'other_team', now);
+  for (const [id, cust, st, at] of [[70, 9, 'new', '2026-12-02T10:00:00Z'], [58, 7, 'contacted', '2026-12-01T10:00:00Z'], [59, 7, 'new', '2026-12-03T10:00:00Z'], [99, 8, 'new', '2026-12-02T10:00:00Z']]) {
     db.prepare('INSERT INTO submissions (id,customer_id,name,email,details,status,created_at) VALUES (?,?,?,?,?,?,?)')
       .run(id, cust, 'x', 'x@example.com', details, st, at);
   }
@@ -77,6 +79,10 @@ test('owner option is admin-only; partners see the closers their team may pick',
   assert.deepEqual(closersFor({ kind: 'admin' }).map((c) => c.id), ['kayden', 'cameron', 'jonathon', 'fernando']);
   assert.deepEqual(closersFor({ kind: 'sales' }).map((c) => c.id), ['kayden', 'cameron', 'jonathon']);
   assert.deepEqual(closersFor({ kind: 'partner', team: 'absolute_built' }).map((c) => c.id), ['kayden', 'cameron', 'jonathon']);
+  // the three closers belong to Absolute Built; any other team gets none of them
+  assert.ok(CLOSERS.every((c) => JSON.stringify(c.teams) === '["absolute_built"]'));
+  assert.deepEqual(closersFor({ kind: 'partner', team: 'other_team' }), []);
+  assert.equal(findCloserFor({ kind: 'partner', team: 'other_team' }, 'kayden'), null);
   assert.equal(findCloserFor({ kind: 'partner', team: 'absolute_built' }, 'fernando'), null);
   assert.equal(findCloserFor({ kind: 'sales' }, 'fernando'), null);
   assert.equal(findCloserFor({ kind: 'admin' }, 'Fernando').name, 'Fernando (owner)');
@@ -168,10 +174,10 @@ function closerOn(db, id) {
 
 /* ---- partner portal ---- */
 function partnerEnv(db, extra = {}) { return { DB: makeD1(db), ADMIN_SESSION_SECRET: 'secret', ...extra }; }
-async function bill(env, method, p, { body, team = 'absolute_built' } = {}) {
+async function bill(env, method, p, { body, team = 'absolute_built', name = 'Kayden' } = {}) {
   const req = new Request('https://api.test' + p, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const res = await handlePartnerBilling(req, env, 'https://x', p, method, {
-    team, sess: { uid: 3, name: 'Kayden', role: 'partner' }, json,
+    team, sess: { uid: 3, name, role: 'partner' }, json,
     deps: { customerBalances: async () => json({ builds: [] }), listInvoices: async () => json({ invoices: [] }) }
   });
   return { status: res.status, data: await res.json() };
@@ -259,4 +265,64 @@ test('the sales role may use the closer routes; the worker bundle includes close
   assert.match(bundle, /function closersFor/);
   assert.match(bundle, /function handleGetCloser/);
   assert.doesNotMatch(bundle, /from ["']\.\/closers\.js["']/);
+});
+
+test('partner: a team with no closers gets no picker and no requirement; signed with the rep\'s own name, nothing stored', async () => {
+  const db = makeDb();
+  const sent = [];
+  const env = partnerEnv(db, { sendShedProEmail: async (m) => { sent.push(m); return { ok: true }; } });
+  const b = await bill(env, 'GET', '/portal/partner/leads/9/billing', { team: 'other_team', name: 'Sam Rivera' });
+  assert.equal(b.status, 200);
+  assert.deepEqual(b.data.closers, []);
+  const pv = await bill(env, 'POST', '/portal/partner/leads/9/quote/preview', { body: { submission_id: 70 }, team: 'other_team', name: 'Sam Rivera' });
+  assert.equal(pv.status, 200);
+  assert.equal(pv.data.signatory, 'Sam, ShedPro');
+  assert.equal(pv.data.closer, null);
+  // picking someone from another team's list does not let them sign
+  const sneaky = await bill(env, 'POST', '/portal/partner/leads/9/quote/preview', { body: { submission_id: 70, closer: 'kayden' }, team: 'other_team', name: 'Sam Rivera' });
+  assert.equal(sneaky.data.signatory, 'Sam, ShedPro');
+  const sd = await bill(env, 'POST', '/portal/partner/leads/9/quote/send', { body: { submission_id: 70, confirm: true }, team: 'other_team', name: 'Sam Rivera' });
+  assert.equal(sd.status, 200);
+  assert.equal(sent[0].signatory, 'Sam, ShedPro');
+  assert.doesNotMatch(sent[0].body, /Kayden|Cameron|Jonathon/);
+  assert.equal(closerOn(db, 70), null);
+  assert.equal(ownSignatory(''), 'ShedPro');
+  assert.equal(ownSignatory('sam'), 'Sam, ShedPro');
+});
+
+test('partner invoice notices are signed by the closer saved on the quote, else Kayden', async () => {
+  const db = makeDb();
+  const env = partnerEnv(db);
+  const cust = { name: 'Jordan Example', email: 'j@example.com' };
+  assert.equal(await savedCloserSignatory(env, 58, 'Kayden, ShedPro'), 'Kayden, ShedPro');
+  assert.match(partnerInvoiceNoticeEmail({ customer: cust, kind: 'deposit', amount: 100, signatory: await savedCloserSignatory(env, 58, 'Kayden, ShedPro') }).body, /Kayden, ShedPro$/);
+  await saveCloser(env, { kind: 'admin' }, 58, 'cameron');
+  const sig = await savedCloserSignatory(env, 58, 'Kayden, ShedPro');
+  assert.equal(sig, 'Cameron, ShedPro');
+  const n = partnerInvoiceNoticeEmail({ customer: cust, kind: 'deposit', amount: 100, signatory: sig });
+  assert.match(n.body, /Cameron, ShedPro$/);
+  assert.equal(n.signatory, 'Cameron, ShedPro');
+  assert.match(partnerInvoiceNoticeEmail({ customer: cust, kind: 'balance' }).body, /Kayden, ShedPro$/);
+
+  // and the partner invoice preview/send report that same signer
+  const deps = { createInvoice: async (req) => { const b = await req.json(); return b.preview ? json({ ok: true, invoice: { amount: 100, lines: [] } }) : json({ ok: true, id: 5, amount: 100, sent_to: 'j@example.com' }); } };
+  const call2 = async (p, body) => {
+    const req = new Request('https://api.test' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await handlePartnerBilling(req, env, 'https://x', p, 'POST', { team: 'absolute_built', sess: { uid: 3, name: 'Kayden', role: 'partner' }, json, deps });
+    return { status: res.status, data: await res.json() };
+  };
+  const pv = await call2('/portal/partner/leads/7/invoices/preview', { submission_id: 58, kind: 'deposit', due_date: '2027-01-15' });
+  assert.equal(pv.data.signatory, 'Cameron, ShedPro');
+  const sd = await call2('/portal/partner/leads/7/invoices', { submission_id: 58, kind: 'deposit', confirm: true, due_date: '2027-01-15' });
+  assert.equal(sd.data.signatory, 'Cameron, ShedPro');
+  assert.equal(db.prepare("SELECT signatory FROM partner_sends WHERE kind LIKE 'invoice:%'").get().signatory, 'Cameron, ShedPro');
+  const pv59 = await call2('/portal/partner/leads/7/invoices/preview', { submission_id: 59, kind: 'deposit', due_date: '2027-01-15' });
+  assert.equal(pv59.data.signatory, 'Kayden, ShedPro', 'no closer saved on #59');
+});
+
+test('neither quote email has a contact or call line', () => {
+  const d = partnerQuoteEmail({ customer: { name: 'A B', email: 'a@b.c' }, config: { w: 10, l: 12 }, signatory: 'Kayden, ShedPro' });
+  assert.doesNotMatch(d.body, /435-277-0764|any questions|just reply|give us a call/i);
+  const html = fs.readFileSync(path.join(HERE, '..', 'quote.html'), 'utf8');
+  assert.doesNotMatch(html, /Any questions, just reply/);
 });
