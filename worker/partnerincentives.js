@@ -380,10 +380,70 @@ export function hasLocalJobAdjustment(list) {
   return (list || []).some((a) => isPartnerIncentiveAdj(a) && a.kind === "percent" && a.local_job);
 }
 
+/* SP-40: the local 2% (and any other incentive write) may only touch a quote
+ * that is still open and unsigned. A quote is LOCKED, and never auto-changed,
+ * when it is not new/contacted/quoted (won, lost, dormant, superseded,
+ * scheduled...), has a won date, has any payment, has any invoice, or sits
+ * behind a newer signed revision of the same customer (a stale alternate).
+ * This is checked against the database row, not the object the caller holds,
+ * because callers pass objects with different columns and possibly stale
+ * status. A check that fails for any reason other than a missing table or
+ * column fails closed (locked), so a read never rewrites a price by accident. */
+export const INCENTIVE_OPEN_STATUSES = Object.freeze(["new", "contacted", "quoted"]);
+
+async function lockProbe(env, sql, binds) {
+  try {
+    return { row: await env.DB.prepare(sql).bind(...binds).first() };
+  } catch (e) {
+    if (/no such (table|column)/i.test(String((e && e.message) || e))) return { row: null };
+    throw e;
+  }
+}
+
+export async function incentiveLockReason(env, sub) {
+  if (!sub || !sub.id) return null;
+  try {
+    const cur = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(sub.id).first();
+    if (!cur) return "missing";
+    const status = String(cur.status || "new").toLowerCase();
+    if (INCENTIVE_OPEN_STATUSES.indexOf(status) < 0) return status === "won" ? "won" : status === "superseded" ? "superseded" : "status_" + status;
+    if (cur.won_at) return "won";
+    if ((await lockProbe(env, "SELECT id FROM payments WHERE submission_id = ? LIMIT 1", [cur.id])).row) return "payment";
+    if ((await lockProbe(env, "SELECT id FROM invoices WHERE submission_id = ? LIMIT 1", [cur.id])).row) return "invoice";
+    if (cur.customer_id != null && (await lockProbe(env,
+      "SELECT id FROM submissions WHERE customer_id = ? AND id != ? AND status = 'won' AND created_at >= ? LIMIT 1",
+      [cur.customer_id, cur.id, cur.created_at || ""])).row) return "replaced_by_signed_revision";
+    return null;
+  } catch (e) {
+    return "lock_check_failed";
+  }
+}
+
+export function incentiveLockMessage(reason) {
+  return "This quote is locked (" + String(reason).replace(/_/g, " ") + "), so discounts are not applied or recalculated on it. Only open, unsigned quotes can change.";
+}
+
+function lockedLocalStatus(reason) {
+  return {
+    available: false,
+    auto_approved: false,
+    status: "locked",
+    locked: reason,
+    miles: null,
+    label: "Local job (within 25 mi of Logan)",
+    message: incentiveLockMessage(reason)
+  };
+}
+
 /* When the job is within 25 mi of Logan, add the labeled 2% to this quote's
  * discount list automatically. No checkbox or reason. Does not apply when
- * distance is out of range or unknown. */
+ * distance is out of range or unknown, or when the quote is locked (see
+ * incentiveLockReason). */
 export async function ensureAutoLocalJobDiscount(env, customer, sub) {
+  if (sub) {
+    const lock = await incentiveLockReason(env, sub);
+    if (lock) return { local: lockedLocalStatus(lock), added: false, locked: lock, adjustments: parseAdjustmentsField(sub.adjustments) };
+  }
   const local = await localJobEligibility(env, customer, sub);
   if (!sub) return { local, added: false, adjustments: [] };
   let list = parseAdjustmentsField(sub.adjustments);
@@ -715,9 +775,11 @@ async function incentiveGet(env, origin, customer, submissionId, json, team, sha
         "SELECT * FROM partner_incentive_requests WHERE submission_id = ? ORDER BY id DESC"
       ).bind(sub.id).all()
     : { results: [] };
-  const local = await localJobEligibility(env, customer, sub);
+  const lockReason = sub ? await incentiveLockReason(env, sub) : null;
+  const local = lockReason ? lockedLocalStatus(lockReason) : await localJobEligibility(env, customer, sub);
   return json({
     ok: true,
+    locked: lockReason || null,
     caps: {
       freeCap: PARTNER_INCENTIVE_FREE_CAP,
       percentCap: PARTNER_INCENTIVE_PERCENT_CAP,
@@ -773,6 +835,10 @@ export async function incentivePreviewOrApply(env, origin, customer, body, json,
   await ensurePartnerIncentiveTables(env);
   const gate = await loadSharedSub(env, team, customer, body && body.submission_id, sharedSubmission);
   if (gate.error) return json({ error: gate.error }, gate.status, origin);
+  if (mode === "apply") {
+    const lock = await incentiveLockReason(env, gate.sub);
+    if (lock) return json({ error: incentiveLockMessage(lock), code: "partner_incentive_locked", locked: lock }, 409, origin);
+  }
   const ev = await evaluateBody(env, customer, gate.sub, body);
   if (ev.resolved.errors.length) {
     return json({ error: ev.resolved.errors[0], errors: ev.resolved.errors, code: ev.resolved.error_code || "partner_incentive_invalid" }, 400, origin);
@@ -850,6 +916,10 @@ export async function incentiveRequest(env, origin, customer, body, json, actor,
   await ensurePartnerIncentiveTables(env);
   const gate = await loadSharedSub(env, team, customer, body && body.submission_id, sharedSubmission);
   if (gate.error) return json({ error: gate.error }, gate.status, origin);
+  {
+    const lock = await incentiveLockReason(env, gate.sub);
+    if (lock) return json({ error: incentiveLockMessage(lock), code: "partner_incentive_locked", locked: lock }, 409, origin);
+  }
   const ev = await evaluateBody(env, customer, gate.sub, body);
   if (ev.resolved.errors.length) {
     return json({ error: ev.resolved.errors[0], errors: ev.resolved.errors, code: ev.resolved.error_code || "partner_incentive_invalid" }, 400, origin);
@@ -952,6 +1022,8 @@ export async function reviewIncentiveRequest(env, requestId, { approve, note, ac
   if (!sub || Number(sub.customer_id) !== Number(row.customer_id)) {
     return { error: "That quote is no longer on file", status: 404 };
   }
+  const lockedNow = await incentiveLockReason(env, sub);
+  if (lockedNow) return { error: incentiveLockMessage(lockedNow), code: "partner_incentive_locked", status: 409 };
   const customer = await env.DB.prepare("SELECT * FROM customers WHERE id = ?").bind(row.customer_id).first();
   const ev = await evaluateBody(env, customer || { id: row.customer_id }, sub, {
     scope: payload.scope || row.scope || null,
