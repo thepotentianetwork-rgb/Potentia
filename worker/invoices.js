@@ -734,6 +734,7 @@ export function inferPhaseDepositRates(bd, { invoices = [], payments = [], submi
     }
     if (inv.kind !== 'phase') return;
     coversOfLines(inv.lines).forEach((c) => {
+      if (c.custom) return;
       const sub = c.sub != null ? Number(c.sub) : Number(inv.submission_id);
       if (sub !== sid) return;
       const stamped = c.deposit_rate != null ? Number(c.deposit_rate) : (c.rate != null ? Number(c.rate) : null);
@@ -1396,6 +1397,8 @@ export function addCashDiscount(invoice, upliftFor, defaultSub) {
   const pcts = {};
   if (covers) {
     covers.forEach((c) => {
+      /* A custom amount is a fixed figure someone typed: no cash discount. */
+      if (c.custom) return;
       const u = upliftFor(c.sub != null ? c.sub : defaultSub);
       const d = cashDiscountCents(c.cents, u);
       if (d) { c.disc = d; disc += d; pcts[cashDiscountPctLabel(u)] = 1; }
@@ -1472,4 +1475,105 @@ export function addConcreteScope(inv, bd, text, config) {
   const line = inv.lines[idx[0]];
   line.label = clip(line.label + ' \u00b7 Scope of work: ' + t, LIMITS.label);
   return inv;
+}
+
+
+/* ---------------------------------------------------------------------------
+ * CUSTOM AMOUNTS (SP-47).
+ *
+ * A one-off charge typed by an admin — "Relocation, extra concrete and an
+ * awning" — billed on a phase invoice next to the preset phase parts, or on
+ * its own. The amount is TAX-INCLUDED, exactly like every phase figure, and
+ * Stripe still adds no tax.
+ *
+ * Each custom line belongs to one build (`sub`). It rides on the invoice as a
+ * cover {sub, custom: true, cents, label}: when Stripe says the invoice is
+ * paid, recordInvoicePaid books those cents to that build as plain money, and
+ * allocatePhases folds it into the build's open phase parts like any other
+ * untagged payment. So a custom line pays down the SAME balance the quote's
+ * presets do, and can never be paid twice.
+ * ------------------------------------------------------------------------- */
+export const CUSTOM_MAX_LINES = 6;
+export const CUSTOM_MAX_CENTS = 25000000;      // $250,000 — a typo guard, not a business rule
+
+/* Raw request lines -> [{sub, label, cents}] or {error}. Amounts are dollars;
+   anything that is not a positive whole number of cents is refused rather than
+   rounded, because the figure on the invoice has to be the one typed. */
+export function normalizeCustomLines(raw) {
+  if (raw == null) return { list: [] };
+  if (!Array.isArray(raw)) return { error: 'custom must be a list of {sub, label, amount}' };
+  if (raw.length > CUSTOM_MAX_LINES) return { error: 'at most ' + CUSTOM_MAX_LINES + ' custom amounts on one bill' };
+  const list = [];
+  for (const r of raw) {
+    const sub = Number(r && r.sub);
+    const label = String((r && r.label) || '').replace(/\s+/g, ' ').trim();
+    const dollars = Number(r && r.amount);
+    if (!Number.isInteger(sub) || sub <= 0) return { error: 'each custom amount needs the job it belongs to' };
+    if (!label) return { error: 'each custom amount needs a description' };
+    if (label.length > 120) return { error: 'a custom description can be at most 120 characters' };
+    if (!Number.isFinite(dollars) || dollars <= 0) return { error: 'each custom amount must be more than $0' };
+    const cents = Math.round(dollars * 100);
+    if (Math.abs(cents - dollars * 100) > 1e-6) return { error: 'custom amounts are in dollars and cents (two decimals at most)' };
+    if (cents > CUSTOM_MAX_CENTS) return { error: 'a custom amount cannot be more than ' + usd(CUSTOM_MAX_CENTS / 100) };
+    list.push({ sub, label, cents });
+  }
+  return { list };
+}
+
+/* The same invoice with custom lines added: after the phase lines, before any
+   discount lines (which stay at the end of the bill), totals and covers
+   updated, and the memo saying what the extra charges are for. */
+export function addCustomLines(invoice, customs, names) {
+  if (!customs || !customs.length) return invoice;
+  const nameOf = (sub) => (names && names[sub]) || '';
+  const add = customs.map((c) => ({ label: clip(c.label, LIMITS.label), amountCents: c.cents, custom: true }));
+  const lines = invoice.lines.slice();
+  let at = lines.findIndex((l) => l.discount);
+  if (at < 0) at = lines.length;
+  lines.splice(at, 0, ...add);
+  const extra = customs.reduce((t, c) => t + c.cents, 0);
+  const covers = (invoice.covers || []).concat(customs.map((c) => ({ sub: c.sub, custom: true, cents: c.cents, label: c.label })));
+  const bits = customs.map((c) => c.label);
+  const description = (invoice.description ? invoice.description + ' + ' : '') + 'additional charges: ' + bits.join('; ');
+  const memoTail = 'Additional charges on this invoice: ' + customs.map((c) =>
+    c.label + ' \u2014 ' + usd(fromCents(c.cents)) + (nameOf(c.sub) ? ' (' + nameOf(c.sub) + ')' : '')).join('; ') + '.';
+  let memo = invoice.memo ? invoice.memo + '\n\n' + memoTail : memoTail;
+  if (memo.length > LIMITS.memo) memo = clip(memoTail, LIMITS.memo);
+  return Object.assign({}, invoice, {
+    lines: lines.map((l) => (l.label ? { ...l, label: clip(l.label, LIMITS.label) } : l)),
+    covers,
+    totalCents: invoice.totalCents + extra,
+    description: clip(description, LIMITS.fieldValue * 2),
+    memo
+  });
+}
+
+/* An invoice made only of custom amounts (nothing ticked from the phases). */
+export function buildCustomOnlyInvoice(builds, customs, opts = {}) {
+  if (!customs || !customs.length) throw Object.assign(new Error('nothing to bill'), { code: 'nothing_to_bill' });
+  const many = builds.length > 1;
+  const subs = builds.map((b) => b.sub).filter((x) => x != null);
+  const allPayments = builds.reduce((a, b) => a.concat(b.payments || []), []);
+  const jobTotalCents = builds.reduce((t, b) => t + toCents(b.bd.total), 0);
+  const base = {
+    kind: 'phase',
+    lines: [],
+    totalCents: 0,
+    jobTotalCents,
+    paidCents: allPayments.reduce((t, p) => t + Math.abs(toCents(p.amount)), 0),
+    earnedDiscountCents: allPayments.reduce((t, p) => t + discountCentsOf(p), 0),
+    covers: [],
+    builds: many ? subs : undefined,
+    description: '',
+    memo: '',
+    footer: clip('All amounts include Utah sales tax (7.25%). Payments already received have been applied.', LIMITS.footer),
+    customFields: [
+      [many ? 'Orders' : 'Order', many ? subs.map((x) => '#' + x).join(' + ') : (subs[0] != null ? '#' + subs[0] : null)],
+      ['This invoice', 'Additional charges'],
+      [many ? 'Total, all builds' : 'Job total', usd(fromCents(jobTotalCents))]
+    ].filter(([, v]) => v).map(([name, value]) => ({ name: clip(name, LIMITS.fieldName), value: clip(value, LIMITS.fieldValue) }))
+  };
+  const names = {};
+  builds.forEach((b) => { names[b.sub] = b.name || ('Order #' + b.sub); });
+  return addCustomLines(base, customs, names);
 }

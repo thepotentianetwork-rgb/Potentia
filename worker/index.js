@@ -40,8 +40,9 @@ import { buildInvoice, splitPayments, fromCents, toCents, usd, fingerprint, bala
          addCardFee, splitFee, bankFooterNote, LIMITS,
          addCashDiscount, paidDiscountCents, manualDiscountCents, creditCentsOf, discountCentsOf,
          DISCOUNT_METHODS, cardBillFooterNote, bankBillFooterNote, addConcreteScope, depositAsQuote,
-         quoteLinesForBuild, inferPhaseDepositRates } from "./invoices.js";
-import { ensureCustomer, createAndSendInvoice, voidInvoice, getInvoice, invoiceMethods, sendDraftInvoice } from "./stripe.js";
+         quoteLinesForBuild, inferPhaseDepositRates,
+         normalizeCustomLines, addCustomLines, buildCustomOnlyInvoice } from "./invoices.js";
+import { ensureCustomer, createAndSendInvoice, voidInvoice, deleteDraftInvoice, getInvoice, invoiceMethods, sendDraftInvoice } from "./stripe.js";
 import { verifyStripeSignature, timingSafeEqual } from "./stripewebhook.js";
 import { findCustomerDesign } from "./customerdesign.js";
 import { runQuery, parseQueryParams } from "./crmquery.js";
@@ -794,6 +795,7 @@ function openPhaseParts(invRows, submissionId) {
     if (i.kind !== "phase") return;
     if (["paid", "void", "draft_failed", "uncollectible"].includes(i.status)) return;
     coversOf(i.lines).forEach((c) => {
+      if (c.custom) return;            // a custom amount holds no phase part
       if (coverSub(c, i) !== Number(submissionId)) return;
       out.push({ phase: c.phase, part: c.part, invoice_id: i.id });
     });
@@ -1417,7 +1419,7 @@ async function handleSchedule(request, env, origin) {
 /* Everything an invoice needs, gathered and priced, without sending anything.
    Shared by the preview and the send so the figures a person approves are the
    figures that go out — computing them twice would let the two drift. */
-async function invoiceContext(env, submissionId, kind, parts, together) {
+async function invoiceContext(env, submissionId, kind, parts, together, custom) {
   await ensurePaymentsTable(env);
   await ensureInvoicesTable(env);
 
@@ -1478,9 +1480,23 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
       builds.push({ sub: o.id, details: d, bd: obd, adjustments: adjustmentsOf(o),
                     payments: opay });
     }
+    const customList = Array.isArray(custom) ? custom : [];
+    for (const c of customList) {
+      if (!builds.some((b) => Number(b.sub) === Number(c.sub))) {
+        throw Object.assign(new Error("a custom amount is for order #" + c.sub + ", which is not on this bill"), { status: 400, code: "custom_wrong_job" });
+      }
+    }
+    const buildNames = {};
+    builds.forEach((b) => { buildNames[b.sub] = buildName(b.details.config) || "Order #" + b.sub; });
+    /* What each build still owes — the ceiling a custom amount is checked against. */
+    const balances = {};
+    builds.forEach((b) => { balances[b.sub] = balanceSummary(b.bd, b.payments).balanceCents; });
     let invoice;
     try {
-      if (builds.length === 1) {
+      if (!(parts && parts.length) && customList.length) {
+        /* Nothing ticked from the phases: the bill is the custom amounts alone. */
+        invoice = buildCustomOnlyInvoice(builds.map((b) => ({ sub: b.sub, bd: b.bd, payments: b.payments, name: buildNames[b.sub] })), customList);
+      } else if (builds.length === 1) {
         invoice = buildPhaseInvoice(breakdown, split.applied, parts, {
           openParts: openPhaseParts(invRows, sub.id),
           comped: compedMap(details.redline, builds[0].adjustments),
@@ -1501,8 +1517,9 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
     } catch (e) {
       throw Object.assign(e, { status: e.status || (e.code === "already_billed" ? 409 : 400) });
     }
+    if (customList.length && parts && parts.length) invoice = addCustomLines(invoice, customList, buildNames);
     return { sub, customer, breakdown, split, invoice, builds: builds.map((b) => b.sub),
-             payRows: payRows || [], uplift, liveUplift };
+             payRows: payRows || [], uplift, liveUplift, balances, invRows: invRows || [] };
   }
 
   /* Everything the quote page puts around the numbers, handed to the invoice
@@ -1620,7 +1637,9 @@ async function recordInvoicePaid(env, row, amountPaidCents) {
       let sh = shares.find((x) => x.sub === sub);
       if (!sh) { sh = { sub, cents: 0, parts: [] }; shares.push(sh); }
       sh.cents += take;
-      sh.parts.push({ phase: Number(c.phase), part: c.part, cents: take });
+      /* A custom amount names no phase part: it is booked to its build as
+         plain money, and allocatePhases folds it into that build's open parts. */
+      if (!c.custom) sh.parts.push({ phase: Number(c.phase), part: c.part, cents: take });
       left -= take;
     });
     if (left > 0) {
@@ -1818,17 +1837,31 @@ async function handleCreateInvoice(request, env, origin, actor) {
   const submissionId = Number(body.submission_id);
   const kind = String(body.kind || "").toLowerCase();
   if (!submissionId) return json({ error: "submission_id required" }, 400, origin);
+  /* SP-47: custom amounts, admin only and on phase bills only. */
+  const customN = normalizeCustomLines(body.custom);
+  if (customN.error) return json({ error: customN.error, code: "bad_custom" }, 400, origin);
+  const customList = customN.list;
+  if (customList.length) {
+    if (isLimitedSeller(actor)) return json({ error: "Custom amounts are admin-only.", code: "custom_admin_only" }, 403, origin);
+    if (kind !== "phase") return json({ error: "a custom amount can only go on a phase bill", code: "bad_custom" }, 400, origin);
+  }
   /* kind "phase": parts = [{phase, part: "deposit"|"remainder"}] — the boxes
      ticked on the customer page. */
   const parts = kind === "phase" ? (Array.isArray(body.parts) ? body.parts.slice(0, 40) : []) : null;
   /* builds: [7, 38] — bill several of this customer's builds together, one
      invoice per step. The first is submission_id; the rest ride along. */
-  const together = kind === "phase" && Array.isArray(body.builds)
+  let together = kind === "phase" && Array.isArray(body.builds)
     ? body.builds.map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6) : null;
+  /* A custom amount for another of this customer's builds brings that build onto the bill. */
+  if (customList.length) {
+    together = (together || []).slice();
+    customList.forEach((c) => { if (c.sub !== submissionId && together.indexOf(c.sub) === -1) together.push(c.sub); });
+    if (together.length > 6) return json({ error: "at most 6 builds on one bill", code: "bad_custom" }, 400, origin);
+  }
 
   let ctx;
   try {
-    ctx = await invoiceContext(env, submissionId, kind, parts, together);
+    ctx = await invoiceContext(env, submissionId, kind, parts, together, customList);
   } catch (e) {
     /* code tells the page WHY there is nothing to bill — "paid_in_full" and
        "deposit_covered" are not failures, and the CRM says so instead of
@@ -1944,8 +1977,41 @@ async function handleCreateInvoice(request, env, origin, actor) {
     });
   });
 
+  /* A custom amount must not take a job past what it still owes: this bill's
+     share of the build, plus what other open bills (drafts included) already
+     ask for on it, against its balance. Refused unless the admin confirms. */
+  let overBalance = null;
+  if (customList.length) {
+    const cents = (arr, sid, home) => arr.reduce((t, c) => t + (coverSub(c, { submission_id: home }) === Number(sid) ? Math.round(Number(c.cents) || 0) : 0), 0);
+    const customSubs = customList.map((c) => c.sub).filter((n, i, a) => a.indexOf(n) === i);
+    for (const sid of customSubs) {
+      const mine = cents(invoice.covers || [], sid, sub.id);
+      let committed = 0;
+      (openRows || []).forEach((o) => {
+        if (o.kind === "phase") committed += cents(coversOf(o.lines), sid, o.submission_id);
+        else if (Number(o.submission_id) === Number(sid)) committed += toCents(o.amount);
+      });
+      const balance = (ctx.balances && ctx.balances[sid]) || 0;
+      if (mine + committed > balance) {
+        overBalance = { sub: sid, balance: fromCents(balance), billed: fromCents(mine), already_billed_open: fromCents(committed),
+                        over_by: fromCents(mine + committed - balance) };
+        warnings.push({
+          code: "over_balance", sub: sid, balance: overBalance.balance, billed: overBalance.billed, over_by: overBalance.over_by,
+          message: "Order #" + sid + " only has " + usd(overBalance.balance) + " left to pay" +
+                   (committed ? ", and " + usd(fromCents(committed)) + " of it is already on other unpaid bills" : "") +
+                   ". This bill asks " + usd(overBalance.billed) + " for it, " + usd(overBalance.over_by) + " too much. " +
+                   "If she pays it all, the order will show as overpaid."
+        });
+        break;
+      }
+    }
+  }
+
   const shape = {
     kind, submission_id: sub.id, customer_id: customer.id,
+    custom: customList.length ? customList.map((c) => ({ sub: c.sub, label: c.label, amount: fromCents(c.cents) })) : null,
+    draft: !!body.draft,
+    over_balance: overBalance,
     lines: invoice.lines.map((l) => ({ label: l.label, amount: fromCents(l.amountCents), discount: !!l.discount })),
     /* Phase invoices: which parts this collects, and the short name of it. */
     covers: invoice.covers || null,
@@ -1996,6 +2062,9 @@ async function handleCreateInvoice(request, env, origin, actor) {
     if (shape.pay_by && String(shape.pay_by).toLowerCase() !== "card") shape.pay_by = "card";
   }
   if (body.preview) return json({ ok: true, preview: true, ...shape }, 200, origin);
+  if (overBalance && body.confirm_over !== true) {
+    return json({ error: "That would bill more than the job still owes. Confirm to go ahead.", code: "over_balance", over_balance: overBalance }, 409, origin);
+  }
 
   /* One live invoice of a kind per shed. Voiding is how you replace one, and
      requiring that makes "I pressed it twice last week" impossible to do by
@@ -2116,7 +2185,10 @@ async function handleVoidInvoice(request, env, origin, id) {
   let gone = false;
   if (row.stripe_invoice_id) {
     try {
-      await voidInvoice(env, row.stripe_invoice_id);
+      /* Stripe cannot void an invoice that was never finalized; a draft is
+         deleted instead (nothing was ever sent, so nothing can be paid). */
+      if (row.status === "draft") await deleteDraftInvoice(env, row.stripe_invoice_id);
+      else await voidInvoice(env, row.stripe_invoice_id);
     } catch (e) {
       /* An invoice Stripe has never heard of cannot be collected, so refusing
          to void it locally helps nobody — it just leaves a row that blocks
