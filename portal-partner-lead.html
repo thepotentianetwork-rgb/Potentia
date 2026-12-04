@@ -185,7 +185,7 @@
   <section id="billing-section" class="billing-sec">
     <p class="sec-label">Billing</p>
     <h2>Quote &amp; Payment</h2>
-    <p class="inv-note" id="billing-from">Quotes and invoices go out from info@shedpro-utah.com, signed Kayden, ShedPro. Fernando is copied at info@.</p>
+    <p class="inv-note" id="billing-from">Quotes and invoices go out from info@shedpro-utah.com. Quotes are signed by whoever worked with the customer. Fernando is copied at info@.</p>
     <div id="billing-box"><p class="empty">Loading…</p></div>
   </section>
   <div id="confirm-root" hidden></div>
@@ -1021,8 +1021,7 @@ function loadBilling() {
     var fromEl = document.getElementById('billing-from');
     if (fromEl) {
       fromEl.textContent = 'Quotes and invoices go out from ' + (BILLING.from || 'info@shedpro-utah.com')
-        + ', signed ' + (BILLING.signatory || 'Kayden, ShedPro')
-        + '. Fernando is copied at ' + (BILLING.nando_copied || 'info@shedpro-utah.com') + '.';
+        + '. Quotes are signed by whoever worked with the customer (you pick when sending). Fernando is copied at ' + (BILLING.nando_copied || 'info@shedpro-utah.com') + '.';
     }
     renderBilling(BILLING);
   }).catch(function () {});
@@ -1042,7 +1041,7 @@ function renderBilling(data) {
     card.className = 'billing-quote';
     var title = document.createElement('div');
     title.className = 'inv-label';
-    title.textContent = 'Order #' + q.submission_id + ' · ' + (q.status || 'new');
+    title.textContent = 'Order #' + q.submission_id + ' · ' + (q.status || 'new') + (q.closer_name ? ' · Closer: ' + q.closer_name : '');
     card.appendChild(title);
     if (q.billable) {
       var tot = document.createElement('div');
@@ -1184,37 +1183,64 @@ function renderBilling(data) {
   });
   box.appendChild(pay);
 }
-function previewQuote(submissionId) {
-  api(leadPath('/quote/preview'), {
+function quoteMeta(r, email) {
+  return 'From: ' + (email.from || r.data.from) + '\nSigned: ' + (email.signatory || r.data.signatory)
+    + '\nTo: ' + email.to + '\nFernando copied (BCC): ' + (email.bcc || r.data.nando_copied)
+    + '\nSubject: ' + (email.subject || '');
+}
+function fetchQuotePreview(submissionId, closerId) {
+  return api(leadPath('/quote/preview'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ submission_id: submissionId })
+    body: JSON.stringify({ submission_id: submissionId, closer: closerId })
   }).then(function (r) {
-    if (!r.ok) { alert((r.data && r.data.error) || 'Could not preview the quote.'); return; }
+    if (!r.ok) throw new Error((r.data && r.data.error) || 'Could not preview the quote.');
     var email = (r.data && r.data.email) || {};
-    openConfirm({
-      title: 'Send this quote?',
-      meta: 'From: ' + (email.from || r.data.from) + '\nSigned: ' + (email.signatory || r.data.signatory)
-        + '\nTo: ' + email.to + '\nFernando copied (BCC): ' + (email.bcc || r.data.nando_copied)
-        + '\nSubject: ' + (email.subject || ''),
-      body: email.body || '',
-      confirmLabel: 'Send quote',
-      onConfirm: function () {
-        return api(leadPath('/quote/send'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ confirm: true, submission_id: submissionId })
-        }).then(function (res) {
-          if (!res.ok) throw new Error((res.data && res.data.error === 'mailer_unconfigured')
-            ? 'The mailer is not configured yet, so the quote was not sent and the lead was not marked quoted.'
-            : ((res.data && res.data.error) || 'Could not send the quote'));
-          closeConfirm();
-          loadBilling();
-          reloadLead();
-        });
-      }
-    });
+    return { closer: closerId, meta: quoteMeta(r, email), body: email.body || '' };
   });
+}
+/* Opens the send dialog with "Who worked with this customer?" on top. It is
+   required: the email is signed "<First>, ShedPro" for whoever is picked
+   (this customer's last pick, or this team's, is pre-selected). */
+function previewQuote(submissionId) {
+  var closers = (BILLING && BILLING.closers) || [];
+  var q = ((BILLING && BILLING.quotes) || []).filter(function (x) { return Number(x.submission_id) === Number(submissionId); })[0] || {};
+  var pre = q.closer && closers.some(function (c) { return c.id === q.closer; }) ? q.closer : (BILLING && BILLING.closer_default) || '';
+  if (!closers.some(function (c) { return c.id === pre; })) pre = '';
+  var EMPTY = 'Pick who worked with this customer to see the email.\nIt is signed with their first name, from info@shedpro-utah.com.';
+  openConfirm({
+    title: 'Send this quote?',
+    meta: EMPTY,
+    metaEmpty: EMPTY,
+    body: '',
+    closers: closers,
+    closerSelected: pre,
+    onCloser: function (id) { return fetchQuotePreview(submissionId, id); },
+    confirmLabel: 'Send quote',
+    onConfirm: function (o) {
+      return api(leadPath('/quote/send'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: true, submission_id: submissionId, closer: o.closer })
+      }).then(function (res) {
+        if (!res.ok) throw new Error((res.data && res.data.error === 'mailer_unconfigured')
+          ? 'The mailer is not configured yet, so the quote was not sent and the lead was not marked quoted.'
+          : ((res.data && res.data.error) || 'Could not send the quote'));
+        closeConfirm();
+        loadBilling();
+        reloadLead();
+      });
+    }
+  });
+  if (pre) {
+    fetchQuotePreview(submissionId, pre).then(function (r) {
+      var sel = document.getElementById('closer-select');
+      if (!sel || sel.value !== r.closer) return;
+      var pres = document.querySelectorAll('#confirm-root pre');
+      if (pres[0]) pres[0].textContent = r.meta;
+      if (pres[1]) pres[1].textContent = r.body;
+    }).catch(function (e) { alert((e && e.message) || 'Could not preview the quote.'); });
+  }
 }
 function previewInvoice(submissionId, kind, dueDate) {
   var body = { submission_id: submissionId, kind: kind };
@@ -1560,14 +1586,37 @@ function openConfirm(opts) {
   var h = document.createElement('h3');
   h.textContent = opts.title || 'Confirm';
   card.appendChild(h);
+  /* "Who worked with this customer?" — required before a quote email. The
+     email is signed with the picked closer's first name; the list comes from
+     the worker (worker/closers.js), so it is edited in one place. */
+  var closerInput = null;
+  if (opts.closers) {
+    var clab = document.createElement('label');
+    clab.id = 'closer-label';
+    clab.style.cssText = 'display:block;margin:0 0 12px;font-family:DM Mono,monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--silver,#8a909e)';
+    clab.textContent = 'Who worked with this customer?';
+    closerInput = document.createElement('select');
+    closerInput.id = 'closer-select';
+    closerInput.setAttribute('aria-required', 'true');
+    closerInput.style.cssText = 'display:block;margin-top:6px;padding:8px 10px;min-width:220px;max-width:100%;background:#0e1015;border:1px solid var(--dim);color:var(--bright)';
+    var c0 = document.createElement('option'); c0.value = ''; c0.textContent = 'Select who worked with this customer\u2026';
+    closerInput.appendChild(c0);
+    opts.closers.forEach(function (c) {
+      var o = document.createElement('option'); o.value = c.id; o.textContent = c.name; closerInput.appendChild(o);
+    });
+    closerInput.value = opts.closerSelected || '';
+    clab.appendChild(closerInput);
+    card.appendChild(clab);
+  }
   var meta = document.createElement('pre');
   meta.className = 'confirm-meta';
   meta.textContent = opts.meta || '';
   card.appendChild(meta);
-  if (opts.body) {
-    var body = document.createElement('pre');
+  var body = null;
+  if (opts.body || opts.closers) {
+    body = document.createElement('pre');
     body.className = 'confirm-body';
-    body.textContent = opts.body;
+    body.textContent = opts.body || '';
     card.appendChild(body);
   }
   var dueInput = null;
@@ -1609,11 +1658,31 @@ function openConfirm(opts) {
   ok.type = 'button';
   ok.className = 'inv-btn send';
   ok.textContent = opts.confirmLabel || 'Confirm';
+  if (closerInput) {
+    /* Send stays off until someone is picked; picking re-renders the email so
+       the signature on screen is the one that will go out. */
+    var syncCloser = function () {
+      ok.disabled = !closerInput.value;
+      closerInput.style.borderColor = closerInput.value ? 'var(--dim)' : 'var(--sp-orange)';
+    };
+    closerInput.addEventListener('change', function () {
+      err.textContent = '';
+      syncCloser();
+      if (!closerInput.value) { meta.textContent = opts.metaEmpty || ''; body.textContent = ''; return; }
+      Promise.resolve(opts.onCloser(closerInput.value)).then(function (r) {
+        if (closerInput.value !== r.closer) return;
+        meta.textContent = r.meta; body.textContent = r.body;
+      }).catch(function (e) { err.textContent = (e && e.message) || 'Could not refresh the email.'; });
+    });
+    syncCloser();
+  }
   ok.addEventListener('click', function () {
     err.textContent = '';
     var due = dueInput && dueInput.value;
     var payBy = payInput && payInput.value;
-    Promise.resolve().then(function () { return opts.onConfirm({ due_date: due, pay_by: payBy }); }).catch(function (e) {
+    var closerId = closerInput && closerInput.value;
+    if (closerInput && !closerId) { err.textContent = 'Pick who worked with this customer first.'; return; }
+    Promise.resolve().then(function () { return opts.onConfirm({ due_date: due, pay_by: payBy, closer: closerId }); }).catch(function (e) {
       err.textContent = (e && e.message) || 'Could not complete that.';
     });
   });

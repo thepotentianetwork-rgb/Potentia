@@ -2,10 +2,13 @@
  *
  * Admin today still composes a mailto/Gmail draft from quote.html (signed as
  * that page already is). Partner sends go through the worker and MUST use
- * these constants so the signature is easy to change in one place.
+ * these helpers so the copy is easy to change in one place.
  *
- * From address is always info@shedpro-utah.com. Partner sign-off is Kayden;
- * admin-sent mail is unchanged (Fernando, ShedPro) and is not rewritten here.
+ * From address is always info@shedpro-utah.com. A quote email is signed by
+ * whoever worked with the customer ("<First>, ShedPro", chosen in the picker,
+ * list in closers.js). PARTNER_EMAIL_SIGNATORY is only the fallback for
+ * messages with no closer (partner invoice notices). Admin compose is built
+ * in quote.html from the same closers list.
  */
 
 import { shedStyleName } from "./quotelines.js";
@@ -53,7 +56,8 @@ function money(n) {
  * cannot render a PDF today). Prefer quoteUrl (tokenized native quote page)
  * and/or itemised lines from the same quote engine.
  */
-export function partnerQuoteEmail({ customer, config, totalDue, designUrl, quoteUrl, lines } = {}) {
+export function partnerQuoteEmail({ customer, config, totalDue, designUrl, quoteUrl, lines, signatory } = {}) {
+  const signedAs = String(signatory || "").trim() || PARTNER_EMAIL_SIGNATORY;
   const to = String((customer && customer.email) || "").trim();
   if (!to) return null;
   const who = quoteFirstName(customer && customer.name);
@@ -89,7 +93,7 @@ export function partnerQuoteEmail({ customer, config, totalDue, designUrl, quote
     body.push("View your 3D design: " + designUrl);
   }
   body.push("");
-  body.push(PARTNER_EMAIL_SIGNATORY);
+  body.push(signedAs);
   return {
     from: SHEDPRO_FROM,
     from_name: SHEDPRO_FROM_NAME,
@@ -97,7 +101,7 @@ export function partnerQuoteEmail({ customer, config, totalDue, designUrl, quote
     bcc: NANDO_NOTIFY_BCC,
     subject,
     body: body.join("\n"),
-    signatory: PARTNER_EMAIL_SIGNATORY
+    signatory: signedAs
   };
 }
 

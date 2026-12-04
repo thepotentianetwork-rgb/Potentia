@@ -17,6 +17,7 @@ import { quoteLines } from "./quotelines.js";
 import { partnerAllowsCashCheck, handlePartnerIncentiveRoutes, ensureAutoLocalJobDiscount } from "./partnerincentives.js";
 import { partnerQuoteEmail, SHEDPRO_FROM, PARTNER_EMAIL_SIGNATORY, NANDO_NOTIFY_BCC } from "./quoteemail.js";
 import { sendShedProEmail } from "./shedpromail.js";
+import { closerSignatory, findCloserFor, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
 
 const QUOTE_PAGE = "https://www.potentianetwork.com/quote.html";
 const DOC_TTL_SEC = 90 * 24 * 3600;
@@ -303,15 +304,20 @@ export async function readBody(request) {
 
 async function billingGet(env, origin, customer, json, deps) {
   await ensurePartnerSends(env);
+  await ensureCloserColumns(env);
+  const actor = { kind: "partner", team: customer.shared_team };
   const { results: subs } = await env.DB.prepare(
-    "SELECT id, status, details, adjustments, price_adjustment, adjustment_note, created_at FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+    "SELECT id, status, details, adjustments, price_adjustment, adjustment_note, created_at, closer, closer_name FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
   ).bind(customer.id).all();
   const list = subs || [];
   for (const s of list) await ensureAutoLocalJobDiscount(env, customer, s);
+  const closerDefault = await defaultCloserId(env, actor, null, customer.id);
   const quotes = list.map((s) => {
     const { details, bd } = quoteBreakdown(s);
     return {
       submission_id: s.id,
+      closer: s.closer || null,
+      closer_name: s.closer_name || null,
       status: s.status || "new",
       created_at: s.created_at,
       total: bd ? bd.total : null,
@@ -339,6 +345,8 @@ async function billingGet(env, origin, customer, json, deps) {
     customer: { id: customer.id, name: customer.name, email: customer.email || null },
     from: SHEDPRO_FROM,
     signatory: PARTNER_EMAIL_SIGNATORY,
+    closers: publicClosers(actor),
+    closer_default: closerDefault,
     nando_copied: NANDO_NOTIFY_BCC,
     quotes,
     invoices: shown,
@@ -369,7 +377,7 @@ function designUrlOf(details, deps) {
   return details && details.permalink ? details.permalink : null;
 }
 
-async function buildQuoteDraft(env, customer, sub, deps) {
+async function buildQuoteDraft(env, customer, sub, deps, signatory) {
   await ensureAutoLocalJobDiscount(env, customer, sub);
   const { details, bd } = quoteBreakdown(sub);
   const token = await mintQuoteDocToken(env, { submissionId: sub.id, customerId: customer.id });
@@ -380,9 +388,26 @@ async function buildQuoteDraft(env, customer, sub, deps) {
     totalDue: bd && bd.total != null ? bd.total : null,
     designUrl: designUrlOf(details, deps),
     quoteUrl,
-    lines: lineSummary(bd)
+    lines: lineSummary(bd),
+    signatory
   });
   return { draft, details, bd, token, quoteUrl };
+}
+
+/* The closer the body names, if this actor may pick them. Required before a
+   quote email can be previewed or sent. */
+function pickedCloser(actor, body) {
+  return findCloserFor(actor, body && body.closer);
+}
+function closerRequired(json, origin, actor, body) {
+  const given = body && body.closer != null && String(body.closer).trim() !== "";
+  return json({
+    error: given
+      ? "That person is not on the list of closers for this team. Pick who worked with this customer."
+      : "Pick who worked with this customer before sending the quote.",
+    code: "closer_required",
+    closers: publicClosers(actor)
+  }, 400, origin);
 }
 
 async function quotePreview(env, origin, customer, body, json, deps) {
@@ -392,13 +417,17 @@ async function quotePreview(env, origin, customer, body, json, deps) {
   const sub = await pickSubmission(env, team, customer, body);
   if (!sub) return json({ error: "No submission to quote" }, 400, origin);
   if (!customer.email) return json({ error: "This lead has no email address on file" }, 400, origin);
-  const built = await buildQuoteDraft(env, customer, sub, deps);
+  const actor = { kind: "partner", team };
+  const closer = pickedCloser(actor, body);
+  if (!closer) return closerRequired(json, origin, actor, body);
+  const built = await buildQuoteDraft(env, customer, sub, deps, closerSignatory(closer));
   if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
   return json({
     ok: true, preview: true,
     submission_id: sub.id,
     confirm_required: true,
-    signatory: PARTNER_EMAIL_SIGNATORY,
+    closer: closer.id,
+    signatory: built.draft.signatory,
     from: SHEDPRO_FROM,
     nando_copied: NANDO_NOTIFY_BCC,
     email: built.draft,
@@ -414,7 +443,10 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
   const sub = await pickSubmission(env, team, customer, body);
   if (!sub) return json({ error: "No submission to quote" }, 400, origin);
   if (!customer.email) return json({ error: "This lead has no email address on file" }, 400, origin);
-  const built = await buildQuoteDraft(env, customer, sub, deps);
+  const actor = { kind: "partner", team };
+  const closer = pickedCloser(actor, body);
+  if (!closer) return closerRequired(json, origin, actor, body);
+  const built = await buildQuoteDraft(env, customer, sub, deps, closerSignatory(closer));
   if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
   const sent = await sendShedProEmail(env, built.draft);
   if (!sent || !sent.ok) {
@@ -429,17 +461,22 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
     await env.DB.prepare("UPDATE submissions SET status = ? WHERE id = ? AND customer_id = ?")
       .bind("quoted", sub.id, customer.id).run();
   }
+  /* The closer is recorded only once the email really went out, so the quote
+     record never names someone for a send that did not happen. */
+  await saveCloser(env, actor, sub.id, closer.id);
   await logSend(env, {
     customer_id: customer.id, submission_id: sub.id, kind: "quote",
     partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
     to_email: built.draft.to, bcc: built.draft.bcc, subject: built.draft.subject,
-    signatory: built.draft.signatory, meta: { quote_url: built.quoteUrl }
+    signatory: built.draft.signatory, meta: { quote_url: built.quoteUrl, closer: closer.id, closer_name: closer.name }
   });
   return json({
     ok: true,
     submission_id: sub.id,
     status: "quoted",
-    signatory: PARTNER_EMAIL_SIGNATORY,
+    closer: closer.id,
+    closer_name: closer.name,
+    signatory: built.draft.signatory,
     from: SHEDPRO_FROM,
     nando_copied: NANDO_NOTIFY_BCC,
     sent_to: built.draft.to,

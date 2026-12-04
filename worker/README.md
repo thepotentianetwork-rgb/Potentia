@@ -1299,3 +1299,21 @@ for each request.
 - Lifetime: `SESSION_TTL_MS` = 4 hours.
 - `POST /admin/logout` and `POST /crm/logout` (also revokes `X-Leads-Unlock`) revoke server-side.
 - Uncaught errors return `{ "error": "Server error" }`; detail goes to `console.error` only.
+
+## Who worked with the customer (closer) on a quote
+
+An emailed quote is signed `<First name>, ShedPro` by whoever the sender picks in
+**Who worked with this customer?** It is required before sending.
+
+- **The list:** `worker/closers.js` (`CLOSERS`, plus `OWNER_CLOSER` for the admin login only). Edit it there; the
+  pickers, the signature and the server-side check all read it. Add `teams: ["absolute_built"]` to a closer to limit
+  them to a partner team.
+- **Admin:** `quote.html` (toolbar, above the quote). Email quote stays off until a closer is picked; picking saves it
+  via `POST /admin/submissions/:id/closer` and the mailto draft is signed with their name. The sales role may use
+  the same routes (no owner option).
+- **Partner portal:** the Email quote dialog on `portal-partner-lead.html`. `quote/preview` and `quote/send` return
+  400 `closer_required` without a closer on that team's list; the closer is saved only after a successful send.
+- **Stored on the quote:** `submissions.closer` (id), `closer_name`, `closer_set_at`, `closer_set_by`
+  (`admin`, `sales`, `team:<team>`). Migration `migrations/0011_submission_closer.sql`; the worker also adds the
+  columns lazily. Shown as "Closer: …" on the customer page order card and the partner quote card.
+- **Default:** this quote's saved closer, else the customer's last one, else the last one that login/team used.
