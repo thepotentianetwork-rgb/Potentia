@@ -756,6 +756,16 @@ export let SELL = {
     "Brown Transom 3x10": 80, "Brown Transom 5x10": 120,
     "Black Transom 3x10": 105, "Black Transom 5x10": 140,
     "24x48 Insulated": 45, "Transom 87x10": 200,
+    /* VERTICAL TRANSOMS (fixed, double-pane PVC; Nando, 4 Dec 2026): supplier
+       retail x 1.50, nearest $5 - the same rule as the 72x48 and sidelight.
+       Shed Windows and More (shop.shedwindowsandmore.com), prices seen 4 Dec
+       2026: 12x24 White HT1224TLEC $134.95, Black HT1224TLEC-BLK $90.00;
+       12x30 White HT1230TLEC $139.95, Black $142.20. No 14x36 is sold, so
+       14x36 is priced from the nearest larger unit, 16x36: White $179.95,
+       Black $120.60. */
+    "White Transom 12x24": 200, "Black Transom 12x24": 135,
+    "White Transom 12x30": 210, "Black Transom 12x30": 215,
+    "White Transom 14x36": 270, "Black Transom 14x36": 180,
 
     /* PREMIUM \u2014 ShedPro's own numbers, replacing the placeholders these
        shipped with. Same four sizes for both products, so the two ladders read
@@ -1308,8 +1318,8 @@ export const WINDOW_CATALOG = [
      them keeps rendering fine (a placed window's own w/h are copied in at
      placement time, not re-read from this array), this just stops
      offering the colorless version for NEW placements. Neither the old
-     nor the new keys have a SELL.windows price yet — nobody's supplied
-     one — so both quote as flagged/unpriced rather than guessing. */
+     The colored keys are now priced in SELL.windows (supplier cost x 1.50,
+     4 Dec 2026); the old bare keys stay unpriced. */
   {grp:"Transom", key:"White Transom 12x24", label:"Vertical Transom 12x24 · White", w:12,h:24},
   {grp:"Transom", key:"Black Transom 12x24", label:"Vertical Transom 12x24 · Black", w:12,h:24},
   {grp:"Transom", key:"White Transom 12x30", label:"Vertical Transom 12x30 · White", w:12,h:30},
