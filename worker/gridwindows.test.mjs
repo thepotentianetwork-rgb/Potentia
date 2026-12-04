@@ -9,10 +9,13 @@ test("grid window prices are the base window plus 30%", () => {
   assert.equal(SELL.windows["White Vinyl Grid 36x36"], Math.round(310 * 1.3));
   assert.equal(SELL.windows["Black Vinyl Grid 24x36"], Math.round(395 * 1.3));
   assert.equal(SELL.windows["Black Vinyl Grid 72x48"], undefined);
+  assert.equal(SELL.windows["White Aluminum Grid 12x12"], undefined);
+  assert.equal(SELL.windows["White Aluminum 12x12"], 80);
 });
 
 test("legacy addons.grids maps aluminum only, and drops the global line", () => {
   assert.equal(gridTypeForLegacyAddon("White Aluminum 24x36"), "White Aluminum Grid 24x36");
+  assert.equal(gridTypeForLegacyAddon("White Aluminum 12x12"), null);
   assert.equal(gridTypeForLegacyAddon("Black Vinyl 24x36"), null);
   const cfg = {
     style:"gable", w:10, l:12, h:8,
@@ -49,4 +52,30 @@ test("a vinyl grid window carries the custom 2-3 week note onto the quote line",
   assert.ok(sub, "grid window is a shed sub-line");
   assert.deepEqual(sub.includes, ["Custom order, 2-3 week delivery"]);
   assert.equal(isGridWindowType("Black Vinyl Grid 24x36"), true);
+});
+
+test("a 12x12 aluminum window on an old grids add-on stays plain, with no uplift", () => {
+  const cfg = {
+    style:"gable", w:10, l:12, h:8,
+    addons:{ grids:true },
+    windows:[
+      { wall:"left",  pos:0.5, w:12, h:12, type:"White Aluminum 12x12" },
+      { wall:"right", pos:0.5, w:24, h:36, type:"White Aluminum 24x36" }
+    ]
+  };
+  const r = computePricing(cfg);
+  assert.equal(cfg.windows[0].type, "White Aluminum 12x12");
+  assert.equal(cfg.windows[1].type, "White Aluminum Grid 24x36");
+  const lines = r.redline.windowSellLines;
+  assert.equal(lines.find(l => /12x12/.test(l.label)).price, 80);
+  assert.equal(lines.find(l => /24x36/.test(l.label)).price, Math.round(155 * 1.3));
+});
+
+test("a preview-era Aluminum Grid 12x12 folds back to the plain 12x12", () => {
+  const r = computePricing({
+    style:"gable", w:10, l:12, h:8,
+    windows:[{ wall:"left", pos:0.5, w:12, h:12, type:"Black Aluminum Grid 12x12" }]
+  });
+  assert.equal(r.redline.windowSellLines[0].label.includes("Grid"), false);
+  assert.equal(r.redline.windowSellLines[0].price, 80);
 });

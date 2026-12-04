@@ -156,6 +156,7 @@ export function setConfig(cfg){
   if(cfg.addons!=null) ADDONS=cfg.addons;
   doorsData   = Array.isArray(cfg.doors)   ? cfg.doors   : [];
   windowsData = Array.isArray(cfg.windows) ? cfg.windows : [];
+  normalizeDroppedGridTypes(windowsData);
   migrateLegacyGridAddon(ADDONS, windowsData);
   ventsData   = Array.isArray(cfg.vents)   ? cfg.vents   : [];
   shelvesData = Array.isArray(cfg.shelves) ? cfg.shelves : [];
@@ -1342,14 +1343,13 @@ export const WINDOW_CATALOG = [
   /* GRID WINDOWS (SP-45): own catalog group. Aluminum grid = stock.
      Gridded vinyl is a custom order (leadTime: 'custom-2-3wk').
      Prices are the matching base window + SELL.grids.pct (30%).
-     No grid versions of the 72x48 slider or the sidelight. */
-  {grp:"Grid Windows", key:"White Aluminum Grid 12x12", label:"White Aluminum 12x12 \u00b7 Grid", w:12,h:12},
+     No grid versions of the 72x48 slider, the sidelight, or the 12x12
+     aluminum (standard grid spacing is 12in, so a 12x12 pane gets no
+     muntins). Plain 12x12 aluminum stays in the regular catalog. */
   {grp:"Grid Windows", key:"White Aluminum Grid 18x27", label:"White Aluminum 18x27 \u00b7 Grid", w:18,h:27},
   {grp:"Grid Windows", key:"White Aluminum Grid 24x36", label:"White Aluminum 24x36 \u00b7 Grid", w:24,h:36},
-  {grp:"Grid Windows", key:"Brown Aluminum Grid 12x12", label:"Brown Aluminum 12x12 \u00b7 Grid", w:12,h:12},
   {grp:"Grid Windows", key:"Brown Aluminum Grid 18x27", label:"Brown Aluminum 18x27 \u00b7 Grid", w:18,h:27},
   {grp:"Grid Windows", key:"Brown Aluminum Grid 24x36", label:"Brown Aluminum 24x36 \u00b7 Grid", w:24,h:36},
-  {grp:"Grid Windows", key:"Black Aluminum Grid 12x12", label:"Black Aluminum 12x12 \u00b7 Grid", w:12,h:12},
   {grp:"Grid Windows", key:"Black Aluminum Grid 18x27", label:"Black Aluminum 18x27 \u00b7 Grid", w:18,h:27},
   {grp:"Grid Windows", key:"Black Aluminum Grid 24x36", label:"Black Aluminum 24x36 \u00b7 Grid", w:24,h:36},
   {grp:"Grid Windows", key:"White Vinyl Grid 18x24", label:"White Vinyl 18x24 \u00b7 Grid", w:18,h:24, leadTime:"custom-2-3wk"},
@@ -1429,12 +1429,27 @@ export function gridTypeForLegacyAddon(type){
   if(isGridWindowType(t)) return t;
   if(!/^(White|Black|Brown)\s+Aluminum\s+\d+\s*x\s*\d+$/.test(t)) return null;
   var key=t.replace(/^(White|Black|Brown)\s+Aluminum\s+/, '$1 Aluminum Grid ');
+  /* 12x12 has no Grid catalog entry (12in spacing does not fit). */
   return windowCatEntry(key) ? key : null;
+}
+/* A preview-era "Aluminum Grid 12x12" is not a real product anymore. */
+export function normalizeDroppedGridTypes(windows){
+  (windows||[]).forEach(function(wd){
+    if(!wd) return;
+    var t=String(wd.type||'');
+    var m=/^(White|Black|Brown)\s+Aluminum Grid 12x12$/.exec(t);
+    if(!m) return;
+    wd.type=m[1]+' Aluminum 12x12';
+    wd.w=12; wd.h=12;
+    if('grids' in wd) delete wd.grids;
+  });
 }
 /* Old saved designs / share codes / quotes with addons.grids=true: map
    plain aluminum windows to their Grid equivalents; vinyl and everything
-   else just lose the add-on. Mutates windows and addons in place. */
+   else just lose the add-on. A 12x12 aluminum stays plain (no grid, no
+   uplift). Mutates windows and addons in place. */
 export function migrateLegacyGridAddon(addons, windows){
+  normalizeDroppedGridTypes(windows);
   if(!addons || !addons.grids) return false;
   (windows||[]).forEach(function(wd){
     if(!wd) return;
@@ -1449,7 +1464,7 @@ export function migrateLegacyGridAddon(addons, windows){
   addons.grids=false;
   return true;
 }
-/* Seed SELL.windows for every Grid key as base + grids.pct, unless a
+/* Seed SELL.windows for every Grid catalog key as base + grids.pct, unless a
    price is already present (an admin override, or a later explicit entry). */
 export function seedGridWindowPrices(windows){
   var w = windows || (SELL && SELL.windows) || {};
@@ -1459,6 +1474,7 @@ export function seedGridWindowPrices(windows){
     if(!/^(White|Black|Brown) (Vinyl|Aluminum) /.test(k)) return;
     if(/(72x48|Sidelight)/.test(k)) return;
     var g=k.replace(/^(White|Black|Brown)\s+(Vinyl|Aluminum)\s+/, '$1 $2 Grid ');
+    if(!windowCatEntry(g)) return;
     if(w[g]==null && w[k]!=null) w[g]=Math.round(w[k]*(100+pct)/100);
   });
   return w;
