@@ -1487,16 +1487,24 @@ export function migrateLegacyGridAddon(addons, windows){
 }
 /* Seed SELL.windows for every Grid catalog key as base + grids.pct, unless a
    price is already present (an admin override, or a later explicit entry). */
-export function seedGridWindowPrices(windows){
+/* Grid keys this function filled in (rather than an admin or the sheet
+   pricing them directly). They are DERIVED, so they are re-derived every
+   time: an admin override of "White Aluminum 24x36" applied after the first
+   seeding must move "White Aluminum Grid 24x36" with it, or a grid window
+   quotes off the stale shipped base and an old addons.grids design no longer
+   totals the same after migration. */
+var _gridSeeded = {};
+export function seedGridWindowPrices(windows, explicit){
   var w = windows || (SELL && SELL.windows) || {};
   var pct = (SELL.grids && +SELL.grids.pct>=0) ? +SELL.grids.pct : 30;
+  if(explicit) Object.keys(explicit).forEach(function(k){ if(/\bGrid\b/.test(k)) delete _gridSeeded[k]; });
   Object.keys(w).forEach(function(k){
     if(/\bGrid\b/.test(k)) return;
     if(!/^(White|Black|Brown) (Vinyl|Aluminum) /.test(k)) return;
     if(/(72x48|Sidelight)/.test(k)) return;
     var g=k.replace(/^(White|Black|Brown)\s+(Vinyl|Aluminum)\s+/, '$1 $2 Grid ');
     if(!windowCatEntry(g)) return;
-    if(w[g]==null && w[k]!=null) w[g]=Math.round(w[k]*(100+pct)/100);
+    if((w[g]==null || _gridSeeded[g]) && w[k]!=null){ w[g]=Math.round(w[k]*(100+pct)/100); _gridSeeded[g]=true; }
   });
   return w;
 }
@@ -2401,7 +2409,7 @@ export function applyPricingOverrides(o){
       });
     }
   }
-  seedGridWindowPrices(SELL.windows);
+  seedGridWindowPrices(SELL.windows, o.SELL && o.SELL.windows);
 }
 
 /* What the dashboard should render: every shipped price, with the owner's edits

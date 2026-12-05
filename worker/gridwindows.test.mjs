@@ -79,3 +79,21 @@ test("a preview-era Aluminum Grid 12x12 folds back to the plain 12x12", () => {
   assert.equal(r.redline.windowSellLines[0].label.includes("Grid"), false);
   assert.equal(r.redline.windowSellLines[0].price, 80);
 });
+
+/* A saved admin price on the BASE window must move its Grid type with it.
+   Live pricing overrides "White Aluminum 24x36" (180); the Grid key used to
+   stay seeded off the shipped base, so an old addons.grids design came out
+   cheaper after migration than before it. */
+test('grid window follows an admin override of its base window', async () => {
+  const P = await import('./pricing.js');
+  const before = P.SELL.windows['White Aluminum 24x36'];
+  try {
+    P.applyPricingOverrides({ SELL: { windows: { 'White Aluminum 24x36': 180 } } });
+    assert.equal(P.SELL.windows['White Aluminum Grid 24x36'], Math.round(180 * 1.3));
+    // An explicit admin price on the Grid key itself is honoured, not re-derived.
+    P.applyPricingOverrides({ SELL: { windows: { 'White Aluminum Grid 24x36': 999 } } });
+    assert.equal(P.SELL.windows['White Aluminum Grid 24x36'], 999);
+  } finally {
+    P.SELL.windows['White Aluminum 24x36'] = before;
+  }
+});
