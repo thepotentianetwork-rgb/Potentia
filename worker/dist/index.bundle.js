@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "353aa01";
-const WORKER_BUILT_AT = "2026-12-05T03:50:26.388Z";
+const WORKER_BUILD = "17e8e6c";
+const WORKER_BUILT_AT = "2026-12-05T21:11:11.647Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -160,6 +160,8 @@ function setConfig(cfg){
   if(cfg.addons!=null) ADDONS=cfg.addons;
   doorsData   = Array.isArray(cfg.doors)   ? cfg.doors   : [];
   windowsData = Array.isArray(cfg.windows) ? cfg.windows : [];
+  normalizeDroppedGridTypes(windowsData);
+  migrateLegacyGridAddon(ADDONS, windowsData);
   ventsData   = Array.isArray(cfg.vents)   ? cfg.vents   : [];
   shelvesData = Array.isArray(cfg.shelves) ? cfg.shelves : [];
   SPRINKLERS  = sprinklerFeet(cfg.sprinklers);
@@ -285,6 +287,14 @@ function enclosedSqft(){
    footprint instead of the shrunk enclosure — caught by
    pricing.regress.mjs, which is exactly the case it's there to catch. */
 function padSqft(){ return Math.round(enclosedSqft()); }
+/* The pad's sq ft for a saved design config, for the 6" pad upgrade price.
+   Same figure computePricing bills broom finish, stain and gravel on. Sets and
+   resets the module state like computePricing does, so call it on its own. */
+function padSqftFor(cfg){
+  resetConfig();
+  setConfig(cfg);
+  return padSqft();
+}
 
 
 /* INTERIOR FINISH PRICE — the single implementation.
@@ -322,28 +332,32 @@ function insulationSell(W, D, wallHft){
 
 /* ═══════════════════════════════════════════════════════════════════════
    FLOORING — finished floor over the subfloor or the slab.
-   COSTS, not sell prices. Never ship this block to a browser: the client is
-   handed the finished dollar amount per tier in optionPrices.flooring and
-   nothing else, the same treatment SELL.siding and SELL.wallHeight get.
+   Customer sell rates per square foot, in whole cents. Never ship this block
+   to a browser: the client is handed the finished dollar amount per tier in
+   optionPrices.flooring and nothing else, the same treatment SELL.siding and
+   SELL.wallHeight get.
 
-   margin is a TRUE margin, so the sell rate is cost / (1 - margin). Dividing
-   by 0.70 and multiplying by 1.30 are not the same thing and the second one
-   under-charges: 1.25 x 1.30 = 1.63 against a correct 1.80, which is 23%
-   margin, not 30%. The arithmetic below is integer cents for the same reason
-   — a float cent that lands a hair under a rounding step quietly prices a
-   whole tier wrong. */
+   Rates are from the supplier price sheet of 5 Dec 2026 ("LVP Flooring —
+   Pricing & Colors"), which are ALREADY the customer price: material plus
+   install labour, then the agreed markup. So there is no margin, uplift or
+   job minimum applied on top here — adding one would double-charge. Better is
+   the sheet's Level 1 line ($7.96) and Best is the Noir line ($9.09).
+   Integer cents, so a float cent can't land a hair under a whole dollar.
+
+   Baseboard, trim and door transitions are NOT on the sheet ("quoted
+   separately"). The tier copy in the designer still calls them included; this
+   price does not add them. */
 let FLOORING = {
-  marginBp: 3000,                 // 30.00%, in basis points, to stay integer
   tiers: {
-    none:   { costSqftCents:   0, costMinCents:      0 },
+    none:   { sellSqftCents:   0 },
     /* No sealed/painted tier here. Sealing a floor is already sold, on the
        Foundation step, as SELL.foundationFinish.coated — and offering it in
        two places meant two prices for one job ($300 there, $290 here) with
        nothing stopping a customer buying both and being billed $590 to seal
        one slab. Flooring is the thing the Foundation step does NOT cover:
        plank over whatever the shed stands on. */
-    better: { costSqftCents: 555, costMinCents:  83500 },
-    best:   { costSqftCents: 695, costMinCents: 104500 }
+    better: { sellSqftCents: 796 },
+    best:   { sellSqftCents: 909 }
   }
 };
 /* What the customer reads. The install spec (coats, plank thickness, wear
@@ -355,40 +369,25 @@ const FLOORING_NAMES = {
   better: 'Luxury Vinyl Plank',
   best:   'Premium Luxury Vinyl Plank'
 };
-// Ceiling division on integers — no float anywhere, so a rate can't land one
-// ten-thousandth under a step and round down a tier.
-function _ceilDiv(a, b){ return Math.floor((a + b - 1) / b); }
 /* SELL.upliftPct[k] as a number, 0..100. Anything unreadable is 0. */
 function upliftPct(k){
   var u = SELL && SELL.upliftPct, v = u ? Number(u[k]) : 0;
   return (isFinite(v) && v > 0) ? Math.min(100, v) : 0;
 }
-/* The flooring uplift as a multiplier in basis points (15% -> 11500), integer,
-   so the cents arithmetic below stays integer. */
-function _flUpBp(){ return 10000 + Math.round(upliftPct('flooring') * 100); }
-/* Sell rate per square foot, in whole cents, rounded UP to the nearest 5c.
-   Good $1.80, Better $7.95, Best $9.95 — assert these, they are the numbers
-   on the price sheet. */
+/* Sell rate per square foot, in whole cents. Better 796, Best 909. A tier we
+   don't sell (including the old "good") is 0. SELL.upliftPct.flooring is no
+   longer read: the rate is already the final customer price. */
 function flooringSellRateCents(tier){
-  var t = FLOORING.tiers[tier]; if(!t || !t.costSqftCents) return 0;
-  var STEP = 5;                                            // round up to 5 cents
-  return _ceilDiv(t.costSqftCents * _flUpBp(), (10000 - FLOORING.marginBp) * STEP) * STEP;
-}
-/* Job minimum, in whole cents, rounded UP to the nearest $5.
-   Good $290, Better $1,195, Best $1,495. */
-function flooringSellMinCents(tier){
-  var t = FLOORING.tiers[tier]; if(!t || !t.costMinCents) return 0;
-  var STEP = 500;                                          // round up to $5
-  return _ceilDiv(t.costMinCents * _flUpBp(), (10000 - FLOORING.marginBp) * STEP) * STEP;
+  var t = FLOORING.tiers[tier]; if(!t || !t.sellSqftCents) return 0;
+  return t.sellSqftCents;
 }
 /* Whole dollars for THIS shed. Area is the ENCLOSED floor — a porch deck is
    not floored and a loft is not a second floor to price, so neither counts.
-   The same price on plywood and on concrete: the tier's cost already carries
-   whichever prep that floor needs (enamel vs sealer, vapour barrier vs none). */
+   The same price on plywood and on concrete. No job minimum: it is area x
+   rate, rounded to the dollar (120 sq ft Best = $1,090.80 -> $1,091). */
 function flooringPrice(tier, areaSqft){
   var rate = flooringSellRateCents(tier); if(!rate) return 0;
-  var cents = Math.max(flooringSellMinCents(tier), (areaSqft||0) * rate);
-  return Math.round(cents / 100);
+  return Math.round((areaSqft||0) * rate / 100);
 }
 
 /* FOUNDATION FLOOR FINISH — the single implementation, used by computePricing
@@ -592,15 +591,11 @@ let SELL = {
     "4peak":        {}   // 4 Peak — cross gable on both side walls
   },
 
-  /* ── GRIDS ADD-ON (Nando, 2 Nov 2026) ──
-     Muntin/grille grids at 12in on centre on EVERY door and window, billed at
-     pct% of each opening's own price. A shop-built shed door's SELL.doors
-     figure is an upcharge over the included 5' Double (which is $0), so for
-     those the door's price is shopDoorBase + its upcharge — otherwise grids
-     on the standard door would be free. shopDoorBase ~= the included 5'
-     Double's shop material (~$98) at the 42% target margin. Only glazed doors
-     get grids (solid doors and roll-ups: none, no charge); Price-TBD and no-grid windows (72x48 slider, 24x80
-     sidelight) are skipped too. Admin -> Pricing can override (group 'grids'). */
+  /* ── GRID WINDOW UPLIFT (was the Grids add-on, Nando 2 Nov 2026) ──
+     pct% is now added to the matching base window price for each Grid
+     window type (seedGridWindowPrices). The global add-on line is gone.
+     shopDoorBase is unused (grid doors stay as their own door types).
+     Admin -> Pricing can still override (group 'grids'). */
   grids: { pct: 30, shopDoorBase: 170 },
 
   /* ── PRICES THAT USED TO BE CODE CONSTANTS (23 Nov 2026) ──
@@ -611,8 +606,8 @@ let SELL = {
        finishFloor.rate  - the old $7 per sqft of WALL area that paint + labour
                            is topped up to (see FINISH SHORTFALL below).
        rollupColor       - factory black/brown curtain upcharge on roll-ups.
-       upliftPct.flooring  - % on top of the cost/margin flooring sell rate
-                             and job minimum.
+       upliftPct.flooring  - NO LONGER APPLIED (5 Dec 2026): flooring sells at
+                             the flat sheet rates in FLOORING, already final.
        upliftPct.baseProxy - % on top of the cost x margin base price used for
                              sizes that have no base-sheet cell. */
   finishFloor: { rate: LEGACY_FINISH_RATE },
@@ -762,6 +757,19 @@ let SELL = {
     "Brown Transom 3x10": 80, "Brown Transom 5x10": 120,
     "Black Transom 3x10": 105, "Black Transom 5x10": 140,
     "24x48 Insulated": 45, "Transom 87x10": 200,
+    /* VERTICAL TRANSOMS (fixed, double-pane PVC; Nando, 4 Dec 2026): supplier
+       retail x 1.50, nearest $5 - the same rule as the 72x48 and sidelight.
+       Shed Windows and More (shop.shedwindowsandmore.com), prices seen 4 Dec
+       2026: 12x24 White HT1224TLEC $134.95, Black HT1224TLEC-BLK $90.00;
+       12x30 White HT1230TLEC $139.95, Black $142.20. No 14x36 is sold, so
+       14x36 is priced from the nearest larger unit, 16x36: White $179.95,
+       Black $120.60. */
+    /* Black 12x24 and 14x36 are set to the white price (Nando, 4 Dec 2026):
+       the supplier's lower black prices are "Coming Soon" listings that look
+       like placeholders, and black shouldn't sell for less than white. */
+    "White Transom 12x24": 200, "Black Transom 12x24": 200,
+    "White Transom 12x30": 210, "Black Transom 12x30": 215,
+    "White Transom 14x36": 270, "Black Transom 14x36": 270,
 
     /* PREMIUM \u2014 ShedPro's own numbers, replacing the placeholders these
        shipped with. Same four sizes for both products, so the two ladders read
@@ -1314,8 +1322,8 @@ const WINDOW_CATALOG = [
      them keeps rendering fine (a placed window's own w/h are copied in at
      placement time, not re-read from this array), this just stops
      offering the colorless version for NEW placements. Neither the old
-     nor the new keys have a SELL.windows price yet — nobody's supplied
-     one — so both quote as flagged/unpriced rather than guessing. */
+     The colored keys are now priced in SELL.windows (supplier cost x 1.50,
+     4 Dec 2026); the old bare keys stay unpriced. */
   {grp:"Transom", key:"White Transom 12x24", label:"Vertical Transom 12x24 · White", w:12,h:24},
   {grp:"Transom", key:"Black Transom 12x24", label:"Vertical Transom 12x24 · Black", w:12,h:24},
   {grp:"Transom", key:"White Transom 12x30", label:"Vertical Transom 12x30 · White", w:12,h:30},
@@ -1346,6 +1354,26 @@ const WINDOW_CATALOG = [
   {grp:"Black Aluminum", key:"Black Aluminum 12x12", w:12,h:12},
   {grp:"Black Aluminum", key:"Black Aluminum 18x27", w:18,h:27},
   {grp:"Black Aluminum", key:"Black Aluminum 24x36", w:24,h:36},
+  /* GRID WINDOWS (SP-45): own catalog group. Aluminum grid = stock.
+     Gridded vinyl is a custom order (leadTime: 'custom-2-3wk').
+     Prices are the matching base window + SELL.grids.pct (30%).
+     No grid versions of the 72x48 slider, the sidelight, or the 12x12
+     aluminum (standard grid spacing is 12in, so a 12x12 pane gets no
+     muntins). Plain 12x12 aluminum stays in the regular catalog. */
+  {grp:"Grid Windows", key:"White Aluminum Grid 18x27", label:"White Aluminum 18x27 \u00b7 Grid", w:18,h:27},
+  {grp:"Grid Windows", key:"White Aluminum Grid 24x36", label:"White Aluminum 24x36 \u00b7 Grid", w:24,h:36},
+  {grp:"Grid Windows", key:"Brown Aluminum Grid 18x27", label:"Brown Aluminum 18x27 \u00b7 Grid", w:18,h:27},
+  {grp:"Grid Windows", key:"Brown Aluminum Grid 24x36", label:"Brown Aluminum 24x36 \u00b7 Grid", w:24,h:36},
+  {grp:"Grid Windows", key:"Black Aluminum Grid 18x27", label:"Black Aluminum 18x27 \u00b7 Grid", w:18,h:27},
+  {grp:"Grid Windows", key:"Black Aluminum Grid 24x36", label:"Black Aluminum 24x36 \u00b7 Grid", w:24,h:36},
+  {grp:"Grid Windows", key:"White Vinyl Grid 18x24", label:"White Vinyl 18x24 \u00b7 Grid", w:18,h:24, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"White Vinyl Grid 24x30", label:"White Vinyl 24x30 \u00b7 Grid", w:24,h:30, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"White Vinyl Grid 36x24", label:"White Vinyl 36x24 \u00b7 Grid", w:36,h:24, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"White Vinyl Grid 36x36", label:"White Vinyl 36x36 \u00b7 Grid", w:36,h:36, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"Black Vinyl Grid 18x24", label:"Black Vinyl 18x24 \u00b7 Grid", w:18,h:24, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"Black Vinyl Grid 24x36", label:"Black Vinyl 24x36 \u00b7 Grid", w:24,h:36, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"Black Vinyl Grid 36x24", label:"Black Vinyl 36x24 \u00b7 Grid", w:36,h:24, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"Black Vinyl Grid 36x36", label:"Black Vinyl 36x36 \u00b7 Grid", w:36,h:36, leadTime:"custom-2-3wk"},
   {grp:"Transom", key:"White Transom 3x10", label:"Horizontal Transom 36x10 \u00b7 White", w:36,h:10},
   {grp:"Transom", key:"White Transom 5x10", label:"Horizontal Transom 60x10 \u00b7 White", w:60,h:10},
   {grp:"Transom", key:"Brown Transom 3x10", label:"Horizontal Transom 36x10 \u00b7 Brown", w:36,h:10},
@@ -1386,6 +1414,93 @@ function windowCatEntry(key){
   for(var i=0;i<WINDOW_CATALOG.length;i++) if(WINDOW_CATALOG[i].key===key) return WINDOW_CATALOG[i];
   return null;
 }
+/* Reusable per-item lead-time flags. Catalog entries set leadTime to one
+   of these ids; quote text is what the quote line / PDF carries. The
+   standard door/window list work will reuse this table. Keep in sync
+   with designer-app.js LEAD_TIMES. */
+const LEAD_TIMES = {
+  'custom-2-3wk': {id:'custom-2-3wk', short:'2-3 week delivery', quote:'Custom order, 2-3 week delivery'}
+};
+function leadTimeOf(entryOrKey){
+  var e = entryOrKey;
+  if(typeof e === 'string') e = windowCatEntry(e);
+  if(e && e.type && !e.leadTime) e = windowCatEntry(e.type);
+  var id = e && e.leadTime;
+  return (id && LEAD_TIMES[id]) || null;
+}
+function leadTimeNote(entryOrKey){
+  var lt = leadTimeOf(entryOrKey);
+  return lt ? lt.quote : null;
+}
+function isGridWindowType(type){
+  return /\bGrid\b/.test(String(type||''));
+}
+function baseTypeFromGrid(type){
+  return String(type||'').replace(/^((White|Black|Brown)\s+(Vinyl|Aluminum))\s+Grid\s+/, '$1 ');
+}
+function gridTypeForLegacyAddon(type){
+  var t=String(type||'');
+  if(isGridWindowType(t)) return t;
+  if(!/^(White|Black|Brown)\s+Aluminum\s+\d+\s*x\s*\d+$/.test(t)) return null;
+  var key=t.replace(/^(White|Black|Brown)\s+Aluminum\s+/, '$1 Aluminum Grid ');
+  /* 12x12 has no Grid catalog entry (12in spacing does not fit). */
+  return windowCatEntry(key) ? key : null;
+}
+/* A preview-era "Aluminum Grid 12x12" is not a real product anymore. */
+function normalizeDroppedGridTypes(windows){
+  (windows||[]).forEach(function(wd){
+    if(!wd) return;
+    var t=String(wd.type||'');
+    var m=/^(White|Black|Brown)\s+Aluminum Grid 12x12$/.exec(t);
+    if(!m) return;
+    wd.type=m[1]+' Aluminum 12x12';
+    wd.w=12; wd.h=12;
+    if('grids' in wd) delete wd.grids;
+  });
+}
+/* Old saved designs / share codes / quotes with addons.grids=true: map
+   plain aluminum windows to their Grid equivalents; vinyl and everything
+   else just lose the add-on. A 12x12 aluminum stays plain (no grid, no
+   uplift). Mutates windows and addons in place. */
+function migrateLegacyGridAddon(addons, windows){
+  normalizeDroppedGridTypes(windows);
+  if(!addons || !addons.grids) return false;
+  (windows||[]).forEach(function(wd){
+    if(!wd) return;
+    var next=gridTypeForLegacyAddon(wd.type);
+    if(next){
+      wd.type=next;
+      var e=windowCatEntry(next);
+      if(e){ wd.w=e.w; wd.h=e.h; }
+    }
+    if('grids' in wd) delete wd.grids;
+  });
+  addons.grids=false;
+  return true;
+}
+/* Seed SELL.windows for every Grid catalog key as base + grids.pct, unless a
+   price is already present (an admin override, or a later explicit entry). */
+/* Grid keys this function filled in (rather than an admin or the sheet
+   pricing them directly). They are DERIVED, so they are re-derived every
+   time: an admin override of "White Aluminum 24x36" applied after the first
+   seeding must move "White Aluminum Grid 24x36" with it, or a grid window
+   quotes off the stale shipped base and an old addons.grids design no longer
+   totals the same after migration. */
+var _gridSeeded = {};
+function seedGridWindowPrices(windows, explicit){
+  var w = windows || (SELL && SELL.windows) || {};
+  var pct = (SELL.grids && +SELL.grids.pct>=0) ? +SELL.grids.pct : 30;
+  if(explicit) Object.keys(explicit).forEach(function(k){ if(/\bGrid\b/.test(k)) delete _gridSeeded[k]; });
+  Object.keys(w).forEach(function(k){
+    if(/\bGrid\b/.test(k)) return;
+    if(!/^(White|Black|Brown) (Vinyl|Aluminum) /.test(k)) return;
+    if(/(72x48|Sidelight)/.test(k)) return;
+    var g=k.replace(/^(White|Black|Brown)\s+(Vinyl|Aluminum)\s+/, '$1 $2 Grid ');
+    if(!windowCatEntry(g)) return;
+    if((w[g]==null || _gridSeeded[g]) && w[k]!=null){ w[g]=Math.round(w[k]*(100+pct)/100); _gridSeeded[g]=true; }
+  });
+  return w;
+}
 /* What the CUSTOMER reads on a window line.
 
    The catalog key is "<Colour> <Material> <WxH>" — "Black Vinyl 36x36" — and
@@ -1407,6 +1522,9 @@ function windowCatEntry(key){
    line the customer reads is built from these two numbers rather than from
    that key, and it comes out 16x8 like everything else. */
 const VENT_SIZE_IN = { w: 16, h: 8 };
+/* Gable vents that come with every standard build and are not charged
+   (the stock build and every starter carry two: front + back gable). */
+const VENTS_INCLUDED = 2;
 
 function windowDisplayName(key){
   var k = String(key || '').trim();
@@ -1540,6 +1658,9 @@ function sidingDisplayName(id){
 }
 
 // ── MARGIN / JOB-COST DEFAULTS (from the editable COST block) ────────────
+/* Fill in Grid window prices (base + grids.pct) for any key not already set. */
+seedGridWindowPrices(SELL.windows);
+
 let DEFAULTS = {
   marginTarget: COST.marginTarget,
   milesOneWay:  COST.milesOneWay,
@@ -1832,7 +1953,10 @@ function computePricing(cfgIn, opts){
       if(p>0){
         windowSell += p;
         var wlab = (SUP_ON && wd.type && supplierWindowLabel(wd.type, wd.w, wd.h)) || windowDisplayName(wd.type);
-        windowSellLines.push({label:wlab, price:p, est:!priced});
+        var _lt = leadTimeNote(wd.type || wd);
+        var _wline={label:wlab, price:p, est:!priced};
+        if(_lt){ _wline.note=_lt; _wline.leadTime=(leadTimeOf(wd.type)||{}).id; }
+        windowSellLines.push(_wline);
         if(!priced) unpriced.push((wd.type?wlab:'Untyped window')+' — no workbook price, estimated by area');
       }
       /* The bar ledge is its own line, right after the window it hangs on.
@@ -1872,7 +1996,7 @@ function computePricing(cfgIn, opts){
   }
   customerPrice += intSell;
 
-  /* ── FLOORING (customer): area x rate, with a job minimum ──
+  /* ── FLOORING (customer): area x sheet rate, no minimum ──
      Same enclosed area the interior finish just used, and for the same
      reason: a porch deck is not floored, so billing the full footprint would
      charge a 12x16-with-a-4ft-porch for 192 sqft of plank when only 144 of it
@@ -1961,14 +2085,20 @@ function computePricing(cfgIn, opts){
        Counted off ventsData like Flowerboxes counts off windowsData, so it
        follows what is actually on the shed rather than a toggle. */
     var _ventCt=(typeof ventsData!=='undefined'&&ventsData)?ventsData.length:0;
-    if(_ventCt>0){
-      var _vp=(flat['8x16 Gable/Wall Vent']||0)*_ventCt;
+    /* INCLUDED VENTS (Nando, 4 Dec 2026: "The included vents are included").
+       Every standard build comes with VENTS_INCLUDED gable vents, so those
+       are never billed; only vents beyond them are, at the flat per-vent
+       price. Counted, not flagged, so moving or swapping an included vent
+       cannot turn it into a charge. */
+    var _ventBill=Math.max(0, _ventCt-VENTS_INCLUDED);
+    if(_ventBill>0){
+      var _vp=(flat['8x16 Gable/Wall Vent']||0)*_ventBill;
       if(_vp>0){
         addonSell+=_vp;
         // Sized on the line like every window, in inches. It was the one
         // opening on the quote that said nothing about how big it is.
-        addonLines.push({name:'Gable/Wall Vent '+VENT_SIZE_IN.w+'x'+VENT_SIZE_IN.h+
-                              ' \u00d7'+_ventCt, amt:_vp});
+        addonLines.push({name:'Extra Gable/Wall Vent '+VENT_SIZE_IN.w+'x'+VENT_SIZE_IN.h+
+                              ' \u00d7'+_ventBill+' ('+VENTS_INCLUDED+' included)', amt:_vp});
       }
     }
     if(ADDONS.cupola==='black')  _flat(true,'Cupola 16" Black Roof','Cupola (Black Roof)');
@@ -2012,14 +2142,9 @@ function computePricing(cfgIn, opts){
     _sq(ADDONS.radiantBarrier,'Radiant Roof Barrier');
     _sq(ADDONS.houseWrap,'House Wrap');
     _sq(ADDONS.hurricaneTies,'Hurricane Ties');
-    /* Grids on every door + window, 30% of each one's own price. */
-    if(ADDONS.grids){
-      var _gr=gridsSellFor(doorsData, windowsData);
-      if(_gr.amt>0){
-        var _gp=[]; if(_gr.doors) _gp.push(_gr.doors+' door'+(_gr.doors===1?'':'s')); if(_gr.windows) _gp.push(_gr.windows+' window'+(_gr.windows===1?'':'s'));
-        addonSell+=_gr.amt; addonLines.push({name:'Grids 12" \u2014 '+_gp.join(', '), amt:_gr.amt});
-      }
-    }
+    /* The global Grids add-on is gone (SP-45). Grid muntins are priced
+       on the window line itself (Grid window types = base + grids.pct).
+       Old configs with addons.grids are migrated in setConfig. */
     /* Standalone insulation: only on a bare interior. With a finish selected
        it is already inside the finish price (interiorPrice), so no double
        charge. Billed on the enclosed room, not the porch. */
@@ -2277,6 +2402,7 @@ function applyPricingOverrides(o){
       });
     }
   }
+  seedGridWindowPrices(SELL.windows, o.SELL && o.SELL.windows);
 }
 
 /* What the dashboard should render: every shipped price, with the owner's edits
@@ -4794,6 +4920,44 @@ function overrideMap(redline, adjustments) {
   return out;
 }
 
+/* 6" CONCRETE PAD UPGRADE (Nando, 4 Dec 2026): "a $900 upsell at 200 sq ft, so
+   scale that down for the other sizes" = $4.50 per sq ft of the pad, whole
+   dollars. An adjustment {kind:'upgrade', id:'pad6', item, sqft, rate, amount}
+   written by the server from the quote itself (never typed by a client), which
+   lands INSIDE the Concrete Foundation phase as its own sub-line, so it is
+   taxed (7.25%) and deposited with the concrete like every other concrete
+   line. Pre-tax, like every other figure in here.
+   It only applies to a quote with a concrete pad that is neither comped nor
+   re-priced by hand: a manual pad price (the 6" pad a staffer already typed on
+   a quote) already is the upgrade, so this never stacks on top of it. */
+const PAD6_ID = 'pad6';
+const PAD6_RATE = 4.5;
+const PAD6_LABEL = '6" concrete pad upgrade (thicker slab)';
+function pad6Amount(sqft) {
+  const s = Number(sqft);
+  if (!isFinite(s) || s <= 0) return 0;
+  return Math.round(s * PAD6_RATE);
+}
+function padUpgradeOf(redline, adjustments) {
+  if (!redline || typeof redline !== 'object' || !redline.foundName) return null;
+  const a = (adjustments || []).filter(function (x) { return x && x.kind === 'upgrade' && x.id === PAD6_ID; })[0];
+  if (!a || a.item !== redline.foundName) return null;
+  const prices = compItemPrices(redline);
+  if (prices[a.item] == null || !/^Concrete Pad/i.test(String(a.item))) return null;
+  if (compedMap(redline, adjustments)[a.item] != null) return null;
+  if ((adjustments || []).some(function (x) { return x && x.kind === 'override' && x.item === a.item; })) return null;
+  const amt = Math.round(Number(a.amount));
+  if (!isFinite(amt) || amt <= 0) return null;
+  return { amt: amt, label: PAD6_LABEL, sqft: Number(a.sqft) || null, rate: Number(a.rate) || PAD6_RATE };
+}
+/* The scope of work says "4" thick slab". With the upgrade it is a 6" slab:
+   that one phrase changes, nothing else is claimed. */
+function scopeWithPadUpgrade(text, bd) {
+  const t = String(text == null ? '' : text);
+  if (!bd || !bd.padUpgrade) return t;
+  return t.replace(/\b4"\s*thick slab/gi, '6" thick slab');
+}
+
 /* The comped lines for this submission, as name -> amount. quote.html builds
    this in render() before calling taxBreakdown; here it is derived inside, so
    a caller cannot forget to. */
@@ -4853,6 +5017,7 @@ function quoteLinesCore(redline, adjustments, opts) {
   const COMPED = compedMap(redline, adjustments);
   const OVR = overrideMap(redline, adjustments);
   const ADJUSTMENTS = adjustments || [];
+  const PADUP = padUpgradeOf(redline, adjustments);
 
   /* A staff-edited name on an override is what the customer should see on
      the quote and the PDF. The priced key stays the original item name, so
@@ -4984,22 +5149,29 @@ function quoteLinesCore(redline, adjustments, opts) {
   /* A coat over the customer's own slab (foundation 'existing') has no pad
      line beside it: the row is just the coat, under its own name. */
   const coatOnly = hasFinish && !(num(redline.foundSell) > 0) && !redline.foundName;
+  /* The pad upgrade is its own line in the concrete phase, so the phase reads
+     "Concrete Foundation" with the pad and the upgrade (and any stain) under it. */
+  const hasUp = !!(PADUP && !coatOnly);
   if (hasFinish) foundLabel = coatOnly ? shownName(redline.finishSellName, redline.finishSellName) : 'Concrete Foundation';
+  else if (hasUp) foundLabel = 'Concrete Foundation';
   /* Folded into the Shed phase (Nando, 23 Oct 2026): no pad to pour, so the
      coat is a Shed sub-line with no phase or deposit of its own. */
   const coatAmt = coatOnly ? num(redline.finishSell) - compedIn(nameList(redline, 'foundation')) : 0;
-  const foundRow = coatOnly ? null : add(foundLabel, num(redline.foundSell) + (hasFinish ? num(redline.finishSell) : 0) - compedIn(nameList(redline, 'foundation')));
+  const foundRow = coatOnly ? null : add(foundLabel, num(redline.foundSell) + (hasFinish ? num(redline.finishSell) : 0) + (hasUp ? PADUP.amt : 0) - compedIn(nameList(redline, 'foundation')));
   if (foundRow) foundRow.kind = 'foundation';
-  if (foundRow && hasFinish && !coatOnly) {
+  if (foundRow && (hasFinish || hasUp) && !coatOnly) {
     const padOvr = OVR[redline.foundName];
     const padNet = num(redline.foundSell) - (COMPED[redline.foundName] || 0) - (padOvr ? padOvr.delta : 0);
-    const finNet = num(redline.finishSell) - (COMPED[redline.finishSellName] || 0) - (OVR[redline.finishSellName] ? OVR[redline.finishSellName].delta : 0);
+    const finNet = hasFinish ? num(redline.finishSell) - (COMPED[redline.finishSellName] || 0) - (OVR[redline.finishSellName] ? OVR[redline.finishSellName].delta : 0) : 0;
+    const upLine = hasUp ? [{ label: PADUP.label, amt: PADUP.amt, includes: null }] : [];
     /* Regular: the pad before its promo (the promo is a discount line). */
     const padReg = padOvr ? (padOvr.up ? padOvr.typed : padOvr.regular) : num(redline.foundSell) + num(redline.foundPromo);
     /* Stripe's memo is 500 characters; this row reads as one line there. */
     foundRow.memoCompact = true;
-    foundRow.subLines = [{ label: padLabel, amt: padNet, includes: null }, { label: shownName(redline.finishSellName, redline.finishSellName), amt: finNet, includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }].filter(function (l) { return l.amt; });
-    foundRow.regularSubLines = [{ label: padLabel, amt: padReg, includes: null }, { label: shownName(redline.finishSellName, redline.finishSellName), amt: regularOf(redline.finishSellName, redline.finishSell), includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }];
+    const stainNet = hasFinish ? [{ label: shownName(redline.finishSellName, redline.finishSellName), amt: finNet, includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }] : [];
+    const stainReg = hasFinish ? [{ label: shownName(redline.finishSellName, redline.finishSellName), amt: regularOf(redline.finishSellName, redline.finishSell), includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }] : [];
+    foundRow.subLines = [{ label: padLabel, amt: padNet, includes: null }].concat(upLine, stainNet).filter(function (l) { return l.amt; });
+    foundRow.regularSubLines = [{ label: padLabel, amt: padReg, includes: null }].concat(upLine, stainReg);
   }
   /* A promo on the pad: the row's amount is already what they pay; this is
      only so the page can show the list price struck through and the promo
@@ -5025,7 +5197,9 @@ function quoteLinesCore(redline, adjustments, opts) {
     const t = travelAmount(a);
     if (t > 0) { travelTotal += t; travelLines.push({ label: travelLabel(a), amt: t }); }
   });
-  const shedRow = add('Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
+  /* SP-44: an upsell add-on's redline holds only the added items, so its
+     shed row is the add-ons, not the shed. */
+  const shedRow = add(redline.addonOf ? 'Add-ons to your shed' : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
   if (intRow) intRow.kind = 'interior';
@@ -5055,15 +5229,20 @@ function quoteLinesCore(redline, adjustments, opts) {
   /* Each is net of anything comped on it, because a comped line is already
      listed under "Included at No Charge" — charging for it here and crediting
      it there would show the customer the same item twice at two prices. */
-  function shedItem(label, amt) {
+  function shedItem(label, amt, includes) {
     if (!label) return;
     const ovr = OVR[label] ? OVR[label].delta : 0;
-    shedSubLine(num(amt) - (COMPED[label] || 0) - ovr, shownName(label, label), null, regularOf(label, amt));
+    shedSubLine(num(amt) - (COMPED[label] || 0) - ovr, shownName(label, label), includes || null, regularOf(label, amt));
+  }
+  function leadTimeIncludes(l) {
+    if (l && Array.isArray(l.includes) && l.includes.length) return l.includes;
+    var note = l && l.note;
+    return note ? [note] : null;
   }
   function shedItemsFrom(lines, nameKey, amtKey) {
     (lines || []).forEach(function (l) {
       if (!l || isSitePrep(l[nameKey])) return;   // its own phase
-      shedItem(l[nameKey], l[amtKey]);
+      shedItem(l[nameKey], l[amtKey], leadTimeIncludes(l));
     });
   }
 
@@ -5111,12 +5290,18 @@ function quoteLinesCore(redline, adjustments, opts) {
      Comps are already gone by this point: they were removed from their own
      phase rows above, which is what makes the percentage land on the post-comp
      figure without any extra arithmetic here. */
-  let percentAdjust = 0, amountAdjust = 0;
+  let percentAdjust = 0, amountAdjust = 0, untaxedAdjust = 0;
   ADJUSTMENTS.forEach(function (a) {
     if (!a) return;
     const v = Number(a.value);
     if (a.kind === 'percent' && isFinite(v)) percentAdjust += percentBase * (v / 100);
-    else if (a.kind === 'amount' && isFinite(v)) amountAdjust += v;
+    else if (a.kind === 'amount' && isFinite(v)) {
+      /* taxable !== false is the historical default: every amount
+         adjustment is taxed. An explicit taxable:false (SP-51 line items)
+         is added after tax and is not in the tax base or the phase ratio. */
+      if (a.taxable === false) untaxedAdjust += v;
+      else amountAdjust += v;
+    }
   });
   const adjust = percentAdjust + amountAdjust;
   let adjustedSubtotal = subtotal + adjust;
@@ -5132,7 +5317,11 @@ function quoteLinesCore(redline, adjustments, opts) {
   }
 
   const tax = adjustedSubtotal * TAX_RATE;
-  const depositTotal = rows.reduce((t, r) => t + r.deposit, 0);
+  /* Untaxed additions are not a phase, but they still follow the job's
+     deposit rate so remaining-balance maths stay honest. Absent on every
+     quote that has no taxable:false adjustment. */
+  const untaxedDeposit = untaxedAdjust * depositRateForPhase(1, opts);
+  const depositTotal = rows.reduce((t, r) => t + r.deposit, 0) + untaxedDeposit;
 
   /* ── DISCOUNTS, LISTED LAST (Nando, 9 Oct 2026: "make sure discounts go at
      the very end"). DISPLAY ONLY: nothing above is changed by any of this.
@@ -5168,9 +5357,9 @@ function quoteLinesCore(redline, adjustments, opts) {
       amt = v;
       label = a.note || (v < 0 ? 'Discount' : 'Adjustment');
     } else return;
-    if (amt < 0) adjDiscounts.push({ label: label, amt: -amt, kind: a.kind === 'percent' ? 'percent' : 'amount' });
-    else if (amt > 0 && !String(a.note || '').trim()) foldTotal += amt;
-    else if (amt > 0) charges.push({ label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount' });
+    if (amt < 0) adjDiscounts.push({ label: label, amt: -amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
+    else if (amt > 0 && !String(a.note || '').trim() && a.taxable !== false) foldTotal += amt;
+    else if (amt > 0) charges.push({ label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
   });
   /* The folded rise spread over the phases in cents, by the share of
      each phase in what a percentage is worked out on (travel excluded), so
@@ -5243,16 +5432,18 @@ function quoteLinesCore(redline, adjustments, opts) {
      transfer discount is NOT in it: it depends on how they pay, and has its
      own box and its own "You save". A quote with no discount at all keeps the
      old figures (a price rise still shows what it was before the rise). */
-  const chargeTotal = charges.reduce(function (t, c) { return t + c.amt; }, 0);
+  const chargeTotal = charges.reduce(function (t, c) { return t + (c.taxable === false ? 0 : c.amt); }, 0);
+  const untaxedChargeTotal = charges.reduce(function (t, c) { return t + (c.taxable === false ? c.amt : 0); }, 0);
   /* regularSubtotal already carries any folded rise, so this is the same
-     figure as before the fold. */
+     figure as before the fold. Untaxed charges sit outside the tax
+     multiplier so Total Due still equals before - save to the cent. */
   const totalBefore = discounts.length
-    ? (regularSubtotal + chargeTotal) * (1 + TAX_RATE)
-    : subtotal * (1 + TAX_RATE);
+    ? (regularSubtotal + chargeTotal) * (1 + TAX_RATE) + untaxedChargeTotal
+    : subtotal * (1 + TAX_RATE) + Math.max(0, untaxedAdjust);
   /* Clamped like the total: a discount bigger than the shed never reports a
      saving larger than the price. */
   const savings = discounts.length
-    ? Math.max(0, totalBefore - (adjustedSubtotal + tax))
+    ? Math.max(0, totalBefore - (adjustedSubtotal + tax + untaxedAdjust))
     : Math.max(0, subtotal - adjustedSubtotal) * (1 + TAX_RATE);
   return ({
     rows: rows,
@@ -5264,9 +5455,10 @@ function quoteLinesCore(redline, adjustments, opts) {
     adjust: adjust,
     percentAdjust: percentAdjust,
     amountAdjust: amountAdjust,
+    untaxedAdjust: untaxedAdjust,
     adjustedSubtotal: adjustedSubtotal,
     tax: tax,
-    total: adjustedSubtotal + tax,
+    total: adjustedSubtotal + tax + untaxedAdjust,
     /* Tax-inclusive so they sit beside the Total Due figure and subtract to it
        exactly. Derived from adjustedSubtotal rather than from `adjust`, because
        adjustedSubtotal is clamped at zero — a discount bigger than the shed
@@ -5284,7 +5476,10 @@ function quoteLinesCore(redline, adjustments, opts) {
       .map(function (l) { return { label: String(l.label), note: l.note || 'Price TBD \u2014 final price confirmed before deposit' }; }),
     charges: charges,
     discounts: discounts,
-    discountTotal: discounts.reduce(function (t, d) { return t + d.amt; }, 0)
+    discountTotal: discounts.reduce(function (t, d) { return t + d.amt; }, 0),
+    /* The 6" pad upgrade when this quote has it (see padUpgradeOf): which
+       sq ft it was worked out on, for the page and the scope text. */
+    padUpgrade: (PADUP && !coatOnly) ? { label: PADUP.label, sqft: PADUP.sqft, rate: PADUP.rate } : null
   });
 }
 
@@ -5371,6 +5566,8 @@ function markUpAdjustments(redline, adjustments, k) {
     if (!a) return a;
     if (a.kind === 'amount') { const v = Number(a.value); return v > 0 ? Object.assign({}, a, { value: v * k }) : a; }
     if (a.kind === 'travel') return Object.assign({}, a, { rate: Number(a.rate) * k });
+    /* A sheet price like every other line: it carries the card markup. */
+    if (a.kind === 'upgrade' && a.id === PAD6_ID) return Object.assign({}, a, { amount: Number(a.amount) * k });
     if (a.kind === 'override' && prices[a.item] != null) {
       const regular = prices[a.item] + padPromoOf(redline, a.item);
       const t = Number(a.amount);
@@ -5423,7 +5620,7 @@ function withCardPrice(redline, bd) {
   bd.discounts = scList(bd.discounts, 'amt');
   if (bd.regularSubtotal != null) bd.regularSubtotal = sc(bd.regularSubtotal);
   if (bd.discountTotal != null) bd.discountTotal = sc(bd.discountTotal);
-  ['subtotal', 'percentBase', 'travel', 'adjust', 'percentAdjust', 'amountAdjust', 'adjustedSubtotal',
+  ['subtotal', 'percentBase', 'travel', 'adjust', 'percentAdjust', 'amountAdjust', 'untaxedAdjust', 'adjustedSubtotal',
    'tax', 'total', 'totalBefore', 'savings', 'depositTotal'].forEach(function (f) { bd[f] = sc(bd[f]); });
   /* What a flat adjustment typed by staff becomes on this quote (the page and
      the invoice multiply the typed figure by this). */
@@ -5560,7 +5757,8 @@ function inWH(w, h) { return w + '" W x ' + h + '" H'; }
 function nominal(i) { return Math.floor(i / 12) + '/' + (Math.round(i) % 12); }
 function supplierWindowLabel(type, w, h) {
   const k = String(type || '').trim();
-  const m = /^(White|Black|Brown)\s+(Vinyl|Aluminum|Transom|Sidelight|Bi-Fold Bar|Lift-Up Bar)\s+(\d+)\s*x\s*(\d+)$/.exec(k);
+  const isGrid = /\sGrid\s/.test(k);
+  const m = /^(White|Black|Brown)\s+(Vinyl|Aluminum|Transom|Sidelight|Bi-Fold Bar|Lift-Up Bar)(?:\s+Grid)?\s+(\d+)\s*x\s*(\d+)$/.exec(k);
   if (m) {
     const color = m[1], mat = m[2];
     let W = Number(w) || 0, H = Number(h) || 0;
@@ -5580,7 +5778,7 @@ function supplierWindowLabel(type, w, h) {
       const op = (W <= 12 && H <= 12) ? 'Fixed' : 'Slider (XO)';
       /* Black vinyl is black exterior / white interior (owner, 20 Oct 2026). */
       const fr = (mat === 'Vinyl' && color === 'Black') ? 'Black ext / White int vinyl' : color + ' ' + mat.toLowerCase();
-      return 'Window ' + inWH(W, H) + ' \u00b7 ' + op + ' \u00b7 ' + fr + ' frame';
+      return 'Window ' + inWH(W, H) + ' \u00b7 ' + op + ' \u00b7 ' + fr + ' frame' + (isGrid ? ' \u00b7 Grid' : '');
     }
     if (mat === 'Transom') return 'Transom Window ' + inWH(W, H) + ' \u00b7 Fixed \u00b7 ' + color + ' frame';
     return mat + ' Window ' + inWH(W, H) + ' \u00b7 ' + color + ' frame';
@@ -5733,7 +5931,9 @@ function depositRateOf(bd) {
    "Discount (10%)" beside a +$500 figure reads as an error on the whole
    document. */
 function adjustmentLines(bd, adjustments) {
-  const want = toCents(bd.adjust);
+  /* untaxedAdjust is outside bd.adjust (the tax base) but still a named
+     line, so the invoice can list it and still add up to bd.total. */
+  const want = toCents(bd.adjust) + toCents(bd.untaxedAdjust || 0);
   const named = [];
   (adjustments || []).forEach((a) => {
     if (!a) return;
@@ -5768,8 +5968,10 @@ function adjustmentLines(bd, adjustments) {
   const out = [];
   const pctCents = toCents(bd.percentAdjust);
   const amtCents = toCents(bd.amountAdjust);
+  const untaxedCents = toCents(bd.untaxedAdjust || 0);
   if (pctCents) out.push({ label: pctCents < 0 ? 'Discount' : 'Adjustment', amountCents: pctCents });
   if (amtCents) out.push({ label: amtCents < 0 ? 'Discount' : 'Adjustment', amountCents: amtCents });
+  if (untaxedCents) out.push({ label: 'Additional charge (not taxed)', amountCents: untaxedCents });
   /* Any penny of difference between the two roundings belongs with the
      adjustment, not smeared onto a phase. */
   const drift = want - out.reduce((t, l) => t + l.amountCents, 0);
@@ -7077,7 +7279,9 @@ function concreteRow(bd, config) {
   const isPad = (config && config.foundation === 'pad') || /concrete|slab|pad/i.test(String(f.label || ''));
   return isPad ? f : null;
 }
-function addConcreteScope(inv, bd, text, config) {
+function addConcreteScope(inv, bd, textIn, config) {
+  /* The stock scope says a 4" slab; with the 6" pad upgrade it says 6". */
+  const text = scopeWithPadUpgrade(textIn, bd);
   const t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
   const row = concreteRow(bd, config);
   if (!inv || !t || !row || !Array.isArray(inv.lines)) return inv;
@@ -7847,6 +8051,9 @@ const SPEC_FOUNDATION = { blocks: "Blocks", gravel: "Gravel pad", pad: "Concrete
 const SPEC_FOUND_FINISH = { plain: "", broom: "broom finish", coated: "coated" };
 const SPEC_INTERIOR = { none: "", bare: "Bare", painted: "Painted", insulated: "Insulated" };
 const SPEC_FLOOR = { none: "", good: "Good", better: "Better", best: "Best" };
+/* Customer-facing colour names, the same ones the designer's picker shows. */
+const SPEC_FLOOR_COLOR = { natural: "Natural Oak", blonde: "Light Oak", greige: "Warm Greige", brown: "Deep Brown" };
+const SPEC_FLOOR_BASE = { white: "white baseboard", wall: "baseboard matched to the walls" };
 const SPEC_ELEC = { none: "", basic: "Basic", core: "Core", essential: "Essential" };
 const SPEC_ROOF = { shingle: "Shingle", metal: "Metal" };
 const SPEC_DECK = { none: "No deck", pt: "Pressure-treated deck", composite: "Composite deck" };
@@ -7943,7 +8150,15 @@ function specEnclosedLine(c) {
 function specInsideLine(c) {
   const bits = [];
   const i = SPEC_INTERIOR[sv(c.intFinish)]; if (i) bits.push("Interior " + i.toLowerCase());
-  const f = SPEC_FLOOR[sv(c.floor)];        if (f) bits.push("floor " + f.toLowerCase());
+  const f = SPEC_FLOOR[sv(c.floor)];
+  if (f) {
+    /* Plank tiers also say which colour and what baseboard, so the shop is not
+       left guessing which of four floors was sold. Standard floor has neither. */
+    const plank = sv(c.floor) === "better" || sv(c.floor) === "best";
+    const col = plank ? SPEC_FLOOR_COLOR[sv(c.floorColor)] : "";
+    const base = plank ? SPEC_FLOOR_BASE[sv(c.floorBase)] : "";
+    bits.push("floor " + f.toLowerCase() + (col ? " (" + col.toLowerCase() + (base ? ", " + base : "") + ")" : ""));
+  }
   const e = SPEC_ELEC[sv(c.elec)];          if (e) bits.push("electrical " + e.toLowerCase());
   return bits.length ? specCap(bits.join(" · ")) : "";
 }
@@ -12358,6 +12573,490 @@ function scheduleSubmissionAlert(ctx, env, payload) {
 
 // ---- end inlined submissionalert.js ----
 
+// ---- inlined from worker/padupgrade.js by build-bundle.mjs — do not edit below by hand ----
+/* 6" CONCRETE PAD UPGRADE: who can have it, and what it is made of.
+ *
+ * The price lives in quotelines.js (PAD6_RATE, pad6Amount, padUpgradeOf) so the
+ * quote, the invoices and the stored price all read one rule. This module is
+ * the part that needs the design: it works out the pad's sq ft from the quote's
+ * own config and writes the adjustment entry. A client never supplies the
+ * figures; it only says on or off.
+ *
+ * Pad area: the quote stores no pad size apart from the shed's, so the pad is
+ * the shed's enclosed footprint (width x length, less a porch deck) — the same
+ * sq ft the engine already uses for broom finish, stain and gravel pricing
+ * (pricing.js padSqft). Rounded to whole sq ft; the price to whole dollars.
+ */
+
+function padDetailsOf(raw) {
+  if (raw && typeof raw === "object") return raw;
+  try { return JSON.parse(raw || "{}") || {}; } catch (e) { return {}; }
+}
+function padAdjListOf(raw) {
+  if (Array.isArray(raw)) return raw;
+  try { const v = JSON.parse(raw || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+
+/* { eligible, reason, sqft, rate, amount, label, item, basis, selected }.
+   basis says which area the price was worked out on, so the page can say it. */
+function padUpgradeStatus(detailsIn, adjustments) {
+  const details = padDetailsOf(detailsIn);
+  const list = Array.isArray(adjustments) ? adjustments : [];
+  const redline = details.redline && typeof details.redline === "object" ? details.redline : null;
+  const mine = list.filter((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)[0] || null;
+  const base = { eligible: false, reason: null, sqft: null, rate: PAD6_RATE, amount: 0, label: PAD6_LABEL, item: null,
+                 basis: "shed footprint (the quote stores no separate pad size)", selected: !!mine };
+  const name = redline && redline.foundName ? String(redline.foundName) : "";
+  const prices = redline ? compItemPrices(redline) : {};
+  if (!name || !/^Concrete Pad/i.test(name) || prices[name] == null) {
+    return Object.assign(base, { reason: "This estimate has no concrete pad (gravel, blocks or an existing slab), so there is nothing to upgrade." });
+  }
+  if (list.some((a) => a && a.kind === "comp" && a.item === name)) {
+    return Object.assign(base, { reason: "The concrete pad is already included free on this quote.", item: name });
+  }
+  if (list.some((a) => a && a.kind === "override" && a.item === name)) {
+    return Object.assign(base, { reason: "The concrete pad already has a hand-set price on this quote (it may already be the 6\" pad). Edit that price instead.", item: name });
+  }
+  const sqft = padSqftFor(details.config || {});
+  const amount = pad6Amount(sqft);
+  if (!(amount > 0)) return Object.assign(base, { reason: "Could not work out the pad size for this quote.", item: name });
+  return Object.assign(base, { eligible: true, sqft: sqft, amount: amount, item: name, selected: !!mine });
+}
+
+/* The adjustment entry, written from the quote. null when not eligible. */
+function padUpgradeEntry(detailsIn, adjustments) {
+  const st = padUpgradeStatus(detailsIn, adjustments);
+  if (!st.eligible) return null;
+  return { kind: "upgrade", id: PAD6_ID, item: st.item, sqft: st.sqft, rate: PAD6_RATE, amount: st.amount, label: PAD6_LABEL, note: null };
+}
+
+/* The list with the upgrade switched on or off, everything else untouched.
+   { list } or { error }. Switching on needs an eligible quote; switching off
+   always works. */
+function withPadUpgrade(detailsIn, adjustments, on) {
+  const list = (Array.isArray(adjustments) ? adjustments : []).filter((a) => !(a && a.kind === "upgrade" && a.id === PAD6_ID));
+  if (!on) return { list };
+  const without = list;
+  const entry = padUpgradeEntry(detailsIn, without);
+  if (!entry) return { error: padUpgradeStatus(detailsIn, without).reason || "The 6\" pad upgrade is not available on this quote." };
+  return { list: without.concat([entry]) };
+}
+
+/* After a design change the saved sq ft may be out of date: re-work it from
+   the new design, or drop the upgrade when the quote no longer has a pad. */
+function refreshPadUpgrade(detailsIn, adjustments) {
+  const list = Array.isArray(adjustments) ? adjustments : [];
+  if (!list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) return { list, changed: false };
+  const res = withPadUpgrade(detailsIn, list, true);
+  const next = res.list || list.filter((a) => !(a && a.kind === "upgrade" && a.id === PAD6_ID));
+  return { list: next, changed: JSON.stringify(next) !== JSON.stringify(list), dropped: !!res.error };
+}
+
+// ---- end inlined padupgrade.js ----
+
+// ---- inlined from worker/lineitems.js by build-bundle.mjs — do not edit below by hand ----
+/* Pending line items / change orders on a job (SP-51).
+ *
+ * Staff add a description, a pre-tax amount, a taxable toggle (Utah 7.25%)
+ * and an optional internal note. The row stays pending — it does not change
+ * the job total, the quote PDF, or balances — until an admin applies it.
+ * Applying appends a kind:"amount" adjustment (the same shape the existing
+ * adjustments UI already uses for a named surcharge), so quoteLines, the
+ * quote page, invoices and partner views all pick it up with no second path.
+ * Edit and remove are allowed only while pending. Every action is written
+ * to job_line_item_events.
+ *
+ * Roles: admin (owner) can create, edit, cancel and apply. The internal
+ * sales role can create, edit and cancel pending rows on the CRM screens
+ * they already use, but cannot apply — applying changes the price, and
+ * sales accounts are already barred from changing prices/discounts.
+ * Partner, builder and customer portals cannot use these endpoints.
+ */
+
+
+const lineItemTablesReady = new WeakSet();
+const DESC_MAX = 200;
+const LINE_ITEM_NOTE_MAX = 500;
+const AMOUNT_MAX = 1000000;
+
+async function ensureJobLineItemTables(env) {
+  const binding = env && env.DB;
+  if (!binding || lineItemTablesReady.has(binding)) return;
+  const sql = [
+    `CREATE TABLE IF NOT EXISTS job_line_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      submission_id INTEGER NOT NULL,
+      customer_id INTEGER NOT NULL,
+      description TEXT NOT NULL,
+      amount REAL NOT NULL,
+      taxable INTEGER NOT NULL DEFAULT 1,
+      note TEXT,
+      status TEXT NOT NULL,
+      created_by TEXT,
+      created_role TEXT,
+      created_at TEXT NOT NULL,
+      updated_by TEXT,
+      updated_at TEXT,
+      applied_by TEXT,
+      applied_at TEXT,
+      cancelled_by TEXT,
+      cancelled_at TEXT,
+      applied_adjustment TEXT
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_job_line_items_sub ON job_line_items(submission_id, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_job_line_items_cust ON job_line_items(customer_id)`,
+    `CREATE TABLE IF NOT EXISTS job_line_item_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      line_item_id INTEGER NOT NULL,
+      action TEXT NOT NULL,
+      actor TEXT,
+      actor_role TEXT,
+      at TEXT NOT NULL,
+      details TEXT
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_job_line_item_events_item ON job_line_item_events(line_item_id)`
+  ];
+  /* One prepared statement each. D1's exec() treats every LINE as its own
+     statement, so a multi-line CREATE TABLE through exec() fails on D1. */
+  for (const s of sql) await env.DB.prepare(s).run();
+  lineItemTablesReady.add(binding);
+}
+
+function actorName(who) {
+  if (who && who.name) return String(who.name).trim().slice(0, 80);
+  if (who && who.role === "sales") return "Advisor";
+  return "Owner";
+}
+function actorRole(who) {
+  return who && who.role === "sales" ? "sales" : "admin";
+}
+function nowIso() { return new Date().toISOString(); }
+
+function parseLineItemFields(body) {
+  const description = String(body && body.description != null ? body.description : "").trim().slice(0, DESC_MAX);
+  if (!description) return { error: "A description is required." };
+  const amount = Number(body && body.amount);
+  if (!Number.isFinite(amount) || amount === 0) return { error: "Amount must be a non-zero number." };
+  if (Math.abs(amount) > AMOUNT_MAX) return { error: "Amount is too large." };
+  const taxable = body && body.taxable === false || body && body.taxable === 0 || body && body.taxable === "0" ? false : true;
+  const note = String(body && body.note != null ? body.note : "").trim().slice(0, LINE_ITEM_NOTE_MAX) || null;
+  return { description, amount: Math.round(amount * 100) / 100, taxable, note };
+}
+
+function adjustmentFromItem(item) {
+  const adj = {
+    kind: "amount",
+    value: Math.round(Number(item.amount) * 100) / 100,
+    note: item.description,
+    source: "line_item",
+    line_item_id: Number(item.id)
+  };
+  if (!item.taxable) adj.taxable = false;
+  return adj;
+}
+
+function rowToItem(r) {
+  if (!r) return null;
+  let applied = null;
+  if (r.applied_adjustment) {
+    try { applied = JSON.parse(r.applied_adjustment); } catch (e) { applied = null; }
+  }
+  return {
+    id: r.id,
+    submission_id: r.submission_id,
+    customer_id: r.customer_id,
+    description: r.description,
+    amount: r.amount,
+    taxable: r.taxable ? true : false,
+    note: r.note || null,
+    status: r.status,
+    created_by: r.created_by || null,
+    created_role: r.created_role || null,
+    created_at: r.created_at,
+    updated_by: r.updated_by || null,
+    updated_at: r.updated_at || null,
+    applied_by: r.applied_by || null,
+    applied_at: r.applied_at || null,
+    cancelled_by: r.cancelled_by || null,
+    cancelled_at: r.cancelled_at || null,
+    applied_adjustment: applied
+  };
+}
+
+function taxOn(amount, taxable) {
+  const a = Math.round(Number(amount) * 100) / 100;
+  if (!taxable) return { tax: 0, total: a };
+  const tax = Math.round(a * TAX_RATE * 100) / 100;
+  return { tax, total: Math.round((a + tax) * 100) / 100 };
+}
+
+/* Job totals from the live quote arithmetic, before and after adding
+   these pending adjustments. Used so the apply confirmation matches
+   what the quote and the bill will show, not a line-level estimate. */
+function totalsWith(redline, adjustments, extras) {
+  const current = quoteLines(redline, adjustments || []);
+  const nextList = (adjustments || []).concat(extras || []);
+  const next = quoteLines(redline, nextList);
+  return {
+    current_total: current ? current.total : null,
+    current_tax: current ? current.tax : null,
+    new_total: next ? next.total : null,
+    new_tax: next ? next.tax : null,
+    add_total: current && next ? Math.round((next.total - current.total) * 100) / 100 : null,
+    add_tax: current && next ? Math.round((next.tax - current.tax) * 100) / 100 : null
+  };
+}
+
+function detailsOf(sub) {
+  try { return JSON.parse(sub.details) || {}; } catch (e) { return {}; }
+}
+
+async function writeEvent(env, lineItemId, action, who, details) {
+  await env.DB.prepare(
+    "INSERT INTO job_line_item_events (line_item_id, action, actor, actor_role, at, details) VALUES (?,?,?,?,?,?)"
+  ).bind(
+    lineItemId,
+    action,
+    actorName(who),
+    actorRole(who),
+    nowIso(),
+    details ? JSON.stringify(details) : null
+  ).run();
+}
+
+async function listEvents(env, lineItemId) {
+  const { results } = await env.DB.prepare(
+    "SELECT id, action, actor, actor_role, at, details FROM job_line_item_events WHERE line_item_id = ? ORDER BY id"
+  ).bind(lineItemId).all();
+  return (results || []).map((e) => {
+    let details = null;
+    if (e.details) { try { details = JSON.parse(e.details); } catch (err) { details = e.details; } }
+    return { id: e.id, action: e.action, actor: e.actor, actor_role: e.actor_role, at: e.at, details };
+  });
+}
+
+async function listLineItemsForSubs(env, submissionIds) {
+  await ensureJobLineItemTables(env);
+  const ids = (submissionIds || []).map(Number).filter((n) => n > 0);
+  if (!ids.length) return {};
+  const ph = ids.map(() => "?").join(",");
+  const { results } = await env.DB.prepare(
+    "SELECT * FROM job_line_items WHERE submission_id IN (" + ph + ") ORDER BY id"
+  ).bind(...ids).all();
+  const out = {};
+  ids.forEach((id) => { out[id] = []; });
+  (results || []).forEach((r) => {
+    const item = rowToItem(r);
+    (out[item.submission_id] || (out[item.submission_id] = [])).push(item);
+  });
+  return out;
+}
+
+async function attachLineItems(env, submissions, adjustmentsOf) {
+  const bySub = await listLineItemsForSubs(env, (submissions || []).map((s) => s.id));
+  for (const sub of submissions || []) {
+    const items = bySub[sub.id] || [];
+    const details = detailsOf(sub);
+    const adjs = typeof adjustmentsOf === "function" ? adjustmentsOf(sub) : [];
+    const pending = items.filter((i) => i.status === "pending");
+    const extras = pending.map(adjustmentFromItem);
+    const impact = (details.redline && extras.length) ? totalsWith(details.redline, adjs, extras) : null;
+    items.forEach((i) => {
+      if (i.status === "pending" && details.redline) {
+        i.impact = totalsWith(details.redline, adjs, [adjustmentFromItem(i)]);
+      }
+    });
+    sub.line_items = items;
+    sub.pending_line_impact = impact;
+  }
+}
+
+async function getItem(env, id) {
+  await ensureJobLineItemTables(env);
+  return env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+}
+
+async function createLineItem(env, sub, fields, who) {
+  await ensureJobLineItemTables(env);
+  const at = nowIso();
+  const res = await env.DB.prepare(
+    "INSERT INTO job_line_items (submission_id, customer_id, description, amount, taxable, note, status, created_by, created_role, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)"
+  ).bind(
+    sub.id, sub.customer_id, fields.description, fields.amount,
+    fields.taxable ? 1 : 0, fields.note, "pending",
+    actorName(who), actorRole(who), at
+  ).run();
+  const id = res && res.meta && res.meta.last_row_id;
+  await writeEvent(env, id, "created", who, {
+    description: fields.description, amount: fields.amount, taxable: fields.taxable, note: fields.note
+  });
+  return rowToItem(await getItem(env, id));
+}
+
+async function updateLineItem(env, row, fields, who) {
+  if (row.status !== "pending") return { error: "Only a pending line item can be edited.", status: 409 };
+  const at = nowIso();
+  await env.DB.prepare(
+    "UPDATE job_line_items SET description = ?, amount = ?, taxable = ?, note = ?, updated_by = ?, updated_at = ? WHERE id = ?"
+  ).bind(fields.description, fields.amount, fields.taxable ? 1 : 0, fields.note, actorName(who), at, row.id).run();
+  await writeEvent(env, row.id, "edited", who, {
+    before: { description: row.description, amount: row.amount, taxable: !!row.taxable, note: row.note || null },
+    after: { description: fields.description, amount: fields.amount, taxable: fields.taxable, note: fields.note }
+  });
+  return { item: rowToItem(await getItem(env, row.id)) };
+}
+
+async function cancelLineItem(env, row, who) {
+  if (row.status !== "pending") return { error: "Only a pending line item can be removed.", status: 409 };
+  const at = nowIso();
+  await env.DB.prepare(
+    "UPDATE job_line_items SET status = 'cancelled', cancelled_by = ?, cancelled_at = ? WHERE id = ?"
+  ).bind(actorName(who), at, row.id).run();
+  await writeEvent(env, row.id, "cancelled", who, {
+    description: row.description, amount: row.amount, taxable: !!row.taxable
+  });
+  return { item: rowToItem(await getItem(env, row.id)) };
+}
+
+/* Append the amount adjustment, recompute effective_price, mark applied.
+   deps: { adjustmentsOf, validateAdjustments, applyAdjustments, quoteLinesForBuild? } */
+async function applyLineItem(env, row, sub, who, deps) {
+  if (row.status !== "pending") return { error: "This line item has already been " + row.status + ".", status: 409 };
+  const existing = (deps.adjustmentsOf(sub) || []).slice();
+  if (existing.some((a) => a && a.source === "line_item" && Number(a.line_item_id) === Number(row.id))) {
+    return { error: "This line item is already on the job.", status: 409 };
+  }
+  const adj = adjustmentFromItem(row);
+  const next = existing.concat([adj]);
+  const v = deps.validateAdjustments(next);
+  if (v.error) return { error: v.error, status: 400 };
+  const details = detailsOf(sub);
+  let quoted = details.quotedPrice != null ? Number(details.quotedPrice) : null;
+  const redline = details.redline || null;
+  let effective = null;
+  if (v.list.length && quoted != null && Number.isFinite(quoted)) {
+    effective = deps.applyAdjustments(quoted, v.list, deps.compItemsFromRedline
+      ? deps.compItemsFromRedline(redline, v.list) : []).adjusted;
+  }
+  const at = nowIso();
+  await env.DB.prepare(
+    "UPDATE submissions SET adjustments = ?, effective_price = ?, price_adjustment = NULL, adjustment_note = NULL, adjustments_updated_at = ? WHERE id = ?"
+  ).bind(JSON.stringify(v.list), effective, at, sub.id).run();
+  await env.DB.prepare(
+    "UPDATE job_line_items SET status = 'applied', applied_by = ?, applied_at = ?, applied_adjustment = ? WHERE id = ?"
+  ).bind(actorName(who), at, JSON.stringify(adj), row.id).run();
+  const before = redline ? quoteLines(redline, existing) : null;
+  const after = redline ? quoteLines(redline, v.list) : null;
+  await writeEvent(env, row.id, "applied", who, {
+    adjustment: adj,
+    current_total: before && before.total,
+    new_total: after && after.total,
+    effective_price: effective
+  });
+  return {
+    item: rowToItem(await getItem(env, row.id)),
+    adjustments: v.list,
+    effective_price: effective,
+    totals: {
+      current_total: before && before.total,
+      new_total: after && after.total,
+      current_tax: before && before.tax,
+      new_tax: after && after.tax
+    }
+  };
+}
+
+async function eventsForItem(env, id) {
+  return listEvents(env, id);
+}
+
+// ---- end inlined lineitems.js ----
+
+// ---- inlined from worker/freecap.js by build-bundle.mjs — do not edit below by hand ----
+/* FREE-ITEM CAP (Nando, 5 Dec 2026): "we should only be giving away anything
+ * on a shed that is under $250" — clarified as EACH free item, not a total.
+ *
+ * This applies to sales reps, partners and closers only (the partner portal
+ * and the sales incentive routes). The admin quote builder is uncapped:
+ * Nando can include any line free, re-price one, or discount however he
+ * wants. An approval of a partner/sales request is re-checked against this
+ * same rule (it is the same resolveIncentiveFree path), so a request cannot
+ * be used to get around it.
+ *
+ * A line whose regular price is $250 or more cannot be included free as a
+ * partner/sales incentive, and a 100% partner discount is refused the same
+ * way.
+ *
+ * What it is NOT:
+ *  - The first 2 vents on every build are a standard inclusion, not a
+ *    giveaway. They are never a comp (the quote only prices the vents beyond
+ *    the 2), so nothing here touches them.
+ *  - Not retroactive. A free item already stored on a quote stays.
+ *  - The partner portal's separate $250 TOTAL auto-approval cap
+ *    (partnerincentives.js) is unchanged; this per-item cap sits on top of
+ *    it, and an approval from the office cannot lift it.
+ *  - Complimentary cinder-block levelling is how the shop sets a shed, not
+ *    a promo, and is not a free-item giveaway.
+ *
+ * "Regular price" is the line's price on the quote (compItems), before the
+ * ~3% card uplift, the same figure the partner portal already shows.
+ */
+const FREE_ITEM_CAP = 250;
+const FREE_ITEM_MESSAGE = "Free items must be under $250.";
+const FREE_ITEM_CODE = "free_item_cap";
+
+const fcCents = (n) => Math.round((Number(n) || 0) * 100);
+
+/* true when an item of this regular price may be given away by a sales rep */
+function underFreeCap(amount) {
+  return fcCents(amount) < FREE_ITEM_CAP * 100;
+}
+
+/* The message for one refused item (always starts with the plain rule). */
+function freeCapMessage(v) {
+  if (!v || !v.item) return FREE_ITEM_MESSAGE;
+  const amt = Math.round(Number(v.amount) || 0).toLocaleString("en-US");
+  if (v.kind === "percent") return FREE_ITEM_MESSAGE + " A 100% discount is not allowed.";
+  return FREE_ITEM_MESSAGE + " \"" + v.item + "\" ($" + amt + ") can't be included free.";
+}
+
+function freeCapSameEntry(a, b) {
+  return a && b && a.kind === b.kind && String(a.item || "") === String(b.item || "") &&
+    (a.kind !== "override" || Number(a.amount) === Number(b.amount));
+}
+
+/* Adjustments in `list` that give away an item worth $250 or more.
+ * Used by tests and any sales/partner writer. The admin adjustments
+ * endpoint does not call this.
+ *   list      the adjustments about to be stored
+ *   compItems [{name, amt}] the quote's lines
+ *   existing  adjustments already stored: an identical entry is grandfathered
+ * Returns [{kind, item, amount}], empty when fine. */
+function freeCapViolations(list, compItems, existing) {
+  const priceOf = {};
+  (compItems || []).forEach((i) => { priceOf[i.name] = Number(i.amt); });
+  const out = [];
+  (Array.isArray(list) ? list : []).forEach((a) => {
+    if (!a || typeof a !== "object") return;
+    if ((existing || []).some((e) => freeCapSameEntry(e, a))) return;
+    if (a.kind === "comp") {
+      let amt = priceOf[a.item];
+      if (a.add && Number(a.amount) > 0 && (amt == null || Number(a.amount) > amt)) amt = Number(a.amount);
+      if (amt != null && !underFreeCap(amt)) out.push({ kind: "comp", item: a.item, amount: amt });
+    } else if (a.kind === "percent" && Number(a.value) <= -100) {
+      out.push({ kind: "percent", item: "whole quote", amount: 0 });
+    }
+  });
+  return out;
+}
+
+function freeCapError(list, compItems, existing) {
+  const v = freeCapViolations(list, compItems, existing);
+  return v.length ? { error: freeCapMessage(v[0]), code: FREE_ITEM_CODE, items: v } : null;
+}
+
+// ---- end inlined freecap.js ----
+
 // ---- inlined from worker/partnerincentives.js by build-bundle.mjs — do not edit below by hand ----
 /* Partner (and limited sales) incentives.
  *
@@ -12378,6 +13077,10 @@ function scheduleSubmissionAlert(ctx, env, payload) {
  * concrete/foundation, travel/delivery, permits, tax, existing discounts,
  * deposits / invoice-only lines, and site-prep (shed/concrete removal,
  * sprinkler relocation).
+ *
+ * Each free item must also be under $250 on its own (freecap.js, Nando
+ * 5 Dec 2026). This cap is for sales reps, partners and closers only;
+ * the admin quote builder is uncapped. No approval lifts the per-item cap.
  *
  * Items cannot be added to the quote just to be comped. Prices come from
  * the quote line. Cash/check 2.9% is separate and is not counted in the caps.
@@ -12626,6 +13329,13 @@ function resolveIncentiveFree(redline, details, wanted) {
       error_code = error_code || "partner_incentive_excluded";
       return;
     }
+    /* Nando, 5 Dec 2026: each free item must be under $250. No approval
+       lifts this, so it is refused here, before any request is made. */
+    if (!underFreeCap(existing.amount)) {
+      errors.push(freeCapMessage({ kind: "comp", item: existing.name, amount: existing.amount }));
+      error_code = error_code || FREE_ITEM_CODE;
+      return;
+    }
     if (seen[existing.name]) { errors.push("Each item can only be included once"); return; }
     seen[existing.name] = true;
     items.push({
@@ -12760,6 +13470,14 @@ async function lockProbe(env, sql, binds) {
   }
 }
 
+async function isUpsellAddon(env, sub) {
+  let d = sub.details;
+  if (d == null && sub.id) {
+    try { const r = await env.DB.prepare("SELECT details FROM submissions WHERE id = ?").bind(sub.id).first(); d = r && r.details; } catch (e) { return false; }
+  }
+  return /"upsellAddon":true/.test(typeof d === "string" ? d : JSON.stringify(d || {}));
+}
+
 async function incentiveLockReason(env, sub) {
   if (!sub || !sub.id) return null;
   try {
@@ -12800,6 +13518,12 @@ function lockedLocalStatus(reason) {
  * distance is out of range or unknown, or when the quote is locked (see
  * incentiveLockReason). */
 async function ensureAutoLocalJobDiscount(env, customer, sub) {
+  /* SP-44: an upsell add-on quote never picks up the automatic local 2%:
+     it is priced as a delta on a job that was already sold. Staff can
+     still apply incentives to it by hand like any open quote. */
+  if (sub && await isUpsellAddon(env, sub)) {
+    return { local: lockedLocalStatus("addon_quote"), added: false, locked: "addon_quote", adjustments: parseAdjustmentsField(sub.adjustments) };
+  }
   if (sub) {
     const lock = await incentiveLockReason(env, sub);
     if (lock) return { local: lockedLocalStatus(lock), added: false, locked: lock, adjustments: parseAdjustmentsField(sub.adjustments) };
@@ -12948,6 +13672,11 @@ async function evaluateBody(env, customer, sub, body, opts) {
   if (inferred.scope !== INCENTIVE_SCOPE_FREE && body && body.percent != null && body.percent !== "") {
     percent = Number(body.percent);
     if (!Number.isFinite(percent)) resolved.errors.push("Percent must be a number");
+    else if (Math.abs(percent) >= 100) {
+      /* 100% off gives the whole quote away, far past the per-item cap. */
+      resolved.errors.push(FREE_ITEM_MESSAGE + " A 100% discount is not allowed.");
+      resolved.error_code = resolved.error_code || FREE_ITEM_CODE;
+    }
   }
   const note = body && body.note ? String(body.note).trim().slice(0, 200) : "";
   const askedLocal = !!(body && (body.local_job === true || body.local_job === "true" || body.local_job === 1));
@@ -12984,7 +13713,10 @@ function quoteItemsForIncentives(redline) {
       on_quote: true,
       eligible: !excluded && amount > 0,
       excluded: excluded || null,
-      enabled: !excluded && amount > 0
+      enabled: !excluded && amount > 0,
+      /* worth $250 or more: shown, but cannot be given away */
+      over_cap: !excluded && amount > 0 && !underFreeCap(amount),
+      cap_message: !excluded && amount > 0 && !underFreeCap(amount) ? FREE_ITEM_MESSAGE : null
     });
   });
   return out;
@@ -13013,7 +13745,18 @@ async function writeMergedAdjustments(env, sub, nextList) {
     nextList.forEach((a) => {
       if (a && a.kind === "comp" && priceOf[a.item] != null) compTotal += priceOf[a.item];
     });
-    let running = quoted + addTotal - compTotal;
+    /* The 6" pad upgrade (padupgrade.js) is part of the quote's price the same
+       way it is in applyAdjustments: on while the pad is neither comped nor
+       re-priced by hand. */
+    let upgradeTotal = 0;
+    nextList.forEach((a) => {
+      if (!a || a.kind !== "upgrade" || a.id !== PAD6_ID) return;
+      const amt = Math.round(Number(a.amount));
+      if (!(amt > 0) || priceOf[a.item] == null) return;
+      if (nextList.some((x) => x && x.item === a.item && (x.kind === "comp" || x.kind === "override"))) return;
+      upgradeTotal += amt;
+    });
+    let running = quoted + addTotal + upgradeTotal - compTotal;
     if (running < 0) running = 0;
     const afterComps = running;
     nextList.forEach((a) => {
@@ -13088,6 +13831,24 @@ async function handlePartnerIncentiveRoutes(request, env, origin, path, method, 
     const body = await readBody(request);
     return incentivePreviewOrApply(env, origin, c, body, json, actor, team, "apply", sharedSubmission);
   }
+  /* The 6" concrete pad upgrade: an upsell the partner can add to (or take off)
+     a quote of their own team that is still open. The figures are the server's
+     (index.js setPadUpgrade); the caller only says on or off. */
+  const padUp = path.match(/^\/portal\/partner\/leads\/(\d+)\/incentives\/pad-upgrade$/);
+  if (padUp && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(padUp[1]));
+    if (!c) return json({ error: "Forbidden" }, 403, origin);
+    const body = await readBody(request);
+    const gate = await loadSharedSub(env, team, c, body && body.submission_id, sharedSubmission);
+    if (gate.error) return json({ error: gate.error }, gate.status, origin);
+    const lock = await incentiveLockReason(env, gate.sub);
+    if (lock) return json({ error: "This quote is already signed or billed, so the upgrade can't be changed here. Ask the office.", code: "partner_incentive_locked", locked: lock }, 409, origin);
+    if (!ctx.setPadUpgrade) return json({ error: "Not available" }, 501, origin);
+    const on = body && (body.on === true || body.on === "true" || body.on === 1);
+    const r = await ctx.setPadUpgrade(env, gate.sub.id, !!on, "partner: " + (actor && actor.name ? actor.name : "team"));
+    if (r.error) return json({ error: r.error }, r.status || 400, origin);
+    return json(r, 200, origin);
+  }
   const reqPath = path.match(/^\/portal\/partner\/leads\/(\d+)\/incentives\/request$/);
   if (reqPath && method === "POST") {
     const c = await sharedCustomer(env, team, Number(reqPath[1]));
@@ -13142,6 +13903,8 @@ async function incentiveGet(env, origin, customer, submissionId, json, team, sha
     locked: lockReason || null,
     caps: {
       freeCap: PARTNER_INCENTIVE_FREE_CAP,
+      freeItemMax: FREE_ITEM_CAP,
+      freeItemMessage: FREE_ITEM_MESSAGE,
       percentCap: PARTNER_INCENTIVE_PERCENT_CAP,
       localPercent: LOCAL_JOB_PERCENT,
       localMaxMiles: LOCAL_JOB_MAX_MILES,
@@ -13159,6 +13922,7 @@ async function incentiveGet(env, origin, customer, submissionId, json, team, sha
     current_free: currentFree,
     current_percent: currentPercent,
     other_adjustments: split.kept.length,
+    pad_upgrade: sub ? Object.assign(padUpgradeStatus(sub.details, existing), lockReason ? { locked: lockReason } : {}) : null,
     submission_id: sub ? sub.id : null,
     requests: (requests || []).map(shapeRequest),
     cash_check: {
@@ -13690,7 +14454,7 @@ async function handlePartnerBilling(request, env, origin, path, method, ctx) {
   const forbidden = () => json({ error: "Forbidden" }, 403, origin);
   if (/\/incentives/.test(path)) {
     const inc = await handlePartnerIncentiveRoutes(request, env, origin, path, method, {
-      team, sess, json, sharedCustomer, sharedSubmission, readBody
+      team, sess, json, sharedCustomer, sharedSubmission, readBody, setPadUpgrade: deps && deps.setPadUpgrade
     });
     if (inc) return inc;
   }
@@ -15301,7 +16065,14 @@ const SALES_ALLOW = [
   ["GET", `^/admin/customers/${N}/incentives$`],
   ["GET", `^/admin/customers/${N}/scheduling$`], ["POST", `^/admin/customers/${N}/consults$`],
   ["POST", `^/admin/consults/${N}/cancel$`], ["GET", `^/admin/crew-slots$`],
-  ["POST", `^/admin/customers/${N}/incentives/(preview|apply|request)$`]
+  ["POST", `^/admin/customers/${N}/incentives/(preview|apply|request)$`],
+  /* SP-51: sales may draft/edit/cancel pending line items, not apply them. */
+  ["GET", `^/admin/submissions/${N}/line-items$`],
+  ["POST", `^/admin/submissions/${N}/line-items$`],
+  ["PATCH", `^/admin/line-items/${N}$`],
+  ["POST", `^/admin/line-items/${N}/cancel$`],
+  ["POST", `^/admin/line-items/${N}/apply$`],
+  ["GET", `^/admin/line-items/${N}/events$`]
 ].map(([m, r]) => [m, new RegExp(r)]);
 function salesMayUse(method, path) {
   return SALES_ALLOW.some(([m, r]) => m === method && r.test(path));
@@ -15709,6 +16480,13 @@ async function handlePortal(request, env, origin, path, deps) {
       ).bind(team).all();
       const leads = (results || []).map((row) => partnerLeadListItem(row, deps));
       return json({ team: SALES_TEAMS[team].label, leads }, 200, origin);
+    }
+    /* SP-44: a partner upsells an order on a lead shared with their team.
+       Same handler as the CRM's; it re-checks the team and records the
+       partner as the commission earner. */
+    const upM = path.match(/^\/portal\/partner\/submissions\/(\d+)\/addon$/);
+    if (upM && method === "POST" && deps.addonQuote) {
+      return deps.addonQuote(request, env, origin, Number(upM[1]), { role: "partner", uid: u.id, name: u.name || "Partner", team });
     }
     const leadM = path.match(/^\/portal\/partner\/leads\/(\d+)$/);
     if (leadM && method === "GET") {
@@ -16277,6 +17055,212 @@ async function openDelays(env, sid) {
 }
 
 // ---- end inlined portals.js ----
+
+// ---- inlined from worker/upsell.js by build-bundle.mjs — do not edit below by hand ----
+/* SP-44 UPSELL / ADD-ON QUOTES.
+ *
+ * After a customer has a won (or paid / invoiced) order, staff open that
+ * order's saved design in the 3D designer in ADD-ON MODE (crm_addon=<id>).
+ * The original shed is locked: only add-ons can be switched on (interior
+ * finish, finished floor + baseboard, electrical, windows, shelves, lights,
+ * flat add-ons ...). Saving creates a NEW quote row linked to the original:
+ *
+ *   - priced as  price(original + add-ons) - price(original),  both worked
+ *     out with TODAY's price rules, so a price change since the sale never
+ *     leaks into the add-on;
+ *   - its redline is the DIFFERENCE of the two redlines, so quoteLines(),
+ *     the quote page, the PDF, invoices and the 50% deposit all work on it
+ *     unchanged and show only the added items;
+ *   - the original quote / invoices are never touched;
+ *   - the 2% local partner discount never auto-applies to it (see
+ *     ensureAutoLocalJobDiscount), and the original stays locked (SP-40).
+ *
+ * Commission (Nando, 4 Dec 2026): whoever creates the upsell earns 5% of
+ * the add-on's pre-tax total. No commission rules existed before this, so
+ * it is PENDING until the add-on quote is won (status won / won_at), EARNED
+ * after, and VOID if the add-on is lost or replaced. Kept entirely apart
+ * from the partner-incentive (discount) logic.
+ */
+
+const UPSELL_COMMISSION_RATE = 0.05;
+
+/* Config keys an add-on may change. Everything else must equal the
+   original order's config exactly. */
+const ADDON_SCALAR_FIELDS = Object.freeze(["elec", "intFinish", "floor", "floorColor", "floorBase", "loft", "loftSide", "intColor"]);
+/* Lists that may only GROW: every original entry must still be there. */
+const ADDON_LIST_FIELDS = Object.freeze(["windows", "doors", "vents", "shelves", "porchLights", "sprinklers"]);
+/* Values that mean "nothing chosen" for the scalar add-ons. */
+const UP_OFF = { elec: "none", intFinish: "none", floor: "none", loft: "none" };
+/* Keys that are display/metadata only (colour names, paint picks for the
+   interior) and are not compared. */
+const UP_IGNORE_FIELDS = Object.freeze(["paint", "colorNames", "doorColor", "use", "addonsParked", "ventsParked"]);
+
+function upStable(v) {
+  if (Array.isArray(v)) return "[" + v.map(upStable).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ":" + upStable(v[k])).join(",") + "}";
+  /* Primitives compare as text: a saved "12" and a live 12 are one size. */
+  return JSON.stringify(v === undefined || v === null ? null : String(v));
+}
+function upIsOff(field, v) {
+  if (v == null || v === "" || v === false) return true;
+  return UP_OFF[field] != null && v === UP_OFF[field];
+}
+
+/* What in `next` breaks the lock on `orig`. [] = a valid add-on design. */
+function addonConfigViolations(orig, next) {
+  const out = [];
+  if (!orig || typeof orig !== "object") return ["original design missing"];
+  if (!next || typeof next !== "object") return ["design missing"];
+  /* Keys the ORIGINAL config carries. A key the designer has grown since the
+     order was saved (a newer option at its default) is not a change the
+     staff made; if it moved the price at all, that shows as a line. */
+  const keys = new Set(Object.keys(orig).concat(ADDON_SCALAR_FIELDS, ADDON_LIST_FIELDS, ["addons"]));
+  for (const k of keys) {
+    if (UP_IGNORE_FIELDS.includes(k)) continue;
+    const a = orig[k], b = next[k];
+    if (ADDON_SCALAR_FIELDS.includes(k)) {
+      /* Anything chosen on the original stays chosen (it may be upgraded,
+         which the price check below then has to agree with). */
+      if (!upIsOff(k, a) && upIsOff(k, b)) out.push(k + " removed");
+      continue;
+    }
+    if (ADDON_LIST_FIELDS.includes(k)) {
+      const have = (Array.isArray(b) ? b : []).map(upStable);
+      for (const item of (Array.isArray(a) ? a : [])) {
+        const i = have.indexOf(upStable(item));
+        if (i === -1) { out.push(k + " changed or removed"); break; }
+        have.splice(i, 1);
+      }
+      continue;
+    }
+    if (k === "addons") {
+      const ao = a || {}, bo = b || {};
+      for (const ak of Object.keys(ao)) {
+        const on = ao[ak] && ao[ak] !== "none";
+        if (on && upStable(ao[ak]) !== upStable(bo[ak])) out.push("addons." + ak + " changed or removed");
+      }
+      continue;
+    }
+    if (upStable(a) !== upStable(b)) out.push(k + " is locked");
+  }
+  return out;
+}
+
+const upR2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const upNum = (n) => Number(n) || 0;
+
+/* Scalar money fields: [amount, name] pairs on the redline. */
+const UP_SCALARS = [
+  ["heightSell", "heightSellName"], ["sidingSell", "sidingSellName"], ["paintSell", "paintSellName"],
+  ["porchSell", "porchSellName"], ["porchDeckSell", "porchDeckSellName"], ["elecSell", "elecSellName"],
+  ["floorSell", "floorSellName"], ["loftSell", "loftSellName"], ["intSell", "intSellName"],
+  ["foundSell", "foundName"], ["finishSell", "finishSellName"]
+];
+const UP_LISTS = [
+  ["addonLines", "name", "amt"], ["doorUpLines", "label", "up"], ["windowSellLines", "label", "price"],
+  ["dormerSellLines", "label", "price"], ["shelfSellLines", "label", "price"]
+];
+/* "Flowerboxes ×3" and "Gable/Wall Vent 8x16 ×2" carry a count in the
+   name; they are matched on the name without it, so one more window is
+   one more flowerbox, not a new line plus a removed one. */
+function upLineKey(name) { return String(name == null ? "" : name).replace(/\s*\u00d7\s*\d+$/, "").trim(); }
+function upLineCount(name) { const m = /\u00d7\s*(\d+)$/.exec(String(name || "")); return m ? Number(m[1]) : 1; }
+
+/* The add-on's own redline: newRL - oldRL, item by item.
+   Returns { redline, lines, negatives, base }.
+   - lines: the added items [{ name, amt }] at SHEET value (before any card
+     uplift, exactly like every other redline figure).
+   - negatives: items that came out cheaper than on the original (an
+     add-on cannot lower an existing item; the caller refuses these).
+   - base: change in the base shed (marginPrice + laborSell). Carried on
+     the redline so the totals reconcile, and listed as its own line. */
+function deltaRedline(oldRL, newRL) {
+  const o = oldRL || {}, n = newRL || {};
+  const rl = {
+    addonOf: true,
+    baseSheet: n.baseSheet, baseSheetLabel: n.baseSheetLabel,
+    cardUplift: n.cardUplift, discountsAtSheet: n.discountsAtSheet, supplierLabels: n.supplierLabels,
+    marginPrice: 0, laborSell: 0, foundPromo: 0, foundPromoName: "",
+    elecIncludes: n.elecIncludes
+  };
+  const lines = [], negatives = [];
+  const base = upR2(upNum(n.marginPrice) + upNum(n.laborSell) - upNum(o.marginPrice) - upNum(o.laborSell));
+  if (Math.abs(base) >= 1) {
+    rl.marginPrice = base;
+    lines.push({ name: "Base shed (materials & labor for the add-ons)", amt: base });
+    if (base < 0) negatives.push({ name: "Base Shed", amt: base });
+  }
+  for (const [amtK, nameK] of UP_SCALARS) {
+    const d = upR2(upNum(n[amtK]) - upNum(o[amtK]));
+    rl[amtK] = 0; rl[nameK] = "";
+    if (Math.abs(d) < 0.01) continue;
+    const nm = n[nameK] || o[nameK] || amtK;
+    const label = (o[nameK] && n[nameK] && o[nameK] !== n[nameK] && upNum(o[amtK]) > 0) ? n[nameK] + " (upgrade from " + o[nameK] + ")" : nm;
+    if (d < 0) { negatives.push({ name: nm, amt: d }); continue; }
+    rl[amtK] = d; rl[nameK] = label;
+    lines.push({ name: label, amt: d });
+  }
+  for (const [listK, nameK, amtK] of UP_LISTS) {
+    const groups = new Map();
+    const add = (arr, sign) => (Array.isArray(arr) ? arr : []).forEach((l) => {
+      if (!l) return;
+      const key = upLineKey(l[nameK]);
+      const g = groups.get(key) || { amt: 0, count: 0, name: key };
+      g.amt += sign * upNum(l[amtK]);
+      g.count += sign * upLineCount(l[nameK]);
+      groups.set(key, g);
+    });
+    add(o[listK], -1); add(n[listK], +1);
+    const outLines = [];
+    for (const g of groups.values()) {
+      const d = upR2(g.amt);
+      if (Math.abs(d) < 0.01) continue;
+      if (d < 0) { negatives.push({ name: g.name, amt: d }); continue; }
+      const name = g.count > 1 ? g.name + " \u00d7" + g.count : g.name;
+      outLines.push({ [nameK]: name, [amtK]: d });
+      lines.push({ name, amt: d });
+    }
+    rl[listK] = outLines;
+  }
+  return { redline: rl, lines, negatives, base };
+}
+
+/* Eligible originals: anything sold. "won", a won_at stamp, a payment or
+   an invoice (the caller passes hasMoney). Never an add-on itself. */
+function upsellEligible(row, hasMoney) {
+  if (!row) return false;
+  const d = parseUpsellDetails(row.details);
+  if (d.addon) return false;
+  const st = String(row.status || "").toLowerCase();
+  if (st === "lost" || st === "superseded") return false;
+  return st === "won" || !!row.won_at || !!hasMoney;
+}
+
+function parseUpsellDetails(s) {
+  if (s && typeof s === "object") return s;
+  try { return JSON.parse(s) || {}; } catch (e) { return {}; }
+}
+
+/* Commission status from the add-on row's own state. */
+function commissionStatus(row) {
+  const st = String((row && row.status) || "").toLowerCase();
+  if (st === "won" || (row && row.won_at)) return "earned";
+  if (st === "lost" || st === "superseded") return "void";
+  return "pending";
+}
+function commissionFor(preTax, rate) {
+  const r = rate == null ? UPSELL_COMMISSION_RATE : Number(rate);
+  return upR2(Math.max(0, upNum(preTax)) * r);
+}
+/* The commission block shown on an add-on, with its live status. */
+function commissionView(row) {
+  const d = parseUpsellDetails(row && row.details);
+  const c = d.addon && d.addon.commission;
+  if (!c) return null;
+  return Object.assign({}, c, { status: commissionStatus(row) });
+}
+
+// ---- end inlined upsell.js ----
 
 // Potentia backend Worker — serves three things from one place:
 //  1. /chat            — the AI assistant widget (assistant.js)
@@ -17147,6 +18131,7 @@ async function handleGetCustomer(request, env, origin, id) {
   submissions.forEach((sub) => {
     sub.travel_per_day = travelPerDay;
     sub.adjustment_list = adjustmentsOf(sub);
+    sub.pad_upgrade = padUpgradeStatus(sub.details, sub.adjustment_list);
     let redline = null, parsed = null;
     try {
       parsed = JSON.parse(sub.details);
@@ -17156,6 +18141,7 @@ async function handleGetCustomer(request, env, origin, id) {
     // Backfill the electrical contents for orders taken before they existed.
     if (parsed && withElecIncludes(redline)) sub.details = JSON.stringify(parsed);
   });
+  try { await attachLineItems(env, submissions, adjustmentsOf); } catch (e) {}
 
   try { await ensureNoteEditTables(env); } catch (e) {}
   const { results: notes } = await env.DB.prepare(
@@ -18865,6 +19851,7 @@ async function handleGetSubmission(request, env, origin, id) {
   // Normalised here so the quote document never has to know that older rows
   // store a single adjustment and newer ones store a list.
   submission.adjustment_list = adjustmentsOf(submission);
+  submission.pad_upgrade = padUpgradeStatus(submission.details, submission.adjustment_list);
   /* This is the endpoint the QUOTE reads, so it is the one that decides
      whether an old order itemises its electrical package. See
      withElecIncludes: the contents are filled back in from the stored package
@@ -18917,7 +19904,7 @@ async function phaseDepositRatesForSub(env, sub) {
 // to something newer and this one shouldn't still read as a fresh lead.
 async function handleCleanupSuperseded(request, env, origin) {
   const { results } = await env.DB.prepare(
-    "SELECT id, customer_id, status FROM submissions ORDER BY customer_id, created_at DESC"
+    "SELECT id, customer_id, status FROM submissions WHERE COALESCE(details, '') NOT LIKE '%\"upsellAddon\":true%' ORDER BY customer_id, created_at DESC"
   ).all();
 
   const seenCustomer = new Set();
@@ -19142,7 +20129,7 @@ function trackUrlFor(env, token) {
 //
 // Several percentages add rather than compound: 10% and 5% is 15% off, not
 // 14.5%. Compounding is not what anyone means when they say it out loud.
-const ADJUSTMENT_KINDS = ["comp", "percent", "amount", "travel", "override"];
+const ADJUSTMENT_KINDS = ["comp", "percent", "amount", "travel", "override", "upgrade"];
 
 // Every individually-priced, customer-visible line on a quote, by the name it
 // appears under — which is exactly the set that can be given away. Read from
@@ -19275,7 +20262,18 @@ function applyAdjustments(subtotal, adjustments, compItems) {
     overrideDelta += was - overridePays(amt, promoOf[a.item] || 0);
   });
 
-  let running = subtotal + addTotal - compTotal - overrideDelta;
+  /* The 6" pad upgrade is a sheet-price line added to the concrete pad: it
+     counts only while that pad is on the quote, not comped and not re-priced
+     by hand (quotelines padUpgradeOf, the same rule). */
+  let upgradeTotal = 0;
+  list.filter((a) => a && a.kind === "upgrade" && a.id === PAD6_ID).forEach((a) => {
+    const amt = Math.round(Number(a.amount));
+    if (!(amt > 0) || priceOf[a.item] == null || !/^Concrete Pad/i.test(String(a.item))) return;
+    if (compedNames[a.item] || list.some((x) => x && x.kind === "override" && x.item === a.item)) return;
+    upgradeTotal += amt;
+  });
+
+  let running = subtotal + addTotal + upgradeTotal - compTotal - overrideDelta;
   if (running < 0) running = 0;
   const afterComps = running;
 
@@ -19305,6 +20303,7 @@ function applyAdjustments(subtotal, adjustments, compItems) {
     comped: comped,
     compTotal: Math.round(compTotal * 100) / 100,
     overrideDelta: Math.round(overrideDelta * 100) / 100,
+    upgradeTotal: upgradeTotal,
     percentTotal: Math.round(percentTotal * 100) / 100,
     travelTotal: Math.round(travelTotal * 100) / 100,
     amountTotal: Math.round(amountTotal * 100) / 100,
@@ -19348,6 +20347,13 @@ function validateAdjustments(raw) {
       if (label && label !== item) entry.label = label;
       if (a.source) entry.source = String(a.source).trim().slice(0, 40);
       out.push(entry);
+    } else if (kind === "upgrade") {
+      /* Only the 6" pad upgrade exists. The figures here are placeholders: the
+         server writes the real ones from the quote itself (padUpgradeEntry), so
+         a client can only switch it on or off, never set its price. */
+      if (String(a.id || PAD6_ID) !== PAD6_ID) return { error: "unknown upgrade" };
+      if (out.some((x) => x.kind === "upgrade")) return { error: "only one pad upgrade per quote" };
+      out.push({ kind: kind, id: PAD6_ID, item: String(a.item || "").trim().slice(0, 200), note: null });
     } else if (kind === "travel") {
       /* Days can be a half day; the amount is per day, in dollars. Both have
          to be real, positive numbers — a surcharge of $0 is not a line. One
@@ -19367,6 +20373,10 @@ function validateAdjustments(raw) {
       if (kind === "percent" && (v > 100 || v < -100)) return { error: "percent must be between -100 and 100" };
       const rest = { kind: kind, value: Math.round(v * 100) / 100, note: note };
       if (a.source) rest.source = String(a.source).trim().slice(0, 40);
+      if (kind === "amount" && a.taxable === false) rest.taxable = false;
+      if (kind === "amount" && a.line_item_id != null && Number.isFinite(Number(a.line_item_id))) {
+        rest.line_item_id = Number(a.line_item_id);
+      }
       if (kind === "percent" && a.local_job) rest.local_job = true;
       if (kind === "percent" && a.reason) rest.reason = String(a.reason).trim().slice(0, 200);
       out.push(rest);
@@ -19546,7 +20556,7 @@ async function handleLastAdjustments(request, env, origin, url) {
 function staleAdjustments(list, compItems) {
   const names = {};
   (compItems || []).forEach((i) => { names[i.name] = true; });
-  return (list || []).filter((a) => (a.kind === "comp" || a.kind === "override") && !names[a.item]);
+  return (list || []).filter((a) => (a.kind === "comp" || a.kind === "override" || a.kind === "upgrade") && !names[a.item]);
 }
 
 /* An order with money against it is not re-priced from the designer
@@ -19704,22 +20714,299 @@ async function handleUpdateDesign(request, env, origin, id) {
   while (text.length > 20000 && next.history.length) { next.history.shift(); text = JSON.stringify(next); }
   if (text.length > 20000) { next.renders = details.renders || null; text = JSON.stringify(next); }
 
-  const list = adjustmentsOf(row);
+  let list = adjustmentsOf(row);
+  /* A quote with the 6" pad upgrade keeps it through a design change: the sq ft
+     are re-worked from the new size, or the line is dropped if the new design
+     has no concrete pad. Any other quote is untouched. */
+  let upgradeNote = "";
+  let listChanged = false;
+  /* The design came back from the designer with the 6" pad ticked: put the
+     upgrade on (never taken off from here; that is the CRM's Remove). */
+  try {
+    const nd = JSON.parse(text);
+    if (nd && nd.config && (nd.config.pad6 === true || nd.config.pad6 === "true") && !list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) {
+      const on = withPadUpgrade(nd, list, true);
+      if (on.list) { list = on.list; listChanged = true; upgradeNote = " 6\" pad upgrade added (picked in the designer)."; }
+    }
+  } catch (e) {}
+  if (!listChanged && list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) {
+    let newDetails = null;
+    try { newDetails = JSON.parse(text); } catch (e) {}
+    const fresh = refreshPadUpgrade(newDetails, list);
+    if (fresh.changed) {
+      list = fresh.list;
+      listChanged = true;
+      upgradeNote = fresh.dropped ? " The 6\" pad upgrade was removed (the new design has no concrete pad)." : " The 6\" pad upgrade was re-priced for the new size.";
+    }
+  }
   const compItems = compItemsFromRedline(result.redline);
   const stale = staleAdjustments(list, compItems);
   const effective = list.length ? applyAdjustments(result.customer, list, compItems).adjusted : null;
-  await env.DB.prepare("UPDATE submissions SET details = ?, effective_price = ? WHERE id = ?")
-    .bind(text, effective, id).run();
+  const updSql = "UPDATE submissions SET details = ?, effective_price = ?" + (listChanged ? ", adjustments = ?" : "") + " WHERE id = ?";
+  const updArgs = listChanged ? [text, effective, list.length ? JSON.stringify(list) : null, id] : [text, effective, id];
+  await env.DB.prepare(updSql).bind(...updArgs).run();
 
   const money = (n) => (n == null ? "?" : "$" + Math.round(Number(n)).toLocaleString("en-US"));
   const note = (removed ? "Add-on removed from the quote (staff): " + removed + "; quote " : "Design updated from the designer (staff): quote ") + money(prev.quotedPrice) + " \u2192 " + money(result.customer) +
-    (stale.length ? ". Adjustments no longer matching a line: " + stale.map((a) => a.item).join(", ") : "");
+    (stale.length ? ". Adjustments no longer matching a line: " + stale.map((a) => a.item).join(", ") : "") + upgradeNote;
   try {
     await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
       .bind(row.customer_id, note, prev.at).run();
   } catch (e) {}
   return json({ ok: true, id: id, quotedPrice: result.customer, previousPrice: prev.quotedPrice,
                 effective_price: effective, stale: stale, compItems: compItems, removed: removed }, 200, origin);
+}
+
+// ---- SP-44 UPSELL: POST /admin/submissions/:id/addon ----
+/* Body { config, permalink?, renders?, dry_run?, created_by? }.
+   Prices the original design and the add-on design with TODAY's rules and
+   saves only the difference as a NEW quote linked to the original (see
+   worker/upsell.js). dry_run returns the same numbers without saving, for
+   the designer's running "add-ons so far" total. The original row is only
+   read, never written. */
+/* Only a column that is THERE (migration 0005). Re-checked until it is,
+   so running the migration takes effect without a redeploy. */
+const submissionParentColumnReady = new WeakSet();
+async function hasParentColumn(env) {
+  if (submissionParentColumnReady.has(env.DB)) return true;
+  try {
+    const { results } = await env.DB.prepare("PRAGMA table_info(submissions)").all();
+    if ((results || []).some((r) => r.name === "parent_submission_id")) { submissionParentColumnReady.add(env.DB); return true; }
+  } catch (e) {}
+  return false;
+}
+async function orderHasMoney(env, id) {
+  for (const sql of ["SELECT id FROM payments WHERE submission_id = ? AND amount > 0 LIMIT 1", "SELECT id FROM invoices WHERE submission_id = ? LIMIT 1"]) {
+    try { if (await env.DB.prepare(sql).bind(id).first()) return true; } catch (e) {}
+  }
+  return false;
+}
+function upsellActor(actor, body) {
+  if (actor && actor.role) return { role: actor.role, id: actor.uid != null ? actor.uid : null, name: String(actor.name || actor.role).slice(0, 80), team: actor.team || null };
+  /* The owner's admin login carries no name; the CRM sends the editor name it
+     already keeps for note edits. */
+  const n = body && typeof body.created_by === "string" ? body.created_by.trim().slice(0, 80) : "";
+  return { role: "admin", id: null, name: n || "Admin", team: null };
+}
+async function handleAddonQuote(request, env, origin, id, actor) {
+  const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  /* A partner may only upsell a customer shared with their own team. */
+  if (actor && actor.role === "partner") {
+    const c = await env.DB.prepare("SELECT shared_team FROM customers WHERE id = ?").bind(row.customer_id).first();
+    if (!c || !actor.team || c.shared_team !== actor.team) return json({ error: "Not found" }, 404, origin);
+  }
+  const details = parseUpsellDetails(row.details);
+  if (!upsellEligible(row, await orderHasMoney(env, id))) {
+    return json({ error: details.addon ? "This is already an add-on quote. Open the original order to upsell." : "Upsell is for sold orders (won, paid or invoiced).", code: "not_eligible" }, 409, origin);
+  }
+  if (!details.config) return json({ error: "This order has no saved design to build on." }, 400, origin);
+  const body = await request.json().catch(() => ({}));
+  if (!body.config || typeof body.config !== "object") return json({ error: "config required" }, 400, origin);
+
+  const violations = addonConfigViolations(details.config, body.config);
+  if (violations.length) return json({ error: "The original design is locked in add-on mode: " + violations.join(", ") + ".", code: "locked_change", violations }, 400, origin);
+
+  const legacyPromo = await promoGrandfathered(env, row.customer_id);
+  const qOpts = Object.assign({}, details.marginTarget != null ? { marginTarget: details.marginTarget } : {}, legacyPromo ? { legacyPromo: true } : {},
+    (details.redline && details.redline.supplierLabels) ? { supplierLabels: true } : {});
+  let before, after;
+  try {
+    ({ result: before } = await computeQuoteResult(details.config, Object.keys(qOpts).length ? qOpts : undefined, env));
+    ({ result: after } = await computeQuoteResult(body.config, Object.keys(qOpts).length ? qOpts : undefined, env));
+  } catch (e) {
+    return json({ error: "Could not price that design" }, 400, origin);
+  }
+  const delta = deltaRedline(before.redline, after.redline);
+  if (delta.negatives.length) {
+    return json({ error: "An add-on can't lower an existing item (" + delta.negatives.map((l) => l.name).join(", ") + "). Change the original order instead.", code: "negative_line", negatives: delta.negatives }, 400, origin);
+  }
+  const total = Math.round((Number(after.customer) - Number(before.customer)) * 100) / 100;
+  const lines = delta.lines;
+  if (!lines.length || !(total > 0)) return json({ error: "Nothing has been added yet.", code: "nothing_added", total: 0, lines: [] }, 400, origin);
+  const who = upsellActor(actor, body);
+  const commission = { rate: UPSELL_COMMISSION_RATE, base: total, amount: commissionFor(total), earner: who,
+    rule: "5% of the add-on's pre-tax total; pending until the add-on quote is won" };
+  const summary = { parentId: id, total, lines, uplift: after.redline && after.redline.cardUplift || 0,
+    originalAtTodaysPrices: Math.round(Number(before.customer) * 100) / 100,
+    originalQuotedPrice: details.quotedPrice != null ? details.quotedPrice : null };
+  if (body.dry_run) return json({ ok: true, dry_run: true, addon: summary, commission }, 200, origin);
+
+  const at = new Date().toISOString();
+  const renders = body.renders ? await uploadRenders(env, body.renders) : null;
+  const next = {
+    upsellAddon: true,
+    config: body.config, permalink: body.permalink || null,
+    address: details.address, city: details.city, state: details.state, zip: details.zip,
+    quotedPrice: total, marginTarget: details.marginTarget != null ? details.marginTarget : null,
+    redline: delta.redline, renders: renders || null,
+    addon: Object.assign({}, summary, { createdAt: at, createdBy: who, commission })
+  };
+  const text = JSON.stringify(next);
+  if (text.length > 20000) return json({ error: "Design too large to save" }, 400, origin);
+  const withParent = await hasParentColumn(env);
+  const ins = await env.DB.prepare(withParent
+    ? "INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at, parent_submission_id) VALUES (?,?,?,?,?,?,?,?)"
+    : "INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)")
+    .bind(...[row.customer_id, row.name, row.email, row.phone, text, "new", at].concat(withParent ? [id] : [])).run();
+  const newId = ins && ins.meta ? ins.meta.last_row_id : null;
+  const money = (n) => "$" + Math.round(Number(n)).toLocaleString("en-US");
+  try {
+    await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
+      .bind(row.customer_id, "Add-on quote #" + newId + " created for order #" + id + " by " + who.name + ": " + lines.map((l) => l.name).join(", ") + " \u2014 " + money(total) + " before tax. Upsell commission 5% (" + money(commission.amount) + ") pending until won.", at).run();
+  } catch (e) {}
+  return json({ ok: true, id: newId, parentId: id, addon: summary, commission }, 200, origin);
+}
+
+// GET /admin/upsells — every add-on quote with its commission and live status.
+async function handleListUpsells(request, env, origin) {
+  const where = " FROM submissions WHERE details LIKE '%\"upsellAddon\":true%' ORDER BY created_at DESC LIMIT 500";
+  let results = [];
+  try { ({ results } = await env.DB.prepare("SELECT id, customer_id, name, status, created_at, details, won_at" + where).all()); }
+  catch (e) { ({ results } = await env.DB.prepare("SELECT id, customer_id, name, status, created_at, details" + where).all()); }
+  const rows = (results || []).map((r) => {
+    const d = parseUpsellDetails(r.details);
+    return { id: r.id, customer_id: r.customer_id, name: r.name, status: r.status, created_at: r.created_at,
+             parentId: d.addon && d.addon.parentId, total: d.addon && d.addon.total, commission: commissionView(r) };
+  });
+  const by = {};
+  rows.forEach((r) => { const c = r.commission; if (!c) return; const k = (c.earner && c.earner.name) || "?";
+    by[k] = by[k] || { name: k, pending: 0, earned: 0, void: 0 }; by[k][c.status] += c.amount; });
+  return json({ upsells: rows, byEarner: Object.values(by) }, 200, origin);
+}
+
+/* 6" CONCRETE PAD UPGRADE: switch it on or off for one quote. The figures are
+   worked out here from the quote's own pad size (padupgrade.js), never taken
+   from the caller. Used by the admin route below and by the partner portal.
+   `by` is who did it, for the note on the customer. Returns
+   { ok, adjustments, effective_price, pad_upgrade } or { error, status }. */
+async function setPadUpgrade(env, id, on, by) {
+  await ensureSubmissionAdjustColumns(env);
+  const row = await env.DB.prepare(
+    "SELECT id, customer_id, details, adjustments, price_adjustment, adjustment_note FROM submissions WHERE id = ?"
+  ).bind(id).first();
+  if (!row) return { error: "Not found", status: 404 };
+  const list = adjustmentsOf(row);
+  const res = withPadUpgrade(row.details, list, !!on);
+  if (res.error) return { error: res.error, status: 409 };
+  let quoted = null, redline = null;
+  try {
+    const d = JSON.parse(row.details);
+    if (d) { if (d.quotedPrice != null) quoted = Number(d.quotedPrice); redline = d.redline || null; }
+  } catch (e) {}
+  const compItems = compItemsFromRedline(withIncentiveAdds(redline, res.list));
+  let effective = null;
+  if (res.list.length && quoted != null && Number.isFinite(quoted)) {
+    effective = applyAdjustments(quoted, res.list, compItems).adjusted;
+  }
+  await env.DB.prepare(
+    "UPDATE submissions SET adjustments = ?, effective_price = ?, price_adjustment = NULL, adjustment_note = NULL, adjustments_updated_at = ? WHERE id = ?"
+  ).bind(res.list.length ? JSON.stringify(res.list) : null, effective, new Date().toISOString(), id).run();
+  const st = padUpgradeStatus(row.details, res.list);
+  try {
+    await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
+      .bind(row.customer_id, "6\" concrete pad upgrade " + (on ? "added" : "removed") + " on quote #" + id + (by ? " (" + by + ")" : "") +
+        (on ? ": " + (st.sqft || "?") + " sq ft x $4.50 = $" + st.amount.toLocaleString("en-US") + " before tax." : "."), new Date().toISOString()).run();
+  } catch (e) {}
+  return { ok: true, adjustments: res.list, effective_price: effective, pad_upgrade: st };
+}
+
+// POST /admin/submissions/:id/pad-upgrade — { on: true|false }
+async function handleSetPadUpgrade(request, env, origin, id) {
+  const body = await request.json().catch(() => ({}));
+  const r = await setPadUpgrade(env, id, body.on === true || body.on === "true" || body.on === 1, "staff");
+  if (r.error) return json({ error: r.error }, r.status || 400, origin);
+  return json(r, 200, origin);
+}
+
+// ---- SP-51 pending line items ----
+async function loadSubmissionForLineItem(env, id) {
+  await ensureSubmissionAdjustColumns(env);
+  return env.DB.prepare(
+    "SELECT id, customer_id, details, adjustments, price_adjustment, adjustment_note, status FROM submissions WHERE id = ?"
+  ).bind(id).first();
+}
+
+async function handleCreateLineItem(request, env, origin, id, who) {
+  await ensureJobLineItemTables(env);
+  const sub = await loadSubmissionForLineItem(env, id);
+  if (!sub) return json({ error: "Not found" }, 404, origin);
+  const body = await request.json().catch(() => ({}));
+  const fields = parseLineItemFields(body);
+  if (fields.error) return json({ error: fields.error }, 400, origin);
+  const item = await createLineItem(env, sub, fields, who);
+  let impact = null;
+  try {
+    const d = JSON.parse(sub.details) || {};
+    if (d.redline) impact = totalsWith(d.redline, adjustmentsOf(sub), [adjustmentFromItem(item)]);
+  } catch (e) {}
+  return json({ ok: true, item, impact }, 200, origin);
+}
+
+async function handleListLineItems(env, origin, id) {
+  await ensureJobLineItemTables(env);
+  const sub = await loadSubmissionForLineItem(env, id);
+  if (!sub) return json({ error: "Not found" }, 404, origin);
+  const by = await listLineItemsForSubs(env, [id]);
+  const items = (by[id] || []);
+  let impact = null;
+  try {
+    const d = JSON.parse(sub.details) || {};
+    const pending = items.filter((i) => i.status === "pending");
+    if (d.redline && pending.length) impact = totalsWith(d.redline, adjustmentsOf(sub), pending.map(adjustmentFromItem));
+  } catch (e) {}
+  return json({ ok: true, items, pending_impact: impact }, 200, origin);
+}
+
+async function handlePatchLineItem(request, env, origin, id, who) {
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const body = await request.json().catch(() => ({}));
+  const fields = parseLineItemFields({
+    description: body.description != null ? body.description : row.description,
+    amount: body.amount != null ? body.amount : row.amount,
+    taxable: body.taxable != null ? body.taxable : !!row.taxable,
+    note: body.note !== undefined ? body.note : row.note
+  });
+  if (fields.error) return json({ error: fields.error }, 400, origin);
+  const out = await updateLineItem(env, row, fields, who);
+  if (out.error) return json({ error: out.error }, out.status || 409, origin);
+  return json({ ok: true, item: out.item }, 200, origin);
+}
+
+async function handleCancelLineItem(env, origin, id, who) {
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const out = await cancelLineItem(env, row, who);
+  if (out.error) return json({ error: out.error }, out.status || 409, origin);
+  return json({ ok: true, item: out.item }, 200, origin);
+}
+
+async function handleApplyLineItem(request, env, origin, id, who) {
+  if (who && who.role === "sales") {
+    return json({ error: "Sales accounts can save a pending line item, but only an admin can apply it to the job.", code: "apply_forbidden" }, 403, origin);
+  }
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const sub = await loadSubmissionForLineItem(env, row.submission_id);
+  if (!sub) return json({ error: "Job not found" }, 404, origin);
+  const out = await applyLineItem(env, row, sub, who, {
+    adjustmentsOf, validateAdjustments, applyAdjustments,
+    compItemsFromRedline: (rl, list) => compItemsFromRedline(withIncentiveAdds(rl, list || []))
+  });
+  if (out.error) return json({ error: out.error }, out.status || 409, origin);
+  return json({ ok: true, item: out.item, adjustments: out.adjustments, effective_price: out.effective_price, totals: out.totals }, 200, origin);
+}
+
+async function handleLineItemEvents(env, origin, id) {
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT id FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const events = await eventsForItem(env, id);
+  return json({ ok: true, events }, 200, origin);
 }
 
 // POST /admin/submissions/:id/adjustments — { adjustments: [...] }
@@ -19733,14 +21020,24 @@ async function handleSetAdjustments(request, env, origin, id) {
   const v = validateAdjustments(body.adjustments);
   if (v.error) return json({ error: v.error }, 400, origin);
 
-  let quoted = null, redline = null;
+  let quoted = null, redline = null, dets = null;
   try {
     const d = JSON.parse(row.details);
     if (d) {
+      dets = d;
       if (d.quotedPrice != null) quoted = Number(d.quotedPrice);
       redline = d.redline || null;
     }
   } catch (e) {}
+
+  /* A pad upgrade in the list is re-worked from this quote's own pad size, so
+     what is stored is never what the browser sent (also keeps "copy from the
+     last quote" honest: the sq ft come from this quote, not that one). */
+  if (v.list.some((a) => a.kind === "upgrade")) {
+    const res = withPadUpgrade(dets, v.list.filter((a) => a.kind !== "upgrade"), true);
+    if (res.error) return json({ error: res.error }, 400, origin);
+    v.list = res.list;
+  }
 
   const compItems = compItemsFromRedline(withIncentiveAdds(redline, v.list));
   // A comp naming a line this quote does not have would silently do nothing,
@@ -20222,7 +21519,7 @@ async function handleShedSubmit(request, env, origin, ctx) {
      older "new" quotes. A phone-only match or a brand new customer never
      hides anyone's live quote. */
   if (match.matchedBy === "email") {
-    await env.DB.prepare("UPDATE submissions SET status = 'superseded' WHERE customer_id = ? AND status = 'new'")
+    await env.DB.prepare("UPDATE submissions SET status = 'superseded' WHERE customer_id = ? AND status = 'new' AND COALESCE(details, '') NOT LIKE '%\"upsellAddon\":true%'")
       .bind(customerId)
       .run();
   }
@@ -20230,6 +21527,13 @@ async function handleShedSubmit(request, env, origin, ctx) {
   const submitted = await env.DB.prepare("INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)")
     .bind(customerId, name, email, phone, details, "new", new Date().toISOString())
     .run();
+  /* 6" pad upgrade picked in the designer: the new quote gets the upgrade
+     adjustment straight away, priced by the server from this quote's own pad
+     (setPadUpgrade). A design without a concrete pad simply does not get it. */
+  const newSubId = submitted && submitted.meta && submitted.meta.last_row_id;
+  if (newSubId && body.details === undefined && body.config && (body.config.pad6 === true || body.config.pad6 === "true") && body.config.foundation === "pad") {
+    try { await setPadUpgrade(env, newSubId, true, "picked in the 3D designer"); } catch (e) {}
+  }
   const actor = await classifySubmissionActor(request, env);
   const alertSource = (actor.kind === "partner" || actor.kind === "sales")
     ? (actor.name ? ("Partner lead (" + actor.name + ")") : "Partner lead")
@@ -20706,6 +22010,14 @@ const SHED_INT_FINISH = ["none", "drywall", "painted"];
    existed prices as a Standard floor rather than as something we no longer
    offer. */
 const SHED_FLOOR = ["none", "better", "best"];
+/* Plank colour and baseboard picked on the flooring page. They carry no price
+   (every colour of a tier costs the same), so they are checked against the
+   known keys and kept only alongside a plank tier, never priced. Anything
+   unknown reads as the default, the same as every other enum here. The stored
+   quote and the saved design keep the raw config as sent, so this only
+   decides what the engine and the spec line see. */
+const SHED_FLOOR_COLOR = ["natural", "blonde", "greige", "brown"];
+const SHED_FLOOR_BASE = ["white", "wall"];
 
 function clampNum(v, lo, hi, fallback) {
   const n = Number(v);
@@ -20780,10 +22092,17 @@ function validateShedConfig(raw) {
     dormerR: clampNum(raw.dormerR, 0, 12, 0),
     foundation: enumOr(raw.foundation, SHED_FOUNDATION, "blocks"),
     foundationFinish: enumOr(raw.foundationFinish, SHED_FOUNDATION_FINISH, "plain"),
+    /* 6" concrete pad upgrade picked in the designer. Only means anything on a
+       pad we pour; priced at $4.50/sq ft of the pad (quotelines PAD6_RATE) and
+       stored on the quote as the 'upgrade' adjustment, never in the redline. */
+    pad6: (raw.pad6 === true || raw.pad6 === "true") && raw.foundation === "pad",
     loft: typeof raw.loft === "string" ? raw.loft.slice(0, 20) : "none",
     elec: enumOr(raw.elec, SHED_ELEC, "none"),
     intFinish: enumOr(raw.intFinish, SHED_INT_FINISH, "none"),
     floor: enumOr(raw.floor, SHED_FLOOR, "none"),
+    ...((raw.floor === "better" || raw.floor === "best")
+      ? { floorColor: enumOr(raw.floorColor, SHED_FLOOR_COLOR, "natural"),
+          floorBase: enumOr(raw.floorBase, SHED_FLOOR_BASE, "white") } : {}),
     addons: raw.addons && typeof raw.addons === "object" ? raw.addons : {},
     doors: capArray(raw.doors, 30),
     windows: capArray(raw.windows, 30),
@@ -20933,8 +22252,9 @@ function computeOptionPrices(cfg) {
   // Ridge vent: $/linear ft of the main ridge (the shed's length), 12 Oct 2026.
   { const rate = (SELL.options.perLinFt || {})["Roof Ridge Vent"];
     addons.ridgeVent = Math.ceil(Number(cfg.l) || 0) * (rate != null ? rate : 15); }
-  // Grids: 30% of each door's and window's own price, for THIS design's openings.
-  addons.grids = gridsSellFor(cfg.doors, cfg.windows).amt;
+  // The global Grids add-on is gone (SP-45). Kept at 0 so an older designer
+  // that still lists the row does not show a stale price.
+  addons.grids = 0;
   addons.cupola = {
     black: SELL.options.flat['Cupola 16" Black Roof'] || 0,
     copper: SELL.options.flat['Cupola 16" Copper Roof'] || 0
@@ -21004,7 +22324,9 @@ function computeOptionPrices(cfg) {
       gravel: gravelFoundationPrice(padSqft),
       pad: (Number(SELL.foundation.pad) || 0) - concretePromoAmount(SELL.foundation.pad),
       padList: Number(SELL.foundation.pad) || 0,
-      padPromo: concretePromoAmount(SELL.foundation.pad)
+      padPromo: concretePromoAmount(SELL.foundation.pad),
+      /* 6" pad upgrade for THIS size: $4.50 x the pad's sq ft, whole dollars. */
+      pad6: pad6Amount(padSqft)
     }),
     /* Sprinkler relocation: the price of one head at each distance the
        designer offers (key = the most feet that price covers), plus the
@@ -21121,10 +22443,19 @@ async function handleShedQuote(request, env, origin) {
     return json({ error: "Could not price this build" }, 400, origin);
   }
 
+  /* The 6" pad upgrade is not in the redline (on a quote it is an
+     adjustment, see padupgrade.js), so the designer's total adds it here: the
+     sheet price, marked up like every other line when card pricing is on. */
+  const cd = result.cashDiscount;
+  const pad6Sheet = cfg.pad6 ? pad6Amount(padSqftFor(cfg)) : 0;
+  const pad6Shown = cd && cd.enabled ? pad6Sheet * (1 + cd.uplift) : pad6Sheet;
+  if (pad6Sheet > 0) {
+    result.customer += pad6Shown;
+    if (result.sheetCustomer != null) result.sheetCustomer += pad6Sheet;
+  }
   /* The designer shows regular prices and says so, with what paying any
      other way saves on THIS build (pre-tax, like the total it sits under).
      Staff (redline) see the same line the customer does. */
-  const cd = result.cashDiscount;
   const cashDiscount = cd && cd.enabled ? (() => {
     const cashTotal = result.sheetCustomer != null ? result.sheetCustomer : result.customer / (1 + cd.uplift);
     return { percentLabel: cashDiscountPctLabel(cd.uplift), cashTotal,
@@ -21567,7 +22898,7 @@ async function trackPayload(env, submissionId, token) {
   const customLines = [];
   let discount = 0;
   adjList.forEach((a) => {
-    if (!a || a.kind === "comp" || a.kind === "override" || a.kind === "travel") return;      // already inside their own phase rows
+    if (!a || a.kind === "comp" || a.kind === "override" || a.kind === "travel" || a.kind === "upgrade") return;      // already inside their own phase rows
     const v = Number(a.value);
     if (!isFinite(v) || !v) return;
     /* A percentage is a share of the pre-adjustment subtotal, which is the
@@ -22991,7 +24322,8 @@ export default {
         }
         return await handlePortal(request, env, origin, path, {
           json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin: requireOwner,
-          orderHasDeposit, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
+          orderHasDeposit, setPadUpgrade, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
+          addonQuote: handleAddonQuote,
           createInvoice: handleCreateInvoice, listInvoices: handleListInvoices,
           syncInvoice: handleSyncInvoice, addPayment: handleAddPayment,
           customerBalances: handleCustomerBalances,
@@ -23326,6 +24658,17 @@ export default {
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         return await handleUpdateColors(request, env, origin, id);
       }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/addon") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/addon".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleAddonQuote(request, env, origin, id, who.role ? who : null);
+      }
+      if (path === "/admin/upsells" && request.method === "GET") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return await handleListUpsells(request, env, origin);
+      }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/design") && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         const id = Number(path.slice("/admin/submissions/".length, -"/design".length));
@@ -23338,11 +24681,60 @@ export default {
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         return await handleSetAdjustments(request, env, origin, id);
       }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/pad-upgrade") && request.method === "POST") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/pad-upgrade".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleSetPadUpgrade(request, env, origin, id);
+      }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/adjustment") && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         const id = Number(path.slice("/admin/submissions/".length, -"/adjustment".length));
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         return await handleSetAdjustment(request, env, origin, id);
+      }
+      /* SP-51 pending line items. Apply is admin-only (handler also checks). */
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/line-items") && request.method === "GET") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/line-items".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleListLineItems(env, origin, id);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/line-items") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/line-items".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleCreateLineItem(request, env, origin, id, who);
+      }
+      if (path.startsWith("/admin/line-items/") && path.endsWith("/cancel") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length, -"/cancel".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleCancelLineItem(env, origin, id, who);
+      }
+      if (path.startsWith("/admin/line-items/") && path.endsWith("/apply") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length, -"/apply".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleApplyLineItem(request, env, origin, id, who);
+      }
+      if (path.startsWith("/admin/line-items/") && path.endsWith("/events") && request.method === "GET") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length, -"/events".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleLineItemEvents(env, origin, id);
+      }
+      if (path.startsWith("/admin/line-items/") && request.method === "PATCH") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handlePatchLineItem(request, env, origin, id, who);
       }
       if (path === "/admin/submissions/status" && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
