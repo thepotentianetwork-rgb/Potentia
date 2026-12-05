@@ -527,12 +527,18 @@ function quoteLinesCore(redline, adjustments, opts) {
      Comps are already gone by this point: they were removed from their own
      phase rows above, which is what makes the percentage land on the post-comp
      figure without any extra arithmetic here. */
-  let percentAdjust = 0, amountAdjust = 0;
+  let percentAdjust = 0, amountAdjust = 0, untaxedAdjust = 0;
   ADJUSTMENTS.forEach(function (a) {
     if (!a) return;
     const v = Number(a.value);
     if (a.kind === 'percent' && isFinite(v)) percentAdjust += percentBase * (v / 100);
-    else if (a.kind === 'amount' && isFinite(v)) amountAdjust += v;
+    else if (a.kind === 'amount' && isFinite(v)) {
+      /* taxable !== false is the historical default: every amount
+         adjustment is taxed. An explicit taxable:false (SP-51 line items)
+         is added after tax and is not in the tax base or the phase ratio. */
+      if (a.taxable === false) untaxedAdjust += v;
+      else amountAdjust += v;
+    }
   });
   const adjust = percentAdjust + amountAdjust;
   let adjustedSubtotal = subtotal + adjust;
@@ -548,7 +554,11 @@ function quoteLinesCore(redline, adjustments, opts) {
   }
 
   const tax = adjustedSubtotal * TAX_RATE;
-  const depositTotal = rows.reduce((t, r) => t + r.deposit, 0);
+  /* Untaxed additions are not a phase, but they still follow the job's
+     deposit rate so remaining-balance maths stay honest. Absent on every
+     quote that has no taxable:false adjustment. */
+  const untaxedDeposit = untaxedAdjust * depositRateForPhase(1, opts);
+  const depositTotal = rows.reduce((t, r) => t + r.deposit, 0) + untaxedDeposit;
 
   /* ── DISCOUNTS, LISTED LAST (Nando, 9 Oct 2026: "make sure discounts go at
      the very end"). DISPLAY ONLY: nothing above is changed by any of this.
@@ -584,9 +594,9 @@ function quoteLinesCore(redline, adjustments, opts) {
       amt = v;
       label = a.note || (v < 0 ? 'Discount' : 'Adjustment');
     } else return;
-    if (amt < 0) adjDiscounts.push({ label: label, amt: -amt, kind: a.kind === 'percent' ? 'percent' : 'amount' });
-    else if (amt > 0 && !String(a.note || '').trim()) foldTotal += amt;
-    else if (amt > 0) charges.push({ label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount' });
+    if (amt < 0) adjDiscounts.push({ label: label, amt: -amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
+    else if (amt > 0 && !String(a.note || '').trim() && a.taxable !== false) foldTotal += amt;
+    else if (amt > 0) charges.push({ label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
   });
   /* The folded rise spread over the phases in cents, by the share of
      each phase in what a percentage is worked out on (travel excluded), so
@@ -659,16 +669,18 @@ function quoteLinesCore(redline, adjustments, opts) {
      transfer discount is NOT in it: it depends on how they pay, and has its
      own box and its own "You save". A quote with no discount at all keeps the
      old figures (a price rise still shows what it was before the rise). */
-  const chargeTotal = charges.reduce(function (t, c) { return t + c.amt; }, 0);
+  const chargeTotal = charges.reduce(function (t, c) { return t + (c.taxable === false ? 0 : c.amt); }, 0);
+  const untaxedChargeTotal = charges.reduce(function (t, c) { return t + (c.taxable === false ? c.amt : 0); }, 0);
   /* regularSubtotal already carries any folded rise, so this is the same
-     figure as before the fold. */
+     figure as before the fold. Untaxed charges sit outside the tax
+     multiplier so Total Due still equals before - save to the cent. */
   const totalBefore = discounts.length
-    ? (regularSubtotal + chargeTotal) * (1 + TAX_RATE)
-    : subtotal * (1 + TAX_RATE);
+    ? (regularSubtotal + chargeTotal) * (1 + TAX_RATE) + untaxedChargeTotal
+    : subtotal * (1 + TAX_RATE) + Math.max(0, untaxedAdjust);
   /* Clamped like the total: a discount bigger than the shed never reports a
      saving larger than the price. */
   const savings = discounts.length
-    ? Math.max(0, totalBefore - (adjustedSubtotal + tax))
+    ? Math.max(0, totalBefore - (adjustedSubtotal + tax + untaxedAdjust))
     : Math.max(0, subtotal - adjustedSubtotal) * (1 + TAX_RATE);
   return ({
     rows: rows,
@@ -680,9 +692,10 @@ function quoteLinesCore(redline, adjustments, opts) {
     adjust: adjust,
     percentAdjust: percentAdjust,
     amountAdjust: amountAdjust,
+    untaxedAdjust: untaxedAdjust,
     adjustedSubtotal: adjustedSubtotal,
     tax: tax,
-    total: adjustedSubtotal + tax,
+    total: adjustedSubtotal + tax + untaxedAdjust,
     /* Tax-inclusive so they sit beside the Total Due figure and subtract to it
        exactly. Derived from adjustedSubtotal rather than from `adjust`, because
        adjustedSubtotal is clamped at zero — a discount bigger than the shed
@@ -839,7 +852,7 @@ function withCardPrice(redline, bd) {
   bd.discounts = scList(bd.discounts, 'amt');
   if (bd.regularSubtotal != null) bd.regularSubtotal = sc(bd.regularSubtotal);
   if (bd.discountTotal != null) bd.discountTotal = sc(bd.discountTotal);
-  ['subtotal', 'percentBase', 'travel', 'adjust', 'percentAdjust', 'amountAdjust', 'adjustedSubtotal',
+  ['subtotal', 'percentBase', 'travel', 'adjust', 'percentAdjust', 'amountAdjust', 'untaxedAdjust', 'adjustedSubtotal',
    'tax', 'total', 'totalBefore', 'savings', 'depositTotal'].forEach(function (f) { bd[f] = sc(bd[f]); });
   /* What a flat adjustment typed by staff becomes on this quote (the page and
      the invoice multiply the typed figure by this). */

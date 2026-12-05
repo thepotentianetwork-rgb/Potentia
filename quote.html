@@ -656,7 +656,9 @@ function buildBreakdown(bd) {
      other, above the subtotal. A plain price rise is not a line at all; it is
      already in the phase prices (quoteLines folds it), so the quote never
      says "adjusted" or shows what a price was before it went up. */
+  var untaxedCharges = [];
   charges.forEach(function (c) {
+    if (c.taxable === false) { untaxedCharges.push(c); return; }
     rowsHtml += '<div class="br-row br-charge"><span class="br-label">' + esc(c.label) + '</span>'
       + '<span class="br-amt">' + money2(c.amt) + '</span></div>';
     regularSub += c.amt;
@@ -681,6 +683,10 @@ function buildBreakdown(bd) {
       + '<span class="br-amt">' + money2(bd.adjustedSubtotal) + '</span></div>';
   }
   rowsHtml += '<div class="br-row br-tax"><span class="br-label">Sales Tax (' + PCT_LABEL(TAX_RATE) + '%)</span><span class="br-amt">' + money2(bd.tax) + '</span></div>';
+  untaxedCharges.forEach(function (c) {
+    rowsHtml += '<div class="br-row br-charge"><span class="br-label">' + esc(c.label) + ' (not taxed)</span>'
+      + '<span class="br-amt">' + money2(c.amt) + '</span></div>';
+  });
   rowsHtml += '<div class="br-row br-sum br-total"><span class="br-label">Total (tax included)</span><span class="br-amt">' + money2(bd.total) + '</span></div>';
 
   var depositRowsHtml = bd.rows.map(function (r) {

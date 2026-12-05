@@ -375,6 +375,43 @@ select:focus{border-color:var(--sp-blue)}
   .design-hero-img{max-height:280px}
   .design-hero-actions .btn{flex:1 1 100%;min-height:44px;box-sizing:border-box}
 }
+
+/* SP-51 pending line items */
+.li-block{margin-top:14px;padding-top:14px;border-top:1px solid var(--dim)}
+.li-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;color:var(--silver);text-transform:uppercase;margin-bottom:8px}
+.li-hint{font-size:14px;color:var(--silver);margin:0 0 10px;line-height:1.45}
+.li-form{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed rgba(44,192,253,0.45);border-radius:8px;background:rgba(44,192,253,0.04)}
+.li-form label{display:flex;flex-direction:column;gap:4px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--silver)}
+.li-form input,.li-form textarea{min-height:44px;font-size:16px;width:100%;box-sizing:border-box;background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);border-radius:6px;padding:8px 10px;font-family:inherit;text-transform:none;letter-spacing:0}
+.li-form input:focus,.li-form textarea:focus{border-color:var(--sp-blue);outline:none}
+.li-form textarea{min-height:64px;resize:vertical}
+.li-two{display:flex;gap:8px;flex-wrap:wrap}
+.li-two>label{flex:1 1 140px}
+.li-tax{flex-direction:row !important;align-items:center;gap:8px;text-transform:none !important;letter-spacing:0 !important;font-family:'Cormorant Garamond',serif !important;font-size:14px !important;color:var(--bright) !important;min-height:44px}
+.li-tax input{width:auto;min-height:18px;flex:none}
+.li-preview{font-size:13px;color:var(--silver);margin:0}
+.li-preview strong{color:var(--bright)}
+.li-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.li-item{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--dim)}
+.li-item:last-child{border-bottom:none}
+.li-item .li-desc{font-weight:600;color:var(--bright);line-height:1.4}
+.li-item .li-meta{font-size:13px;color:var(--silver);margin-top:4px;line-height:1.45}
+.li-pill{display:inline-block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-right:8px;font-weight:400;vertical-align:middle}
+.li-pill.pending{color:#e0b44f;border:1px solid rgba(224,180,79,0.55);background:rgba(224,180,79,0.1)}
+.li-pill.applied{color:#5fd08a;border:1px solid rgba(95,208,138,0.5);background:rgba(95,208,138,0.1)}
+.li-pill.cancelled{color:var(--silver);border:1px solid var(--dim)}
+.li-item-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
+.li-item-actions button,.li-actions button{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:8px 10px;min-height:44px;cursor:pointer;background:none;border:1px solid rgba(44,192,253,0.5);color:var(--sp-blue)}
+.li-item-actions button.quiet,.li-actions button.quiet{border-color:var(--dim);color:var(--silver)}
+.li-item-actions button.danger{border-color:rgba(224,104,79,0.6);color:#e0684f}
+.li-confirm{margin:8px 0;padding:12px;border:1px solid rgba(224,180,79,0.55);border-radius:8px;background:rgba(224,180,79,0.08)}
+.li-confirm p{margin:0 0 8px;font-size:14px;line-height:1.45;color:var(--bright)}
+.li-history{margin-top:10px}
+.li-history summary{cursor:pointer;font-size:13px;color:var(--silver);padding:8px 0}
+@media (max-width:760px){
+  .li-item{grid-template-columns:1fr}
+  .li-item-actions button,.li-actions button{flex:1 1 auto}
+}
 </style>
 <style>
 #sched-top{margin:10px 0 16px;padding:12px 14px;border:1px solid #2a2f3a;border-radius:10px;background:#12151c}
@@ -1739,6 +1776,235 @@ function salesIncentiveControls(s, data) {
   }
   panel.appendChild(pctBox);
   return panel;
+}
+
+
+function isCrmOwner() {
+  try { return localStorage.getItem('potentia_role') !== 'sales'; } catch (e) { return true; }
+}
+function liMoney(n) {
+  return money(n);
+}
+function liTaxPreview(amount, taxable) {
+  var a = Math.round((Number(amount) || 0) * 100) / 100;
+  if (!a) return '';
+  if (!taxable) return liMoney(a) + ' added to the total, not taxed.';
+  var tax = Math.round(a * 0.0725 * 100) / 100;
+  return liMoney(a) + ' + 7.25% tax ' + liMoney(tax) + ' = ' + liMoney(a + tax) + ' (the job total after you apply this).';
+}
+function renderLineItemBlock(card, s, details) {
+  var items = Array.isArray(s.line_items) ? s.line_items.slice() : [];
+  var canApply = isCrmOwner();
+  var block = document.createElement('div');
+  block.className = 'li-block';
+  var label = document.createElement('div');
+  label.className = 'li-label';
+  label.textContent = 'Add line item';
+  block.appendChild(label);
+  var hint = document.createElement('p');
+  hint.className = 'li-hint';
+  hint.textContent = canApply
+    ? 'Add a charge to this job (a relocation, an awning, extra concrete). It stays pending until you apply it — the quote, balance and bills do not change until then.'
+    : 'Add a pending charge for an admin to review and apply. Applying is what updates the quote, the balance and billing.';
+  block.appendChild(hint);
+
+  function reload() { if (typeof loadCustomer === 'function') loadCustomer(); }
+
+  function rowOf(item) {
+    var row = document.createElement('div');
+    row.className = 'li-item';
+    var left = document.createElement('div');
+    var pill = document.createElement('span');
+    pill.className = 'li-pill ' + item.status;
+    pill.textContent = item.status === 'pending' ? 'Pending' : item.status === 'applied' ? 'Applied' : 'Removed';
+    var desc = document.createElement('div');
+    desc.className = 'li-desc';
+    desc.appendChild(pill);
+    desc.appendChild(document.createTextNode(' ' + item.description));
+    var meta = document.createElement('div');
+    meta.className = 'li-meta';
+    var bits = [liMoney(item.amount) + (item.taxable ? ' + tax' : ' not taxed')];
+    if (item.taxable) {
+      var tax = Math.round(Number(item.amount) * 0.0725 * 100) / 100;
+      bits[0] = liMoney(item.amount) + ' + tax ' + liMoney(tax) + ' = ' + liMoney(Number(item.amount) + tax);
+    }
+    if (item.note) bits.push(item.note);
+    if (item.status === 'pending' && item.created_by) bits.push('Added by ' + item.created_by);
+    if (item.status === 'applied' && item.applied_by) bits.push('Applied by ' + item.applied_by);
+    if (item.status === 'cancelled' && item.cancelled_by) bits.push('Removed by ' + item.cancelled_by);
+    if (item.impact && item.impact.new_total != null && item.status === 'pending') {
+      bits.push('Job would be ' + liMoney(item.impact.new_total));
+    }
+    meta.textContent = bits.join(' · ');
+    left.appendChild(desc);
+    left.appendChild(meta);
+    row.appendChild(left);
+
+    var actions = document.createElement('div');
+    actions.className = 'li-item-actions';
+    if (item.status === 'pending') {
+      var edit = document.createElement('button');
+      edit.type = 'button';
+      edit.textContent = 'Edit';
+      edit.addEventListener('click', function () { startEdit(item, row); });
+      actions.appendChild(edit);
+      var rem = document.createElement('button');
+      rem.type = 'button';
+      rem.className = 'danger';
+      rem.textContent = 'Remove';
+      rem.addEventListener('click', function () {
+        if (!confirm('Remove this pending line item? It will not be added to the job.')) return;
+        rem.disabled = true;
+        authFetch('/admin/line-items/' + item.id + '/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+          .then(function (r) { if (r && r.ok) reload(); else { rem.disabled = false; alert((r && r.error) || 'Could not remove'); } });
+      });
+      actions.appendChild(rem);
+      if (canApply) {
+        var ap = document.createElement('button');
+        ap.type = 'button';
+        ap.textContent = 'Apply to job';
+        ap.addEventListener('click', function () { startApply(item, row); });
+        actions.appendChild(ap);
+      }
+    }
+    row.appendChild(actions);
+    return row;
+  }
+
+  function startEdit(item, row) {
+    var box = document.createElement('form');
+    box.className = 'li-form';
+    box.innerHTML = '';
+    function field(name, lbl, val, typ) {
+      var lab = document.createElement('label');
+      lab.textContent = lbl;
+      var inp = typ === 'ta' ? document.createElement('textarea') : document.createElement('input');
+      if (typ !== 'ta') inp.type = typ || 'text';
+      inp.value = val || '';
+      inp.name = name;
+      lab.appendChild(inp);
+      box.appendChild(lab);
+      return inp;
+    }
+    var d = field('description', 'Description', item.description);
+    var two = document.createElement('div'); two.className = 'li-two';
+    var aLab = document.createElement('label'); aLab.textContent = 'Amount (before tax)';
+    var a = document.createElement('input'); a.type = 'number'; a.step = '0.01'; a.name = 'amount'; a.value = item.amount;
+    aLab.appendChild(a); two.appendChild(aLab);
+    var tLab = document.createElement('label'); tLab.className = 'li-tax';
+    var t = document.createElement('input'); t.type = 'checkbox'; t.checked = item.taxable !== false;
+    tLab.appendChild(t); tLab.appendChild(document.createTextNode(' Taxable (7.25%)'));
+    two.appendChild(tLab);
+    box.appendChild(two);
+    var n = field('note', 'Note (optional, internal)', item.note || '', 'ta');
+    var prev = document.createElement('p'); prev.className = 'li-preview';
+    function upd() { prev.innerHTML = liTaxPreview(a.value, t.checked); }
+    a.addEventListener('input', upd); t.addEventListener('change', upd); upd();
+    box.appendChild(prev);
+    var rowA = document.createElement('div'); rowA.className = 'li-actions';
+    var save = document.createElement('button'); save.type = 'submit'; save.textContent = 'Save changes';
+    var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'quiet'; cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', function () { reload(); });
+    rowA.appendChild(save); rowA.appendChild(cancel); box.appendChild(rowA);
+    box.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      save.disabled = true;
+      authFetch('/admin/line-items/' + item.id, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description: d.value, amount: Number(a.value), taxable: t.checked, note: n.value })
+      }).then(function (r) { if (r && r.ok) reload(); else { save.disabled = false; alert((r && r.error) || 'Could not save'); } });
+    });
+    row.replaceWith(box);
+  }
+
+  function startApply(item, row) {
+    var box = document.createElement('div');
+    box.className = 'li-confirm';
+    var p = document.createElement('p');
+    var nxt = item.impact && item.impact.new_total != null ? liMoney(item.impact.new_total) : 'the new job total';
+    var cur = item.impact && item.impact.current_total != null ? liMoney(item.impact.current_total) : 'the current total';
+    p.textContent = 'Apply “' + item.description + '” to this job? The quote, balance and billing will update from ' + cur + ' to ' + nxt + '. This cannot be undone from this list.';
+    box.appendChild(p);
+    var rowA = document.createElement('div'); rowA.className = 'li-actions';
+    var go = document.createElement('button'); go.type = 'button'; go.textContent = 'Yes, apply';
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'quiet'; no.textContent = 'Cancel';
+    no.addEventListener('click', function () { box.replaceWith(rowOf(item)); });
+    go.addEventListener('click', function () {
+      go.disabled = true;
+      authFetch('/admin/line-items/' + item.id + '/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(function (r) { if (r && r.ok) reload(); else { go.disabled = false; alert((r && r.error) || 'Could not apply'); } });
+    });
+    rowA.appendChild(go); rowA.appendChild(no); box.appendChild(rowA);
+    row.replaceWith(box);
+  }
+
+  var pending = items.filter(function (i) { return i.status === 'pending'; });
+  var applied = items.filter(function (i) { return i.status === 'applied'; });
+  var cancelled = items.filter(function (i) { return i.status === 'cancelled'; });
+  if (pending.length) {
+    var list = document.createElement('div');
+    if (s.pending_line_impact && s.pending_line_impact.add_total != null) {
+      var sum = document.createElement('p');
+      sum.className = 'li-preview';
+      sum.innerHTML = pending.length + ' pending · would add <strong>' + liMoney(s.pending_line_impact.add_total) + '</strong> to the job (new total ' + liMoney(s.pending_line_impact.new_total) + ').';
+      block.appendChild(sum);
+    }
+    pending.forEach(function (i) { list.appendChild(rowOf(i)); });
+    block.appendChild(list);
+  }
+
+  var form = document.createElement('form');
+  form.className = 'li-form';
+  function field(name, lbl, typ) {
+    var lab = document.createElement('label');
+    lab.textContent = lbl;
+    var inp = typ === 'ta' ? document.createElement('textarea') : document.createElement('input');
+    if (typ !== 'ta') inp.type = typ || 'text';
+    if (name === 'description') { inp.required = true; inp.maxLength = 200; inp.placeholder = '10x10 awning'; }
+    if (name === 'amount') { inp.required = true; inp.step = '0.01'; inp.min = '0.01'; inp.placeholder = '2300'; }
+    inp.name = name;
+    lab.appendChild(inp);
+    form.appendChild(lab);
+    return inp;
+  }
+  var d = field('description', 'Description');
+  var two = document.createElement('div'); two.className = 'li-two';
+  var aLab = document.createElement('label'); aLab.textContent = 'Amount (before tax)';
+  var a = document.createElement('input'); a.type = 'number'; a.step = '0.01'; a.min = '0.01'; a.required = true; a.name = 'amount'; a.placeholder = '2300'; a.inputMode = 'decimal';
+  aLab.appendChild(a); two.appendChild(aLab);
+  var tLab = document.createElement('label'); tLab.className = 'li-tax';
+  var t = document.createElement('input'); t.type = 'checkbox'; t.checked = true;
+  tLab.appendChild(t); tLab.appendChild(document.createTextNode(' Taxable (7.25%)'));
+  two.appendChild(tLab);
+  form.appendChild(two);
+  var n = field('note', 'Note (optional, internal)', 'ta');
+  var prev = document.createElement('p'); prev.className = 'li-preview';
+  function upd() { prev.textContent = liTaxPreview(a.value, t.checked); }
+  a.addEventListener('input', upd); t.addEventListener('change', upd);
+  form.appendChild(prev);
+  var rowA = document.createElement('div'); rowA.className = 'li-actions';
+  var add = document.createElement('button'); add.type = 'submit'; add.textContent = 'Save as pending';
+  rowA.appendChild(add); form.appendChild(rowA);
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    add.disabled = true;
+    authFetch('/admin/submissions/' + s.id + '/line-items', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: d.value, amount: Number(a.value), taxable: t.checked, note: n.value })
+    }).then(function (r) { if (r && r.ok) reload(); else { add.disabled = false; alert((r && r.error) || 'Could not save'); } });
+  });
+  block.appendChild(form);
+
+  if (applied.length || cancelled.length) {
+    var hist = document.createElement('details');
+    hist.className = 'li-history';
+    var sm = document.createElement('summary');
+    sm.textContent = 'Line item history (' + (applied.length + cancelled.length) + ')';
+    hist.appendChild(sm);
+    applied.concat(cancelled).forEach(function (i) { hist.appendChild(rowOf(i)); });
+    block.appendChild(hist);
+  }
+  card.appendChild(block);
 }
 
 function renderAdjustBlock(card, s, details) {
@@ -3824,6 +4090,7 @@ function renderOrders(submissions, installs) {
     // where they went. Not shown on lost or superseded orders: nothing is
     // waiting on those.
     renderAdjustBlock(card, s, details);
+    renderLineItemBlock(card, s, details);
     renderConcreteScopeBlock(card, s, details);
     /* Invoicing needs a priced build — a consult request has nothing to bill —
        and there is no point offering it on a job that was lost or replaced.
