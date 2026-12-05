@@ -15,11 +15,13 @@ import {
   ADMIN_EMAIL_SIGNATORY,
   SHEDPRO_FROM,
   NANDO_NOTIFY_BCC,
-  partnerQuoteEmail
+  partnerQuoteEmail,
+  stripLockedLinks
 } from "../worker/quoteemail.js";
 import { sendShedProEmail } from "../worker/shedpromail.js";
 import {
   handlePartnerBilling,
+  sendMailerTest,
   mintQuoteDocToken,
   readQuoteDocToken
 } from "../worker/partnerbilling.js";
@@ -138,14 +140,18 @@ test("partner quote email: from info@, signed Kayden, BCC Nando, no contact line
   assert.match(draft.body, /official itemised quote/);
 });
 
-test("mailer stays silent unless a hook is injected — no provider fallback", async () => {
-  const unconfigured = await sendShedProEmail({ RESEND_API_KEY: "re_should_not_be_used", STRIPE_SECRET_KEY: "sk_test_x" }, {
-    to: "jordan@example.com", subject: "Your ShedPro quote", body: "Hi"
-  });
-  assert.equal(unconfigured.ok, false);
-  assert.equal(unconfigured.error, "mailer_unconfigured");
+test("mailer: no key and no hook means nothing is sent; the kill switch turns Resend off", async () => {
+  const none = await sendShedProEmail({}, { to: "jordan@example.com", subject: "Your ShedPro quote", body: "Hi" });
+  assert.equal(none.ok, false);
+  assert.equal(none.error, "mailer_unconfigured");
+  const calls = [];
+  const off = await sendShedProEmail({ RESEND_API_KEY: "re_x", SHEDPRO_MAILER: "off", fetch: async (...a) => { calls.push(a); return { status: 200, json: async () => ({ id: "x" }) }; } },
+    { to: "jordan@example.com", subject: "Your ShedPro quote", body: "Hi" });
+  assert.equal(off.error, "mailer_unconfigured");
+  assert.equal(calls.length, 0);
   let seen = null;
   const hooked = await sendShedProEmail({
+    RESEND_API_KEY: "re_should_not_be_used",
     sendShedProEmail: async (msg) => { seen = msg; return { ok: true, id: "stub-1" }; }
   }, { to: "jordan@example.com", subject: "Your ShedPro quote", body: "Hi" });
   assert.equal(hooked.ok, true);
@@ -207,7 +213,7 @@ test("quote send requires confirm, marks quoted only after a successful send, lo
   assert.equal(db.prepare("SELECT status FROM submissions WHERE id=58").get().status, "contacted");
 
   const preview = await bill(env, "POST", "/portal/partner/leads/7/quote/preview", {
-    body: { submission_id: 58 }
+    body: { submission_id: 58, closer: "kayden" }
   });
   assert.equal(preview.status, 200);
   assert.equal(preview.data.confirm_required, true);
@@ -218,7 +224,7 @@ test("quote send requires confirm, marks quoted only after a successful send, lo
   assert.doesNotMatch(preview.data.email.body, /435-277-0764/);
 
   const sentOk = await bill(env, "POST", "/portal/partner/leads/7/quote/send", {
-    body: { confirm: true, submission_id: 58 }
+    body: { confirm: true, submission_id: 58, closer: "kayden" }
   });
   assert.equal(sentOk.status, 200);
   assert.equal(sentOk.data.status, "quoted");
@@ -238,7 +244,7 @@ test("unconfigured mailer does not mark the lead quoted", async () => {
   const db = makeDb();
   const env = envOf(db);
   const r = await bill(env, "POST", "/portal/partner/leads/7/quote/send", {
-    body: { confirm: true, submission_id: 58 }
+    body: { confirm: true, submission_id: 58, closer: "kayden" }
   });
   assert.equal(r.status, 503);
   assert.equal(r.data.code, "mailer_unconfigured");
@@ -381,7 +387,7 @@ test("tokenized quote doc is share-safe: valid token loads only that order, forg
 test("partner lead page has confirm-before-send billing UI and no void/admin invoice routes", () => {
   const html = read("portal-partner-lead.html");
   assert.match(html, /id="billing-section"/);
-  assert.match(html, /Kayden, ShedPro/);
+  assert.match(html, /Who worked with this customer\?/);
   assert.match(html, /leadPath\('\/quote\/preview'\)/);
   assert.match(html, /leadPath\('\/quote\/send'\)/);
   assert.match(html, /leadPath\('\/invoices\/preview'\)/);
@@ -407,8 +413,8 @@ test("quote.html partner and tokenized views hide mailto Email quote", () => {
   assert.match(html, /\/portal\/partner\/quotes\//);
   assert.match(html, /\/portal\/quote-doc\?doc=/);
   assert.match(html, /if \(PARTNER_VIEW \|\| DOC_TOKEN\)/);
-  // admin mailto copy is unchanged
-  assert.match(html, /body\.push\('ShedPro'\);/);
+  // admin mailto copy is signed by the picked closer ("<First>, ShedPro")
+  assert.match(html, /body\.push\(signatory \|\| 'ShedPro'\);/);
 });
 
 test("worker wires invoice helpers into handlePortal without partner hitting \/admin\/*", () => {
@@ -421,4 +427,171 @@ test("worker wires invoice helpers into handlePortal without partner hitting \/a
   const portals = read("worker/portals.js");
   assert.match(portals, /handlePartnerBilling/);
   assert.match(portals, /\/portal\/quote-doc/);
+});
+
+test("admin mailer test goes only to info@, with a clickable quote link, and changes nothing", async () => {
+  const db = makeDb();
+  const sent = [];
+  const env = envOf(db, { sendShedProEmail: async (m) => { sent.push(m); return { ok: true, id: "t1" }; } });
+  const json = (d, status = 200) => ({ status, async json() { return d; } });
+  const before = db.prepare("SELECT id, status, adjustments FROM submissions ORDER BY id").all();
+  const r = await sendMailerTest(env, "https://x", 58, json, {});
+  assert.equal(r.status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, "info@shedpro-utah.com");
+  assert.match(sent[0].subject, /^\[TEST\] /);
+  assert.match(sent[0].body, /info@shedpro-utah\.com only/);
+  assert.match(sent[0].body, /quote\.html\?id=58&doc=/);
+  assert.doesNotMatch(sent[0].body, /jordan@example\.com/);
+  assert.deepEqual(db.prepare("SELECT id, status, adjustments FROM submissions ORDER BY id").all(), before);
+  let n = 0;
+  try { n = db.prepare("SELECT COUNT(*) AS n FROM partner_sends").get().n; } catch (e) { n = 0; }
+  assert.equal(n, 0);
+});
+
+test("editable quote email: edited subject and message are what goes out; To, From and BCC are still forced", async () => {
+  const db = makeDb();
+  const calls = [];
+  const env = envOf(db, {
+    RESEND_API_KEY: "re_test",
+    fetch: async (url, opts) => { calls.push(JSON.parse(opts.body)); return { status: 200, json: async () => ({ id: "em_1" }) }; }
+  });
+  const msg = 'Hi Jordan,\nHere is the quote: https://www.potentianetwork.com/quote.html?id=58&doc=abc.\n<script>alert(1)</script> & "quotes"\n\nKayden, ShedPro';
+  const r = await bill(env, "POST", "/portal/partner/leads/7/quote/send", {
+    body: {
+      confirm: true, submission_id: 58, closer: "kayden",
+      subject: "  Your shed quote\r\nBcc: evil@example.com ", message: msg,
+      // none of these may be taken from the request
+      to: "evil@example.com", from: "evil@example.com", bcc: "evil@example.com", cc: "evil@example.com", html: "<b>x</b>"
+    }
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.edited, true);
+  assert.equal(calls.length, 1);
+  const p = calls[0];
+  assert.deepEqual(p.to, ["jordan@example.com"]);
+  assert.equal(p.from, "ShedPro <info@shedpro-utah.com>");
+  assert.deepEqual(p.bcc, ["info@shedpro-utah.com"]);
+  assert.equal(p.cc, undefined);
+  assert.equal(p.subject, "Your shed quote Bcc: evil@example.com");
+  assert.match(p.text, /^Hi Jordan,\nHere is the quote: https:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&doc=abc\./);
+  assert.match(p.text, /<script>alert\(1\)<\/script> & "quotes"/);
+  assert.match(p.text, /Your official itemised quote:\nhttps:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&doc=/);
+  assert.match(p.text, /View your 3D design: https:\/\/example\.test\/design\/1\n\nKayden, ShedPro$/);
+  assert.equal((p.text.match(/quote\.html\?id=58&doc=/g) || []).length, 2); // typed fake + official
+  assert.equal(p.html.includes("<script>"), false);
+  assert.match(p.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; &quot;quotes&quot;/);
+  assert.match(p.html, /<a href="https:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&amp;doc=abc">/);
+  assert.match(p.html, /<a href="https:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&amp;doc=[^"]+">/);
+  assert.match(p.html, /<a href="https:\/\/example\.test\/design\/1">/);
+  assert.equal(db.prepare("SELECT status FROM submissions WHERE id=58").get().status, "quoted");
+  const log = db.prepare("SELECT * FROM partner_sends").all();
+  assert.equal(log[0].subject, "Your shed quote Bcc: evil@example.com");
+  assert.equal(log[0].to_email, "jordan@example.com");
+});
+
+test("editable quote email: empty or oversized text is refused, nothing is sent or marked quoted; no edits means the generated text", async () => {
+  const db = makeDb();
+  const sent = [];
+  const env = envOf(db, { sendShedProEmail: async (m) => { sent.push(m); return { ok: true }; } });
+  const send = (extra) => bill(env, "POST", "/portal/partner/leads/7/quote/send", { body: Object.assign({ confirm: true, submission_id: 58, closer: "kayden" }, extra) });
+  for (const [extra, code] of [
+    [{ message: "   \n " }, "message_required"],
+    [{ message: "" }, "message_required"],
+    [{ subject: "  " }, "subject_required"],
+    [{ message: "x".repeat(8001) }, "message_too_long"],
+    [{ subject: "s".repeat(201) }, "subject_too_long"]
+  ]) {
+    const r = await send(extra);
+    assert.equal(r.status, 400, JSON.stringify(extra).slice(0, 40));
+    assert.equal(r.data.code, code);
+  }
+  assert.equal(sent.length, 0);
+  assert.equal(db.prepare("SELECT status FROM submissions WHERE id=58").get().status, "contacted");
+  const ok = await send({});
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.edited, false);
+  assert.match(sent[0].body, /official itemised quote/);
+  const max = await send({ message: "y".repeat(8000), subject: "s".repeat(200) });
+  assert.equal(max.status, 200);
+  assert.ok(sent[1].body.startsWith("y".repeat(8000)));
+  assert.ok(sent[1].body.length > 8000, "official links are added after the length check");
+  assert.match(sent[1].body, /official itemised quote/);
+});
+
+
+const DESIGN = "https://www.shedpro-utah.com/designer.html?d=testhash";
+
+test("preview takes official links out of the editable body and returns them as always_included", async () => {
+  const db = makeDb();
+  const env = envOf(db);
+  const r = await bill(env, "POST", "/portal/partner/leads/7/quote/preview", {
+    body: { submission_id: 58, closer: "kayden" },
+    deps: { designLinkFor: () => DESIGN }
+  });
+  assert.equal(r.status, 200);
+  assert.match(r.data.always_included, /official itemised quote:/);
+  assert.match(r.data.always_included, /quote\.html\?id=58&doc=/);
+  assert.match(r.data.always_included, /View your 3D design: https:\/\/www\.shedpro-utah\.com\/designer\.html\?d=testhash/);
+  assert.equal(r.data.design_url, DESIGN);
+  assert.doesNotMatch(r.data.email.body, /quote\.html\?id=58/);
+  assert.doesNotMatch(r.data.email.body, /official itemised quote/);
+  assert.doesNotMatch(r.data.email.body, /designer\.html/);
+  assert.match(r.data.email.body, /Kayden, ShedPro$/);
+  assert.match(r.data.quote_url, /quote\.html\?id=58&doc=/);
+});
+
+test("send inserts official links even when the body omitted them, does not duplicate, and the HTML is clickable", async () => {
+  const db = makeDb();
+  const calls = [];
+  const env = envOf(db, {
+    RESEND_API_KEY: "re_test",
+    fetch: async (url, opts) => { calls.push(JSON.parse(opts.body)); return { status: 200, json: async () => ({ id: "em_2" }) }; }
+  });
+  const deps = { designLinkFor: () => DESIGN };
+  const omitted = await bill(env, "POST", "/portal/partner/leads/7/quote/send", {
+    body: {
+      confirm: true, submission_id: 58, closer: "kayden",
+      subject: "Your shed quote",
+      message: "Hi Jordan,\n\nJust a note, no links.\n\nKayden, ShedPro",
+      quote_url: "https://evil.example/fake",
+      design_url: "https://evil.example/fake",
+      always_included: "https://evil.example/fake"
+    },
+    deps
+  });
+  assert.equal(omitted.status, 200);
+  const text = calls[0].text;
+  assert.match(text, /Just a note, no links\.\n\nYour official itemised quote:\nhttps:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&doc=/);
+  assert.match(text, /View your 3D design: https:\/\/www\.shedpro-utah\.com\/designer\.html\?d=testhash\n\nKayden, ShedPro$/);
+  assert.doesNotMatch(text, /evil\.example/);
+  assert.equal((text.match(/quote\.html\?id=58/g) || []).length, 1);
+  assert.equal((text.match(/designer\.html\?d=testhash/g) || []).length, 1);
+  const html = calls[0].html;
+  assert.match(html, /<a href="https:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&amp;doc=[^"]+">/);
+  assert.match(html, /<a href="https:\/\/www\.shedpro-utah\.com\/designer\.html\?d=testhash">/);
+
+  // The 3D design URL is stable, so a body that already has it must not
+  // get a second copy. A fake quote URL from the client is ignored; the
+  // official one is still inserted once.
+  const db2 = makeDb();
+  const calls2 = [];
+  const env2 = envOf(db2, {
+    RESEND_API_KEY: "re_test",
+    fetch: async (url, opts) => { calls2.push(JSON.parse(opts.body)); return { status: 200, json: async () => ({ id: "em_3" }) }; }
+  });
+  const already = await bill(env2, "POST", "/portal/partner/leads/7/quote/send", {
+    body: {
+      confirm: true, submission_id: 58, closer: "kayden",
+      subject: "Your shed quote",
+      message: "See https://evil.example/quote.html?id=58&doc=nope and also " + DESIGN + "\n\nKayden, ShedPro"
+    },
+    deps
+  });
+  assert.equal(already.status, 200);
+  const t2 = calls2[0].text;
+  assert.equal((t2.match(/designer\.html\?d=testhash/g) || []).length, 1);
+  assert.equal((t2.match(/www\.potentianetwork\.com\/quote\.html\?id=58&doc=/g) || []).length, 1);
+  assert.match(t2, /Your official itemised quote:/);
+  assert.match(t2, /evil\.example\/quote\.html/);
 });

@@ -38,7 +38,7 @@ function makeD1(db) {
 function setup(status = 'won', withParentCol = true) {
   const db = new DatabaseSync(':memory:');
   db.exec(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'));
-  if (withParentCol) db.exec(fs.readFileSync(path.join(here, 'migrations', '0005_addon_quotes.sql'), 'utf8'));
+  if (withParentCol) db.exec(fs.readFileSync(path.join(here, 'migrations', '0013_addon_quotes.sql'), 'utf8'));
   db.prepare(`INSERT INTO customers (id, name, email, created_at, updated_at) VALUES (1, 'Test Customer', 'test@example.com', '2026-01-01', '2026-01-01')`).run();
   db.prepare(`INSERT INTO submissions (id, customer_id, name, email, details, status, created_at) VALUES (1, 1, 'Test Customer', 'test@example.com', ?, ?, '2026-01-01')`)
     .run(FIX.details, status);

@@ -91,6 +91,7 @@ select:focus{border-color:var(--sp-blue)}
 .adj-form input.adj-days{width:80px}
 .adj-form input.adj-rate{width:110px}
 .adj-kind.adj-override{color:var(--sp-blue);border:1px solid rgba(44,192,253,0.45);background:rgba(44,192,253,0.1)}
+.adj-kind.adj-upgrade{color:#5fd08a;border:1px solid rgba(95,208,138,0.45);background:rgba(95,208,138,0.12)}
 .adj-kind.adj-travel{color:#f6941f;border:1px solid rgba(246,148,31,0.55);background:rgba(246,148,31,0.16)}
 .adj-travel-calc{font-family:'DM Mono',monospace;font-size:12px;color:var(--bright)}
 .adj-form input.adj-note{flex:1;min-width:150px;font-family:'Cormorant Garamond',serif;font-size:15px}
@@ -231,6 +232,15 @@ select:focus{border-color:var(--sp-blue)}
 .inv-state.open{color:var(--sp-blue);border:1px solid rgba(43,181,232,0.5);background:rgba(43,181,232,0.1)}
 .inv-state.paid{color:#5fd08a;border:1px solid rgba(95,208,138,0.5);background:rgba(95,208,138,0.1)}
 .inv-state.void{color:var(--dim);border:1px solid var(--dim)}
+.inv-state.draft{color:#e0b44f;border:1px solid rgba(224,180,79,0.55);background:rgba(224,180,79,0.1)}
+.cu-row{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:10px;border:1px dashed rgba(43,181,232,0.45);border-radius:8px;background:rgba(43,181,232,0.04)}
+.cu-row label{display:flex;flex-direction:column;gap:4px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim)}
+.cu-row input,.cu-row select{min-height:44px;font-size:16px;width:100%;box-sizing:border-box;background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);border-radius:6px;padding:8px 10px;font-family:inherit;text-transform:none;letter-spacing:0}
+.cu-two{display:flex;gap:8px;flex-wrap:wrap}
+.cu-two>label{flex:1 1 150px}
+.cu-note{font-size:11px;color:var(--dim);margin:0}
+.cu-note.warn{color:#e0b44f}
+.cu-add{margin-top:8px}
 .inv-btn{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:6px 10px;cursor:pointer;background:none;border:1px solid rgba(43,181,232,0.5);color:var(--sp-blue)}
 .inv-btn:hover{background:rgba(43,181,232,0.12)}
 .inv-btn[disabled]{opacity:0.45;pointer-events:none}
@@ -365,6 +375,43 @@ select:focus{border-color:var(--sp-blue)}
 @media (max-width:760px){
   .design-hero-img{max-height:280px}
   .design-hero-actions .btn{flex:1 1 100%;min-height:44px;box-sizing:border-box}
+}
+
+/* SP-51 pending line items */
+.li-block{margin-top:14px;padding-top:14px;border-top:1px solid var(--dim)}
+.li-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;color:var(--silver);text-transform:uppercase;margin-bottom:8px}
+.li-hint{font-size:14px;color:var(--silver);margin:0 0 10px;line-height:1.45}
+.li-form{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed rgba(44,192,253,0.45);border-radius:8px;background:rgba(44,192,253,0.04)}
+.li-form label{display:flex;flex-direction:column;gap:4px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--silver)}
+.li-form input,.li-form textarea{min-height:44px;font-size:16px;width:100%;box-sizing:border-box;background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);border-radius:6px;padding:8px 10px;font-family:inherit;text-transform:none;letter-spacing:0}
+.li-form input:focus,.li-form textarea:focus{border-color:var(--sp-blue);outline:none}
+.li-form textarea{min-height:64px;resize:vertical}
+.li-two{display:flex;gap:8px;flex-wrap:wrap}
+.li-two>label{flex:1 1 140px}
+.li-tax{flex-direction:row !important;align-items:center;gap:8px;text-transform:none !important;letter-spacing:0 !important;font-family:'Cormorant Garamond',serif !important;font-size:14px !important;color:var(--bright) !important;min-height:44px}
+.li-tax input{width:auto;min-height:18px;flex:none}
+.li-preview{font-size:13px;color:var(--silver);margin:0}
+.li-preview strong{color:var(--bright)}
+.li-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.li-item{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--dim)}
+.li-item:last-child{border-bottom:none}
+.li-item .li-desc{font-weight:600;color:var(--bright);line-height:1.4}
+.li-item .li-meta{font-size:13px;color:var(--silver);margin-top:4px;line-height:1.45}
+.li-pill{display:inline-block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-right:8px;font-weight:400;vertical-align:middle}
+.li-pill.pending{color:#e0b44f;border:1px solid rgba(224,180,79,0.55);background:rgba(224,180,79,0.1)}
+.li-pill.applied{color:#5fd08a;border:1px solid rgba(95,208,138,0.5);background:rgba(95,208,138,0.1)}
+.li-pill.cancelled{color:var(--silver);border:1px solid var(--dim)}
+.li-item-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
+.li-item-actions button,.li-actions button{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:8px 10px;min-height:44px;cursor:pointer;background:none;border:1px solid rgba(44,192,253,0.5);color:var(--sp-blue)}
+.li-item-actions button.quiet,.li-actions button.quiet{border-color:var(--dim);color:var(--silver)}
+.li-item-actions button.danger{border-color:rgba(224,104,79,0.6);color:#e0684f}
+.li-confirm{margin:8px 0;padding:12px;border:1px solid rgba(224,180,79,0.55);border-radius:8px;background:rgba(224,180,79,0.08)}
+.li-confirm p{margin:0 0 8px;font-size:14px;line-height:1.45;color:var(--bright)}
+.li-history{margin-top:10px}
+.li-history summary{cursor:pointer;font-size:13px;color:var(--silver);padding:8px 0}
+@media (max-width:760px){
+  .li-item{grid-template-columns:1fr}
+  .li-item-actions button,.li-actions button{flex:1 1 auto}
 }
 </style>
 <style>
@@ -1305,6 +1352,7 @@ function travelText(a) {
   return 'Travel & fuel surcharge \u2014 ' + fmtN(d) + ' day' + (d === 1 ? '' : 's') + ' \u00d7 $' + fmtN(a.rate);
 }
 function adjLabelFor(a, compPrices, compPromos) {
+  if (a.kind === 'upgrade') return (a.label || '6\" concrete pad upgrade (thicker slab)') + ' \u2014 ' + fmtN(a.sqft) + ' sq ft \u00d7 $' + Number(a.rate).toFixed(2) + ' = +$' + fmtN(a.amount);
   if (a.kind === 'travel') return travelText(a) + ' = +$' + fmtN(travelAmt(a));
   if (a.kind === 'override') {
     var was = compPrices[a.item];
@@ -1396,6 +1444,8 @@ function planAdjustmentCopy(source, current, compItems) {
           || apply.some(function (x) { return (x.kind === 'comp' || x.kind === 'override') && x.item === a.item; })) {
         skipped.push({ a: a, why: 'already adjusted here' }); return;
       }
+    } else if (a.kind === 'upgrade') {
+      skipped.push({ a: a, why: 'the pad upgrade is priced from each quote\u2019s own pad size; add it on this quote directly' }); return;
     } else if (a.kind === 'travel') {
       if (has(function (x) { return x.kind === 'travel'; })) { skipped.push({ a: a, why: 'this quote already has travel' }); return; }
     }
@@ -1406,6 +1456,7 @@ function planAdjustmentCopy(source, current, compItems) {
 }
 function adjPlainText(a) {
   var t = a.kind === 'comp' ? 'Free: ' + a.item
+    : a.kind === 'upgrade' ? 'Upgrade: ' + (a.label || '6\" concrete pad upgrade') + ' +$' + fmtN(a.amount)
     : a.kind === 'override' ? 'Price: ' + a.item + (a.label && a.label !== a.item ? ' as \u201c' + a.label + '\u201d' : '') + ' \u2192 $' + fmtN(a.amount)
     : a.kind === 'travel' ? travelText(a)
     : a.kind === 'percent' ? Math.abs(a.value) + '% ' + (a.value < 0 ? 'off' : 'added')
@@ -1783,6 +1834,235 @@ function salesIncentiveControls(s, data) {
   return panel;
 }
 
+
+function isCrmOwner() {
+  try { return localStorage.getItem('potentia_role') !== 'sales'; } catch (e) { return true; }
+}
+function liMoney(n) {
+  return money(n);
+}
+function liTaxPreview(amount, taxable) {
+  var a = Math.round((Number(amount) || 0) * 100) / 100;
+  if (!a) return '';
+  if (!taxable) return liMoney(a) + ' added to the total, not taxed.';
+  var tax = Math.round(a * 0.0725 * 100) / 100;
+  return liMoney(a) + ' + 7.25% tax ' + liMoney(tax) + ' = ' + liMoney(a + tax) + ' (the job total after you apply this).';
+}
+function renderLineItemBlock(card, s, details) {
+  var items = Array.isArray(s.line_items) ? s.line_items.slice() : [];
+  var canApply = isCrmOwner();
+  var block = document.createElement('div');
+  block.className = 'li-block';
+  var label = document.createElement('div');
+  label.className = 'li-label';
+  label.textContent = 'Add line item';
+  block.appendChild(label);
+  var hint = document.createElement('p');
+  hint.className = 'li-hint';
+  hint.textContent = canApply
+    ? 'Add a charge to this job (a relocation, an awning, extra concrete). It stays pending until you apply it — the quote, balance and bills do not change until then.'
+    : 'Add a pending charge for an admin to review and apply. Applying is what updates the quote, the balance and billing.';
+  block.appendChild(hint);
+
+  function reload() { if (typeof loadCustomer === 'function') loadCustomer(); }
+
+  function rowOf(item) {
+    var row = document.createElement('div');
+    row.className = 'li-item';
+    var left = document.createElement('div');
+    var pill = document.createElement('span');
+    pill.className = 'li-pill ' + item.status;
+    pill.textContent = item.status === 'pending' ? 'Pending' : item.status === 'applied' ? 'Applied' : 'Removed';
+    var desc = document.createElement('div');
+    desc.className = 'li-desc';
+    desc.appendChild(pill);
+    desc.appendChild(document.createTextNode(' ' + item.description));
+    var meta = document.createElement('div');
+    meta.className = 'li-meta';
+    var bits = [liMoney(item.amount) + (item.taxable ? ' + tax' : ' not taxed')];
+    if (item.taxable) {
+      var tax = Math.round(Number(item.amount) * 0.0725 * 100) / 100;
+      bits[0] = liMoney(item.amount) + ' + tax ' + liMoney(tax) + ' = ' + liMoney(Number(item.amount) + tax);
+    }
+    if (item.note) bits.push(item.note);
+    if (item.status === 'pending' && item.created_by) bits.push('Added by ' + item.created_by);
+    if (item.status === 'applied' && item.applied_by) bits.push('Applied by ' + item.applied_by);
+    if (item.status === 'cancelled' && item.cancelled_by) bits.push('Removed by ' + item.cancelled_by);
+    if (item.impact && item.impact.new_total != null && item.status === 'pending') {
+      bits.push('Job would be ' + liMoney(item.impact.new_total));
+    }
+    meta.textContent = bits.join(' · ');
+    left.appendChild(desc);
+    left.appendChild(meta);
+    row.appendChild(left);
+
+    var actions = document.createElement('div');
+    actions.className = 'li-item-actions';
+    if (item.status === 'pending') {
+      var edit = document.createElement('button');
+      edit.type = 'button';
+      edit.textContent = 'Edit';
+      edit.addEventListener('click', function () { startEdit(item, row); });
+      actions.appendChild(edit);
+      var rem = document.createElement('button');
+      rem.type = 'button';
+      rem.className = 'danger';
+      rem.textContent = 'Remove';
+      rem.addEventListener('click', function () {
+        if (!confirm('Remove this pending line item? It will not be added to the job.')) return;
+        rem.disabled = true;
+        authFetch('/admin/line-items/' + item.id + '/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+          .then(function (r) { if (r && r.ok) reload(); else { rem.disabled = false; alert((r && r.error) || 'Could not remove'); } });
+      });
+      actions.appendChild(rem);
+      if (canApply) {
+        var ap = document.createElement('button');
+        ap.type = 'button';
+        ap.textContent = 'Apply to job';
+        ap.addEventListener('click', function () { startApply(item, row); });
+        actions.appendChild(ap);
+      }
+    }
+    row.appendChild(actions);
+    return row;
+  }
+
+  function startEdit(item, row) {
+    var box = document.createElement('form');
+    box.className = 'li-form';
+    box.innerHTML = '';
+    function field(name, lbl, val, typ) {
+      var lab = document.createElement('label');
+      lab.textContent = lbl;
+      var inp = typ === 'ta' ? document.createElement('textarea') : document.createElement('input');
+      if (typ !== 'ta') inp.type = typ || 'text';
+      inp.value = val || '';
+      inp.name = name;
+      lab.appendChild(inp);
+      box.appendChild(lab);
+      return inp;
+    }
+    var d = field('description', 'Description', item.description);
+    var two = document.createElement('div'); two.className = 'li-two';
+    var aLab = document.createElement('label'); aLab.textContent = 'Amount (before tax)';
+    var a = document.createElement('input'); a.type = 'number'; a.step = '0.01'; a.name = 'amount'; a.value = item.amount;
+    aLab.appendChild(a); two.appendChild(aLab);
+    var tLab = document.createElement('label'); tLab.className = 'li-tax';
+    var t = document.createElement('input'); t.type = 'checkbox'; t.checked = item.taxable !== false;
+    tLab.appendChild(t); tLab.appendChild(document.createTextNode(' Taxable (7.25%)'));
+    two.appendChild(tLab);
+    box.appendChild(two);
+    var n = field('note', 'Note (optional, internal)', item.note || '', 'ta');
+    var prev = document.createElement('p'); prev.className = 'li-preview';
+    function upd() { prev.innerHTML = liTaxPreview(a.value, t.checked); }
+    a.addEventListener('input', upd); t.addEventListener('change', upd); upd();
+    box.appendChild(prev);
+    var rowA = document.createElement('div'); rowA.className = 'li-actions';
+    var save = document.createElement('button'); save.type = 'submit'; save.textContent = 'Save changes';
+    var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'quiet'; cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', function () { reload(); });
+    rowA.appendChild(save); rowA.appendChild(cancel); box.appendChild(rowA);
+    box.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      save.disabled = true;
+      authFetch('/admin/line-items/' + item.id, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description: d.value, amount: Number(a.value), taxable: t.checked, note: n.value })
+      }).then(function (r) { if (r && r.ok) reload(); else { save.disabled = false; alert((r && r.error) || 'Could not save'); } });
+    });
+    row.replaceWith(box);
+  }
+
+  function startApply(item, row) {
+    var box = document.createElement('div');
+    box.className = 'li-confirm';
+    var p = document.createElement('p');
+    var nxt = item.impact && item.impact.new_total != null ? liMoney(item.impact.new_total) : 'the new job total';
+    var cur = item.impact && item.impact.current_total != null ? liMoney(item.impact.current_total) : 'the current total';
+    p.textContent = 'Apply “' + item.description + '” to this job? The quote, balance and billing will update from ' + cur + ' to ' + nxt + '. This cannot be undone from this list.';
+    box.appendChild(p);
+    var rowA = document.createElement('div'); rowA.className = 'li-actions';
+    var go = document.createElement('button'); go.type = 'button'; go.textContent = 'Yes, apply';
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'quiet'; no.textContent = 'Cancel';
+    no.addEventListener('click', function () { box.replaceWith(rowOf(item)); });
+    go.addEventListener('click', function () {
+      go.disabled = true;
+      authFetch('/admin/line-items/' + item.id + '/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(function (r) { if (r && r.ok) reload(); else { go.disabled = false; alert((r && r.error) || 'Could not apply'); } });
+    });
+    rowA.appendChild(go); rowA.appendChild(no); box.appendChild(rowA);
+    row.replaceWith(box);
+  }
+
+  var pending = items.filter(function (i) { return i.status === 'pending'; });
+  var applied = items.filter(function (i) { return i.status === 'applied'; });
+  var cancelled = items.filter(function (i) { return i.status === 'cancelled'; });
+  if (pending.length) {
+    var list = document.createElement('div');
+    if (s.pending_line_impact && s.pending_line_impact.add_total != null) {
+      var sum = document.createElement('p');
+      sum.className = 'li-preview';
+      sum.innerHTML = pending.length + ' pending · would add <strong>' + liMoney(s.pending_line_impact.add_total) + '</strong> to the job (new total ' + liMoney(s.pending_line_impact.new_total) + ').';
+      block.appendChild(sum);
+    }
+    pending.forEach(function (i) { list.appendChild(rowOf(i)); });
+    block.appendChild(list);
+  }
+
+  var form = document.createElement('form');
+  form.className = 'li-form';
+  function field(name, lbl, typ) {
+    var lab = document.createElement('label');
+    lab.textContent = lbl;
+    var inp = typ === 'ta' ? document.createElement('textarea') : document.createElement('input');
+    if (typ !== 'ta') inp.type = typ || 'text';
+    if (name === 'description') { inp.required = true; inp.maxLength = 200; inp.placeholder = '10x10 awning'; }
+    if (name === 'amount') { inp.required = true; inp.step = '0.01'; inp.min = '0.01'; inp.placeholder = '2300'; }
+    inp.name = name;
+    lab.appendChild(inp);
+    form.appendChild(lab);
+    return inp;
+  }
+  var d = field('description', 'Description');
+  var two = document.createElement('div'); two.className = 'li-two';
+  var aLab = document.createElement('label'); aLab.textContent = 'Amount (before tax)';
+  var a = document.createElement('input'); a.type = 'number'; a.step = '0.01'; a.min = '0.01'; a.required = true; a.name = 'amount'; a.placeholder = '2300'; a.inputMode = 'decimal';
+  aLab.appendChild(a); two.appendChild(aLab);
+  var tLab = document.createElement('label'); tLab.className = 'li-tax';
+  var t = document.createElement('input'); t.type = 'checkbox'; t.checked = true;
+  tLab.appendChild(t); tLab.appendChild(document.createTextNode(' Taxable (7.25%)'));
+  two.appendChild(tLab);
+  form.appendChild(two);
+  var n = field('note', 'Note (optional, internal)', 'ta');
+  var prev = document.createElement('p'); prev.className = 'li-preview';
+  function upd() { prev.textContent = liTaxPreview(a.value, t.checked); }
+  a.addEventListener('input', upd); t.addEventListener('change', upd);
+  form.appendChild(prev);
+  var rowA = document.createElement('div'); rowA.className = 'li-actions';
+  var add = document.createElement('button'); add.type = 'submit'; add.textContent = 'Save as pending';
+  rowA.appendChild(add); form.appendChild(rowA);
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    add.disabled = true;
+    authFetch('/admin/submissions/' + s.id + '/line-items', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: d.value, amount: Number(a.value), taxable: t.checked, note: n.value })
+    }).then(function (r) { if (r && r.ok) reload(); else { add.disabled = false; alert((r && r.error) || 'Could not save'); } });
+  });
+  block.appendChild(form);
+
+  if (applied.length || cancelled.length) {
+    var hist = document.createElement('details');
+    hist.className = 'li-history';
+    var sm = document.createElement('summary');
+    sm.textContent = 'Line item history (' + (applied.length + cancelled.length) + ')';
+    hist.appendChild(sm);
+    applied.concat(cancelled).forEach(function (i) { hist.appendChild(rowOf(i)); });
+    block.appendChild(hist);
+  }
+  card.appendChild(block);
+}
+
 function renderAdjustBlock(card, s, details) {
   var quoted = details.quotedPrice != null ? Number(details.quotedPrice) : null;
   var list = Array.isArray(s.adjustment_list) ? s.adjustment_list.slice() : [];
@@ -1797,6 +2077,8 @@ function renderAdjustBlock(card, s, details) {
   label.textContent = 'Adjustments';
   block.appendChild(label);
   block.appendChild(partnerIncentiveAdminBlock(s));
+  var padUp = padUpgradeBlock(s);
+  if (padUp) block.appendChild(padUp);
   block.appendChild(copyAdjustmentsButton(s, list));
   var rmAdd = removeAddonBlock(s, details);
   if (rmAdd) block.appendChild(rmAdd);
@@ -1814,11 +2096,12 @@ function renderAdjustBlock(card, s, details) {
       row.className = 'adj-item';
       var up = a.kind !== 'comp' && Number(a.value) > 0;
       var kind = document.createElement('span');
-      kind.className = 'adj-kind adj-' + a.kind + (a.kind === 'comp' || a.kind === 'travel' || a.kind === 'override' ? '' : (up ? ' adj-up' : ' adj-down'));
+      kind.className = 'adj-kind adj-' + a.kind + (a.kind === 'comp' || a.kind === 'travel' || a.kind === 'override' || a.kind === 'upgrade' ? '' : (up ? ' adj-up' : ' adj-down'));
       kind.textContent = a.kind === 'comp'
         ? 'Free'
         : a.kind === 'travel' ? 'Travel'
         : a.kind === 'override' ? 'Price'
+        : a.kind === 'upgrade' ? 'Upgrade'
         : (up ? '+' : '\u2212') + (a.kind === 'percent' ? '%' : '$');
       var text = document.createElement('span');
       text.className = 'adj-text';
@@ -1828,9 +2111,10 @@ function renderAdjustBlock(card, s, details) {
       if (a.kind === 'override' && a.label) note.textContent = 'Shown as \u201c' + a.label + '\u201d';
       if (a.note && a.kind !== 'comp') note.textContent = (note.textContent ? note.textContent + ' \u00b7 ' : '') + a.note;
       if (a.kind === 'travel') note.textContent = (a.note ? a.note + ' \u00b7 ' : '') + 'in the Shed phase, taxed with it';
+      if (a.kind === 'upgrade') note.textContent = 'in the Concrete phase, taxed with it';
       /* After a design update a line can disappear; the adjustment stays
          stored but does nothing, so say so instead of showing it as live. */
-      if ((a.kind === 'comp' || a.kind === 'override') && compPrices[a.item] == null) {
+      if ((a.kind === 'comp' || a.kind === 'override' || a.kind === 'upgrade') && compPrices[a.item] == null) {
         row.classList.add('adj-stale');
         note.textContent = '\u26a0 no longer on this quote \u2014 has no effect; remove or re-add';
         note.style.color = '#f5a524';
@@ -2078,6 +2362,50 @@ function renderAdjustBlock(card, s, details) {
   card.appendChild(collapsibleBlock(block, 'adj-' + s.id, adjustSummary(list, quoted, s.effective_price)));
 }
 
+/* 6" CONCRETE PAD UPGRADE: $4.50 per sq ft of the pad, worked out by the server
+   from this quote's own size (the quote stores no separate pad size, so it is
+   the shed footprint). Only on a quote with a concrete pad. */
+function padUpgradeBlock(s) {
+  var st = s.pad_upgrade;
+  if (!st || !st.item) return null;      // gravel, blocks, existing slab: nothing to upgrade
+  var box = document.createElement('div');
+  box.className = 'pad-upgrade';
+  box.style.cssText = 'border:1px solid rgba(95,208,138,0.4);background:rgba(95,208,138,0.06);padding:10px 12px;margin:0 0 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap';
+  var txt = document.createElement('div');
+  txt.style.cssText = 'flex:1 1 220px;min-width:0';
+  var h = document.createElement('div');
+  h.style.cssText = 'font-family:DM Mono,monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#5fd08a;margin:0 0 4px';
+  h.textContent = '6\u2033 pad upgrade';
+  var d = document.createElement('div');
+  d.style.cssText = 'font-size:13px;line-height:1.4';
+  d.textContent = st.eligible
+    ? st.label + ': ' + fmtN(st.sqft) + ' sq ft \u00d7 $' + Number(st.rate).toFixed(2) + ' = $' + fmtN(st.amount) + ' before tax, added to the Concrete phase.'
+    : st.reason;
+  var sub = document.createElement('div');
+  sub.style.cssText = 'font-size:11px;opacity:.7;margin-top:3px';
+  sub.textContent = st.eligible ? 'Pad size = ' + st.basis + '.' : '';
+  txt.appendChild(h); txt.appendChild(d); if (st.eligible) txt.appendChild(sub);
+  box.appendChild(txt);
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ghost';
+  btn.textContent = st.selected ? 'Remove upgrade' : 'Add upgrade';
+  btn.disabled = !st.eligible && !st.selected;
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    authFetch('/admin/submissions/' + s.id + '/pad-upgrade', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ on: !st.selected })
+    }).then(function (r) {
+      if (!r.ok) { btn.disabled = false; alert((r.data && r.data.error) || 'Could not save that.'); return; }
+      loadCustomer();
+    }).catch(function () { btn.disabled = false; alert('Could not reach the server.'); });
+  });
+  box.appendChild(btn);
+  return box;
+}
+
 function saveAdjustments(submissionId, adjustments) {
   authFetch('/admin/submissions/' + submissionId + '/adjustments', {
     method: 'POST',
@@ -2122,9 +2450,10 @@ function liveInvoice(submissionId, kind) {
 
 function invStatePill(status) {
   var pill = document.createElement('span');
-  var known = status === 'paid' || status === 'void' ? status : 'open';
+  var known = status === 'paid' || status === 'void' || status === 'draft' ? status : 'open';
   pill.className = 'inv-state ' + known;
   pill.textContent = status === 'paid' ? 'Paid'
+    : status === 'draft' ? 'Draft \u2014 not sent'
     : status === 'void' ? 'Voided'
     /* Stripe's word for written off. Shown as itself rather than folded into
        "unpaid", because it is not money you are still waiting for. */
@@ -2280,11 +2609,19 @@ function invPreviewPanel(kind, data, onSend, onCancel) {
   send.type = 'button';
   send.className = 'inv-btn send';
   send.textContent = 'Send ' + money(data.amount) + ' ' + INV_KIND_LABELS[kind].toLowerCase() + ' bill with Stripe';
+  /* SP-47: the same bill, created in Stripe but not finalized or emailed. It
+     shows in the bill list as a draft; opening it there has a Send button. */
+  var draftBtn = document.createElement('button');
+  draftBtn.type = 'button';
+  draftBtn.className = 'inv-btn';
+  draftBtn.textContent = 'Save as draft \u2014 do not send';
+  draftBtn.title = 'Creates the bill in Stripe as a draft. Nothing is emailed and the customer cannot pay it until you press Send on it.';
   var cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.className = 'inv-btn quiet';
   cancel.textContent = 'Cancel';
   actions.appendChild(send);
+  actions.appendChild(draftBtn);
   actions.appendChild(cancel);
   box.appendChild(actions);
 
@@ -2309,21 +2646,29 @@ function invPreviewPanel(kind, data, onSend, onCancel) {
   }
   if (cf) setPay('bank');
 
-  send.addEventListener('click', function () {
-    if (doubleBill && !confirm(doubleBill.message + '\n\nSend it anyway?')) return;
+  /* A custom amount past what the job still owes: a clear stop, then an explicit yes. */
+  var overBal = (data.warnings || []).filter(function (w) { return w.code === 'over_balance'; })[0];
+  function go(asDraft) {
+    if (doubleBill && !confirm(doubleBill.message + '\n\n' + (asDraft ? 'Save the draft anyway?' : 'Send it anyway?'))) return;
+    if (overBal && !confirm(overBal.message + '\n\n' + (asDraft ? 'Save the draft anyway?' : 'Send it anyway?'))) return;
     send.disabled = true;
+    draftBtn.disabled = true;
     cancel.disabled = true;
-    send.textContent = 'Sending…';
+    (asDraft ? draftBtn : send).textContent = asDraft ? 'Saving draft…' : 'Sending…';
     err.style.display = 'none';
     onSend(function (message) {
-      /* Only reached when the send failed — a success reloads the page data. */
+      /* Only reached when it failed — a success reloads the page data. */
       send.disabled = false;
+      draftBtn.disabled = false;
       cancel.disabled = false;
       send.textContent = 'Try again';
+      draftBtn.textContent = 'Save as draft \u2014 do not send';
       err.textContent = message;
       err.style.display = 'block';
-    });
-  });
+    }, { draft: !!asDraft, confirm_over: !!overBal });
+  }
+  send.addEventListener('click', function () { go(false); });
+  draftBtn.addEventListener('click', function () { go(true); });
   cancel.addEventListener('click', onCancel);
   return box;
 }
@@ -2504,13 +2849,16 @@ function phasePartLabels(ph) {
 }
 function phaseCoversText(covers) {
   var deps = [], rests = [];
+  var customs = [];
   (covers || []).forEach(function (c) {
+    if (c.custom) { customs.push(c.label || 'Custom amount'); return; }
     if (c.part === 'deposit') deps.push(c.phase);
     else if (rests.indexOf(c.phase) === -1) rests.push(c.phase);
   });
   var bits = [];
   deps.filter(function (p) { return rests.indexOf(p) === -1; }).forEach(function (p) { bits.push('Phase ' + p + ' deposit'); });
   rests.forEach(function (p) { bits.push((deps.indexOf(p) > -1 ? 'all of Phase ' : 'rest of Phase ') + p); });
+  customs.forEach(function (t) { bits.push(t); });
   return bits.join(' + ');
 }
 function phaseInvoiceCovers(inv) {
@@ -2545,6 +2893,104 @@ function phasePartLabel(ph, partKey, moneyFn) {
   return { label: label, status: 'open', disabled: false, remaining: part.remaining };
 }
 
+/* ---- Custom amounts and drafts (SP-47) ----------------------------------
+ * A custom line is a description plus a TAX-INCLUDED amount for one job, billed
+ * beside (or instead of) the preset phase parts. The worker books its payment
+ * to that job's balance. Nothing here works out money except the typed amount
+ * itself: totals, ceilings and warnings come back from the worker's preview. */
+function sendMode(mode) {
+  var o = {};
+  if (mode && mode.draft) o.draft = true;
+  if (mode && mode.confirm_over) o.confirm_over = true;
+  return o;
+}
+var CUSTOM_SEQ = 0;
+function customJobs(ids) {
+  return (BALANCES || []).filter(function (b) {
+    return b.status === 'won' && (!ids || ids.indexOf(Number(b.submission_id)) > -1);
+  }).map(function (b) {
+    return { id: Number(b.submission_id), name: b.name || 'Build', left: Number(b.balance_due) || 0 };
+  });
+}
+function customDollars(v) {
+  var n = Number(String(v == null ? '' : v).replace(/[$,\s]/g, ''));
+  if (!isFinite(n) || n <= 0) return null;
+  var c = Math.round(n * 100);
+  return Math.abs(c - n * 100) < 1e-6 ? c : null;
+}
+function customNew(sub) { return { id: ++CUSTOM_SEQ, sub: sub, label: '', amount: '' }; }
+function customCents(st) { return st && st.label.trim() ? (customDollars(st.amount) || 0) : 0; }
+function customValues(list) {
+  return list.filter(function (st) { return customCents(st) > 0; })
+    .map(function (st) { return { sub: st.sub, label: st.label.trim(), amount: customCents(st) / 100 }; });
+}
+function customProblem(list) {
+  for (var i = 0; i < list.length; i++) {
+    var st = list[i];
+    if (!st.label.trim()) return 'Add a description for the custom amount.';
+    if (!customDollars(st.amount)) return 'Enter the custom amount in dollars and cents, more than $0.';
+  }
+  return null;
+}
+function customRow(st, jobs, onChange, onRemove) {
+  var row = document.createElement('div');
+  row.className = 'cu-row';
+  var dl = document.createElement('label');
+  dl.textContent = 'Custom amount \u00b7 description (the customer reads this)';
+  var d = document.createElement('input');
+  d.type = 'text'; d.maxLength = 120; d.value = st.label;
+  d.placeholder = 'e.g. Relocation, extra concrete & awning';
+  dl.appendChild(d);
+  row.appendChild(dl);
+  var two = document.createElement('div');
+  two.className = 'cu-two';
+  var al = document.createElement('label');
+  al.textContent = 'Amount, tax included ($)';
+  var a = document.createElement('input');
+  a.type = 'text'; a.inputMode = 'decimal'; a.value = st.amount; a.placeholder = '0.00';
+  al.appendChild(a);
+  two.appendChild(al);
+  var sel = null;
+  if (jobs.length > 1) {
+    var jl = document.createElement('label');
+    jl.textContent = 'Applies to job';
+    sel = document.createElement('select');
+    jobs.forEach(function (j) {
+      var o = document.createElement('option');
+      o.value = j.id; o.textContent = '#' + j.id + ' \u00b7 ' + j.name;
+      if (j.id === Number(st.sub)) o.selected = true;
+      sel.appendChild(o);
+    });
+    jl.appendChild(sel);
+    two.appendChild(jl);
+  }
+  row.appendChild(two);
+  var note = document.createElement('p');
+  note.className = 'cu-note';
+  row.appendChild(note);
+  function hint() {
+    var j = jobs.filter(function (x) { return x.id === Number(st.sub); })[0];
+    var c = customDollars(st.amount);
+    var over = j && c && c / 100 > j.left + 0.004;
+    note.className = 'cu-note' + (over ? ' warn' : '');
+    note.textContent = j
+      ? (over ? 'More than the ' + money(j.left) + ' left on #' + j.id + ' \u2014 you will be asked to confirm.'
+              : 'Payment is applied to #' + j.id + '\u2019s balance (' + money(j.left) + ' left). The amount already includes tax.')
+      : '';
+  }
+  d.addEventListener('input', function () { st.label = d.value; onChange(); });
+  a.addEventListener('input', function () { st.amount = a.value; hint(); onChange(); });
+  if (sel) sel.addEventListener('change', function () { st.sub = Number(sel.value); hint(); onChange(); });
+  hint();
+  if (onRemove) {
+    var rm = document.createElement('button');
+    rm.type = 'button'; rm.className = 'ph-remove'; rm.textContent = 'Remove';
+    rm.addEventListener('click', onRemove);
+    row.appendChild(rm);
+  }
+  return row;
+}
+
 function renderPhasePanel(block, s, bal) {
   var panel = document.createElement('div');
   panel.className = 'ph-panel';
@@ -2568,6 +3014,18 @@ function renderPhasePanel(block, s, bal) {
     });
   });
   var openParts = parts.filter(function (p) { return !p.meta.disabled; });
+  var customs = {};                              // 'custom:N' -> {sub, label, amount}
+  var cuJobs = customJobs();
+  if (!cuJobs.some(function (j) { return j.id === Number(s.id); })) cuJobs.unshift({ id: Number(s.id), name: bal.name || 'Build', left: Number(bal.balance_due) || 0 });
+  function customList() {
+    return selected.filter(function (k) { return customs[k]; }).map(function (k) { return customs[k]; });
+  }
+  function addCustom(at) {
+    var st = customNew(Number(s.id));
+    var key = 'custom:' + st.id;
+    customs[key] = st;
+    if (at == null) selected.push(key); else selected[at] = key;
+  }
   /* Start with the same combination the checkboxes used to tick. */
   var selected = (bal.suggested || []).map(function (x) { return phasePartKeyOf(x.phase, x.part); })
     .filter(function (k) { return openParts.some(function (p) { return p.key === k; }); });
@@ -2607,14 +3065,21 @@ function renderPhasePanel(block, s, bal) {
   }
   function drawSlots() {
     nextWrap.innerHTML = '';
-    if (!openParts.length) {
+    if (!openParts.length && !selected.length) {
       var none = document.createElement('div');
       none.className = 'ph-explain';
       none.textContent = 'Nothing left to bill by phase.';
       nextWrap.appendChild(none);
+      var addOnly = document.createElement('button');
+      addOnly.type = 'button';
+      addOnly.className = 'ph-add cu-add';
+      addOnly.textContent = 'Custom amount';
+      addOnly.addEventListener('click', function () { addCustom(null); drawSlots(); refresh(); });
+      nextWrap.appendChild(addOnly);
       return;
     }
     selected.forEach(function (key, i) {
+      var isCustom = !!customs[key];
       var slot = document.createElement('div');
       slot.className = 'ph-slot';
       var lab = document.createElement('div');
@@ -2639,13 +3104,24 @@ function renderPhasePanel(block, s, bal) {
         if (p.key === key) opt.selected = true;
         sel.appendChild(opt);
       });
-      sel.value = key;
+      /* SP-47: a typed amount instead of a preset. */
+      var cuOpt = document.createElement('option');
+      cuOpt.value = '__custom__';
+      cuOpt.textContent = 'Custom amount\u2026';
+      sel.appendChild(cuOpt);
+      sel.value = isCustom ? '__custom__' : key;
       sel.addEventListener('change', function () {
         if (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].disabled) {
-          sel.value = key;
+          sel.value = isCustom ? '__custom__' : key;
           return;
         }
-        selected[i] = sel.value;
+        if (sel.value === '__custom__') {
+          if (isCustom) return;
+          addCustom(i);
+        } else {
+          if (isCustom) delete customs[key];
+          selected[i] = sel.value;
+        }
         drawSlots();
         refresh();
       });
@@ -2664,6 +3140,7 @@ function renderPhasePanel(block, s, bal) {
       }
       slot.appendChild(lab);
       slot.appendChild(row);
+      if (isCustom) slot.appendChild(customRow(customs[key], cuJobs, refresh, null));
       var cur = findPart(key);
       if (cur && cur.part === 'remainder' && want[cur.key] && nextDeposit && nextDeposit.phase > cur.phase) {
         var auto = document.createElement('div');
@@ -2686,16 +3163,23 @@ function renderPhasePanel(block, s, bal) {
       });
       nextWrap.appendChild(add);
     }
+    var addCu = document.createElement('button');
+    addCu.type = 'button';
+    addCu.className = 'ph-add cu-add';
+    addCu.textContent = 'Add custom amount';
+    addCu.addEventListener('click', function () { addCustom(null); drawSlots(); refresh(); });
+    nextWrap.appendChild(addCu);
   }
 
   /* Cents, so combining three parts cannot show $0.30000000000000004. */
   function refresh() {
     var c = selected.reduce(function (t, key) {
+      if (customs[key]) return t + customCents(customs[key]);
       var p = findPart(key);
       return t + (p && !p.meta.disabled ? Math.round(Number(p.left) * 100) : 0);
     }, 0);
     tv2.textContent = money(c / 100);
-    btn.textContent = c > 0 ? 'Bill ' + money(c / 100) + ' with Stripe' : 'Pick a phase to bill';
+    btn.textContent = c > 0 ? 'Bill ' + money(c / 100) + ' with Stripe' : (customList().length ? 'Fill in the custom amount' : 'Pick a phase to bill');
     btn.disabled = !(c > 0);
   }
   drawSlots();
@@ -2703,15 +3187,26 @@ function renderPhasePanel(block, s, bal) {
 
   btn.addEventListener('click', function () {
     var partsSel = picked();
-    if (!partsSel.length) return;
+    var cuProblem = customProblem(customList());
+    if (cuProblem) { err.textContent = cuProblem; err.style.display = 'block'; return; }
+    var cuVals = customValues(customList());
+    if (!partsSel.length && !cuVals.length) return;
     var label = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Working it out\u2026';
     err.style.display = 'none';
     var sentExtras = extras.values();
+    /* A custom amount for the customer's other job brings that job onto this
+       bill; the ticked presets then name THIS job so they do not spread to it. */
+    var billSubs = [Number(s.id)];
+    cuVals.forEach(function (c) { if (billSubs.indexOf(c.sub) === -1) billSubs.push(c.sub); });
+    var req = { submission_id: s.id, kind: 'phase',
+      parts: billSubs.length > 1 ? partsSel.map(function (x) { return { phase: x.phase, part: x.part, sub: Number(s.id) }; }) : partsSel };
+    if (billSubs.length > 1) req.builds = billSubs;
+    if (cuVals.length) req.custom = cuVals;
     authFetch('/admin/invoices', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({ submission_id: s.id, kind: 'phase', parts: partsSel, preview: true }, extras.values()))
+      body: JSON.stringify(Object.assign({ preview: true }, req, extras.values()))
     }).then(function (r) {
       btn.disabled = false;
       btn.textContent = label;
@@ -2720,10 +3215,10 @@ function renderPhasePanel(block, s, bal) {
         err.style.display = 'block';
         return;
       }
-      var prev = invPreviewPanel('phase', r.data, function (fail) {
+      var prev = invPreviewPanel('phase', r.data, function (fail, mode) {
         authFetch('/admin/invoices', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.assign({ submission_id: s.id, kind: 'phase', parts: partsSel, pay_by: INV_PAY_BY }, sentExtras))
+          body: JSON.stringify(Object.assign({}, req, { pay_by: INV_PAY_BY }, sentExtras, sendMode(mode)))
         }).then(function (sent) {
           if (sent.ok) { loadCustomer(); return; }
           fail((sent.data && sent.data.error) || 'Stripe would not take it.');
@@ -3046,6 +3541,32 @@ function drawTogether(body, tg) {
     body.appendChild(wrap);
   });
 
+  /* SP-47: custom amounts for any of the ticked builds. */
+  var cuList = [];
+  var cuHost = document.createElement('div');
+  body.appendChild(cuHost);
+  var cuJobs = customJobs(tg.builds.map(function (b) { return Number(b.submission_id); }));
+  function drawCustoms() {
+    cuHost.innerHTML = '';
+    cuList.forEach(function (st) {
+      cuHost.appendChild(customRow(st, cuJobs, refresh, function () {
+        cuList.splice(cuList.indexOf(st), 1);
+        drawCustoms();
+        refresh();
+      }));
+    });
+    var add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'ph-add cu-add';
+    add.textContent = 'Add custom amount';
+    add.addEventListener('click', function () {
+      cuList.push(customNew(cuJobs[0] ? cuJobs[0].id : Number(tg.builds[0].submission_id)));
+      drawCustoms();
+      refresh();
+    });
+    cuHost.appendChild(add);
+  }
+
   var tot = document.createElement('div');
   tot.className = 'ph-total';
   var tl = document.createElement('span'); tl.textContent = 'This bill (all ticked builds)';
@@ -3074,22 +3595,27 @@ function drawTogether(body, tg) {
   }
   function refresh() {
     var c = boxes.reduce(function (t, b) { return t + (b.checked && !b.disabled ? Math.round(Number(b.dataset.left) * 100) : 0); }, 0);
+    c += cuList.reduce(function (t, st) { return t + customCents(st); }, 0);
     tv2.textContent = money(c / 100);
     btn.textContent = c > 0 ? 'Bill ' + money(c / 100) + ' for ' + subs.map(function (n) { return '#' + n; }).join(' + ') + ' with Stripe'
                             : 'Tick a phase to bill';
     btn.disabled = !(c > 0);
   }
   boxes.forEach(function (b) { b.addEventListener('change', refresh); });
+  drawCustoms();
   refresh();
 
   btn.addEventListener('click', function () {
     var parts = picked();
-    if (!parts.length) return;
+    var cuProblem = customProblem(cuList);
+    if (cuProblem) { err.textContent = cuProblem; err.style.display = 'block'; return; }
+    var cuVals = customValues(cuList);
+    if (!parts.length && !cuVals.length) return;
     var label = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Working it out\u2026';
     err.style.display = 'none';
-    var req = Object.assign({ submission_id: subs[0], builds: subs, kind: 'phase', parts: parts }, extras.values());
+    var req = Object.assign({ submission_id: subs[0], builds: subs, kind: 'phase', parts: parts }, cuVals.length ? { custom: cuVals } : {}, extras.values());
     authFetch('/admin/invoices', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign({ preview: true }, req))
@@ -3101,10 +3627,10 @@ function drawTogether(body, tg) {
         err.style.display = 'block';
         return;
       }
-      var prev = invPreviewPanel('phase', r.data, function (fail) {
+      var prev = invPreviewPanel('phase', r.data, function (fail, mode) {
         authFetch('/admin/invoices', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.assign({ pay_by: INV_PAY_BY }, req))
+          body: JSON.stringify(Object.assign({ pay_by: INV_PAY_BY }, req, sendMode(mode)))
         }).then(function (sent) {
           if (sent.ok) { loadCustomer(); return; }
           fail((sent.data && sent.data.error) || 'Stripe would not take it.');
@@ -3159,9 +3685,38 @@ function fillExistingRow(row, existing, kind) {
     var to = document.createElement('span');
     to.className = 'inv-note';
     to.style.margin = '0';
-    to.textContent = 'to ' + existing.sent_to;
-    to.title = 'The address Stripe emailed this invoice to.';
+    to.textContent = (existing.status === 'draft' ? 'will go to ' : 'to ') + existing.sent_to;
+    to.title = existing.status === 'draft' ? 'Nothing has been emailed. This is where it goes when you press Send.' : 'The address Stripe emailed this invoice to.';
     row.appendChild(to);
+  }
+
+  /* SP-47: a draft sits in Stripe, unsent. Send finalizes it and emails it. */
+  if (existing.status === 'draft') {
+    var sendDraft = document.createElement('button');
+    sendDraft.type = 'button';
+    sendDraft.className = 'inv-btn send';
+    sendDraft.textContent = 'Send ' + money(existing.amount);
+    sendDraft.title = 'Finalizes the draft and emails it from Stripe.';
+    var draftMsg = document.createElement('span');
+    draftMsg.className = 'inv-note';
+    draftMsg.style.margin = '0';
+    sendDraft.addEventListener('click', function () {
+      if (!confirm('Send this ' + money(existing.amount) + ' bill' + (existing.sent_to ? ' to ' + existing.sent_to : '') + ' now? Stripe will email it and they can pay it.')) return;
+      sendDraft.disabled = true;
+      sendDraft.textContent = 'Sending\u2026';
+      authFetch('/admin/invoices/' + existing.id + '/send', { method: 'POST' }).then(function (r) {
+        if (r.ok) { loadCustomer(); return; }
+        sendDraft.disabled = false;
+        sendDraft.textContent = 'Send ' + money(existing.amount);
+        draftMsg.textContent = (r.data && r.data.error) || 'Stripe would not send it.';
+      }).catch(function () {
+        sendDraft.disabled = false;
+        sendDraft.textContent = 'Send ' + money(existing.amount);
+        draftMsg.textContent = 'Could not reach the server. Check before resending \u2014 it may have gone out.';
+      });
+    });
+    row.appendChild(sendDraft);
+    row.appendChild(draftMsg);
   }
 
   if (existing.hosted_url) {
@@ -3246,20 +3801,21 @@ function fillExistingRow(row, existing, kind) {
     var voidBtn = document.createElement('button');
     voidBtn.type = 'button';
     voidBtn.className = 'inv-btn quiet';
-    voidBtn.textContent = 'Void';
-    voidBtn.title = 'Cancels it in Stripe too, so the customer’s copy cannot still be paid. Then you can send a corrected one.';
+    var isDraftRow = existing.status === 'draft';
+    voidBtn.textContent = isDraftRow ? 'Delete draft' : 'Void';
+    voidBtn.title = isDraftRow ? 'Deletes the unsent draft in Stripe. Nothing was ever emailed.' : 'Cancels it in Stripe too, so the customer’s copy cannot still be paid. Then you can send a corrected one.';
     voidBtn.addEventListener('click', function () {
-      if (!confirm('Void this ' + kind + ' invoice for ' + money(existing.amount) + '? The customer will no longer be able to pay it.')) return;
+      if (!confirm(isDraftRow ? 'Delete this unsent draft for ' + money(existing.amount) + '?' : 'Void this ' + kind + ' invoice for ' + money(existing.amount) + '? The customer will no longer be able to pay it.')) return;
       voidBtn.disabled = true;
       voidBtn.textContent = 'Voiding…';
       authFetch('/admin/invoices/' + existing.id + '/void', { method: 'POST' }).then(function (r) {
         if (r.ok) { loadCustomer(); return; }
         voidBtn.disabled = false;
-        voidBtn.textContent = 'Void';
+        voidBtn.textContent = isDraftRow ? 'Delete draft' : 'Void';
         alert((r.data && r.data.error) || 'Could not void it.');
       }).catch(function () {
         voidBtn.disabled = false;
-        voidBtn.textContent = 'Void';
+        voidBtn.textContent = isDraftRow ? 'Delete draft' : 'Void';
         alert('Could not reach the server.');
       });
     });
@@ -3351,11 +3907,11 @@ function renderInvoiceBlock(card, s, details) {
           err.style.display = 'block';
           return;
         }
-        var panel = invPreviewPanel(kind, r.data, function (fail) {
+        var panel = invPreviewPanel(kind, r.data, function (fail, mode) {
           authFetch('/admin/invoices', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(Object.assign({ submission_id: s.id, kind: kind, pay_by: INV_PAY_BY }, sentDep))
+            body: JSON.stringify(Object.assign({ submission_id: s.id, kind: kind, pay_by: INV_PAY_BY }, sentDep, sendMode(mode)))
           }).then(function (sent) {
             if (sent.ok) { loadCustomer(); return; }
             fail((sent.data && sent.data.error) || 'Stripe would not take it.');
@@ -3440,6 +3996,16 @@ function renderOrders(submissions, installs) {
       price.style.color = 'var(--dim)';
     } else {
       price.textContent = '—';
+    }
+    /* Who worked with the customer (picked when the emailed quote was sent).
+       Kept on the order for commission tracking. Nothing shows until chosen. */
+    if (s.closer_name || s.closer) {
+      var closerTag = document.createElement('span');
+      closerTag.className = 'closer-badge';
+      closerTag.style.cssText = "display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--silver, var(--dim));font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase";
+      closerTag.textContent = 'Closer: ' + (s.closer_name || s.closer);
+      closerTag.title = 'Who worked with this customer' + (s.closer_set_at ? ' \u00b7 set ' + new Date(s.closer_set_at).toLocaleString() : '');
+      date.appendChild(closerTag);
     }
     top.appendChild(date);
     top.appendChild(price);
@@ -3631,6 +4197,7 @@ function renderOrders(submissions, installs) {
     // where they went. Not shown on lost or superseded orders: nothing is
     // waiting on those.
     renderAdjustBlock(card, s, details);
+    renderLineItemBlock(card, s, details);
     renderConcreteScopeBlock(card, s, details);
     /* Invoicing needs a priced build — a consult request has nothing to bill —
        and there is no point offering it on a job that was lost or replaced.

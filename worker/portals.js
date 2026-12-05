@@ -162,6 +162,7 @@ const N = "\\d+";
 const SALES_ALLOW = [
   ["GET", `^/admin/customers$`], ["GET", `^/admin/customers/${N}$`], ["GET", `^/admin/customers/${N}/note-edits$`],
   ["GET", `^/admin/submissions/${N}$`], ["GET", `^/admin/submissions/${N}/design-status$`],
+  ["GET", `^/admin/submissions/${N}/closer$`], ["POST", `^/admin/submissions/${N}/closer$`],
   ["GET", `^/admin/schedule$`], ["GET", `^/admin/production$`], ["GET", `^/admin/activity$`],
   ["POST", `^/admin/customers/${N}/(notes|followup|calls)$`], ["POST", `^/admin/notes/${N}$`],
   ["POST", `^/admin/submissions/${N}/(customer-notes|design|colors|choose|track-link|installs|plan|schedule-message)$`],
@@ -174,7 +175,14 @@ const SALES_ALLOW = [
   ["GET", `^/admin/customers/${N}/incentives$`],
   ["GET", `^/admin/customers/${N}/scheduling$`], ["POST", `^/admin/customers/${N}/consults$`],
   ["POST", `^/admin/consults/${N}/cancel$`], ["GET", `^/admin/crew-slots$`],
-  ["POST", `^/admin/customers/${N}/incentives/(preview|apply|request)$`]
+  ["POST", `^/admin/customers/${N}/incentives/(preview|apply|request)$`],
+  /* SP-51: sales may draft/edit/cancel pending line items, not apply them. */
+  ["GET", `^/admin/submissions/${N}/line-items$`],
+  ["POST", `^/admin/submissions/${N}/line-items$`],
+  ["PATCH", `^/admin/line-items/${N}$`],
+  ["POST", `^/admin/line-items/${N}/cancel$`],
+  ["POST", `^/admin/line-items/${N}/apply$`],
+  ["GET", `^/admin/line-items/${N}/events$`]
 ].map(([m, r]) => [m, new RegExp(r)]);
 export function salesMayUse(method, path) {
   return SALES_ALLOW.some(([m, r]) => m === method && r.test(path));
