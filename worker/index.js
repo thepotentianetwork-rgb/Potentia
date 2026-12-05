@@ -7059,7 +7059,7 @@ export default {
       if (path === "/admin/mailer-test" && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         const body = await request.json().catch(() => ({}));
-        return await sendMailerTest(env, origin, body && body.submission_id, json, { designLinkFor });
+        return await sendMailerTest(env, origin, body && body.submission_id, json, { designLinkFor }, body);
       }
       if (path === "/admin/adjustments/last" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

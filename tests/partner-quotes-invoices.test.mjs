@@ -447,3 +447,65 @@ test("admin mailer test goes only to info@, with a clickable quote link, and cha
   try { n = db.prepare("SELECT COUNT(*) AS n FROM partner_sends").get().n; } catch (e) { n = 0; }
   assert.equal(n, 0);
 });
+
+test("editable quote email: edited subject and message are what goes out; To, From and BCC are still forced", async () => {
+  const db = makeDb();
+  const calls = [];
+  const env = envOf(db, {
+    RESEND_API_KEY: "re_test",
+    fetch: async (url, opts) => { calls.push(JSON.parse(opts.body)); return { status: 200, json: async () => ({ id: "em_1" }) }; }
+  });
+  const msg = 'Hi Jordan,\nHere is the quote: https://www.potentianetwork.com/quote.html?id=58&doc=abc.\n<script>alert(1)</script> & "quotes"\n\nKayden, ShedPro';
+  const r = await bill(env, "POST", "/portal/partner/leads/7/quote/send", {
+    body: {
+      confirm: true, submission_id: 58, closer: "kayden",
+      subject: "  Your shed quote\r\nBcc: evil@example.com ", message: msg,
+      // none of these may be taken from the request
+      to: "evil@example.com", from: "evil@example.com", bcc: "evil@example.com", cc: "evil@example.com", html: "<b>x</b>"
+    }
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.edited, true);
+  assert.equal(calls.length, 1);
+  const p = calls[0];
+  assert.deepEqual(p.to, ["jordan@example.com"]);
+  assert.equal(p.from, "ShedPro <info@shedpro-utah.com>");
+  assert.deepEqual(p.bcc, ["info@shedpro-utah.com"]);
+  assert.equal(p.cc, undefined);
+  assert.equal(p.subject, "Your shed quote Bcc: evil@example.com");
+  assert.equal(p.text, msg);
+  assert.equal(p.html.includes("<script>"), false);
+  assert.match(p.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; &quot;quotes&quot;/);
+  assert.match(p.html, /<a href="https:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&amp;doc=abc">/);
+  assert.equal(db.prepare("SELECT status FROM submissions WHERE id=58").get().status, "quoted");
+  const log = db.prepare("SELECT * FROM partner_sends").all();
+  assert.equal(log[0].subject, "Your shed quote Bcc: evil@example.com");
+  assert.equal(log[0].to_email, "jordan@example.com");
+});
+
+test("editable quote email: empty or oversized text is refused, nothing is sent or marked quoted; no edits means the generated text", async () => {
+  const db = makeDb();
+  const sent = [];
+  const env = envOf(db, { sendShedProEmail: async (m) => { sent.push(m); return { ok: true }; } });
+  const send = (extra) => bill(env, "POST", "/portal/partner/leads/7/quote/send", { body: Object.assign({ confirm: true, submission_id: 58, closer: "kayden" }, extra) });
+  for (const [extra, code] of [
+    [{ message: "   \n " }, "message_required"],
+    [{ message: "" }, "message_required"],
+    [{ subject: "  " }, "subject_required"],
+    [{ message: "x".repeat(8001) }, "message_too_long"],
+    [{ subject: "s".repeat(201) }, "subject_too_long"]
+  ]) {
+    const r = await send(extra);
+    assert.equal(r.status, 400, JSON.stringify(extra).slice(0, 40));
+    assert.equal(r.data.code, code);
+  }
+  assert.equal(sent.length, 0);
+  assert.equal(db.prepare("SELECT status FROM submissions WHERE id=58").get().status, "contacted");
+  const ok = await send({});
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.edited, false);
+  assert.match(sent[0].body, /official itemised quote/);
+  const max = await send({ message: "y".repeat(8000), subject: "s".repeat(200) });
+  assert.equal(max.status, 200);
+  assert.equal(sent[1].body.length, 8000);
+});
