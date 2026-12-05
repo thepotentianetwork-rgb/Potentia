@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "bbc2ce3";
-const WORKER_BUILT_AT = "2026-12-05T03:41:47.039Z";
+const WORKER_BUILD = "353aa01";
+const WORKER_BUILT_AT = "2026-12-05T03:50:26.388Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -11788,6 +11788,63 @@ function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate,
   };
 }
 
+
+/* Official quote + 3D design links the closer cannot remove. Built only from
+   the quote itself (never from the request). Shown locked in the send dialog
+   and always inserted into the outgoing body. */
+function quoteLockedBlock({ quoteUrl, designUrl } = {}) {
+  const chunks = [];
+  if (quoteUrl) chunks.push("Your official itemised quote:\n" + quoteUrl);
+  if (designUrl) chunks.push("View your 3D design: " + designUrl);
+  return chunks.join("\n\n");
+}
+
+function escapeRe(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/* Take the generated links out of the editable message so the dialog can
+   show them in a separate, read-only block. */
+function stripLockedLinks(body, { quoteUrl, designUrl } = {}) {
+  let out = String(body == null ? "" : body).replace(/\r\n?/g, "\n");
+  const drop = (re) => { out = out.replace(re, "\n"); };
+  if (quoteUrl) {
+    drop(new RegExp("(?:^|\\n)[ \\t]*Your official itemised quote:[ \\t]*\\n" + escapeRe(quoteUrl) + "[ \\t]*", "g"));
+    drop(new RegExp("(?:^|\\n)[ \\t]*" + escapeRe(quoteUrl) + "[ \\t]*", "g"));
+  }
+  if (designUrl) {
+    drop(new RegExp("(?:^|\\n)[ \\t]*View your 3D design:[ \\t]*" + escapeRe(designUrl) + "[ \\t]*", "g"));
+    drop(new RegExp("(?:^|\\n)[ \\t]*" + escapeRe(designUrl) + "[ \\t]*", "g"));
+  }
+  return out.replace(/\n{3,}/g, "\n\n").replace(/^[ \t]+\n/gm, "\n").replace(/^\n+/, "").replace(/\n+$/, "");
+}
+
+const SIGN_OFF = /^[A-Za-z'\-]+, ShedPro$|^ShedPro$/;
+
+/* Insert the official links (from the quote, not the client) if they are not
+   already in the body. Goes in before a detected sign-off, otherwise at the end. */
+function ensureLockedLinks(body, { quoteUrl, designUrl, signatory } = {}) {
+  const text = String(body == null ? "" : body).replace(/\r\n?/g, "\n");
+  const chunks = [];
+  if (quoteUrl && !text.includes(quoteUrl)) chunks.push("Your official itemised quote:\n" + quoteUrl);
+  if (designUrl && !text.includes(designUrl)) chunks.push("View your 3D design: " + designUrl);
+  if (!chunks.length) return text.replace(/\s+$/, "");
+  const block = chunks.join("\n\n");
+  const lines = text.replace(/\s+$/, "").split("\n");
+  let last = lines.length - 1;
+  while (last >= 0 && lines[last].trim() === "") last--;
+  const lastLine = last >= 0 ? lines[last].trim() : "";
+  const sig = String(signatory || "").trim();
+  if (last >= 0 && (lastLine === sig || SIGN_OFF.test(lastLine))) {
+    let cut = last;
+    while (cut > 0 && lines[cut - 1].trim() === "") cut--;
+    const head = lines.slice(0, cut).join("\n").replace(/\s+$/, "");
+    return (head ? head + "\n\n" : "") + block + "\n\n" + lines[last];
+  }
+  const head = text.replace(/\s+$/, "");
+  return (head ? head + "\n\n" : "") + block;
+}
+
 // ---- end inlined quoteemail.js ----
 
 // ---- inlined from worker/shedpromail.js by build-bundle.mjs — do not edit below by hand ----
@@ -13791,16 +13848,17 @@ async function buildQuoteDraft(env, customer, sub, deps, signatory) {
   const { details, bd } = quoteBreakdown(sub);
   const token = await mintQuoteDocToken(env, { submissionId: sub.id, customerId: customer.id });
   const quoteUrl = token ? (QUOTE_PAGE + "?id=" + sub.id + "&doc=" + encodeURIComponent(token)) : null;
+  const designUrl = designUrlOf(details, deps);
   const draft = partnerQuoteEmail({
     customer,
     config: details.config || {},
     totalDue: bd && bd.total != null ? bd.total : null,
-    designUrl: designUrlOf(details, deps),
+    designUrl,
     quoteUrl,
     lines: lineSummary(bd),
     signatory
   });
-  return { draft, details, bd, token, quoteUrl };
+  return { draft, details, bd, token, quoteUrl, designUrl };
 }
 
 /* The closer the body names, if this actor may pick them. Required before a
@@ -13854,8 +13912,10 @@ async function sendMailerTest(env, origin, submissionId, json, deps, editsBody) 
   if (edited.edits && edited.edits.message) draft.body = edited.edits.message;
   draft.subject = "[TEST] " + draft.subject;
   draft.body = "This is a mailer test sent to info@shedpro-utah.com only. No customer was emailed and no quote was changed.\n\n" + draft.body;
+  const designUrl = designUrlOf(details, deps);
+  draft.body = ensureLockedLinks(draft.body, { quoteUrl, designUrl, signatory: draft.signatory });
   const sent = await sendShedProEmail(env, draft);
-  return json({ ok: !!(sent && sent.ok), sent_to: draft.to, bcc: draft.bcc, subject: draft.subject, quote_url: quoteUrl, result: sent }, sent && sent.ok ? 200 : 503, origin);
+  return json({ ok: !!(sent && sent.ok), sent_to: draft.to, bcc: draft.bcc, subject: draft.subject, quote_url: quoteUrl, design_url: designUrl, result: sent }, sent && sent.ok ? 200 : 503, origin);
 }
 
 /* The sender may edit the Subject and the message before the quote goes out.
@@ -13897,6 +13957,10 @@ async function quotePreview(env, origin, customer, body, json, deps, sess) {
   const closer = signer.closer;
   const built = await buildQuoteDraft(env, customer, sub, deps, signer.signatory);
   if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
+  const locked = quoteLockedBlock({ quoteUrl: built.quoteUrl, designUrl: built.designUrl });
+  const email = Object.assign({}, built.draft, {
+    body: stripLockedLinks(built.draft.body, { quoteUrl: built.quoteUrl, designUrl: built.designUrl })
+  });
   return json({
     ok: true, preview: true,
     submission_id: sub.id,
@@ -13905,8 +13969,10 @@ async function quotePreview(env, origin, customer, body, json, deps, sess) {
     signatory: built.draft.signatory,
     from: SHEDPRO_FROM,
     nando_copied: NANDO_NOTIFY_BCC,
-    email: built.draft,
+    email,
+    always_included: locked,
     quote_url: built.quoteUrl,
+    design_url: built.designUrl || null,
     total: built.bd ? built.bd.total : null
   }, 200, origin);
 }
@@ -13930,6 +13996,14 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
     if (edited.edits.subject) built.draft.subject = edited.edits.subject;
     if (edited.edits.message) built.draft.body = edited.edits.message;
   }
+  /* Official links come from this quote, never from the request. Inserted
+     even when the closer deleted them from the message. Same URL already
+     in the body is left alone (no duplicate). */
+  built.draft.body = ensureLockedLinks(built.draft.body, {
+    quoteUrl: built.quoteUrl,
+    designUrl: built.designUrl,
+    signatory: built.draft.signatory
+  });
   const sent = await sendShedProEmail(env, built.draft);
   if (!sent || !sent.ok) {
     return json({
