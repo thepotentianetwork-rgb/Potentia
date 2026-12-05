@@ -66,19 +66,22 @@ check("paint price comes with it", items.find(i=>i.name==="Exterior Paint").amt=
 check("prices come with them", items.find(i=>i.name==="Skylight").amt===184, items);
 
 console.log("\n-- comping a line --");
-r = await set([{kind:"comp",item:"Cupola (Black Roof)"}]);
-check("comp accepted", r.status===200, r);
-check("effective price 20000-600", r.data.effective_price===19400, r.data.effective_price);
+r = await set([{kind:"comp",item:"Skylight"}]);
+check("comp accepted (under $250)", r.status===200, r);
+check("effective price 20000-184", r.data.effective_price===19816, r.data.effective_price);
 r = await set([{kind:"comp",item:"Gold Taps"}]);
 check("comping something not on the quote is refused", r.status===400, r);
+/* Nando, 5 Dec 2026: each free item must be under $250, so the $600 cupola
+   and $900 paint can no longer be given away (freecap.test.mjs covers the rule). */
+r = await set([{kind:"comp",item:"Cupola (Black Roof)"}]);
+check("a $600 line can't be comped", r.status===400 && /under \$250/.test(r.data.error), r);
 r = await set([{kind:"comp",item:"Exterior Paint"}]);
-check("paint can be given away", r.status===200, r);
-check("effective price 20000-900", r.data.effective_price===19100, r.data.effective_price);
+check("paint ($900) can't be given away", r.status===400 && r.data.code==="free_item_cap", r);
 
 console.log("\n-- the order that matters --");
-r = await set([{kind:"comp",item:"Cupola (Black Roof)"},{kind:"percent",value:-10}]);
-check("comps then percent = 17,460", r.data.effective_price===17460, r.data.effective_price);
-check("  (percent first would be 17,400)", r.data.effective_price!==17400);
+r = await set([{kind:"comp",item:"Skylight"},{kind:"percent",value:-10}]);
+check("comps then percent = 17,834.40", r.data.effective_price===17834.4, r.data.effective_price);
+check("  (percent first would be 17,816)", r.data.effective_price!==17816);
 
 console.log("\n-- stacking all three --");
 r = await set([{kind:"comp",item:"Skylight"},{kind:"percent",value:-10},{kind:"amount",value:-250,note:"Goodwill"}]);

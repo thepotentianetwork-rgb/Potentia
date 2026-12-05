@@ -69,6 +69,8 @@
 .inc-cap{font-family:'DM Mono',monospace;font-size:11px;color:var(--dim)}
 .inc-list{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
 .inc-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(255,255,255,0.10);border-radius:8px;cursor:pointer;font-size:15px;color:var(--bright);min-height:44px;box-sizing:border-box}
+.inc-item.over-cap{opacity:.6;cursor:not-allowed;flex-wrap:wrap}
+.inc-cap-note{flex-basis:100%;font-size:12px;color:#f5a524;margin:-2px 0 0 28px}
 .inc-item.checked{border-color:rgba(43,181,232,0.6);background:rgba(43,181,232,0.07)}
 .inc-item input{margin:0;width:18px;height:18px;accent-color:#2bb5e8;flex:none}
 .inc-item-name{flex:1;min-width:0}
@@ -1355,6 +1357,8 @@ function paintIncentives(panel, q, data) {
   }
   var caps = data.caps || {};
   var freeCap = caps.freeCap || 250;
+  var freeItemMax = caps.freeItemMax || 250;
+  var freeItemMsg = caps.freeItemMessage || 'Free items must be under $250.';
   var pctCap = caps.percentCap || 5;
   var local = data.local_job || {};
   var requests = data.requests || [];
@@ -1428,7 +1432,7 @@ function paintIncentives(panel, q, data) {
   function pendingNote(text) { return el('p', 'inc-pending', text); }
 
   /* ── Free items ── */
-  var freeSec = section('Free items', 'up to ' + incMoney(freeCap));
+  var freeSec = section('Free items', 'each under ' + incMoney(freeItemMax) + ' \u00b7 ' + incMoney(freeCap) + ' total');
   if (pendingFree) freeSec.appendChild(pendingNote('Approval request waiting on Fernando'));
   var list = el('div', 'inc-list');
   var meterFill, meterTxt;
@@ -1442,11 +1446,14 @@ function paintIncentives(panel, q, data) {
       cb.dataset.key = c.key;
       cb.dataset.item = c.item || c.label || c.key;
       cb.dataset.amount = String(itemAmount(c));
+      var overCap = !!c.over_cap || itemAmount(c) >= freeItemMax;
       if (isApplied(c)) { cb.checked = true; lab.classList.add('applied'); }
+      if (overCap && !isApplied(c)) { cb.disabled = true; lab.classList.add('over-cap'); lab.title = freeItemMsg; }
       lab.appendChild(cb);
       lab.appendChild(el('span', 'inc-item-name', c.label || c.item));
       if (isApplied(c)) lab.appendChild(el('span', 'inc-tag', 'Applied'));
       lab.appendChild(el('span', 'inc-amt', incMoney(itemAmount(c))));
+      if (overCap && !isApplied(c)) lab.appendChild(el('span', 'inc-cap-note', freeItemMsg));
       cb.addEventListener('change', function () { lab.classList.toggle('checked', cb.checked); updateMeter(); });
       if (cb.checked) lab.classList.add('checked');
       list.appendChild(lab);
