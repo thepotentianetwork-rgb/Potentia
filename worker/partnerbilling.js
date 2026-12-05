@@ -224,7 +224,7 @@ export async function handlePartnerBilling(request, env, origin, path, method, c
   const forbidden = () => json({ error: "Forbidden" }, 403, origin);
   if (/\/incentives/.test(path)) {
     const inc = await handlePartnerIncentiveRoutes(request, env, origin, path, method, {
-      team, sess, json, sharedCustomer, sharedSubmission, readBody
+      team, sess, json, sharedCustomer, sharedSubmission, readBody, setPadUpgrade: deps && deps.setPadUpgrade
     });
     if (inc) return inc;
   }

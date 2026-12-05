@@ -1,4 +1,4 @@
-import { CASH_DISCOUNT_LABEL, cashDiscountFraction, cashDiscountPctLabel, DEPOSIT_RATE, LEGACY_DEPOSIT_RATE, quoteLines } from "./quotelines.js";
+import { CASH_DISCOUNT_LABEL, cashDiscountFraction, cashDiscountPctLabel, DEPOSIT_RATE, LEGACY_DEPOSIT_RATE, quoteLines, scopeWithPadUpgrade } from "./quotelines.js";
 /* WHAT AN INVOICE ACTUALLY CHARGES, WORKED OUT BEFORE STRIPE IS INVOLVED.
  *
  * Kept apart from the Stripe calls on purpose: this is the half that decides
@@ -1453,7 +1453,9 @@ export function concreteRow(bd, config) {
   const isPad = (config && config.foundation === 'pad') || /concrete|slab|pad/i.test(String(f.label || ''));
   return isPad ? f : null;
 }
-export function addConcreteScope(inv, bd, text, config) {
+export function addConcreteScope(inv, bd, textIn, config) {
+  /* The stock scope says a 4" slab; with the 6" pad upgrade it says 6". */
+  const text = scopeWithPadUpgrade(textIn, bd);
   const t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
   const row = concreteRow(bd, config);
   if (!inv || !t || !row || !Array.isArray(inv.lines)) return inv;
