@@ -207,7 +207,7 @@ test("quote send requires confirm, marks quoted only after a successful send, lo
   assert.equal(db.prepare("SELECT status FROM submissions WHERE id=58").get().status, "contacted");
 
   const preview = await bill(env, "POST", "/portal/partner/leads/7/quote/preview", {
-    body: { submission_id: 58 }
+    body: { submission_id: 58, closer: "kayden" }
   });
   assert.equal(preview.status, 200);
   assert.equal(preview.data.confirm_required, true);
@@ -218,7 +218,7 @@ test("quote send requires confirm, marks quoted only after a successful send, lo
   assert.doesNotMatch(preview.data.email.body, /435-277-0764/);
 
   const sentOk = await bill(env, "POST", "/portal/partner/leads/7/quote/send", {
-    body: { confirm: true, submission_id: 58 }
+    body: { confirm: true, submission_id: 58, closer: "kayden" }
   });
   assert.equal(sentOk.status, 200);
   assert.equal(sentOk.data.status, "quoted");
@@ -238,7 +238,7 @@ test("unconfigured mailer does not mark the lead quoted", async () => {
   const db = makeDb();
   const env = envOf(db);
   const r = await bill(env, "POST", "/portal/partner/leads/7/quote/send", {
-    body: { confirm: true, submission_id: 58 }
+    body: { confirm: true, submission_id: 58, closer: "kayden" }
   });
   assert.equal(r.status, 503);
   assert.equal(r.data.code, "mailer_unconfigured");
@@ -381,7 +381,7 @@ test("tokenized quote doc is share-safe: valid token loads only that order, forg
 test("partner lead page has confirm-before-send billing UI and no void/admin invoice routes", () => {
   const html = read("portal-partner-lead.html");
   assert.match(html, /id="billing-section"/);
-  assert.match(html, /Kayden, ShedPro/);
+  assert.match(html, /Who worked with this customer\?/);
   assert.match(html, /leadPath\('\/quote\/preview'\)/);
   assert.match(html, /leadPath\('\/quote\/send'\)/);
   assert.match(html, /leadPath\('\/invoices\/preview'\)/);
@@ -407,8 +407,8 @@ test("quote.html partner and tokenized views hide mailto Email quote", () => {
   assert.match(html, /\/portal\/partner\/quotes\//);
   assert.match(html, /\/portal\/quote-doc\?doc=/);
   assert.match(html, /if \(PARTNER_VIEW \|\| DOC_TOKEN\)/);
-  // admin mailto copy is unchanged
-  assert.match(html, /body\.push\('ShedPro'\);/);
+  // admin mailto copy is signed by the picked closer ("<First>, ShedPro")
+  assert.match(html, /body\.push\(signatory \|\| 'ShedPro'\);/);
 });
 
 test("worker wires invoice helpers into handlePortal without partner hitting \/admin\/*", () => {
