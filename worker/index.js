@@ -59,6 +59,7 @@ import { padUpgradeStatus, padUpgradeEntry, withPadUpgrade, refreshPadUpgrade } 
 import { scheduleSubmissionAlert } from "./submissionalert.js";
 import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView } from "./scheduling.js";
 import { ensureCrewTables, crewMap, annotateSchedule, warningsForStages, assignmentOf, isSaturdayOnlyCrew, planPartnerBuild, partnerTakenDays, openSaturdaySlots } from "./crews.js";
+import { ensureJobLineItemTables, attachLineItems, listLineItemsForSubs, parseLineItemFields, createLineItem, updateLineItem, cancelLineItem, applyLineItem, eventsForItem, totalsWith, adjustmentFromItem } from "./lineitems.js";
 
 // Every (style, width) combination the designer's DOOR_SIZES catalog offers
 // a tile for — kept in sync with that catalog by hand, same as WINDOW_CATALOG
@@ -918,6 +919,7 @@ async function handleGetCustomer(request, env, origin, id) {
     // Backfill the electrical contents for orders taken before they existed.
     if (parsed && withElecIncludes(redline)) sub.details = JSON.stringify(parsed);
   });
+  try { await attachLineItems(env, submissions, adjustmentsOf); } catch (e) {}
 
   try { await ensureNoteEditTables(env); } catch (e) {}
   const { results: notes } = await env.DB.prepare(
@@ -3149,6 +3151,10 @@ function validateAdjustments(raw) {
       if (kind === "percent" && (v > 100 || v < -100)) return { error: "percent must be between -100 and 100" };
       const rest = { kind: kind, value: Math.round(v * 100) / 100, note: note };
       if (a.source) rest.source = String(a.source).trim().slice(0, 40);
+      if (kind === "amount" && a.taxable === false) rest.taxable = false;
+      if (kind === "amount" && a.line_item_id != null && Number.isFinite(Number(a.line_item_id))) {
+        rest.line_item_id = Number(a.line_item_id);
+      }
       if (kind === "percent" && a.local_job) rest.local_job = true;
       if (kind === "percent" && a.reason) rest.reason = String(a.reason).trim().slice(0, 200);
       out.push(rest);
@@ -3562,6 +3568,96 @@ async function handleSetPadUpgrade(request, env, origin, id) {
   const r = await setPadUpgrade(env, id, body.on === true || body.on === "true" || body.on === 1, "staff");
   if (r.error) return json({ error: r.error }, r.status || 400, origin);
   return json(r, 200, origin);
+}
+
+// ---- SP-51 pending line items ----
+async function loadSubmissionForLineItem(env, id) {
+  await ensureSubmissionAdjustColumns(env);
+  return env.DB.prepare(
+    "SELECT id, customer_id, details, adjustments, price_adjustment, adjustment_note, status FROM submissions WHERE id = ?"
+  ).bind(id).first();
+}
+
+async function handleCreateLineItem(request, env, origin, id, who) {
+  await ensureJobLineItemTables(env);
+  const sub = await loadSubmissionForLineItem(env, id);
+  if (!sub) return json({ error: "Not found" }, 404, origin);
+  const body = await request.json().catch(() => ({}));
+  const fields = parseLineItemFields(body);
+  if (fields.error) return json({ error: fields.error }, 400, origin);
+  const item = await createLineItem(env, sub, fields, who);
+  let impact = null;
+  try {
+    const d = JSON.parse(sub.details) || {};
+    if (d.redline) impact = totalsWith(d.redline, adjustmentsOf(sub), [adjustmentFromItem(item)]);
+  } catch (e) {}
+  return json({ ok: true, item, impact }, 200, origin);
+}
+
+async function handleListLineItems(env, origin, id) {
+  await ensureJobLineItemTables(env);
+  const sub = await loadSubmissionForLineItem(env, id);
+  if (!sub) return json({ error: "Not found" }, 404, origin);
+  const by = await listLineItemsForSubs(env, [id]);
+  const items = (by[id] || []);
+  let impact = null;
+  try {
+    const d = JSON.parse(sub.details) || {};
+    const pending = items.filter((i) => i.status === "pending");
+    if (d.redline && pending.length) impact = totalsWith(d.redline, adjustmentsOf(sub), pending.map(adjustmentFromItem));
+  } catch (e) {}
+  return json({ ok: true, items, pending_impact: impact }, 200, origin);
+}
+
+async function handlePatchLineItem(request, env, origin, id, who) {
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const body = await request.json().catch(() => ({}));
+  const fields = parseLineItemFields({
+    description: body.description != null ? body.description : row.description,
+    amount: body.amount != null ? body.amount : row.amount,
+    taxable: body.taxable != null ? body.taxable : !!row.taxable,
+    note: body.note !== undefined ? body.note : row.note
+  });
+  if (fields.error) return json({ error: fields.error }, 400, origin);
+  const out = await updateLineItem(env, row, fields, who);
+  if (out.error) return json({ error: out.error }, out.status || 409, origin);
+  return json({ ok: true, item: out.item }, 200, origin);
+}
+
+async function handleCancelLineItem(env, origin, id, who) {
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const out = await cancelLineItem(env, row, who);
+  if (out.error) return json({ error: out.error }, out.status || 409, origin);
+  return json({ ok: true, item: out.item }, 200, origin);
+}
+
+async function handleApplyLineItem(request, env, origin, id, who) {
+  if (who && who.role === "sales") {
+    return json({ error: "Sales accounts can save a pending line item, but only an admin can apply it to the job.", code: "apply_forbidden" }, 403, origin);
+  }
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const sub = await loadSubmissionForLineItem(env, row.submission_id);
+  if (!sub) return json({ error: "Job not found" }, 404, origin);
+  const out = await applyLineItem(env, row, sub, who, {
+    adjustmentsOf, validateAdjustments, applyAdjustments,
+    compItemsFromRedline: (rl, list) => compItemsFromRedline(withIncentiveAdds(rl, list || []))
+  });
+  if (out.error) return json({ error: out.error }, out.status || 409, origin);
+  return json({ ok: true, item: out.item, adjustments: out.adjustments, effective_price: out.effective_price, totals: out.totals }, 200, origin);
+}
+
+async function handleLineItemEvents(env, origin, id) {
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT id FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const events = await eventsForItem(env, id);
+  return json({ ok: true, events }, 200, origin);
 }
 
 // POST /admin/submissions/:id/adjustments — { adjustments: [...] }
@@ -7201,6 +7297,49 @@ export default {
         const id = Number(path.slice("/admin/submissions/".length, -"/adjustment".length));
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         return await handleSetAdjustment(request, env, origin, id);
+      }
+      /* SP-51 pending line items. Apply is admin-only (handler also checks). */
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/line-items") && request.method === "GET") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/line-items".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleListLineItems(env, origin, id);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/line-items") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/line-items".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleCreateLineItem(request, env, origin, id, who);
+      }
+      if (path.startsWith("/admin/line-items/") && path.endsWith("/cancel") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length, -"/cancel".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleCancelLineItem(env, origin, id, who);
+      }
+      if (path.startsWith("/admin/line-items/") && path.endsWith("/apply") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length, -"/apply".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleApplyLineItem(request, env, origin, id, who);
+      }
+      if (path.startsWith("/admin/line-items/") && path.endsWith("/events") && request.method === "GET") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length, -"/events".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleLineItemEvents(env, origin, id);
+      }
+      if (path.startsWith("/admin/line-items/") && request.method === "PATCH") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handlePatchLineItem(request, env, origin, id, who);
       }
       if (path === "/admin/submissions/status" && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

@@ -109,7 +109,9 @@ function depositRateOf(bd) {
    "Discount (10%)" beside a +$500 figure reads as an error on the whole
    document. */
 function adjustmentLines(bd, adjustments) {
-  const want = toCents(bd.adjust);
+  /* untaxedAdjust is outside bd.adjust (the tax base) but still a named
+     line, so the invoice can list it and still add up to bd.total. */
+  const want = toCents(bd.adjust) + toCents(bd.untaxedAdjust || 0);
   const named = [];
   (adjustments || []).forEach((a) => {
     if (!a) return;
@@ -144,8 +146,10 @@ function adjustmentLines(bd, adjustments) {
   const out = [];
   const pctCents = toCents(bd.percentAdjust);
   const amtCents = toCents(bd.amountAdjust);
+  const untaxedCents = toCents(bd.untaxedAdjust || 0);
   if (pctCents) out.push({ label: pctCents < 0 ? 'Discount' : 'Adjustment', amountCents: pctCents });
   if (amtCents) out.push({ label: amtCents < 0 ? 'Discount' : 'Adjustment', amountCents: amtCents });
+  if (untaxedCents) out.push({ label: 'Additional charge (not taxed)', amountCents: untaxedCents });
   /* Any penny of difference between the two roundings belongs with the
      adjustment, not smeared onto a phase. */
   const drift = want - out.reduce((t, l) => t + l.amountCents, 0);
