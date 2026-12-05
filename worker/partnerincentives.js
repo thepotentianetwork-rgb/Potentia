@@ -19,7 +19,8 @@
  * sprinkler relocation).
  *
  * Each free item must also be under $250 on its own (freecap.js, Nando
- * 5 Dec 2026), and no approval lifts that.
+ * 5 Dec 2026). This cap is for sales reps, partners and closers only;
+ * the admin quote builder is uncapped. No approval lifts the per-item cap.
  *
  * Items cannot be added to the quote just to be comped. Prices come from
  * the quote line. Cash/check 2.9% is separate and is not counted in the caps.

@@ -1454,11 +1454,6 @@ function planAdjustmentCopy(source, current, compItems) {
   });
   return { apply: apply, skipped: skipped, next: cur.concat(apply).slice(0, 20) };
 }
-/* Free items must be under $250 each (Nando, 5 Dec 2026). The worker enforces
-   it too; this just says so before the click. */
-var FREE_ITEM_CAP = 250;
-var FREE_ITEM_MSG = 'Free items must be under $250.';
-function overFreeCap(price) { return Math.round((Number(price) || 0) * 100) >= FREE_ITEM_CAP * 100; }
 function adjPlainText(a) {
   var t = a.kind === 'comp' ? 'Free: ' + a.item
     : a.kind === 'upgrade' ? 'Upgrade: ' + (a.label || '6\" concrete pad upgrade') + ' +$' + fmtN(a.amount)
@@ -1765,10 +1760,10 @@ function salesIncentiveControls(s, data) {
     cb.type = 'checkbox'; cb.dataset.key = c.key; cb.dataset.item = c.item || c.label || c.key;
     lab.appendChild(cb);
     lab.appendChild(document.createTextNode((c.label || c.item) + ' — $' + Math.round(c.amount || c.unit || 0) + ' already on this quote'));
-    if (c.over_cap || overFreeCap(c.amount || c.unit)) {
+    if (c.over_cap || (Math.round((Number(c.amount || c.unit) || 0) * 100) >= 25000)) {
       cb.disabled = true;
       lab.style.opacity = '0.6';
-      lab.appendChild(document.createTextNode(' \u2014 ' + FREE_ITEM_MSG));
+      lab.appendChild(document.createTextNode(' \u2014 Free items must be under $250.'));
     }
     freeBox.appendChild(lab);
   });
@@ -2249,10 +2244,7 @@ function renderAdjustBlock(card, s, details) {
   var hint = document.createElement('p');
   hint.className = 'adj-dir-hint';
 
-  /* The free-item rule, said in the form itself (amber) rather than a pop-up. */
-  function capNote(msg) { hint.textContent = msg; hint.style.color = '#f5a524'; }
   function syncKind() {
-    hint.style.color = '';
     var k = kindSel.value, isComp = (k === 'comp'), isTravel = (k === 'travel'), isOvr = (k === 'override');
     itemSel.style.display = (isComp || isOvr) ? '' : 'none';
     dirSel.style.display = (isComp || isTravel || isOvr) ? 'none' : '';
@@ -2292,21 +2284,7 @@ function renderAdjustBlock(card, s, details) {
       syncTravelCalc();
       return;
     }
-    /* Include free: a line worth $250 or more can't be given away, so it is
-       greyed out in the picker (and in Include free only). */
-    Array.prototype.forEach.call(itemSel.options, function (o) {
-      var p = compPrices[o.value];
-      var over = isComp && o.value && overFreeCap(p);
-      o.disabled = !!over;
-      var base = o.getAttribute('data-label') || o.textContent;
-      o.setAttribute('data-label', base);
-      o.textContent = over ? base + ' \u2014 can\u2019t be free (' + FREE_ITEM_MSG + ')' : base;
-    });
-    if (isComp && itemSel.selectedOptions && itemSel.selectedOptions[0] && itemSel.selectedOptions[0].disabled) {
-      var firstOk = Array.prototype.filter.call(itemSel.options, function (o) { return !o.disabled && o.value; })[0];
-      if (firstOk) itemSel.value = firstOk.value;
-    }
-    hint.textContent = isComp ? FREE_ITEM_MSG + ' Lines at $250 or more can\u2019t be included free.'
+    hint.textContent = isComp ? ''
       : (dirSel.value === 'up'
           ? 'Raises the price. The customer sees this line and your reason for it.'
           : 'Lowers the price.');
@@ -2329,7 +2307,6 @@ function renderAdjustBlock(card, s, details) {
         alert('That line is already included free.');
         return;
       }
-      if (overFreeCap(compPrices[itemSel.value])) { capNote(FREE_ITEM_MSG + ' \u201c' + itemSel.value + '\u201d is $' + fmtN(compPrices[itemSel.value]) + '.'); return; }
       entry = { kind: 'comp', item: itemSel.value };
     } else if (k === 'override') {
       if (!itemSel.value) { alert('This quote has no lines to re-price.'); return; }
@@ -2338,7 +2315,6 @@ function renderAdjustBlock(card, s, details) {
       if (list.some(function (a) { return a.kind === 'comp' && a.item === itemSel.value; })) {
         alert('That line is included free. Remove that first to re-price it.'); return;
       }
-      if (na < 1 && overFreeCap(compPrices[itemSel.value])) { capNote(FREE_ITEM_MSG + ' \u201c' + itemSel.value + '\u201d can\u2019t be priced at $0.'); return; }
       entry = { kind: 'override', item: itemSel.value, amount: na, note: noteIn.value };
       if (nameIn.value.trim() && nameIn.value.trim() !== itemSel.value) entry.label = nameIn.value.trim();
       list = list.filter(function (a) { return !(a.kind === 'override' && a.item === itemSel.value); });
@@ -2363,7 +2339,6 @@ function renderAdjustBlock(card, s, details) {
         noteIn.focus();
         return;
       }
-      if (k === 'percent' && !up && Math.abs(v) >= 100) { capNote(FREE_ITEM_MSG + ' A 100% discount is not allowed.'); return; }
       entry = { kind: k, value: up ? Math.abs(v) : -Math.abs(v), note: noteIn.value };
     }
     saveAdjustments(s.id, list.concat([entry]));

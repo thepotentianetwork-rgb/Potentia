@@ -1,9 +1,6 @@
 // Free-item cap (Nando, 5 Dec 2026): each free item must be under $250.
-// Covers the pure rule (freecap.js) and every worker path that can give
-// something away: the admin quote builder (/admin/submissions/:id/adjustments),
-// the partner / sales incentive routes (preview, apply, request, approve), and
-// the "copy from the last quote" path (same endpoint). Existing quotes are not
-// changed retroactively.
+// This cap is for sales reps, partners and closers only. The admin quote
+// builder is uncapped (Nando can include any line free).
 // Run: node --experimental-sqlite worker/freecap.test.mjs
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
@@ -40,10 +37,6 @@ check("comp at $250 flagged", freeCapViolations([{kind:"comp",item:"Edge"}], ite
 check("comp just under ok", freeCapViolations([{kind:"comp",item:"Just under"}], items, []).length===0);
 check("each item counts alone, not as a total: two under-cap items ok",
   freeCapViolations([{kind:"comp",item:"Skylight"},{kind:"comp",item:"Just under"}], items, []).length===0);
-check("override to $0 on a $600 line flagged", freeCapViolations([{kind:"override",item:"Cupola",amount:0}], items, []).length===1);
-check("override to $0.50 on a $600 line flagged", freeCapViolations([{kind:"override",item:"Cupola",amount:0.5}], items, []).length===1);
-check("override to $400 on a $600 line is a discount, not free", freeCapViolations([{kind:"override",item:"Cupola",amount:400}], items, []).length===0);
-check("override to $0 on a $184 line ok", freeCapViolations([{kind:"override",item:"Skylight",amount:0}], items, []).length===0);
 check("100% off flagged", freeCapViolations([{kind:"percent",value:-100}], items, []).length===1);
 check("99% off is not this rule", freeCapViolations([{kind:"percent",value:-99}], items, []).length===0);
 check("added free item at $300 flagged", freeCapViolations([{kind:"comp",item:"Awning",add:true,amount:300}], items, []).length===1);
@@ -53,7 +46,7 @@ check("...but a second big one is not", freeCapViolations([{kind:"comp",item:"Cu
 const e=freeCapError([{kind:"comp",item:"Cupola"}], items, []);
 check("error text leads with the rule and names the item", /^Free items must be under \$250\./.test(e.error) && /Cupola/.test(e.error) && e.code==="free_item_cap", e);
 
-console.log("\n-- admin quote builder (worker) --");
+console.log("\n-- admin quote builder is uncapped --");
 const db = new DatabaseSync(":memory:");
 db.exec(fs.readFileSync(path.join(here,"schema.sql"),"utf8"));
 const env = { DB: makeD1(db), CRM_DB: makeD1(new DatabaseSync(":memory:")),
@@ -81,48 +74,20 @@ const tok=(await call("POST","/admin/login",{password:"pw"})).data.token;
 const set = adj => call("POST","/admin/submissions/1/adjustments",{adjustments:adj},tok);
 const stored = () => JSON.parse(db.prepare("SELECT adjustments FROM submissions WHERE id=1").get().adjustments||"[]");
 let r;
-r = await set([{kind:"comp",item:"Skylight"}]);
-check("$184 comp saved", r.status===200 && stored().length===1, r);
-r = await set([{kind:"comp",item:"Ramp"}]);
-check("$249 comp saved", r.status===200, r);
-r = await set([{kind:"comp",item:"Awning"}]);
-check("$250 comp refused with the message", r.status===400 && r.data.error.startsWith(FREE_ITEM_MESSAGE) && r.data.code==="free_item_cap", r);
-check("...and nothing was stored", stored().length===1 && stored()[0].item==="Ramp", stored());
 r = await set([{kind:"comp",item:"Cupola (Black Roof)"}]);
-check("$600 comp refused", r.status===400 && /Cupola/.test(r.data.error), r);
-r = await set([{kind:"comp",item:"Exterior Paint"},{kind:"comp",item:"Skylight"}]);
-check("a list with one big comp is refused whole", r.status===400, r);
+check("admin can comp a $600 cupola", r.status===200 && r.data.effective_price===19400, r);
+r = await set([{kind:"comp",item:"Exterior Paint"}]);
+check("admin can comp $900 paint", r.status===200 && r.data.effective_price===19100, r);
+r = await set([{kind:"comp",item:"Awning"}]);
+check("admin can comp a line at exactly $250", r.status===200, r);
 r = await set([{kind:"override",item:"Core Electrical",amount:0}]);
-check("re-pricing a $2,300 line to $0 refused", r.status===400 && r.data.code==="free_item_cap", r);
-r = await set([{kind:"override",item:"Core Electrical",amount:2000}]);
-check("re-pricing it to $2,000 still works", r.status===200, r);
-r = await set([{kind:"override",item:"Skylight",amount:0}]);
-check("a $184 line may go to $0", r.status===200, r);
+check("admin can re-price a $2,300 line to $0", r.status===200, r);
 r = await set([{kind:"percent",value:-100}]);
-check("100% off refused", r.status===400 && r.data.code==="free_item_cap", r);
-r = await set([{kind:"percent",value:-10}]);
-check("10% off still fine", r.status===200, r);
-r = await set([{kind:"amount",value:-20000,note:"all of it"}]);
-check("a flat amount that zeroes the quote refused", r.status===400 && r.data.code==="free_item_cap", r);
-r = await set([{kind:"amount",value:-1500,note:"goodwill"}]);
-check("a normal flat discount still fine", r.status===200, r);
-r = await set([{kind:"comp",item:"Extra Gable/Wall Vent 16x8 \u00d78 (2 included)"}]);
-check("a $288 pile of EXTRA vents counts as a giveaway (refused)", r.status===400, r);
-r = await set([{kind:"comp",item:"Gable/Wall Vent \u00d72"}]);
-check("a $60 vent line may be comped", r.status===200, r);
+check("admin can take 100% off", r.status===200 && r.data.effective_price===0, r);
 r = await set([]);
-check("the 2 included vents are not a comp: nothing to block when clearing", r.status===200, r);
+check("admin can clear the list", r.status===200, r);
 
-console.log("\n-- an existing big free item is not touched retroactively --");
-db.prepare("UPDATE submissions SET adjustments=? WHERE id=1").run(JSON.stringify([{kind:"comp",item:"Exterior Paint"}]));
-r = await set([{kind:"comp",item:"Exterior Paint"},{kind:"percent",value:-5}]);
-check("keeping the old $900 free paint while adding 5% is allowed", r.status===200, r);
-r = await set([{kind:"comp",item:"Exterior Paint"},{kind:"comp",item:"Cupola (Black Roof)"}]);
-check("adding a second big free item is refused", r.status===400, r);
-check("reading the quote still works", (await call("GET","/admin/customers/1",null,tok)).status===200);
-
-console.log("\n-- partner / sales incentive routes --");
-db.prepare("UPDATE submissions SET adjustments=NULL WHERE id=1").run();
+console.log("\n-- partner / sales incentive routes stay capped --");
 const owner = { admin:true, name:"Fernando", role:"admin" };
 const json = (data,status=200) => { const b=JSON.stringify(data); return { status, async json(){ return JSON.parse(b); }, clone(){ return json(data,status); } }; };
 async function inc(method, p, body){
@@ -142,10 +107,10 @@ for (const mode of ["preview","apply","request"]) {
 }
 r = await inc("POST","/admin/customers/1/incentives/apply",{submission_id:1,scope:"percent",percent:100});
 d = await r.json();
-check("100% partner discount refused", r.status===400 && d.code==="free_item_cap", d);
+check("100% partner/sales discount refused", r.status===400 && d.code==="free_item_cap", d);
 r = await inc("POST","/admin/customers/1/incentives/apply",{submission_id:1,scope:"free",free:[{item:"Skylight"}]});
 check("$184 skylight can still be applied", r.status===200, await r.json().catch(()=>null));
-check("nothing >= $250 got stored", stored().every(a=>a.item!=="Cupola (Black Roof)"), stored());
+check("nothing >= $250 got stored via incentives", stored().every(a=>a.item!=="Cupola (Black Roof)"), stored());
 
 console.log("\n-- a pending request can't be approved around the rule --");
 db.prepare("UPDATE submissions SET adjustments=NULL WHERE id=1").run();
@@ -155,12 +120,12 @@ db.prepare("INSERT INTO partner_incentive_requests (created_at,customer_id,submi
 const rid = db.prepare("SELECT id FROM partner_incentive_requests ORDER BY id DESC LIMIT 1").get().id;
 r = await inc("POST","/admin/incentive-requests/"+rid+"/approve",{});
 d = await r.json();
-check("approval of a $600 free item is refused", r.status>=400 && /under \$250/.test(d.error||""), {s:r.status,d});
+check("approval of a $600 free item is refused (same request-time check)", r.status>=400 && /under \$250/.test(d.error||""), {s:r.status,d});
 check("...and the quote is unchanged", stored().length===0, stored());
 
 console.log("\n-- the single-file bundle still builds with the new module --");
-let src=""; try { src = assemble(); } catch(e) { src = ""; console.log(String(e)); }
-check("bundle contains freecap and parses", /underFreeCap/.test(src) && (()=>{ try { new Function("return 0"); return true; } catch(e){ return false; } })());
+let src=""; try { src = assemble(); } catch(err) { src = ""; console.log(String(err)); }
+check("bundle contains freecap and builds", /underFreeCap/.test(src) && src.length>1000, src && src.length);
 
 console.log(fails? "\n"+fails+" FAILED" : "\nAll checks passed.");
 process.exit(fails?1:0);

@@ -1,7 +1,7 @@
-/* Free items must be under $250 each: what the admin quote builder and the
- * partner portal show. The admin page talks to the REAL worker over an
- * in-memory database; the partner page is served canned responses built from
- * the real incentive engine (quoteItemsForIncentives, caps).
+/* Free items must be under $250 each — sales reps, partners and closers only.
+ * The admin quote builder is uncapped and looks like main: every line can be
+ * included free, with no greying and no cap message.
+ * The partner page is served canned responses built from quoteItemsForIncentives.
  *
  * Run: node --test tests/free-cap-ui.test.mjs
  * SHOTS_DIR=/some/dir saves screenshots. Browser cases need Chrome; they skip
@@ -102,7 +102,7 @@ async function proxyToWorker(page, env) {
 const shot = async (page, name, opts) => { if (SHOTS) await page.screenshot(Object.assign({ path: path.join(SHOTS, name + ".png") }, opts || {})); };
 
 for (const [label, viewport, tag] of [["390px phone", { width: 390, height: 844 }, "390"], ["desktop", { width: 1280, height: 900 }, "desktop"]]) {
-  test("admin quote builder: lines of $250+ are greyed out under Include free, with the message; forcing one through is refused (" + label + ")", { timeout: 90000 }, async (t) => {
+  test("admin quote builder is unchanged: every line can be included free, including $250+ items (" + label + ")", { timeout: 90000 }, async (t) => {
     const o = await open(t, viewport); if (!o) return;
     try {
       const { env, tok } = await boot();
@@ -115,36 +115,24 @@ for (const [label, viewport, tag] of [["390px phone", { width: 390, height: 844 
       const form = o.page.locator(".adj-form").first();
       await form.waitFor({ state: "visible", timeout: 20000 });
       const opts = await form.locator(".adj-item-sel option").evaluateAll((os) => os.map((o) => ({ v: o.value, t: o.textContent, d: o.disabled })));
-      const big = opts.filter((x) => x.d);
-      const small = opts.filter((x) => !x.d);
-      assert.ok(big.length >= 1, "some line is $250 or more: " + JSON.stringify(opts));
-      assert.ok(small.length >= 1, "and some lines are still free-able: " + JSON.stringify(opts));
-      big.forEach((x) => assert.match(x.t, /Free items must be under \$250\./));
-      assert.match(await form.locator(".adj-dir-hint").innerText(), /Free items must be under \$250\./);
-      await form.scrollIntoViewIfNeeded();
-      await shot(o.page, "admin-" + tag + "-blocked-option");
-      /* Force a $250+ line through anyway (a stale page, a hand-edited form):
-         the form says so in amber, and so does the worker. */
-      await form.locator(".adj-item-sel").evaluate((sel, v) => { Array.from(sel.options).forEach((o) => { o.disabled = false; }); sel.value = v; }, big[0].v);
-      await form.locator("button[type=submit]").click();
+      assert.ok(opts.length >= 2, JSON.stringify(opts));
+      assert.ok(opts.every((x) => !x.d), "no line is greyed out: " + JSON.stringify(opts));
+      assert.ok(opts.some((x) => /Exterior Paint|Essential Electrical|Concrete Pad/.test(x.t)), JSON.stringify(opts));
+      assert.ok(opts.every((x) => !/under \$250|can.t be free/.test(x.t)), JSON.stringify(opts));
       const hint = await form.locator(".adj-dir-hint").innerText();
-      assert.match(hint, /^Free items must be under \$250\. .+ is \$/);
-      await form.locator(".adj-item-sel").evaluate((sel) => { Array.from(sel.options).forEach((o) => { if (o.getAttribute("data-label") && /can.t be free/.test(o.textContent)) o.disabled = true; }); sel.size = sel.options.length; });
-      await shot(o.page, "admin-" + tag + "-blocked-message");
+      assert.doesNotMatch(hint, /under \$250/);
+      /* Open the picker so the screenshot shows every line is selectable. */
+      await form.locator(".adj-item-sel").evaluate((sel) => { sel.size = Math.min(sel.options.length, 8); });
+      await form.scrollIntoViewIfNeeded();
+      await shot(o.page, "admin-" + tag + "-uncapped");
+      const paint = opts.find((x) => /Exterior Paint/.test(x.t)) || opts.find((x) => /Electrical|Concrete Pad/.test(x.t));
       await form.locator(".adj-item-sel").evaluate((sel) => { sel.size = 1; });
-      const r = await o.page.evaluate(async ({ item, tk }) => {
-        const res = await fetch("https://potentia-assistant.thepotentianetwork.workers.dev/admin/submissions/1/adjustments", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tk }, body: JSON.stringify({ adjustments: [{ kind: "comp", item }] }) });
-        return { status: res.status, data: await res.json() };
-      }, { item: big[0].v, tk: tok });
-      assert.equal(r.status, 400);
-      assert.match(r.data.error, /^Free items must be under \$250\./);
-      assert.equal(r.data.code, "free_item_cap");
-      /* a line under $250 still saves */
-      await form.locator(".adj-item-sel").selectOption(small[0].v);
+      await form.locator(".adj-item-sel").selectOption(paint.v);
       await form.locator("button[type=submit]").click();
       await o.page.locator(".adj-kind.adj-comp").first().waitFor({ state: "visible", timeout: 20000 });
+      assert.match(await o.page.locator(".adj-item").first().innerText(), new RegExp(paint.v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
       await o.page.locator(".adj-item").first().scrollIntoViewIfNeeded();
-      await shot(o.page, "admin-" + tag + "-small-saved");
+      await shot(o.page, "admin-" + tag + "-big-saved");
     } finally { await o.close(); }
   });
 
