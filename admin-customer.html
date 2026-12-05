@@ -424,6 +424,7 @@ select:focus{border-color:var(--sp-blue)}
 #sched-top .st.done{opacity:.55}#sched-top .warn{color:#ff8a72;margin-top:8px;font-size:13px}
 </style>
 <link rel="stylesheet" href="customer-header-badges.css">
+<link rel="stylesheet" href="customer-sections.css">
 </head>
 <body>
 
@@ -441,6 +442,7 @@ select:focus{border-color:var(--sp-blue)}
 </header>
 
 <main>
+  <section class="cust-panel" id="customer-panel">
   <p class="sec-label">Customer</p>
   <div class="cust-title">
     <h2 id="customer-name">Loading…</h2>
@@ -466,6 +468,7 @@ select:focus{border-color:var(--sp-blue)}
     <h2>Customer Notes</h2>
     <div id="customer-notes-list"><p class="empty">Loading…</p></div>
   </section>
+  </section><!-- /customer-panel -->
 
   <section id="notes-section">
     <p class="sec-label">Our team</p>
@@ -525,7 +528,7 @@ select:focus{border-color:var(--sp-blue)}
     <div id="calls-list"><p class="empty">Loading…</p></div>
   </section>
 
-  <section>
+  <section class="bill-panel">
     <p class="sec-label">Billing</p>
     <h2>Payments</h2>
     <form class="payment-form" id="payment-form">
@@ -4196,7 +4199,13 @@ function renderOrders(submissions, installs) {
     // not exist". A one-line note on the orders that are nearly there says
     // where they went. Not shown on lost or superseded orders: nothing is
     // waiting on those.
+    /* Layout bands: the build, then promos & adjustments, then billing. Each
+       band is just a heading inserted before the first block that band adds. */
+    ordBand(card, 'Build', 'build', 0);
+    var _n = card.children.length;
     renderAdjustBlock(card, s, details);
+    ordBand(card, 'Promos & adjustments', 'promo', _n);
+    _n = card.children.length;
     renderLineItemBlock(card, s, details);
     renderConcreteScopeBlock(card, s, details);
     /* Invoicing needs a priced build — a consult request has nothing to bill —
@@ -4206,6 +4215,8 @@ function renderOrders(submissions, installs) {
     if (details.quotedPrice != null && s.status !== 'lost' && s.status !== 'superseded') {
       renderInvoiceBlock(card, s, details);
     }
+    ordBand(card, 'Billing & payment', 'bill', _n);
+    _n = card.children.length;
     /* An order that stops being won keeps its install rows. Hiding the block
        on anything but a won order left those bookings invisible AND
        undeletable — the only way to clear one was to mark the order won
@@ -4228,9 +4239,21 @@ function renderOrders(submissions, installs) {
       hint.textContent = 'Mark this order won to schedule the install.';
       card.appendChild(hint);
     }
+    ordBand(card, 'Install', 'install', _n);
     wrap.appendChild(card);
   });
   placeFocusBuilds(submissions);
+}
+
+/* Insert a band heading before child #idx of an order card, only when that
+   band actually added something. Pure presentation. */
+function ordBand(card, text, kind, idx) {
+  var before = card.children[idx];
+  if (!before) return;
+  var h = document.createElement('div');
+  h.className = 'ord-band ord-band-' + kind;
+  h.textContent = text;
+  card.insertBefore(h, before);
 }
 
 /* SHOP VIEW (13 Oct 2026). Every estimate is laid side by side in one
