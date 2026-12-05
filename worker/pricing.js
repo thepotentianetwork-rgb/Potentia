@@ -156,6 +156,8 @@ export function setConfig(cfg){
   if(cfg.addons!=null) ADDONS=cfg.addons;
   doorsData   = Array.isArray(cfg.doors)   ? cfg.doors   : [];
   windowsData = Array.isArray(cfg.windows) ? cfg.windows : [];
+  normalizeDroppedGridTypes(windowsData);
+  migrateLegacyGridAddon(ADDONS, windowsData);
   ventsData   = Array.isArray(cfg.vents)   ? cfg.vents   : [];
   shelvesData = Array.isArray(cfg.shelves) ? cfg.shelves : [];
   SPRINKLERS  = sprinklerFeet(cfg.sprinklers);
@@ -596,15 +598,11 @@ export let SELL = {
     "4peak":        {}   // 4 Peak — cross gable on both side walls
   },
 
-  /* ── GRIDS ADD-ON (Nando, 2 Nov 2026) ──
-     Muntin/grille grids at 12in on centre on EVERY door and window, billed at
-     pct% of each opening's own price. A shop-built shed door's SELL.doors
-     figure is an upcharge over the included 5' Double (which is $0), so for
-     those the door's price is shopDoorBase + its upcharge — otherwise grids
-     on the standard door would be free. shopDoorBase ~= the included 5'
-     Double's shop material (~$98) at the 42% target margin. Only glazed doors
-     get grids (solid doors and roll-ups: none, no charge); Price-TBD and no-grid windows (72x48 slider, 24x80
-     sidelight) are skipped too. Admin -> Pricing can override (group 'grids'). */
+  /* ── GRID WINDOW UPLIFT (was the Grids add-on, Nando 2 Nov 2026) ──
+     pct% is now added to the matching base window price for each Grid
+     window type (seedGridWindowPrices). The global add-on line is gone.
+     shopDoorBase is unused (grid doors stay as their own door types).
+     Admin -> Pricing can still override (group 'grids'). */
   grids: { pct: 30, shopDoorBase: 170 },
 
   /* ── PRICES THAT USED TO BE CODE CONSTANTS (23 Nov 2026) ──
@@ -766,6 +764,19 @@ export let SELL = {
     "Brown Transom 3x10": 80, "Brown Transom 5x10": 120,
     "Black Transom 3x10": 105, "Black Transom 5x10": 140,
     "24x48 Insulated": 45, "Transom 87x10": 200,
+    /* VERTICAL TRANSOMS (fixed, double-pane PVC; Nando, 4 Dec 2026): supplier
+       retail x 1.50, nearest $5 - the same rule as the 72x48 and sidelight.
+       Shed Windows and More (shop.shedwindowsandmore.com), prices seen 4 Dec
+       2026: 12x24 White HT1224TLEC $134.95, Black HT1224TLEC-BLK $90.00;
+       12x30 White HT1230TLEC $139.95, Black $142.20. No 14x36 is sold, so
+       14x36 is priced from the nearest larger unit, 16x36: White $179.95,
+       Black $120.60. */
+    /* Black 12x24 and 14x36 are set to the white price (Nando, 4 Dec 2026):
+       the supplier's lower black prices are "Coming Soon" listings that look
+       like placeholders, and black shouldn't sell for less than white. */
+    "White Transom 12x24": 200, "Black Transom 12x24": 200,
+    "White Transom 12x30": 210, "Black Transom 12x30": 215,
+    "White Transom 14x36": 270, "Black Transom 14x36": 270,
 
     /* PREMIUM \u2014 ShedPro's own numbers, replacing the placeholders these
        shipped with. Same four sizes for both products, so the two ladders read
@@ -1318,8 +1329,8 @@ export const WINDOW_CATALOG = [
      them keeps rendering fine (a placed window's own w/h are copied in at
      placement time, not re-read from this array), this just stops
      offering the colorless version for NEW placements. Neither the old
-     nor the new keys have a SELL.windows price yet — nobody's supplied
-     one — so both quote as flagged/unpriced rather than guessing. */
+     The colored keys are now priced in SELL.windows (supplier cost x 1.50,
+     4 Dec 2026); the old bare keys stay unpriced. */
   {grp:"Transom", key:"White Transom 12x24", label:"Vertical Transom 12x24 · White", w:12,h:24},
   {grp:"Transom", key:"Black Transom 12x24", label:"Vertical Transom 12x24 · Black", w:12,h:24},
   {grp:"Transom", key:"White Transom 12x30", label:"Vertical Transom 12x30 · White", w:12,h:30},
@@ -1350,6 +1361,26 @@ export const WINDOW_CATALOG = [
   {grp:"Black Aluminum", key:"Black Aluminum 12x12", w:12,h:12},
   {grp:"Black Aluminum", key:"Black Aluminum 18x27", w:18,h:27},
   {grp:"Black Aluminum", key:"Black Aluminum 24x36", w:24,h:36},
+  /* GRID WINDOWS (SP-45): own catalog group. Aluminum grid = stock.
+     Gridded vinyl is a custom order (leadTime: 'custom-2-3wk').
+     Prices are the matching base window + SELL.grids.pct (30%).
+     No grid versions of the 72x48 slider, the sidelight, or the 12x12
+     aluminum (standard grid spacing is 12in, so a 12x12 pane gets no
+     muntins). Plain 12x12 aluminum stays in the regular catalog. */
+  {grp:"Grid Windows", key:"White Aluminum Grid 18x27", label:"White Aluminum 18x27 \u00b7 Grid", w:18,h:27},
+  {grp:"Grid Windows", key:"White Aluminum Grid 24x36", label:"White Aluminum 24x36 \u00b7 Grid", w:24,h:36},
+  {grp:"Grid Windows", key:"Brown Aluminum Grid 18x27", label:"Brown Aluminum 18x27 \u00b7 Grid", w:18,h:27},
+  {grp:"Grid Windows", key:"Brown Aluminum Grid 24x36", label:"Brown Aluminum 24x36 \u00b7 Grid", w:24,h:36},
+  {grp:"Grid Windows", key:"Black Aluminum Grid 18x27", label:"Black Aluminum 18x27 \u00b7 Grid", w:18,h:27},
+  {grp:"Grid Windows", key:"Black Aluminum Grid 24x36", label:"Black Aluminum 24x36 \u00b7 Grid", w:24,h:36},
+  {grp:"Grid Windows", key:"White Vinyl Grid 18x24", label:"White Vinyl 18x24 \u00b7 Grid", w:18,h:24, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"White Vinyl Grid 24x30", label:"White Vinyl 24x30 \u00b7 Grid", w:24,h:30, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"White Vinyl Grid 36x24", label:"White Vinyl 36x24 \u00b7 Grid", w:36,h:24, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"White Vinyl Grid 36x36", label:"White Vinyl 36x36 \u00b7 Grid", w:36,h:36, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"Black Vinyl Grid 18x24", label:"Black Vinyl 18x24 \u00b7 Grid", w:18,h:24, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"Black Vinyl Grid 24x36", label:"Black Vinyl 24x36 \u00b7 Grid", w:24,h:36, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"Black Vinyl Grid 36x24", label:"Black Vinyl 36x24 \u00b7 Grid", w:36,h:24, leadTime:"custom-2-3wk"},
+  {grp:"Grid Windows", key:"Black Vinyl Grid 36x36", label:"Black Vinyl 36x36 \u00b7 Grid", w:36,h:36, leadTime:"custom-2-3wk"},
   {grp:"Transom", key:"White Transom 3x10", label:"Horizontal Transom 36x10 \u00b7 White", w:36,h:10},
   {grp:"Transom", key:"White Transom 5x10", label:"Horizontal Transom 60x10 \u00b7 White", w:60,h:10},
   {grp:"Transom", key:"Brown Transom 3x10", label:"Horizontal Transom 36x10 \u00b7 Brown", w:36,h:10},
@@ -1390,6 +1421,93 @@ function windowCatEntry(key){
   for(var i=0;i<WINDOW_CATALOG.length;i++) if(WINDOW_CATALOG[i].key===key) return WINDOW_CATALOG[i];
   return null;
 }
+/* Reusable per-item lead-time flags. Catalog entries set leadTime to one
+   of these ids; quote text is what the quote line / PDF carries. The
+   standard door/window list work will reuse this table. Keep in sync
+   with designer-app.js LEAD_TIMES. */
+export const LEAD_TIMES = {
+  'custom-2-3wk': {id:'custom-2-3wk', short:'2-3 week delivery', quote:'Custom order, 2-3 week delivery'}
+};
+export function leadTimeOf(entryOrKey){
+  var e = entryOrKey;
+  if(typeof e === 'string') e = windowCatEntry(e);
+  if(e && e.type && !e.leadTime) e = windowCatEntry(e.type);
+  var id = e && e.leadTime;
+  return (id && LEAD_TIMES[id]) || null;
+}
+export function leadTimeNote(entryOrKey){
+  var lt = leadTimeOf(entryOrKey);
+  return lt ? lt.quote : null;
+}
+export function isGridWindowType(type){
+  return /\bGrid\b/.test(String(type||''));
+}
+export function baseTypeFromGrid(type){
+  return String(type||'').replace(/^((White|Black|Brown)\s+(Vinyl|Aluminum))\s+Grid\s+/, '$1 ');
+}
+export function gridTypeForLegacyAddon(type){
+  var t=String(type||'');
+  if(isGridWindowType(t)) return t;
+  if(!/^(White|Black|Brown)\s+Aluminum\s+\d+\s*x\s*\d+$/.test(t)) return null;
+  var key=t.replace(/^(White|Black|Brown)\s+Aluminum\s+/, '$1 Aluminum Grid ');
+  /* 12x12 has no Grid catalog entry (12in spacing does not fit). */
+  return windowCatEntry(key) ? key : null;
+}
+/* A preview-era "Aluminum Grid 12x12" is not a real product anymore. */
+export function normalizeDroppedGridTypes(windows){
+  (windows||[]).forEach(function(wd){
+    if(!wd) return;
+    var t=String(wd.type||'');
+    var m=/^(White|Black|Brown)\s+Aluminum Grid 12x12$/.exec(t);
+    if(!m) return;
+    wd.type=m[1]+' Aluminum 12x12';
+    wd.w=12; wd.h=12;
+    if('grids' in wd) delete wd.grids;
+  });
+}
+/* Old saved designs / share codes / quotes with addons.grids=true: map
+   plain aluminum windows to their Grid equivalents; vinyl and everything
+   else just lose the add-on. A 12x12 aluminum stays plain (no grid, no
+   uplift). Mutates windows and addons in place. */
+export function migrateLegacyGridAddon(addons, windows){
+  normalizeDroppedGridTypes(windows);
+  if(!addons || !addons.grids) return false;
+  (windows||[]).forEach(function(wd){
+    if(!wd) return;
+    var next=gridTypeForLegacyAddon(wd.type);
+    if(next){
+      wd.type=next;
+      var e=windowCatEntry(next);
+      if(e){ wd.w=e.w; wd.h=e.h; }
+    }
+    if('grids' in wd) delete wd.grids;
+  });
+  addons.grids=false;
+  return true;
+}
+/* Seed SELL.windows for every Grid catalog key as base + grids.pct, unless a
+   price is already present (an admin override, or a later explicit entry). */
+/* Grid keys this function filled in (rather than an admin or the sheet
+   pricing them directly). They are DERIVED, so they are re-derived every
+   time: an admin override of "White Aluminum 24x36" applied after the first
+   seeding must move "White Aluminum Grid 24x36" with it, or a grid window
+   quotes off the stale shipped base and an old addons.grids design no longer
+   totals the same after migration. */
+var _gridSeeded = {};
+export function seedGridWindowPrices(windows, explicit){
+  var w = windows || (SELL && SELL.windows) || {};
+  var pct = (SELL.grids && +SELL.grids.pct>=0) ? +SELL.grids.pct : 30;
+  if(explicit) Object.keys(explicit).forEach(function(k){ if(/\bGrid\b/.test(k)) delete _gridSeeded[k]; });
+  Object.keys(w).forEach(function(k){
+    if(/\bGrid\b/.test(k)) return;
+    if(!/^(White|Black|Brown) (Vinyl|Aluminum) /.test(k)) return;
+    if(/(72x48|Sidelight)/.test(k)) return;
+    var g=k.replace(/^(White|Black|Brown)\s+(Vinyl|Aluminum)\s+/, '$1 $2 Grid ');
+    if(!windowCatEntry(g)) return;
+    if((w[g]==null || _gridSeeded[g]) && w[k]!=null){ w[g]=Math.round(w[k]*(100+pct)/100); _gridSeeded[g]=true; }
+  });
+  return w;
+}
 /* What the CUSTOMER reads on a window line.
 
    The catalog key is "<Colour> <Material> <WxH>" — "Black Vinyl 36x36" — and
@@ -1411,6 +1529,9 @@ function windowCatEntry(key){
    line the customer reads is built from these two numbers rather than from
    that key, and it comes out 16x8 like everything else. */
 export const VENT_SIZE_IN = { w: 16, h: 8 };
+/* Gable vents that come with every standard build and are not charged
+   (the stock build and every starter carry two: front + back gable). */
+export const VENTS_INCLUDED = 2;
 
 export function windowDisplayName(key){
   var k = String(key || '').trim();
@@ -1544,6 +1665,9 @@ export function sidingDisplayName(id){
 }
 
 // ── MARGIN / JOB-COST DEFAULTS (from the editable COST block) ────────────
+/* Fill in Grid window prices (base + grids.pct) for any key not already set. */
+seedGridWindowPrices(SELL.windows);
+
 export let DEFAULTS = {
   marginTarget: COST.marginTarget,
   milesOneWay:  COST.milesOneWay,
@@ -1836,7 +1960,10 @@ export function computePricing(cfgIn, opts){
       if(p>0){
         windowSell += p;
         var wlab = (SUP_ON && wd.type && supplierWindowLabel(wd.type, wd.w, wd.h)) || windowDisplayName(wd.type);
-        windowSellLines.push({label:wlab, price:p, est:!priced});
+        var _lt = leadTimeNote(wd.type || wd);
+        var _wline={label:wlab, price:p, est:!priced};
+        if(_lt){ _wline.note=_lt; _wline.leadTime=(leadTimeOf(wd.type)||{}).id; }
+        windowSellLines.push(_wline);
         if(!priced) unpriced.push((wd.type?wlab:'Untyped window')+' — no workbook price, estimated by area');
       }
       /* The bar ledge is its own line, right after the window it hangs on.
@@ -1965,14 +2092,20 @@ export function computePricing(cfgIn, opts){
        Counted off ventsData like Flowerboxes counts off windowsData, so it
        follows what is actually on the shed rather than a toggle. */
     var _ventCt=(typeof ventsData!=='undefined'&&ventsData)?ventsData.length:0;
-    if(_ventCt>0){
-      var _vp=(flat['8x16 Gable/Wall Vent']||0)*_ventCt;
+    /* INCLUDED VENTS (Nando, 4 Dec 2026: "The included vents are included").
+       Every standard build comes with VENTS_INCLUDED gable vents, so those
+       are never billed; only vents beyond them are, at the flat per-vent
+       price. Counted, not flagged, so moving or swapping an included vent
+       cannot turn it into a charge. */
+    var _ventBill=Math.max(0, _ventCt-VENTS_INCLUDED);
+    if(_ventBill>0){
+      var _vp=(flat['8x16 Gable/Wall Vent']||0)*_ventBill;
       if(_vp>0){
         addonSell+=_vp;
         // Sized on the line like every window, in inches. It was the one
         // opening on the quote that said nothing about how big it is.
-        addonLines.push({name:'Gable/Wall Vent '+VENT_SIZE_IN.w+'x'+VENT_SIZE_IN.h+
-                              ' \u00d7'+_ventCt, amt:_vp});
+        addonLines.push({name:'Extra Gable/Wall Vent '+VENT_SIZE_IN.w+'x'+VENT_SIZE_IN.h+
+                              ' \u00d7'+_ventBill+' ('+VENTS_INCLUDED+' included)', amt:_vp});
       }
     }
     if(ADDONS.cupola==='black')  _flat(true,'Cupola 16" Black Roof','Cupola (Black Roof)');
@@ -2016,14 +2149,9 @@ export function computePricing(cfgIn, opts){
     _sq(ADDONS.radiantBarrier,'Radiant Roof Barrier');
     _sq(ADDONS.houseWrap,'House Wrap');
     _sq(ADDONS.hurricaneTies,'Hurricane Ties');
-    /* Grids on every door + window, 30% of each one's own price. */
-    if(ADDONS.grids){
-      var _gr=gridsSellFor(doorsData, windowsData);
-      if(_gr.amt>0){
-        var _gp=[]; if(_gr.doors) _gp.push(_gr.doors+' door'+(_gr.doors===1?'':'s')); if(_gr.windows) _gp.push(_gr.windows+' window'+(_gr.windows===1?'':'s'));
-        addonSell+=_gr.amt; addonLines.push({name:'Grids 12" \u2014 '+_gp.join(', '), amt:_gr.amt});
-      }
-    }
+    /* The global Grids add-on is gone (SP-45). Grid muntins are priced
+       on the window line itself (Grid window types = base + grids.pct).
+       Old configs with addons.grids are migrated in setConfig. */
     /* Standalone insulation: only on a bare interior. With a finish selected
        it is already inside the finish price (interiorPrice), so no double
        charge. Billed on the enclosed room, not the porch. */
@@ -2281,6 +2409,7 @@ export function applyPricingOverrides(o){
       });
     }
   }
+  seedGridWindowPrices(SELL.windows, o.SELL && o.SELL.windows);
 }
 
 /* What the dashboard should render: every shipped price, with the owner's edits

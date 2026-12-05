@@ -526,15 +526,20 @@ function quoteLinesCore(redline, adjustments, opts) {
   /* Each is net of anything comped on it, because a comped line is already
      listed under "Included at No Charge" — charging for it here and crediting
      it there would show the customer the same item twice at two prices. */
-  function shedItem(label, amt) {
+  function shedItem(label, amt, includes) {
     if (!label) return;
     const ovr = OVR[label] ? OVR[label].delta : 0;
-    shedSubLine(num(amt) - (COMPED[label] || 0) - ovr, shownName(label, label), null, regularOf(label, amt));
+    shedSubLine(num(amt) - (COMPED[label] || 0) - ovr, shownName(label, label), includes || null, regularOf(label, amt));
+  }
+  function leadTimeIncludes(l) {
+    if (l && Array.isArray(l.includes) && l.includes.length) return l.includes;
+    var note = l && l.note;
+    return note ? [note] : null;
   }
   function shedItemsFrom(lines, nameKey, amtKey) {
     (lines || []).forEach(function (l) {
       if (!l || isSitePrep(l[nameKey])) return;   // its own phase
-      shedItem(l[nameKey], l[amtKey]);
+      shedItem(l[nameKey], l[amtKey], leadTimeIncludes(l));
     });
   }
 
@@ -1049,7 +1054,8 @@ function inWH(w, h) { return w + '" W x ' + h + '" H'; }
 function nominal(i) { return Math.floor(i / 12) + '/' + (Math.round(i) % 12); }
 function supplierWindowLabel(type, w, h) {
   const k = String(type || '').trim();
-  const m = /^(White|Black|Brown)\s+(Vinyl|Aluminum|Transom|Sidelight|Bi-Fold Bar|Lift-Up Bar)\s+(\d+)\s*x\s*(\d+)$/.exec(k);
+  const isGrid = /\sGrid\s/.test(k);
+  const m = /^(White|Black|Brown)\s+(Vinyl|Aluminum|Transom|Sidelight|Bi-Fold Bar|Lift-Up Bar)(?:\s+Grid)?\s+(\d+)\s*x\s*(\d+)$/.exec(k);
   if (m) {
     const color = m[1], mat = m[2];
     let W = Number(w) || 0, H = Number(h) || 0;
@@ -1069,7 +1075,7 @@ function supplierWindowLabel(type, w, h) {
       const op = (W <= 12 && H <= 12) ? 'Fixed' : 'Slider (XO)';
       /* Black vinyl is black exterior / white interior (owner, 20 Oct 2026). */
       const fr = (mat === 'Vinyl' && color === 'Black') ? 'Black ext / White int vinyl' : color + ' ' + mat.toLowerCase();
-      return 'Window ' + inWH(W, H) + ' \u00b7 ' + op + ' \u00b7 ' + fr + ' frame';
+      return 'Window ' + inWH(W, H) + ' \u00b7 ' + op + ' \u00b7 ' + fr + ' frame' + (isGrid ? ' \u00b7 Grid' : '');
     }
     if (mat === 'Transom') return 'Transom Window ' + inWH(W, H) + ' \u00b7 Fixed \u00b7 ' + color + ' frame';
     return mat + ' Window ' + inWH(W, H) + ' \u00b7 ' + color + ' frame';
