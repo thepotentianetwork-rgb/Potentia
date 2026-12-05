@@ -74,3 +74,12 @@ test('payload without bcc omits the field', () => {
   assert.equal('bcc' in p, false);
   assert.deepEqual(p.to, ['a@b.c']);
 });
+
+test('a dedicated SHEDPRO_RESEND_API_KEY wins over the shared RESEND_API_KEY', async () => {
+  const f = stubFetch();
+  await sendShedProEmail({ RESEND_API_KEY: 're_shared', SHEDPRO_RESEND_API_KEY: 're_shedpro', fetch: f }, DRAFT);
+  assert.equal(f.calls[0].opts.headers.Authorization, 'Bearer re_shedpro');
+  const g = stubFetch();
+  await sendShedProEmail({ SHEDPRO_RESEND_API_KEY: 're_only', fetch: g }, DRAFT);
+  assert.equal(g.calls[0].opts.headers.Authorization, 'Bearer re_only');
+});
