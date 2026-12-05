@@ -217,6 +217,44 @@ function overrideMap(redline, adjustments) {
   return out;
 }
 
+/* 6" CONCRETE PAD UPGRADE (Nando, 4 Dec 2026): "a $900 upsell at 200 sq ft, so
+   scale that down for the other sizes" = $4.50 per sq ft of the pad, whole
+   dollars. An adjustment {kind:'upgrade', id:'pad6', item, sqft, rate, amount}
+   written by the server from the quote itself (never typed by a client), which
+   lands INSIDE the Concrete Foundation phase as its own sub-line, so it is
+   taxed (7.25%) and deposited with the concrete like every other concrete
+   line. Pre-tax, like every other figure in here.
+   It only applies to a quote with a concrete pad that is neither comped nor
+   re-priced by hand: a manual pad price (the 6" pad a staffer already typed on
+   a quote) already is the upgrade, so this never stacks on top of it. */
+const PAD6_ID = 'pad6';
+const PAD6_RATE = 4.5;
+const PAD6_LABEL = '6" concrete pad upgrade (thicker slab)';
+function pad6Amount(sqft) {
+  const s = Number(sqft);
+  if (!isFinite(s) || s <= 0) return 0;
+  return Math.round(s * PAD6_RATE);
+}
+function padUpgradeOf(redline, adjustments) {
+  if (!redline || typeof redline !== 'object' || !redline.foundName) return null;
+  const a = (adjustments || []).filter(function (x) { return x && x.kind === 'upgrade' && x.id === PAD6_ID; })[0];
+  if (!a || a.item !== redline.foundName) return null;
+  const prices = compItemPrices(redline);
+  if (prices[a.item] == null || !/^Concrete Pad/i.test(String(a.item))) return null;
+  if (compedMap(redline, adjustments)[a.item] != null) return null;
+  if ((adjustments || []).some(function (x) { return x && x.kind === 'override' && x.item === a.item; })) return null;
+  const amt = Math.round(Number(a.amount));
+  if (!isFinite(amt) || amt <= 0) return null;
+  return { amt: amt, label: PAD6_LABEL, sqft: Number(a.sqft) || null, rate: Number(a.rate) || PAD6_RATE };
+}
+/* The scope of work says "4" thick slab". With the upgrade it is a 6" slab:
+   that one phrase changes, nothing else is claimed. */
+function scopeWithPadUpgrade(text, bd) {
+  const t = String(text == null ? '' : text);
+  if (!bd || !bd.padUpgrade) return t;
+  return t.replace(/\b4"\s*thick slab/gi, '6" thick slab');
+}
+
 /* The comped lines for this submission, as name -> amount. quote.html builds
    this in render() before calling taxBreakdown; here it is derived inside, so
    a caller cannot forget to. */
@@ -276,6 +314,7 @@ function quoteLinesCore(redline, adjustments, opts) {
   const COMPED = compedMap(redline, adjustments);
   const OVR = overrideMap(redline, adjustments);
   const ADJUSTMENTS = adjustments || [];
+  const PADUP = padUpgradeOf(redline, adjustments);
 
   /* A staff-edited name on an override is what the customer should see on
      the quote and the PDF. The priced key stays the original item name, so
@@ -407,22 +446,29 @@ function quoteLinesCore(redline, adjustments, opts) {
   /* A coat over the customer's own slab (foundation 'existing') has no pad
      line beside it: the row is just the coat, under its own name. */
   const coatOnly = hasFinish && !(num(redline.foundSell) > 0) && !redline.foundName;
+  /* The pad upgrade is its own line in the concrete phase, so the phase reads
+     "Concrete Foundation" with the pad and the upgrade (and any stain) under it. */
+  const hasUp = !!(PADUP && !coatOnly);
   if (hasFinish) foundLabel = coatOnly ? shownName(redline.finishSellName, redline.finishSellName) : 'Concrete Foundation';
+  else if (hasUp) foundLabel = 'Concrete Foundation';
   /* Folded into the Shed phase (Nando, 23 Oct 2026): no pad to pour, so the
      coat is a Shed sub-line with no phase or deposit of its own. */
   const coatAmt = coatOnly ? num(redline.finishSell) - compedIn(nameList(redline, 'foundation')) : 0;
-  const foundRow = coatOnly ? null : add(foundLabel, num(redline.foundSell) + (hasFinish ? num(redline.finishSell) : 0) - compedIn(nameList(redline, 'foundation')));
+  const foundRow = coatOnly ? null : add(foundLabel, num(redline.foundSell) + (hasFinish ? num(redline.finishSell) : 0) + (hasUp ? PADUP.amt : 0) - compedIn(nameList(redline, 'foundation')));
   if (foundRow) foundRow.kind = 'foundation';
-  if (foundRow && hasFinish && !coatOnly) {
+  if (foundRow && (hasFinish || hasUp) && !coatOnly) {
     const padOvr = OVR[redline.foundName];
     const padNet = num(redline.foundSell) - (COMPED[redline.foundName] || 0) - (padOvr ? padOvr.delta : 0);
-    const finNet = num(redline.finishSell) - (COMPED[redline.finishSellName] || 0) - (OVR[redline.finishSellName] ? OVR[redline.finishSellName].delta : 0);
+    const finNet = hasFinish ? num(redline.finishSell) - (COMPED[redline.finishSellName] || 0) - (OVR[redline.finishSellName] ? OVR[redline.finishSellName].delta : 0) : 0;
+    const upLine = hasUp ? [{ label: PADUP.label, amt: PADUP.amt, includes: null }] : [];
     /* Regular: the pad before its promo (the promo is a discount line). */
     const padReg = padOvr ? (padOvr.up ? padOvr.typed : padOvr.regular) : num(redline.foundSell) + num(redline.foundPromo);
     /* Stripe's memo is 500 characters; this row reads as one line there. */
     foundRow.memoCompact = true;
-    foundRow.subLines = [{ label: padLabel, amt: padNet, includes: null }, { label: shownName(redline.finishSellName, redline.finishSellName), amt: finNet, includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }].filter(function (l) { return l.amt; });
-    foundRow.regularSubLines = [{ label: padLabel, amt: padReg, includes: null }, { label: shownName(redline.finishSellName, redline.finishSellName), amt: regularOf(redline.finishSellName, redline.finishSell), includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }];
+    const stainNet = hasFinish ? [{ label: shownName(redline.finishSellName, redline.finishSellName), amt: finNet, includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }] : [];
+    const stainReg = hasFinish ? [{ label: shownName(redline.finishSellName, redline.finishSellName), amt: regularOf(redline.finishSellName, redline.finishSell), includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }] : [];
+    foundRow.subLines = [{ label: padLabel, amt: padNet, includes: null }].concat(upLine, stainNet).filter(function (l) { return l.amt; });
+    foundRow.regularSubLines = [{ label: padLabel, amt: padReg, includes: null }].concat(upLine, stainReg);
   }
   /* A promo on the pad: the row's amount is already what they pay; this is
      only so the page can show the list price struck through and the promo
@@ -448,7 +494,9 @@ function quoteLinesCore(redline, adjustments, opts) {
     const t = travelAmount(a);
     if (t > 0) { travelTotal += t; travelLines.push({ label: travelLabel(a), amt: t }); }
   });
-  const shedRow = add('Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
+  /* SP-44: an upsell add-on's redline holds only the added items, so its
+     shed row is the add-ons, not the shed. */
+  const shedRow = add(redline.addonOf ? 'Add-ons to your shed' : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
   if (intRow) intRow.kind = 'interior';
@@ -539,12 +587,18 @@ function quoteLinesCore(redline, adjustments, opts) {
      Comps are already gone by this point: they were removed from their own
      phase rows above, which is what makes the percentage land on the post-comp
      figure without any extra arithmetic here. */
-  let percentAdjust = 0, amountAdjust = 0;
+  let percentAdjust = 0, amountAdjust = 0, untaxedAdjust = 0;
   ADJUSTMENTS.forEach(function (a) {
     if (!a) return;
     const v = Number(a.value);
     if (a.kind === 'percent' && isFinite(v)) percentAdjust += percentBase * (v / 100);
-    else if (a.kind === 'amount' && isFinite(v)) amountAdjust += v;
+    else if (a.kind === 'amount' && isFinite(v)) {
+      /* taxable !== false is the historical default: every amount
+         adjustment is taxed. An explicit taxable:false (SP-51 line items)
+         is added after tax and is not in the tax base or the phase ratio. */
+      if (a.taxable === false) untaxedAdjust += v;
+      else amountAdjust += v;
+    }
   });
   const adjust = percentAdjust + amountAdjust;
   let adjustedSubtotal = subtotal + adjust;
@@ -560,7 +614,11 @@ function quoteLinesCore(redline, adjustments, opts) {
   }
 
   const tax = adjustedSubtotal * TAX_RATE;
-  const depositTotal = rows.reduce((t, r) => t + r.deposit, 0);
+  /* Untaxed additions are not a phase, but they still follow the job's
+     deposit rate so remaining-balance maths stay honest. Absent on every
+     quote that has no taxable:false adjustment. */
+  const untaxedDeposit = untaxedAdjust * depositRateForPhase(1, opts);
+  const depositTotal = rows.reduce((t, r) => t + r.deposit, 0) + untaxedDeposit;
 
   /* ── DISCOUNTS, LISTED LAST (Nando, 9 Oct 2026: "make sure discounts go at
      the very end"). DISPLAY ONLY: nothing above is changed by any of this.
@@ -596,9 +654,9 @@ function quoteLinesCore(redline, adjustments, opts) {
       amt = v;
       label = a.note || (v < 0 ? 'Discount' : 'Adjustment');
     } else return;
-    if (amt < 0) adjDiscounts.push({ label: label, amt: -amt, kind: a.kind === 'percent' ? 'percent' : 'amount' });
-    else if (amt > 0 && !String(a.note || '').trim()) foldTotal += amt;
-    else if (amt > 0) charges.push({ label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount' });
+    if (amt < 0) adjDiscounts.push({ label: label, amt: -amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
+    else if (amt > 0 && !String(a.note || '').trim() && a.taxable !== false) foldTotal += amt;
+    else if (amt > 0) charges.push({ label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
   });
   /* The folded rise spread over the phases in cents, by the share of
      each phase in what a percentage is worked out on (travel excluded), so
@@ -671,16 +729,18 @@ function quoteLinesCore(redline, adjustments, opts) {
      transfer discount is NOT in it: it depends on how they pay, and has its
      own box and its own "You save". A quote with no discount at all keeps the
      old figures (a price rise still shows what it was before the rise). */
-  const chargeTotal = charges.reduce(function (t, c) { return t + c.amt; }, 0);
+  const chargeTotal = charges.reduce(function (t, c) { return t + (c.taxable === false ? 0 : c.amt); }, 0);
+  const untaxedChargeTotal = charges.reduce(function (t, c) { return t + (c.taxable === false ? c.amt : 0); }, 0);
   /* regularSubtotal already carries any folded rise, so this is the same
-     figure as before the fold. */
+     figure as before the fold. Untaxed charges sit outside the tax
+     multiplier so Total Due still equals before - save to the cent. */
   const totalBefore = discounts.length
-    ? (regularSubtotal + chargeTotal) * (1 + TAX_RATE)
-    : subtotal * (1 + TAX_RATE);
+    ? (regularSubtotal + chargeTotal) * (1 + TAX_RATE) + untaxedChargeTotal
+    : subtotal * (1 + TAX_RATE) + Math.max(0, untaxedAdjust);
   /* Clamped like the total: a discount bigger than the shed never reports a
      saving larger than the price. */
   const savings = discounts.length
-    ? Math.max(0, totalBefore - (adjustedSubtotal + tax))
+    ? Math.max(0, totalBefore - (adjustedSubtotal + tax + untaxedAdjust))
     : Math.max(0, subtotal - adjustedSubtotal) * (1 + TAX_RATE);
   return ({
     rows: rows,
@@ -692,9 +752,10 @@ function quoteLinesCore(redline, adjustments, opts) {
     adjust: adjust,
     percentAdjust: percentAdjust,
     amountAdjust: amountAdjust,
+    untaxedAdjust: untaxedAdjust,
     adjustedSubtotal: adjustedSubtotal,
     tax: tax,
-    total: adjustedSubtotal + tax,
+    total: adjustedSubtotal + tax + untaxedAdjust,
     /* Tax-inclusive so they sit beside the Total Due figure and subtract to it
        exactly. Derived from adjustedSubtotal rather than from `adjust`, because
        adjustedSubtotal is clamped at zero — a discount bigger than the shed
@@ -712,7 +773,10 @@ function quoteLinesCore(redline, adjustments, opts) {
       .map(function (l) { return { label: String(l.label), note: l.note || 'Price TBD \u2014 final price confirmed before deposit' }; }),
     charges: charges,
     discounts: discounts,
-    discountTotal: discounts.reduce(function (t, d) { return t + d.amt; }, 0)
+    discountTotal: discounts.reduce(function (t, d) { return t + d.amt; }, 0),
+    /* The 6" pad upgrade when this quote has it (see padUpgradeOf): which
+       sq ft it was worked out on, for the page and the scope text. */
+    padUpgrade: (PADUP && !coatOnly) ? { label: PADUP.label, sqft: PADUP.sqft, rate: PADUP.rate } : null
   });
 }
 
@@ -799,6 +863,8 @@ function markUpAdjustments(redline, adjustments, k) {
     if (!a) return a;
     if (a.kind === 'amount') { const v = Number(a.value); return v > 0 ? Object.assign({}, a, { value: v * k }) : a; }
     if (a.kind === 'travel') return Object.assign({}, a, { rate: Number(a.rate) * k });
+    /* A sheet price like every other line: it carries the card markup. */
+    if (a.kind === 'upgrade' && a.id === PAD6_ID) return Object.assign({}, a, { amount: Number(a.amount) * k });
     if (a.kind === 'override' && prices[a.item] != null) {
       const regular = prices[a.item] + padPromoOf(redline, a.item);
       const t = Number(a.amount);
@@ -851,7 +917,7 @@ function withCardPrice(redline, bd) {
   bd.discounts = scList(bd.discounts, 'amt');
   if (bd.regularSubtotal != null) bd.regularSubtotal = sc(bd.regularSubtotal);
   if (bd.discountTotal != null) bd.discountTotal = sc(bd.discountTotal);
-  ['subtotal', 'percentBase', 'travel', 'adjust', 'percentAdjust', 'amountAdjust', 'adjustedSubtotal',
+  ['subtotal', 'percentBase', 'travel', 'adjust', 'percentAdjust', 'amountAdjust', 'untaxedAdjust', 'adjustedSubtotal',
    'tax', 'total', 'totalBefore', 'savings', 'depositTotal'].forEach(function (f) { bd[f] = sc(bd[f]); });
   /* What a flat adjustment typed by staff becomes on this quote (the page and
      the invoice multiply the typed figure by this). */
@@ -1073,6 +1139,12 @@ function supplierDoorLabel(dd) {
   root.CARD_UPLIFT_MAX = CARD_UPLIFT_MAX;
   root.cardUpliftOf = cardUpliftOf;
   root.cashDiscountFraction = cashDiscountFraction;
+  root.PAD6_ID = PAD6_ID;
+  root.PAD6_RATE = PAD6_RATE;
+  root.PAD6_LABEL = PAD6_LABEL;
+  root.pad6Amount = pad6Amount;
+  root.padUpgradeOf = padUpgradeOf;
+  root.scopeWithPadUpgrade = scopeWithPadUpgrade;
   root.ROOF_PALETTES = ROOF_PALETTES;
   root.RIDGE_STYLES = RIDGE_STYLES;
   root.roofSpec = roofSpec;

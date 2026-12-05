@@ -283,6 +283,14 @@ function enclosedSqft(){
    footprint instead of the shrunk enclosure — caught by
    pricing.regress.mjs, which is exactly the case it's there to catch. */
 function padSqft(){ return Math.round(enclosedSqft()); }
+/* The pad's sq ft for a saved design config, for the 6" pad upgrade price.
+   Same figure computePricing bills broom finish, stain and gravel on. Sets and
+   resets the module state like computePricing does, so call it on its own. */
+export function padSqftFor(cfg){
+  resetConfig();
+  setConfig(cfg);
+  return padSqft();
+}
 
 
 /* INTERIOR FINISH PRICE — the single implementation.
@@ -1513,6 +1521,9 @@ export function seedGridWindowPrices(windows){
    line the customer reads is built from these two numbers rather than from
    that key, and it comes out 16x8 like everything else. */
 export const VENT_SIZE_IN = { w: 16, h: 8 };
+/* Gable vents that come with every standard build and are not charged
+   (the stock build and every starter carry two: front + back gable). */
+export const VENTS_INCLUDED = 2;
 
 export function windowDisplayName(key){
   var k = String(key || '').trim();
@@ -2073,14 +2084,20 @@ export function computePricing(cfgIn, opts){
        Counted off ventsData like Flowerboxes counts off windowsData, so it
        follows what is actually on the shed rather than a toggle. */
     var _ventCt=(typeof ventsData!=='undefined'&&ventsData)?ventsData.length:0;
-    if(_ventCt>0){
-      var _vp=(flat['8x16 Gable/Wall Vent']||0)*_ventCt;
+    /* INCLUDED VENTS (Nando, 4 Dec 2026: "The included vents are included").
+       Every standard build comes with VENTS_INCLUDED gable vents, so those
+       are never billed; only vents beyond them are, at the flat per-vent
+       price. Counted, not flagged, so moving or swapping an included vent
+       cannot turn it into a charge. */
+    var _ventBill=Math.max(0, _ventCt-VENTS_INCLUDED);
+    if(_ventBill>0){
+      var _vp=(flat['8x16 Gable/Wall Vent']||0)*_ventBill;
       if(_vp>0){
         addonSell+=_vp;
         // Sized on the line like every window, in inches. It was the one
         // opening on the quote that said nothing about how big it is.
-        addonLines.push({name:'Gable/Wall Vent '+VENT_SIZE_IN.w+'x'+VENT_SIZE_IN.h+
-                              ' \u00d7'+_ventCt, amt:_vp});
+        addonLines.push({name:'Extra Gable/Wall Vent '+VENT_SIZE_IN.w+'x'+VENT_SIZE_IN.h+
+                              ' \u00d7'+_ventBill+' ('+VENTS_INCLUDED+' included)', amt:_vp});
       }
     }
     if(ADDONS.cupola==='black')  _flat(true,'Cupola 16" Black Roof','Cupola (Black Roof)');

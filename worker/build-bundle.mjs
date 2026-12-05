@@ -18,7 +18,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 
 // Add a module here when index.js starts importing one. Nothing else to change.
 export const MODULES = ["pricing.js", "production.js", "leadpipeline.js", "quotelines.js", "invoices.js", "stripe.js", "stripewebhook.js",
-  "calendar.js", "schedule.js", "address.js", "buildspec.js", "tracker.js", "schedulemsg.js", "dashboard.js", "colors.js", "noteedits.js", "quotehistory.js", "briefing.js", "gmail.js", "customerdesign.js", "crmquery.js", "potentiacrm.js", "intlcrawl.js", "intlaudit.js", "intlcampaigns.js", "dormant.js", "quoteemail.js", "shedpromail.js", "submissionalert.js", "partnerincentives.js", "partnerbilling.js", "partnercrm.js", "crews.js", "scheduling.js", "portals.js"];
+  "calendar.js", "schedule.js", "address.js", "buildspec.js", "tracker.js", "schedulemsg.js", "dashboard.js", "colors.js", "noteedits.js", "quotehistory.js", "briefing.js", "gmail.js", "customerdesign.js", "crmquery.js", "potentiacrm.js", "intlcrawl.js", "intlaudit.js", "intlcampaigns.js", "dormant.js", "closers.js", "quoteemail.js", "shedpromail.js", "submissionalert.js", "padupgrade.js", "lineitems.js", "partnerincentives.js", "partnerbilling.js", "partnercrm.js", "crews.js", "scheduling.js", "portals.js", "upsell.js"];
 
 /* The commit the bundle was built from, for the stamp below and the log
    line at the end. Module scope so both can reach it. */

@@ -93,7 +93,8 @@ test('the tile label states inches too, not feet', () => {
 test('the vent line states its size, in inches, width first', () => {
   const { redline } = computePricing({
     style: 'gable', w: 10, l: 16, h: 9,
-    vents: [{ wall: 'front', pos: 0.5 }, { wall: 'back', pos: 0.5 }]
+    // Two come included (SP-45), so four puts two extra on the quote.
+    vents: [{ wall: 'front', pos: 0.5 }, { wall: 'back', pos: 0.5 }, { wall: 'front', pos: 0.25 }, { wall: 'back', pos: 0.25 }]
   });
   const line = (redline.addonLines || []).find((l) => /Vent/.test(l.name));
   assert.ok(line, 'no vent line on the quote');

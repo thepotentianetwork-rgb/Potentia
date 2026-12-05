@@ -18,7 +18,7 @@
 // import) so it's evaluated once when the isolate boots, same as every
 // other module-level const here.
 
-import { computePricing, repriceFinish, applyPricingOverrides, mergedPricingConfig, SELL, interiorPrice, insulationSell, foundationFinishPrice, gravelFoundationPrice, porchLineFor, porchDeckLineFor, porchIsPartialFor, porchLenFtFor, wallAreaFt, sellDoorUpcharge, sellPerSqft, flooringPrice, clampMarginTarget, elecIncludesFor, sellBarLedge, sprinklerHeadPrice, sprinklerFeet, concretePromoAmount, cardFeeSettings, cashDiscountSettings, concreteScopeFor, porchAddsSize } from "./pricing.js";
+import { computePricing, repriceFinish, applyPricingOverrides, mergedPricingConfig, SELL, interiorPrice, insulationSell, foundationFinishPrice, gravelFoundationPrice, porchLineFor, porchDeckLineFor, porchIsPartialFor, porchLenFtFor, wallAreaFt, sellDoorUpcharge, sellPerSqft, flooringPrice, clampMarginTarget, elecIncludesFor, sellBarLedge, sprinklerHeadPrice, sprinklerFeet, concretePromoAmount, cardFeeSettings, cashDiscountSettings, concreteScopeFor, porchAddsSize, padSqftFor } from "./pricing.js";
 import { applyColorEdit, detailsWithColors } from "./colors.js";
 import { ensureChosenColumn, chooseQuote, quotedAverage } from "./quotehistory.js";
 import { ensureNoteEditTables, editCrmNote, deleteCrmNote, editCustomerNotes, listNoteEdits } from "./noteedits.js";
@@ -26,7 +26,7 @@ import { runLeadPipeline, ensureLeadPipelineTables, listSegments, setSegmentEnab
 import { crawlSite } from "./intlcrawl.js";
 import { analyzeIntlLead } from "./intlaudit.js";
 import { listTemplates, saveTemplate, createDraftCampaign, listCampaigns, getCampaign, editMessage, setCampaignStatus, listSuppressions, addSuppression, handleUnsubscribe, runOutreachTick, nandoApprove, setDryRun, resumeCampaign, sendStatus, dryRunReport, handleResendWebhook } from "./intlcampaigns.js";
-import { quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure, withIncentiveAdds } from "./quotelines.js";
+import { PAD6_ID, pad6Amount, scopeWithPadUpgrade, quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure, withIncentiveAdds } from "./quotelines.js";
 import { fullAddress } from "./address.js";
 import { buildSpecLines, designLinkFor } from "./buildspec.js";
 import { planBuild, foundationKind, anchorLabel, STAGE_LABELS } from "./schedule.js";
@@ -40,8 +40,9 @@ import { buildInvoice, splitPayments, fromCents, toCents, usd, fingerprint, bala
          addCardFee, splitFee, bankFooterNote, LIMITS,
          addCashDiscount, paidDiscountCents, manualDiscountCents, creditCentsOf, discountCentsOf,
          DISCOUNT_METHODS, cardBillFooterNote, bankBillFooterNote, addConcreteScope, depositAsQuote,
-         quoteLinesForBuild, inferPhaseDepositRates } from "./invoices.js";
-import { ensureCustomer, createAndSendInvoice, voidInvoice, getInvoice, invoiceMethods, sendDraftInvoice } from "./stripe.js";
+         quoteLinesForBuild, inferPhaseDepositRates,
+         normalizeCustomLines, addCustomLines, buildCustomOnlyInvoice } from "./invoices.js";
+import { ensureCustomer, createAndSendInvoice, voidInvoice, deleteDraftInvoice, getInvoice, invoiceMethods, sendDraftInvoice } from "./stripe.js";
 import { verifyStripeSignature, timingSafeEqual } from "./stripewebhook.js";
 import { findCustomerDesign } from "./customerdesign.js";
 import { runQuery, parseQueryParams } from "./crmquery.js";
@@ -51,11 +52,15 @@ import { runAutoDormant, ensureStatusChangedColumn } from "./dormant.js";
 import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
 import { listPartnerActivity } from "./partnercrm.js";
-import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS } from "./partnerbilling.js";
+import { addonConfigViolations, deltaRedline, upsellEligible, parseUpsellDetails, commissionFor, commissionView, UPSELL_COMMISSION_RATE } from "./upsell.js";
+import { closerSignatory, closerById, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
+import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS, sendMailerTest } from "./partnerbilling.js";
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
+import { padUpgradeStatus, padUpgradeEntry, withPadUpgrade, refreshPadUpgrade } from "./padupgrade.js";
 import { scheduleSubmissionAlert } from "./submissionalert.js";
 import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView } from "./scheduling.js";
 import { ensureCrewTables, crewMap, annotateSchedule, warningsForStages, assignmentOf, isSaturdayOnlyCrew, planPartnerBuild, partnerTakenDays, openSaturdaySlots } from "./crews.js";
+import { ensureJobLineItemTables, attachLineItems, listLineItemsForSubs, parseLineItemFields, createLineItem, updateLineItem, cancelLineItem, applyLineItem, eventsForItem, totalsWith, adjustmentFromItem } from "./lineitems.js";
 
 // Every (style, width) combination the designer's DOOR_SIZES catalog offers
 // a tile for — kept in sync with that catalog by hand, same as WINDOW_CATALOG
@@ -794,6 +799,7 @@ function openPhaseParts(invRows, submissionId) {
     if (i.kind !== "phase") return;
     if (["paid", "void", "draft_failed", "uncollectible"].includes(i.status)) return;
     coversOf(i.lines).forEach((c) => {
+      if (c.custom) return;            // a custom amount holds no phase part
       if (coverSub(c, i) !== Number(submissionId)) return;
       out.push({ phase: c.phase, part: c.part, invoice_id: i.id });
     });
@@ -880,8 +886,9 @@ async function handleGetCustomer(request, env, origin, id) {
 
   await ensureSubmissionAdjustColumns(env);
   try { await ensureChosenColumn(env); } catch (e) {}
+  try { await ensureCloserColumns(env); } catch (e) {}
   const { results: submissions } = await env.DB.prepare(
-    "SELECT id, details, status, created_at, price_adjustment, adjustment_note, adjustments, effective_price, chosen_at" +
+    "SELECT id, details, status, created_at, price_adjustment, adjustment_note, adjustments, effective_price, chosen_at, closer, closer_name, closer_set_at" +
     ((await hasConcreteScopeColumn(env)) ? ", concrete_scope" : "") + ((await hasLostColumns(env)) ? ", lost_reason, lost_note, lost_competitor, lost_at" : "") + " FROM submissions WHERE customer_id = ? ORDER BY created_at DESC"
   )
     .bind(id)
@@ -903,6 +910,7 @@ async function handleGetCustomer(request, env, origin, id) {
   submissions.forEach((sub) => {
     sub.travel_per_day = travelPerDay;
     sub.adjustment_list = adjustmentsOf(sub);
+    sub.pad_upgrade = padUpgradeStatus(sub.details, sub.adjustment_list);
     let redline = null, parsed = null;
     try {
       parsed = JSON.parse(sub.details);
@@ -912,6 +920,7 @@ async function handleGetCustomer(request, env, origin, id) {
     // Backfill the electrical contents for orders taken before they existed.
     if (parsed && withElecIncludes(redline)) sub.details = JSON.stringify(parsed);
   });
+  try { await attachLineItems(env, submissions, adjustmentsOf); } catch (e) {}
 
   try { await ensureNoteEditTables(env); } catch (e) {}
   const { results: notes } = await env.DB.prepare(
@@ -1417,7 +1426,7 @@ async function handleSchedule(request, env, origin) {
 /* Everything an invoice needs, gathered and priced, without sending anything.
    Shared by the preview and the send so the figures a person approves are the
    figures that go out — computing them twice would let the two drift. */
-async function invoiceContext(env, submissionId, kind, parts, together) {
+async function invoiceContext(env, submissionId, kind, parts, together, custom) {
   await ensurePaymentsTable(env);
   await ensureInvoicesTable(env);
 
@@ -1478,9 +1487,23 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
       builds.push({ sub: o.id, details: d, bd: obd, adjustments: adjustmentsOf(o),
                     payments: opay });
     }
+    const customList = Array.isArray(custom) ? custom : [];
+    for (const c of customList) {
+      if (!builds.some((b) => Number(b.sub) === Number(c.sub))) {
+        throw Object.assign(new Error("a custom amount is for order #" + c.sub + ", which is not on this bill"), { status: 400, code: "custom_wrong_job" });
+      }
+    }
+    const buildNames = {};
+    builds.forEach((b) => { buildNames[b.sub] = buildName(b.details.config) || "Order #" + b.sub; });
+    /* What each build still owes — the ceiling a custom amount is checked against. */
+    const balances = {};
+    builds.forEach((b) => { balances[b.sub] = balanceSummary(b.bd, b.payments).balanceCents; });
     let invoice;
     try {
-      if (builds.length === 1) {
+      if (!(parts && parts.length) && customList.length) {
+        /* Nothing ticked from the phases: the bill is the custom amounts alone. */
+        invoice = buildCustomOnlyInvoice(builds.map((b) => ({ sub: b.sub, bd: b.bd, payments: b.payments, name: buildNames[b.sub] })), customList);
+      } else if (builds.length === 1) {
         invoice = buildPhaseInvoice(breakdown, split.applied, parts, {
           openParts: openPhaseParts(invRows, sub.id),
           comped: compedMap(details.redline, builds[0].adjustments),
@@ -1501,8 +1524,9 @@ async function invoiceContext(env, submissionId, kind, parts, together) {
     } catch (e) {
       throw Object.assign(e, { status: e.status || (e.code === "already_billed" ? 409 : 400) });
     }
+    if (customList.length && parts && parts.length) invoice = addCustomLines(invoice, customList, buildNames);
     return { sub, customer, breakdown, split, invoice, builds: builds.map((b) => b.sub),
-             payRows: payRows || [], uplift, liveUplift };
+             payRows: payRows || [], uplift, liveUplift, balances, invRows: invRows || [] };
   }
 
   /* Everything the quote page puts around the numbers, handed to the invoice
@@ -1620,7 +1644,9 @@ async function recordInvoicePaid(env, row, amountPaidCents) {
       let sh = shares.find((x) => x.sub === sub);
       if (!sh) { sh = { sub, cents: 0, parts: [] }; shares.push(sh); }
       sh.cents += take;
-      sh.parts.push({ phase: Number(c.phase), part: c.part, cents: take });
+      /* A custom amount names no phase part: it is booked to its build as
+         plain money, and allocatePhases folds it into that build's open parts. */
+      if (!c.custom) sh.parts.push({ phase: Number(c.phase), part: c.part, cents: take });
       left -= take;
     });
     if (left > 0) {
@@ -1818,17 +1844,31 @@ async function handleCreateInvoice(request, env, origin, actor) {
   const submissionId = Number(body.submission_id);
   const kind = String(body.kind || "").toLowerCase();
   if (!submissionId) return json({ error: "submission_id required" }, 400, origin);
+  /* SP-47: custom amounts, admin only and on phase bills only. */
+  const customN = normalizeCustomLines(body.custom);
+  if (customN.error) return json({ error: customN.error, code: "bad_custom" }, 400, origin);
+  const customList = customN.list;
+  if (customList.length) {
+    if (isLimitedSeller(actor)) return json({ error: "Custom amounts are admin-only.", code: "custom_admin_only" }, 403, origin);
+    if (kind !== "phase") return json({ error: "a custom amount can only go on a phase bill", code: "bad_custom" }, 400, origin);
+  }
   /* kind "phase": parts = [{phase, part: "deposit"|"remainder"}] — the boxes
      ticked on the customer page. */
   const parts = kind === "phase" ? (Array.isArray(body.parts) ? body.parts.slice(0, 40) : []) : null;
   /* builds: [7, 38] — bill several of this customer's builds together, one
      invoice per step. The first is submission_id; the rest ride along. */
-  const together = kind === "phase" && Array.isArray(body.builds)
+  let together = kind === "phase" && Array.isArray(body.builds)
     ? body.builds.map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6) : null;
+  /* A custom amount for another of this customer's builds brings that build onto the bill. */
+  if (customList.length) {
+    together = (together || []).slice();
+    customList.forEach((c) => { if (c.sub !== submissionId && together.indexOf(c.sub) === -1) together.push(c.sub); });
+    if (together.length > 6) return json({ error: "at most 6 builds on one bill", code: "bad_custom" }, 400, origin);
+  }
 
   let ctx;
   try {
-    ctx = await invoiceContext(env, submissionId, kind, parts, together);
+    ctx = await invoiceContext(env, submissionId, kind, parts, together, customList);
   } catch (e) {
     /* code tells the page WHY there is nothing to bill — "paid_in_full" and
        "deposit_covered" are not failures, and the CRM says so instead of
@@ -1944,8 +1984,41 @@ async function handleCreateInvoice(request, env, origin, actor) {
     });
   });
 
+  /* A custom amount must not take a job past what it still owes: this bill's
+     share of the build, plus what other open bills (drafts included) already
+     ask for on it, against its balance. Refused unless the admin confirms. */
+  let overBalance = null;
+  if (customList.length) {
+    const cents = (arr, sid, home) => arr.reduce((t, c) => t + (coverSub(c, { submission_id: home }) === Number(sid) ? Math.round(Number(c.cents) || 0) : 0), 0);
+    const customSubs = customList.map((c) => c.sub).filter((n, i, a) => a.indexOf(n) === i);
+    for (const sid of customSubs) {
+      const mine = cents(invoice.covers || [], sid, sub.id);
+      let committed = 0;
+      (openRows || []).forEach((o) => {
+        if (o.kind === "phase") committed += cents(coversOf(o.lines), sid, o.submission_id);
+        else if (Number(o.submission_id) === Number(sid)) committed += toCents(o.amount);
+      });
+      const balance = (ctx.balances && ctx.balances[sid]) || 0;
+      if (mine + committed > balance) {
+        overBalance = { sub: sid, balance: fromCents(balance), billed: fromCents(mine), already_billed_open: fromCents(committed),
+                        over_by: fromCents(mine + committed - balance) };
+        warnings.push({
+          code: "over_balance", sub: sid, balance: overBalance.balance, billed: overBalance.billed, over_by: overBalance.over_by,
+          message: "Order #" + sid + " only has " + usd(overBalance.balance) + " left to pay" +
+                   (committed ? ", and " + usd(fromCents(committed)) + " of it is already on other unpaid bills" : "") +
+                   ". This bill asks " + usd(overBalance.billed) + " for it, " + usd(overBalance.over_by) + " too much. " +
+                   "If she pays it all, the order will show as overpaid."
+        });
+        break;
+      }
+    }
+  }
+
   const shape = {
     kind, submission_id: sub.id, customer_id: customer.id,
+    custom: customList.length ? customList.map((c) => ({ sub: c.sub, label: c.label, amount: fromCents(c.cents) })) : null,
+    draft: !!body.draft,
+    over_balance: overBalance,
     lines: invoice.lines.map((l) => ({ label: l.label, amount: fromCents(l.amountCents), discount: !!l.discount })),
     /* Phase invoices: which parts this collects, and the short name of it. */
     covers: invoice.covers || null,
@@ -1996,6 +2069,9 @@ async function handleCreateInvoice(request, env, origin, actor) {
     if (shape.pay_by && String(shape.pay_by).toLowerCase() !== "card") shape.pay_by = "card";
   }
   if (body.preview) return json({ ok: true, preview: true, ...shape }, 200, origin);
+  if (overBalance && body.confirm_over !== true) {
+    return json({ error: "That would bill more than the job still owes. Confirm to go ahead.", code: "over_balance", over_balance: overBalance }, 409, origin);
+  }
 
   /* One live invoice of a kind per shed. Voiding is how you replace one, and
      requiring that makes "I pressed it twice last week" impossible to do by
@@ -2116,7 +2192,10 @@ async function handleVoidInvoice(request, env, origin, id) {
   let gone = false;
   if (row.stripe_invoice_id) {
     try {
-      await voidInvoice(env, row.stripe_invoice_id);
+      /* Stripe cannot void an invoice that was never finalized; a draft is
+         deleted instead (nothing was ever sent, so nothing can be paid). */
+      if (row.status === "draft") await deleteDraftInvoice(env, row.stripe_invoice_id);
+      else await voidInvoice(env, row.stripe_invoice_id);
     } catch (e) {
       /* An invoice Stripe has never heard of cannot be collected, so refusing
          to void it locally helps nobody — it just leaves a row that blocks
@@ -2551,6 +2630,7 @@ async function handleGetSubmission(request, env, origin, id) {
   // Normalised here so the quote document never has to know that older rows
   // store a single adjustment and newer ones store a list.
   submission.adjustment_list = adjustmentsOf(submission);
+  submission.pad_upgrade = padUpgradeStatus(submission.details, submission.adjustment_list);
   /* This is the endpoint the QUOTE reads, so it is the one that decides
      whether an old order itemises its electrical package. See
      withElecIncludes: the contents are filled back in from the stored package
@@ -2603,7 +2683,7 @@ async function phaseDepositRatesForSub(env, sub) {
 // to something newer and this one shouldn't still read as a fresh lead.
 async function handleCleanupSuperseded(request, env, origin) {
   const { results } = await env.DB.prepare(
-    "SELECT id, customer_id, status FROM submissions ORDER BY customer_id, created_at DESC"
+    "SELECT id, customer_id, status FROM submissions WHERE COALESCE(details, '') NOT LIKE '%\"upsellAddon\":true%' ORDER BY customer_id, created_at DESC"
   ).all();
 
   const seenCustomer = new Set();
@@ -2828,7 +2908,7 @@ function trackUrlFor(env, token) {
 //
 // Several percentages add rather than compound: 10% and 5% is 15% off, not
 // 14.5%. Compounding is not what anyone means when they say it out loud.
-const ADJUSTMENT_KINDS = ["comp", "percent", "amount", "travel", "override"];
+const ADJUSTMENT_KINDS = ["comp", "percent", "amount", "travel", "override", "upgrade"];
 
 // Every individually-priced, customer-visible line on a quote, by the name it
 // appears under — which is exactly the set that can be given away. Read from
@@ -2961,7 +3041,18 @@ function applyAdjustments(subtotal, adjustments, compItems) {
     overrideDelta += was - overridePays(amt, promoOf[a.item] || 0);
   });
 
-  let running = subtotal + addTotal - compTotal - overrideDelta;
+  /* The 6" pad upgrade is a sheet-price line added to the concrete pad: it
+     counts only while that pad is on the quote, not comped and not re-priced
+     by hand (quotelines padUpgradeOf, the same rule). */
+  let upgradeTotal = 0;
+  list.filter((a) => a && a.kind === "upgrade" && a.id === PAD6_ID).forEach((a) => {
+    const amt = Math.round(Number(a.amount));
+    if (!(amt > 0) || priceOf[a.item] == null || !/^Concrete Pad/i.test(String(a.item))) return;
+    if (compedNames[a.item] || list.some((x) => x && x.kind === "override" && x.item === a.item)) return;
+    upgradeTotal += amt;
+  });
+
+  let running = subtotal + addTotal + upgradeTotal - compTotal - overrideDelta;
   if (running < 0) running = 0;
   const afterComps = running;
 
@@ -2991,6 +3082,7 @@ function applyAdjustments(subtotal, adjustments, compItems) {
     comped: comped,
     compTotal: Math.round(compTotal * 100) / 100,
     overrideDelta: Math.round(overrideDelta * 100) / 100,
+    upgradeTotal: upgradeTotal,
     percentTotal: Math.round(percentTotal * 100) / 100,
     travelTotal: Math.round(travelTotal * 100) / 100,
     amountTotal: Math.round(amountTotal * 100) / 100,
@@ -3034,6 +3126,13 @@ function validateAdjustments(raw) {
       if (label && label !== item) entry.label = label;
       if (a.source) entry.source = String(a.source).trim().slice(0, 40);
       out.push(entry);
+    } else if (kind === "upgrade") {
+      /* Only the 6" pad upgrade exists. The figures here are placeholders: the
+         server writes the real ones from the quote itself (padUpgradeEntry), so
+         a client can only switch it on or off, never set its price. */
+      if (String(a.id || PAD6_ID) !== PAD6_ID) return { error: "unknown upgrade" };
+      if (out.some((x) => x.kind === "upgrade")) return { error: "only one pad upgrade per quote" };
+      out.push({ kind: kind, id: PAD6_ID, item: String(a.item || "").trim().slice(0, 200), note: null });
     } else if (kind === "travel") {
       /* Days can be a half day; the amount is per day, in dollars. Both have
          to be real, positive numbers — a surcharge of $0 is not a line. One
@@ -3053,6 +3152,10 @@ function validateAdjustments(raw) {
       if (kind === "percent" && (v > 100 || v < -100)) return { error: "percent must be between -100 and 100" };
       const rest = { kind: kind, value: Math.round(v * 100) / 100, note: note };
       if (a.source) rest.source = String(a.source).trim().slice(0, 40);
+      if (kind === "amount" && a.taxable === false) rest.taxable = false;
+      if (kind === "amount" && a.line_item_id != null && Number.isFinite(Number(a.line_item_id))) {
+        rest.line_item_id = Number(a.line_item_id);
+      }
       if (kind === "percent" && a.local_job) rest.local_job = true;
       if (kind === "percent" && a.reason) rest.reason = String(a.reason).trim().slice(0, 200);
       out.push(rest);
@@ -3232,7 +3335,7 @@ async function handleLastAdjustments(request, env, origin, url) {
 function staleAdjustments(list, compItems) {
   const names = {};
   (compItems || []).forEach((i) => { names[i.name] = true; });
-  return (list || []).filter((a) => (a.kind === "comp" || a.kind === "override") && !names[a.item]);
+  return (list || []).filter((a) => (a.kind === "comp" || a.kind === "override" || a.kind === "upgrade") && !names[a.item]);
 }
 
 /* An order with money against it is not re-priced from the designer
@@ -3390,22 +3493,299 @@ async function handleUpdateDesign(request, env, origin, id) {
   while (text.length > 20000 && next.history.length) { next.history.shift(); text = JSON.stringify(next); }
   if (text.length > 20000) { next.renders = details.renders || null; text = JSON.stringify(next); }
 
-  const list = adjustmentsOf(row);
+  let list = adjustmentsOf(row);
+  /* A quote with the 6" pad upgrade keeps it through a design change: the sq ft
+     are re-worked from the new size, or the line is dropped if the new design
+     has no concrete pad. Any other quote is untouched. */
+  let upgradeNote = "";
+  let listChanged = false;
+  /* The design came back from the designer with the 6" pad ticked: put the
+     upgrade on (never taken off from here; that is the CRM's Remove). */
+  try {
+    const nd = JSON.parse(text);
+    if (nd && nd.config && (nd.config.pad6 === true || nd.config.pad6 === "true") && !list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) {
+      const on = withPadUpgrade(nd, list, true);
+      if (on.list) { list = on.list; listChanged = true; upgradeNote = " 6\" pad upgrade added (picked in the designer)."; }
+    }
+  } catch (e) {}
+  if (!listChanged && list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) {
+    let newDetails = null;
+    try { newDetails = JSON.parse(text); } catch (e) {}
+    const fresh = refreshPadUpgrade(newDetails, list);
+    if (fresh.changed) {
+      list = fresh.list;
+      listChanged = true;
+      upgradeNote = fresh.dropped ? " The 6\" pad upgrade was removed (the new design has no concrete pad)." : " The 6\" pad upgrade was re-priced for the new size.";
+    }
+  }
   const compItems = compItemsFromRedline(result.redline);
   const stale = staleAdjustments(list, compItems);
   const effective = list.length ? applyAdjustments(result.customer, list, compItems).adjusted : null;
-  await env.DB.prepare("UPDATE submissions SET details = ?, effective_price = ? WHERE id = ?")
-    .bind(text, effective, id).run();
+  const updSql = "UPDATE submissions SET details = ?, effective_price = ?" + (listChanged ? ", adjustments = ?" : "") + " WHERE id = ?";
+  const updArgs = listChanged ? [text, effective, list.length ? JSON.stringify(list) : null, id] : [text, effective, id];
+  await env.DB.prepare(updSql).bind(...updArgs).run();
 
   const money = (n) => (n == null ? "?" : "$" + Math.round(Number(n)).toLocaleString("en-US"));
   const note = (removed ? "Add-on removed from the quote (staff): " + removed + "; quote " : "Design updated from the designer (staff): quote ") + money(prev.quotedPrice) + " \u2192 " + money(result.customer) +
-    (stale.length ? ". Adjustments no longer matching a line: " + stale.map((a) => a.item).join(", ") : "");
+    (stale.length ? ". Adjustments no longer matching a line: " + stale.map((a) => a.item).join(", ") : "") + upgradeNote;
   try {
     await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
       .bind(row.customer_id, note, prev.at).run();
   } catch (e) {}
   return json({ ok: true, id: id, quotedPrice: result.customer, previousPrice: prev.quotedPrice,
                 effective_price: effective, stale: stale, compItems: compItems, removed: removed }, 200, origin);
+}
+
+// ---- SP-44 UPSELL: POST /admin/submissions/:id/addon ----
+/* Body { config, permalink?, renders?, dry_run?, created_by? }.
+   Prices the original design and the add-on design with TODAY's rules and
+   saves only the difference as a NEW quote linked to the original (see
+   worker/upsell.js). dry_run returns the same numbers without saving, for
+   the designer's running "add-ons so far" total. The original row is only
+   read, never written. */
+/* Only a column that is THERE (migration 0005). Re-checked until it is,
+   so running the migration takes effect without a redeploy. */
+const submissionParentColumnReady = new WeakSet();
+async function hasParentColumn(env) {
+  if (submissionParentColumnReady.has(env.DB)) return true;
+  try {
+    const { results } = await env.DB.prepare("PRAGMA table_info(submissions)").all();
+    if ((results || []).some((r) => r.name === "parent_submission_id")) { submissionParentColumnReady.add(env.DB); return true; }
+  } catch (e) {}
+  return false;
+}
+async function orderHasMoney(env, id) {
+  for (const sql of ["SELECT id FROM payments WHERE submission_id = ? AND amount > 0 LIMIT 1", "SELECT id FROM invoices WHERE submission_id = ? LIMIT 1"]) {
+    try { if (await env.DB.prepare(sql).bind(id).first()) return true; } catch (e) {}
+  }
+  return false;
+}
+function upsellActor(actor, body) {
+  if (actor && actor.role) return { role: actor.role, id: actor.uid != null ? actor.uid : null, name: String(actor.name || actor.role).slice(0, 80), team: actor.team || null };
+  /* The owner's admin login carries no name; the CRM sends the editor name it
+     already keeps for note edits. */
+  const n = body && typeof body.created_by === "string" ? body.created_by.trim().slice(0, 80) : "";
+  return { role: "admin", id: null, name: n || "Admin", team: null };
+}
+async function handleAddonQuote(request, env, origin, id, actor) {
+  const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  /* A partner may only upsell a customer shared with their own team. */
+  if (actor && actor.role === "partner") {
+    const c = await env.DB.prepare("SELECT shared_team FROM customers WHERE id = ?").bind(row.customer_id).first();
+    if (!c || !actor.team || c.shared_team !== actor.team) return json({ error: "Not found" }, 404, origin);
+  }
+  const details = parseUpsellDetails(row.details);
+  if (!upsellEligible(row, await orderHasMoney(env, id))) {
+    return json({ error: details.addon ? "This is already an add-on quote. Open the original order to upsell." : "Upsell is for sold orders (won, paid or invoiced).", code: "not_eligible" }, 409, origin);
+  }
+  if (!details.config) return json({ error: "This order has no saved design to build on." }, 400, origin);
+  const body = await request.json().catch(() => ({}));
+  if (!body.config || typeof body.config !== "object") return json({ error: "config required" }, 400, origin);
+
+  const violations = addonConfigViolations(details.config, body.config);
+  if (violations.length) return json({ error: "The original design is locked in add-on mode: " + violations.join(", ") + ".", code: "locked_change", violations }, 400, origin);
+
+  const legacyPromo = await promoGrandfathered(env, row.customer_id);
+  const qOpts = Object.assign({}, details.marginTarget != null ? { marginTarget: details.marginTarget } : {}, legacyPromo ? { legacyPromo: true } : {},
+    (details.redline && details.redline.supplierLabels) ? { supplierLabels: true } : {});
+  let before, after;
+  try {
+    ({ result: before } = await computeQuoteResult(details.config, Object.keys(qOpts).length ? qOpts : undefined, env));
+    ({ result: after } = await computeQuoteResult(body.config, Object.keys(qOpts).length ? qOpts : undefined, env));
+  } catch (e) {
+    return json({ error: "Could not price that design" }, 400, origin);
+  }
+  const delta = deltaRedline(before.redline, after.redline);
+  if (delta.negatives.length) {
+    return json({ error: "An add-on can't lower an existing item (" + delta.negatives.map((l) => l.name).join(", ") + "). Change the original order instead.", code: "negative_line", negatives: delta.negatives }, 400, origin);
+  }
+  const total = Math.round((Number(after.customer) - Number(before.customer)) * 100) / 100;
+  const lines = delta.lines;
+  if (!lines.length || !(total > 0)) return json({ error: "Nothing has been added yet.", code: "nothing_added", total: 0, lines: [] }, 400, origin);
+  const who = upsellActor(actor, body);
+  const commission = { rate: UPSELL_COMMISSION_RATE, base: total, amount: commissionFor(total), earner: who,
+    rule: "5% of the add-on's pre-tax total; pending until the add-on quote is won" };
+  const summary = { parentId: id, total, lines, uplift: after.redline && after.redline.cardUplift || 0,
+    originalAtTodaysPrices: Math.round(Number(before.customer) * 100) / 100,
+    originalQuotedPrice: details.quotedPrice != null ? details.quotedPrice : null };
+  if (body.dry_run) return json({ ok: true, dry_run: true, addon: summary, commission }, 200, origin);
+
+  const at = new Date().toISOString();
+  const renders = body.renders ? await uploadRenders(env, body.renders) : null;
+  const next = {
+    upsellAddon: true,
+    config: body.config, permalink: body.permalink || null,
+    address: details.address, city: details.city, state: details.state, zip: details.zip,
+    quotedPrice: total, marginTarget: details.marginTarget != null ? details.marginTarget : null,
+    redline: delta.redline, renders: renders || null,
+    addon: Object.assign({}, summary, { createdAt: at, createdBy: who, commission })
+  };
+  const text = JSON.stringify(next);
+  if (text.length > 20000) return json({ error: "Design too large to save" }, 400, origin);
+  const withParent = await hasParentColumn(env);
+  const ins = await env.DB.prepare(withParent
+    ? "INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at, parent_submission_id) VALUES (?,?,?,?,?,?,?,?)"
+    : "INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)")
+    .bind(...[row.customer_id, row.name, row.email, row.phone, text, "new", at].concat(withParent ? [id] : [])).run();
+  const newId = ins && ins.meta ? ins.meta.last_row_id : null;
+  const money = (n) => "$" + Math.round(Number(n)).toLocaleString("en-US");
+  try {
+    await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
+      .bind(row.customer_id, "Add-on quote #" + newId + " created for order #" + id + " by " + who.name + ": " + lines.map((l) => l.name).join(", ") + " \u2014 " + money(total) + " before tax. Upsell commission 5% (" + money(commission.amount) + ") pending until won.", at).run();
+  } catch (e) {}
+  return json({ ok: true, id: newId, parentId: id, addon: summary, commission }, 200, origin);
+}
+
+// GET /admin/upsells — every add-on quote with its commission and live status.
+async function handleListUpsells(request, env, origin) {
+  const where = " FROM submissions WHERE details LIKE '%\"upsellAddon\":true%' ORDER BY created_at DESC LIMIT 500";
+  let results = [];
+  try { ({ results } = await env.DB.prepare("SELECT id, customer_id, name, status, created_at, details, won_at" + where).all()); }
+  catch (e) { ({ results } = await env.DB.prepare("SELECT id, customer_id, name, status, created_at, details" + where).all()); }
+  const rows = (results || []).map((r) => {
+    const d = parseUpsellDetails(r.details);
+    return { id: r.id, customer_id: r.customer_id, name: r.name, status: r.status, created_at: r.created_at,
+             parentId: d.addon && d.addon.parentId, total: d.addon && d.addon.total, commission: commissionView(r) };
+  });
+  const by = {};
+  rows.forEach((r) => { const c = r.commission; if (!c) return; const k = (c.earner && c.earner.name) || "?";
+    by[k] = by[k] || { name: k, pending: 0, earned: 0, void: 0 }; by[k][c.status] += c.amount; });
+  return json({ upsells: rows, byEarner: Object.values(by) }, 200, origin);
+}
+
+/* 6" CONCRETE PAD UPGRADE: switch it on or off for one quote. The figures are
+   worked out here from the quote's own pad size (padupgrade.js), never taken
+   from the caller. Used by the admin route below and by the partner portal.
+   `by` is who did it, for the note on the customer. Returns
+   { ok, adjustments, effective_price, pad_upgrade } or { error, status }. */
+async function setPadUpgrade(env, id, on, by) {
+  await ensureSubmissionAdjustColumns(env);
+  const row = await env.DB.prepare(
+    "SELECT id, customer_id, details, adjustments, price_adjustment, adjustment_note FROM submissions WHERE id = ?"
+  ).bind(id).first();
+  if (!row) return { error: "Not found", status: 404 };
+  const list = adjustmentsOf(row);
+  const res = withPadUpgrade(row.details, list, !!on);
+  if (res.error) return { error: res.error, status: 409 };
+  let quoted = null, redline = null;
+  try {
+    const d = JSON.parse(row.details);
+    if (d) { if (d.quotedPrice != null) quoted = Number(d.quotedPrice); redline = d.redline || null; }
+  } catch (e) {}
+  const compItems = compItemsFromRedline(withIncentiveAdds(redline, res.list));
+  let effective = null;
+  if (res.list.length && quoted != null && Number.isFinite(quoted)) {
+    effective = applyAdjustments(quoted, res.list, compItems).adjusted;
+  }
+  await env.DB.prepare(
+    "UPDATE submissions SET adjustments = ?, effective_price = ?, price_adjustment = NULL, adjustment_note = NULL, adjustments_updated_at = ? WHERE id = ?"
+  ).bind(res.list.length ? JSON.stringify(res.list) : null, effective, new Date().toISOString(), id).run();
+  const st = padUpgradeStatus(row.details, res.list);
+  try {
+    await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
+      .bind(row.customer_id, "6\" concrete pad upgrade " + (on ? "added" : "removed") + " on quote #" + id + (by ? " (" + by + ")" : "") +
+        (on ? ": " + (st.sqft || "?") + " sq ft x $4.50 = $" + st.amount.toLocaleString("en-US") + " before tax." : "."), new Date().toISOString()).run();
+  } catch (e) {}
+  return { ok: true, adjustments: res.list, effective_price: effective, pad_upgrade: st };
+}
+
+// POST /admin/submissions/:id/pad-upgrade — { on: true|false }
+async function handleSetPadUpgrade(request, env, origin, id) {
+  const body = await request.json().catch(() => ({}));
+  const r = await setPadUpgrade(env, id, body.on === true || body.on === "true" || body.on === 1, "staff");
+  if (r.error) return json({ error: r.error }, r.status || 400, origin);
+  return json(r, 200, origin);
+}
+
+// ---- SP-51 pending line items ----
+async function loadSubmissionForLineItem(env, id) {
+  await ensureSubmissionAdjustColumns(env);
+  return env.DB.prepare(
+    "SELECT id, customer_id, details, adjustments, price_adjustment, adjustment_note, status FROM submissions WHERE id = ?"
+  ).bind(id).first();
+}
+
+async function handleCreateLineItem(request, env, origin, id, who) {
+  await ensureJobLineItemTables(env);
+  const sub = await loadSubmissionForLineItem(env, id);
+  if (!sub) return json({ error: "Not found" }, 404, origin);
+  const body = await request.json().catch(() => ({}));
+  const fields = parseLineItemFields(body);
+  if (fields.error) return json({ error: fields.error }, 400, origin);
+  const item = await createLineItem(env, sub, fields, who);
+  let impact = null;
+  try {
+    const d = JSON.parse(sub.details) || {};
+    if (d.redline) impact = totalsWith(d.redline, adjustmentsOf(sub), [adjustmentFromItem(item)]);
+  } catch (e) {}
+  return json({ ok: true, item, impact }, 200, origin);
+}
+
+async function handleListLineItems(env, origin, id) {
+  await ensureJobLineItemTables(env);
+  const sub = await loadSubmissionForLineItem(env, id);
+  if (!sub) return json({ error: "Not found" }, 404, origin);
+  const by = await listLineItemsForSubs(env, [id]);
+  const items = (by[id] || []);
+  let impact = null;
+  try {
+    const d = JSON.parse(sub.details) || {};
+    const pending = items.filter((i) => i.status === "pending");
+    if (d.redline && pending.length) impact = totalsWith(d.redline, adjustmentsOf(sub), pending.map(adjustmentFromItem));
+  } catch (e) {}
+  return json({ ok: true, items, pending_impact: impact }, 200, origin);
+}
+
+async function handlePatchLineItem(request, env, origin, id, who) {
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const body = await request.json().catch(() => ({}));
+  const fields = parseLineItemFields({
+    description: body.description != null ? body.description : row.description,
+    amount: body.amount != null ? body.amount : row.amount,
+    taxable: body.taxable != null ? body.taxable : !!row.taxable,
+    note: body.note !== undefined ? body.note : row.note
+  });
+  if (fields.error) return json({ error: fields.error }, 400, origin);
+  const out = await updateLineItem(env, row, fields, who);
+  if (out.error) return json({ error: out.error }, out.status || 409, origin);
+  return json({ ok: true, item: out.item }, 200, origin);
+}
+
+async function handleCancelLineItem(env, origin, id, who) {
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const out = await cancelLineItem(env, row, who);
+  if (out.error) return json({ error: out.error }, out.status || 409, origin);
+  return json({ ok: true, item: out.item }, 200, origin);
+}
+
+async function handleApplyLineItem(request, env, origin, id, who) {
+  if (who && who.role === "sales") {
+    return json({ error: "Sales accounts can save a pending line item, but only an admin can apply it to the job.", code: "apply_forbidden" }, 403, origin);
+  }
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT * FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const sub = await loadSubmissionForLineItem(env, row.submission_id);
+  if (!sub) return json({ error: "Job not found" }, 404, origin);
+  const out = await applyLineItem(env, row, sub, who, {
+    adjustmentsOf, validateAdjustments, applyAdjustments,
+    compItemsFromRedline: (rl, list) => compItemsFromRedline(withIncentiveAdds(rl, list || []))
+  });
+  if (out.error) return json({ error: out.error }, out.status || 409, origin);
+  return json({ ok: true, item: out.item, adjustments: out.adjustments, effective_price: out.effective_price, totals: out.totals }, 200, origin);
+}
+
+async function handleLineItemEvents(env, origin, id) {
+  await ensureJobLineItemTables(env);
+  const row = await env.DB.prepare("SELECT id FROM job_line_items WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const events = await eventsForItem(env, id);
+  return json({ ok: true, events }, 200, origin);
 }
 
 // POST /admin/submissions/:id/adjustments — { adjustments: [...] }
@@ -3419,14 +3799,24 @@ async function handleSetAdjustments(request, env, origin, id) {
   const v = validateAdjustments(body.adjustments);
   if (v.error) return json({ error: v.error }, 400, origin);
 
-  let quoted = null, redline = null;
+  let quoted = null, redline = null, dets = null;
   try {
     const d = JSON.parse(row.details);
     if (d) {
+      dets = d;
       if (d.quotedPrice != null) quoted = Number(d.quotedPrice);
       redline = d.redline || null;
     }
   } catch (e) {}
+
+  /* A pad upgrade in the list is re-worked from this quote's own pad size, so
+     what is stored is never what the browser sent (also keeps "copy from the
+     last quote" honest: the sq ft come from this quote, not that one). */
+  if (v.list.some((a) => a.kind === "upgrade")) {
+    const res = withPadUpgrade(dets, v.list.filter((a) => a.kind !== "upgrade"), true);
+    if (res.error) return json({ error: res.error }, 400, origin);
+    v.list = res.list;
+  }
 
   const compItems = compItemsFromRedline(withIncentiveAdds(redline, v.list));
   // A comp naming a line this quote does not have would silently do nothing,
@@ -3589,6 +3979,42 @@ async function handleSetLostReason(request, env, origin) {
   await env.DB.prepare("UPDATE submissions SET lost_reason = ?, lost_note = ?, lost_competitor = ? WHERE id = ?")
     .bind(lr.reason, lr.note, lr.competitor, id).run();
   return json({ ok: true }, 200, origin);
+}
+
+/* ---- who worked with the customer (the closer) on a quote ----
+   GET  /admin/submissions/:id/closer  the closers this login may pick, what is
+        saved on the quote, and which one to pre-select.
+   POST /admin/submissions/:id/closer  { closer } saves it (admin quote page,
+        right before the emailed quote is composed). The partner portal saves
+        it through its own quote/send route (partnerbilling.js).
+   The list lives in worker/closers.js. Owner login also gets "Fernando
+   (owner)"; the sales role does not. */
+function closerActor(session) {
+  return { kind: session && session.role === "sales" ? "sales" : "admin" };
+}
+async function handleGetCloser(request, env, origin, id, session) {
+  await ensureCloserColumns(env);
+  const row = await env.DB.prepare("SELECT id, customer_id, closer, closer_name FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const actor = closerActor(session);
+  const def = await defaultCloserId(env, actor, id, row.customer_id);
+  const saved = closerById(row.closer);
+  return json({
+    submission_id: id,
+    closers: publicClosers(actor),
+    selected: row.closer || null,
+    selected_name: row.closer_name || (saved && saved.name) || null,
+    default: def
+  }, 200, origin);
+}
+async function handleSetCloser(request, env, origin, id, session) {
+  const body = await request.json().catch(() => ({}));
+  const row = await env.DB.prepare("SELECT id FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const actor = closerActor(session);
+  const closer = await saveCloser(env, actor, id, body && body.closer);
+  if (!closer) return json({ error: "Pick who worked with this customer.", code: "closer_required", closers: publicClosers(actor) }, 400, origin);
+  return json({ ok: true, closer: closer.id, closer_name: closer.name, signatory: closerSignatory(closer) }, 200, origin);
 }
 
 // ---- /admin/pricing ----
@@ -3872,7 +4298,7 @@ async function handleShedSubmit(request, env, origin, ctx) {
      older "new" quotes. A phone-only match or a brand new customer never
      hides anyone's live quote. */
   if (match.matchedBy === "email") {
-    await env.DB.prepare("UPDATE submissions SET status = 'superseded' WHERE customer_id = ? AND status = 'new'")
+    await env.DB.prepare("UPDATE submissions SET status = 'superseded' WHERE customer_id = ? AND status = 'new' AND COALESCE(details, '') NOT LIKE '%\"upsellAddon\":true%'")
       .bind(customerId)
       .run();
   }
@@ -3880,6 +4306,13 @@ async function handleShedSubmit(request, env, origin, ctx) {
   const submitted = await env.DB.prepare("INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)")
     .bind(customerId, name, email, phone, details, "new", new Date().toISOString())
     .run();
+  /* 6" pad upgrade picked in the designer: the new quote gets the upgrade
+     adjustment straight away, priced by the server from this quote's own pad
+     (setPadUpgrade). A design without a concrete pad simply does not get it. */
+  const newSubId = submitted && submitted.meta && submitted.meta.last_row_id;
+  if (newSubId && body.details === undefined && body.config && (body.config.pad6 === true || body.config.pad6 === "true") && body.config.foundation === "pad") {
+    try { await setPadUpgrade(env, newSubId, true, "picked in the 3D designer"); } catch (e) {}
+  }
   const actor = await classifySubmissionActor(request, env);
   const alertSource = (actor.kind === "partner" || actor.kind === "sales")
     ? (actor.name ? ("Partner lead (" + actor.name + ")") : "Partner lead")
@@ -4430,6 +4863,10 @@ function validateShedConfig(raw) {
     dormerR: clampNum(raw.dormerR, 0, 12, 0),
     foundation: enumOr(raw.foundation, SHED_FOUNDATION, "blocks"),
     foundationFinish: enumOr(raw.foundationFinish, SHED_FOUNDATION_FINISH, "plain"),
+    /* 6" concrete pad upgrade picked in the designer. Only means anything on a
+       pad we pour; priced at $4.50/sq ft of the pad (quotelines PAD6_RATE) and
+       stored on the quote as the 'upgrade' adjustment, never in the redline. */
+    pad6: (raw.pad6 === true || raw.pad6 === "true") && raw.foundation === "pad",
     loft: typeof raw.loft === "string" ? raw.loft.slice(0, 20) : "none",
     elec: enumOr(raw.elec, SHED_ELEC, "none"),
     intFinish: enumOr(raw.intFinish, SHED_INT_FINISH, "none"),
@@ -4655,7 +5092,9 @@ function computeOptionPrices(cfg) {
       gravel: gravelFoundationPrice(padSqft),
       pad: (Number(SELL.foundation.pad) || 0) - concretePromoAmount(SELL.foundation.pad),
       padList: Number(SELL.foundation.pad) || 0,
-      padPromo: concretePromoAmount(SELL.foundation.pad)
+      padPromo: concretePromoAmount(SELL.foundation.pad),
+      /* 6" pad upgrade for THIS size: $4.50 x the pad's sq ft, whole dollars. */
+      pad6: pad6Amount(padSqft)
     }),
     /* Sprinkler relocation: the price of one head at each distance the
        designer offers (key = the most feet that price covers), plus the
@@ -4772,10 +5211,19 @@ async function handleShedQuote(request, env, origin) {
     return json({ error: "Could not price this build" }, 400, origin);
   }
 
+  /* The 6" pad upgrade is not in the redline (on a quote it is an
+     adjustment, see padupgrade.js), so the designer's total adds it here: the
+     sheet price, marked up like every other line when card pricing is on. */
+  const cd = result.cashDiscount;
+  const pad6Sheet = cfg.pad6 ? pad6Amount(padSqftFor(cfg)) : 0;
+  const pad6Shown = cd && cd.enabled ? pad6Sheet * (1 + cd.uplift) : pad6Sheet;
+  if (pad6Sheet > 0) {
+    result.customer += pad6Shown;
+    if (result.sheetCustomer != null) result.sheetCustomer += pad6Sheet;
+  }
   /* The designer shows regular prices and says so, with what paying any
      other way saves on THIS build (pre-tax, like the total it sits under).
      Staff (redline) see the same line the customer does. */
-  const cd = result.cashDiscount;
   const cashDiscount = cd && cd.enabled ? (() => {
     const cashTotal = result.sheetCustomer != null ? result.sheetCustomer : result.customer / (1 + cd.uplift);
     return { percentLabel: cashDiscountPctLabel(cd.uplift), cashTotal,
@@ -5218,7 +5666,7 @@ async function trackPayload(env, submissionId, token) {
   const customLines = [];
   let discount = 0;
   adjList.forEach((a) => {
-    if (!a || a.kind === "comp" || a.kind === "override" || a.kind === "travel") return;      // already inside their own phase rows
+    if (!a || a.kind === "comp" || a.kind === "override" || a.kind === "travel" || a.kind === "upgrade") return;      // already inside their own phase rows
     const v = Number(a.value);
     if (!isFinite(v) || !v) return;
     /* A percentage is a share of the pre-adjustment subtotal, which is the
@@ -6642,7 +7090,8 @@ export default {
         }
         return await handlePortal(request, env, origin, path, {
           json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin: requireOwner,
-          orderHasDeposit, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
+          orderHasDeposit, setPadUpgrade, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
+          addonQuote: handleAddonQuote,
           createInvoice: handleCreateInvoice, listInvoices: handleListInvoices,
           syncInvoice: handleSyncInvoice, addPayment: handleAddPayment,
           customerBalances: handleCustomerBalances,
@@ -6947,9 +7396,23 @@ export default {
         return await handleDeleteCustomer(request, env, origin, id);
       }
 
+      if (path === "/admin/mailer-test" && request.method === "POST") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const body = await request.json().catch(() => ({}));
+        return await sendMailerTest(env, origin, body && body.submission_id, json, { designLinkFor }, body);
+      }
       if (path === "/admin/adjustments/last" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleLastAdjustments(request, env, origin, url);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/closer") && (request.method === "GET" || request.method === "POST")) {
+        const sess = await requireAuth(request, env);
+        if (!sess) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/closer".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return request.method === "GET"
+          ? await handleGetCloser(request, env, origin, id, sess)
+          : await handleSetCloser(request, env, origin, id, sess);
       }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/design-status") && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
@@ -6963,6 +7426,17 @@ export default {
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         return await handleUpdateColors(request, env, origin, id);
       }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/addon") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/addon".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleAddonQuote(request, env, origin, id, who.role ? who : null);
+      }
+      if (path === "/admin/upsells" && request.method === "GET") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return await handleListUpsells(request, env, origin);
+      }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/design") && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         const id = Number(path.slice("/admin/submissions/".length, -"/design".length));
@@ -6975,11 +7449,60 @@ export default {
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         return await handleSetAdjustments(request, env, origin, id);
       }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/pad-upgrade") && request.method === "POST") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/pad-upgrade".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleSetPadUpgrade(request, env, origin, id);
+      }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/adjustment") && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         const id = Number(path.slice("/admin/submissions/".length, -"/adjustment".length));
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         return await handleSetAdjustment(request, env, origin, id);
+      }
+      /* SP-51 pending line items. Apply is admin-only (handler also checks). */
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/line-items") && request.method === "GET") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/line-items".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleListLineItems(env, origin, id);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/line-items") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/line-items".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleCreateLineItem(request, env, origin, id, who);
+      }
+      if (path.startsWith("/admin/line-items/") && path.endsWith("/cancel") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length, -"/cancel".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleCancelLineItem(env, origin, id, who);
+      }
+      if (path.startsWith("/admin/line-items/") && path.endsWith("/apply") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length, -"/apply".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleApplyLineItem(request, env, origin, id, who);
+      }
+      if (path.startsWith("/admin/line-items/") && path.endsWith("/events") && request.method === "GET") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length, -"/events".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleLineItemEvents(env, origin, id);
+      }
+      if (path.startsWith("/admin/line-items/") && request.method === "PATCH") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/line-items/".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handlePatchLineItem(request, env, origin, id, who);
       }
       if (path === "/admin/submissions/status" && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

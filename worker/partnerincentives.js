@@ -22,7 +22,8 @@
  * the quote line. Cash/check 2.9% is separate and is not counted in the caps.
  */
 
-import { quoteLines, withIncentiveAdds, compItemPrices, isSitePrep } from "./quotelines.js";
+import { quoteLines, withIncentiveAdds, compItemPrices, isSitePrep, PAD6_ID } from "./quotelines.js";
+import { padUpgradeStatus } from "./padupgrade.js";
 
 export const PARTNER_INCENTIVE_FREE_CAP = 250;
 export const PARTNER_INCENTIVE_PERCENT_CAP = 5;
@@ -400,6 +401,14 @@ async function lockProbe(env, sql, binds) {
   }
 }
 
+async function isUpsellAddon(env, sub) {
+  let d = sub.details;
+  if (d == null && sub.id) {
+    try { const r = await env.DB.prepare("SELECT details FROM submissions WHERE id = ?").bind(sub.id).first(); d = r && r.details; } catch (e) { return false; }
+  }
+  return /"upsellAddon":true/.test(typeof d === "string" ? d : JSON.stringify(d || {}));
+}
+
 export async function incentiveLockReason(env, sub) {
   if (!sub || !sub.id) return null;
   try {
@@ -440,6 +449,12 @@ function lockedLocalStatus(reason) {
  * distance is out of range or unknown, or when the quote is locked (see
  * incentiveLockReason). */
 export async function ensureAutoLocalJobDiscount(env, customer, sub) {
+  /* SP-44: an upsell add-on quote never picks up the automatic local 2%:
+     it is priced as a delta on a job that was already sold. Staff can
+     still apply incentives to it by hand like any open quote. */
+  if (sub && await isUpsellAddon(env, sub)) {
+    return { local: lockedLocalStatus("addon_quote"), added: false, locked: "addon_quote", adjustments: parseAdjustmentsField(sub.adjustments) };
+  }
   if (sub) {
     const lock = await incentiveLockReason(env, sub);
     if (lock) return { local: lockedLocalStatus(lock), added: false, locked: lock, adjustments: parseAdjustmentsField(sub.adjustments) };
@@ -653,7 +668,18 @@ async function writeMergedAdjustments(env, sub, nextList) {
     nextList.forEach((a) => {
       if (a && a.kind === "comp" && priceOf[a.item] != null) compTotal += priceOf[a.item];
     });
-    let running = quoted + addTotal - compTotal;
+    /* The 6" pad upgrade (padupgrade.js) is part of the quote's price the same
+       way it is in applyAdjustments: on while the pad is neither comped nor
+       re-priced by hand. */
+    let upgradeTotal = 0;
+    nextList.forEach((a) => {
+      if (!a || a.kind !== "upgrade" || a.id !== PAD6_ID) return;
+      const amt = Math.round(Number(a.amount));
+      if (!(amt > 0) || priceOf[a.item] == null) return;
+      if (nextList.some((x) => x && x.item === a.item && (x.kind === "comp" || x.kind === "override"))) return;
+      upgradeTotal += amt;
+    });
+    let running = quoted + addTotal + upgradeTotal - compTotal;
     if (running < 0) running = 0;
     const afterComps = running;
     nextList.forEach((a) => {
@@ -728,6 +754,24 @@ export async function handlePartnerIncentiveRoutes(request, env, origin, path, m
     const body = await readBody(request);
     return incentivePreviewOrApply(env, origin, c, body, json, actor, team, "apply", sharedSubmission);
   }
+  /* The 6" concrete pad upgrade: an upsell the partner can add to (or take off)
+     a quote of their own team that is still open. The figures are the server's
+     (index.js setPadUpgrade); the caller only says on or off. */
+  const padUp = path.match(/^\/portal\/partner\/leads\/(\d+)\/incentives\/pad-upgrade$/);
+  if (padUp && method === "POST") {
+    const c = await sharedCustomer(env, team, Number(padUp[1]));
+    if (!c) return json({ error: "Forbidden" }, 403, origin);
+    const body = await readBody(request);
+    const gate = await loadSharedSub(env, team, c, body && body.submission_id, sharedSubmission);
+    if (gate.error) return json({ error: gate.error }, gate.status, origin);
+    const lock = await incentiveLockReason(env, gate.sub);
+    if (lock) return json({ error: "This quote is already signed or billed, so the upgrade can't be changed here. Ask the office.", code: "partner_incentive_locked", locked: lock }, 409, origin);
+    if (!ctx.setPadUpgrade) return json({ error: "Not available" }, 501, origin);
+    const on = body && (body.on === true || body.on === "true" || body.on === 1);
+    const r = await ctx.setPadUpgrade(env, gate.sub.id, !!on, "partner: " + (actor && actor.name ? actor.name : "team"));
+    if (r.error) return json({ error: r.error }, r.status || 400, origin);
+    return json(r, 200, origin);
+  }
   const reqPath = path.match(/^\/portal\/partner\/leads\/(\d+)\/incentives\/request$/);
   if (reqPath && method === "POST") {
     const c = await sharedCustomer(env, team, Number(reqPath[1]));
@@ -799,6 +843,7 @@ async function incentiveGet(env, origin, customer, submissionId, json, team, sha
     current_free: currentFree,
     current_percent: currentPercent,
     other_adjustments: split.kept.length,
+    pad_upgrade: sub ? Object.assign(padUpgradeStatus(sub.details, existing), lockReason ? { locked: lockReason } : {}) : null,
     submission_id: sub ? sub.id : null,
     requests: (requests || []).map(shapeRequest),
     cash_check: {
