@@ -105,3 +105,12 @@ test('the design link is the short code, or nothing at all', () => {
   assert.match(designLinkFor({ permalink: 'https://x/designer%203.html?d=beefcafe' }),
     /www\.shedpro-utah\.com\/designer\.html\?d=beefcafe$/);
 });
+
+test('a plank floor says which colour and baseboard, with the customer-facing names only', () => {
+  const out = text({ ...LOADED, floor: 'best', floorColor: 'greige', floorBase: 'wall' });
+  assert.match(out, /floor best \(warm greige, baseboard matched to the walls\)/);
+  const dflt = text({ ...LOADED, floor: 'better' });
+  assert.match(dflt, /floor better/);
+  const std = text({ ...LOADED, floor: 'none', floorColor: 'brown' });
+  assert.doesNotMatch(std, /deep brown/i, 'a Standard floor never names a plank colour');
+});

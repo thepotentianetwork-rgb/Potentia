@@ -328,28 +328,32 @@ export function insulationSell(W, D, wallHft){
 
 /* ═══════════════════════════════════════════════════════════════════════
    FLOORING — finished floor over the subfloor or the slab.
-   COSTS, not sell prices. Never ship this block to a browser: the client is
-   handed the finished dollar amount per tier in optionPrices.flooring and
-   nothing else, the same treatment SELL.siding and SELL.wallHeight get.
+   Customer sell rates per square foot, in whole cents. Never ship this block
+   to a browser: the client is handed the finished dollar amount per tier in
+   optionPrices.flooring and nothing else, the same treatment SELL.siding and
+   SELL.wallHeight get.
 
-   margin is a TRUE margin, so the sell rate is cost / (1 - margin). Dividing
-   by 0.70 and multiplying by 1.30 are not the same thing and the second one
-   under-charges: 1.25 x 1.30 = 1.63 against a correct 1.80, which is 23%
-   margin, not 30%. The arithmetic below is integer cents for the same reason
-   — a float cent that lands a hair under a rounding step quietly prices a
-   whole tier wrong. */
+   Rates are from the supplier price sheet of 5 Dec 2026 ("LVP Flooring —
+   Pricing & Colors"), which are ALREADY the customer price: material plus
+   install labour, then the agreed markup. So there is no margin, uplift or
+   job minimum applied on top here — adding one would double-charge. Better is
+   the sheet's Level 1 line ($7.96) and Best is the Noir line ($9.09).
+   Integer cents, so a float cent can't land a hair under a whole dollar.
+
+   Baseboard, trim and door transitions are NOT on the sheet ("quoted
+   separately"). The tier copy in the designer still calls them included; this
+   price does not add them. */
 export let FLOORING = {
-  marginBp: 3000,                 // 30.00%, in basis points, to stay integer
   tiers: {
-    none:   { costSqftCents:   0, costMinCents:      0 },
+    none:   { sellSqftCents:   0 },
     /* No sealed/painted tier here. Sealing a floor is already sold, on the
        Foundation step, as SELL.foundationFinish.coated — and offering it in
        two places meant two prices for one job ($300 there, $290 here) with
        nothing stopping a customer buying both and being billed $590 to seal
        one slab. Flooring is the thing the Foundation step does NOT cover:
        plank over whatever the shed stands on. */
-    better: { costSqftCents: 555, costMinCents:  83500 },
-    best:   { costSqftCents: 695, costMinCents: 104500 }
+    better: { sellSqftCents: 796 },
+    best:   { sellSqftCents: 909 }
   }
 };
 /* What the customer reads. The install spec (coats, plank thickness, wear
@@ -361,40 +365,25 @@ export const FLOORING_NAMES = {
   better: 'Luxury Vinyl Plank',
   best:   'Premium Luxury Vinyl Plank'
 };
-// Ceiling division on integers — no float anywhere, so a rate can't land one
-// ten-thousandth under a step and round down a tier.
-function _ceilDiv(a, b){ return Math.floor((a + b - 1) / b); }
 /* SELL.upliftPct[k] as a number, 0..100. Anything unreadable is 0. */
 function upliftPct(k){
   var u = SELL && SELL.upliftPct, v = u ? Number(u[k]) : 0;
   return (isFinite(v) && v > 0) ? Math.min(100, v) : 0;
 }
-/* The flooring uplift as a multiplier in basis points (15% -> 11500), integer,
-   so the cents arithmetic below stays integer. */
-function _flUpBp(){ return 10000 + Math.round(upliftPct('flooring') * 100); }
-/* Sell rate per square foot, in whole cents, rounded UP to the nearest 5c.
-   Good $1.80, Better $7.95, Best $9.95 — assert these, they are the numbers
-   on the price sheet. */
+/* Sell rate per square foot, in whole cents. Better 796, Best 909. A tier we
+   don't sell (including the old "good") is 0. SELL.upliftPct.flooring is no
+   longer read: the rate is already the final customer price. */
 export function flooringSellRateCents(tier){
-  var t = FLOORING.tiers[tier]; if(!t || !t.costSqftCents) return 0;
-  var STEP = 5;                                            // round up to 5 cents
-  return _ceilDiv(t.costSqftCents * _flUpBp(), (10000 - FLOORING.marginBp) * STEP) * STEP;
-}
-/* Job minimum, in whole cents, rounded UP to the nearest $5.
-   Good $290, Better $1,195, Best $1,495. */
-export function flooringSellMinCents(tier){
-  var t = FLOORING.tiers[tier]; if(!t || !t.costMinCents) return 0;
-  var STEP = 500;                                          // round up to $5
-  return _ceilDiv(t.costMinCents * _flUpBp(), (10000 - FLOORING.marginBp) * STEP) * STEP;
+  var t = FLOORING.tiers[tier]; if(!t || !t.sellSqftCents) return 0;
+  return t.sellSqftCents;
 }
 /* Whole dollars for THIS shed. Area is the ENCLOSED floor — a porch deck is
    not floored and a loft is not a second floor to price, so neither counts.
-   The same price on plywood and on concrete: the tier's cost already carries
-   whichever prep that floor needs (enamel vs sealer, vapour barrier vs none). */
+   The same price on plywood and on concrete. No job minimum: it is area x
+   rate, rounded to the dollar (120 sq ft Best = $1,090.80 -> $1,091). */
 export function flooringPrice(tier, areaSqft){
   var rate = flooringSellRateCents(tier); if(!rate) return 0;
-  var cents = Math.max(flooringSellMinCents(tier), (areaSqft||0) * rate);
-  return Math.round(cents / 100);
+  return Math.round((areaSqft||0) * rate / 100);
 }
 
 /* FOUNDATION FLOOR FINISH — the single implementation, used by computePricing
@@ -613,8 +602,8 @@ export let SELL = {
        finishFloor.rate  - the old $7 per sqft of WALL area that paint + labour
                            is topped up to (see FINISH SHORTFALL below).
        rollupColor       - factory black/brown curtain upcharge on roll-ups.
-       upliftPct.flooring  - % on top of the cost/margin flooring sell rate
-                             and job minimum.
+       upliftPct.flooring  - NO LONGER APPLIED (5 Dec 2026): flooring sells at
+                             the flat sheet rates in FLOORING, already final.
        upliftPct.baseProxy - % on top of the cost x margin base price used for
                              sizes that have no base-sheet cell. */
   finishFloor: { rate: LEGACY_FINISH_RATE },
@@ -2003,7 +1992,7 @@ export function computePricing(cfgIn, opts){
   }
   customerPrice += intSell;
 
-  /* ── FLOORING (customer): area x rate, with a job minimum ──
+  /* ── FLOORING (customer): area x sheet rate, no minimum ──
      Same enclosed area the interior finish just used, and for the same
      reason: a porch deck is not floored, so billing the full footprint would
      charge a 12x16-with-a-4ft-porch for 192 sqft of plank when only 144 of it

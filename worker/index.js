@@ -4789,6 +4789,14 @@ const SHED_INT_FINISH = ["none", "drywall", "painted"];
    existed prices as a Standard floor rather than as something we no longer
    offer. */
 const SHED_FLOOR = ["none", "better", "best"];
+/* Plank colour and baseboard picked on the flooring page. They carry no price
+   (every colour of a tier costs the same), so they are checked against the
+   known keys and kept only alongside a plank tier, never priced. Anything
+   unknown reads as the default, the same as every other enum here. The stored
+   quote and the saved design keep the raw config as sent, so this only
+   decides what the engine and the spec line see. */
+const SHED_FLOOR_COLOR = ["natural", "blonde", "greige", "brown"];
+const SHED_FLOOR_BASE = ["white", "wall"];
 
 function clampNum(v, lo, hi, fallback) {
   const n = Number(v);
@@ -4871,6 +4879,9 @@ function validateShedConfig(raw) {
     elec: enumOr(raw.elec, SHED_ELEC, "none"),
     intFinish: enumOr(raw.intFinish, SHED_INT_FINISH, "none"),
     floor: enumOr(raw.floor, SHED_FLOOR, "none"),
+    ...((raw.floor === "better" || raw.floor === "best")
+      ? { floorColor: enumOr(raw.floorColor, SHED_FLOOR_COLOR, "natural"),
+          floorBase: enumOr(raw.floorBase, SHED_FLOOR_BASE, "white") } : {}),
     addons: raw.addons && typeof raw.addons === "object" ? raw.addons : {},
     doors: capArray(raw.doors, 30),
     windows: capArray(raw.windows, 30),

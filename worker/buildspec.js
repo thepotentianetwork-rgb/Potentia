@@ -22,6 +22,9 @@ const SPEC_FOUNDATION = { blocks: "Blocks", gravel: "Gravel pad", pad: "Concrete
 const SPEC_FOUND_FINISH = { plain: "", broom: "broom finish", coated: "coated" };
 const SPEC_INTERIOR = { none: "", bare: "Bare", painted: "Painted", insulated: "Insulated" };
 const SPEC_FLOOR = { none: "", good: "Good", better: "Better", best: "Best" };
+/* Customer-facing colour names, the same ones the designer's picker shows. */
+const SPEC_FLOOR_COLOR = { natural: "Natural Oak", blonde: "Light Oak", greige: "Warm Greige", brown: "Deep Brown" };
+const SPEC_FLOOR_BASE = { white: "white baseboard", wall: "baseboard matched to the walls" };
 const SPEC_ELEC = { none: "", basic: "Basic", core: "Core", essential: "Essential" };
 const SPEC_ROOF = { shingle: "Shingle", metal: "Metal" };
 const SPEC_DECK = { none: "No deck", pt: "Pressure-treated deck", composite: "Composite deck" };
@@ -118,7 +121,15 @@ function specEnclosedLine(c) {
 function specInsideLine(c) {
   const bits = [];
   const i = SPEC_INTERIOR[sv(c.intFinish)]; if (i) bits.push("Interior " + i.toLowerCase());
-  const f = SPEC_FLOOR[sv(c.floor)];        if (f) bits.push("floor " + f.toLowerCase());
+  const f = SPEC_FLOOR[sv(c.floor)];
+  if (f) {
+    /* Plank tiers also say which colour and what baseboard, so the shop is not
+       left guessing which of four floors was sold. Standard floor has neither. */
+    const plank = sv(c.floor) === "better" || sv(c.floor) === "best";
+    const col = plank ? SPEC_FLOOR_COLOR[sv(c.floorColor)] : "";
+    const base = plank ? SPEC_FLOOR_BASE[sv(c.floorBase)] : "";
+    bits.push("floor " + f.toLowerCase() + (col ? " (" + col.toLowerCase() + (base ? ", " + base : "") + ")" : ""));
+  }
   const e = SPEC_ELEC[sv(c.elec)];          if (e) bits.push("electrical " + e.toLowerCase());
   return bits.length ? specCap(bits.join(" · ")) : "";
 }

@@ -1,11 +1,12 @@
-/* Flooring tiers: sell rate derived from cost at a TRUE 30% margin, with a job
-   minimum, and the same price whether the shed sits on plywood or concrete.
+/* Flooring tiers: flat customer sell rates per sq ft from the 5 Dec 2026
+   supplier sheet (Better $7.96, Best $9.09), no minimum and no extra margin on
+   top, and the same price whether the shed sits on plywood or concrete.
    Run: node --experimental-sqlite worker/flooring.test.mjs */
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs"; import path from "node:path";
 import { fileURLToPath } from "node:url";
 import worker from "./index.js";
-import { FLOORING, FLOORING_NAMES, flooringSellRateCents, flooringSellMinCents, flooringPrice } from "./pricing.js";
+import { FLOORING, FLOORING_NAMES, flooringSellRateCents, flooringPrice, applyPricingOverrides, pricingDefaults, SELL } from "./pricing.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 function makeD1(db){
   function shape(sql){ const st=db.prepare(sql); const sel=/^\s*(select|pragma)/i.test(sql);
@@ -23,10 +24,10 @@ let fails=0;
 const check=(n,cond,x)=>{ if(cond) console.log("  ok   "+n); else { fails++; console.log("  FAIL "+n+(x!==undefined?"  "+JSON.stringify(x):"")); } };
 
 console.log("\n-- the sell prices on the price sheet --");
-check("Better is $7.95 / sq ft", flooringSellRateCents("better")===795, flooringSellRateCents("better"));
-check("Best is $9.95 / sq ft",   flooringSellRateCents("best")===995,   flooringSellRateCents("best"));
-check("Better minimum is $1,195",flooringSellMinCents("better")===119500,flooringSellMinCents("better"));
-check("Best minimum is $1,495",  flooringSellMinCents("best")===149500,  flooringSellMinCents("best"));
+check("Better is $7.96 / sq ft", flooringSellRateCents("better")===796, flooringSellRateCents("better"));
+check("Best is $9.09 / sq ft",   flooringSellRateCents("best")===909,   flooringSellRateCents("best"));
+check("there is no job minimum any more", typeof (await import("./pricing.js")).flooringSellMinCents === "undefined");
+check("and no cost or margin block is left to leak", FLOORING.tiers.better.costSqftCents===undefined && FLOORING.marginBp===undefined);
 
 /* SEALING IS NOT SOLD HERE. It is sold on the Foundation step as
    SELL.foundationFinish.coated. It was briefly offered in both places at two
@@ -37,32 +38,32 @@ console.log("\n-- sealing belongs to the Foundation step, not here --");
 check("there is no sealed tier", FLOORING.tiers.good===undefined);
 check("and asking for one costs nothing", flooringPrice("good", 160)===0, flooringPrice("good", 160));
 
-/* A TRUE margin divides by (1 - margin). Multiplying by 1.30 is the mistake
-   this guards: it would rate Good at $1.63, a 23% margin, and nothing about
-   the number would look wrong. */
-console.log("\n-- margin is cost / (1 - margin), not cost x 1.30 --");
-for (const t of ["better","best"]) {
-  const rate = flooringSellRateCents(t), cost = FLOORING.tiers[t].costSqftCents;
-  const realised = (rate - cost) / rate;
-  check(`${t}: realised margin is at least 30%`, realised >= 0.30,
-    {cost, rate, margin: +(realised*100).toFixed(1)});
-  check(`${t}: and is not wildly over (a x1.30 slip would read 23%)`, realised < 0.34,
-    {margin: +(realised*100).toFixed(1)});
+/* The rates are already the customer price (material + install + markup), so
+   a saved "flooring uplift" in the pricing config must not stack on top. */
+console.log("\n-- no extra uplift on top of the sheet rate --");
+{
+  const before = pricingDefaults();
+  try {
+    applyPricingOverrides({ SELL: { upliftPct: { flooring: 15 } } });
+    check("a 15% flooring uplift in saved pricing changes nothing", flooringSellRateCents("better")===796 && flooringPrice("best",120)===1091,
+      {better:flooringSellRateCents("better"), best120:flooringPrice("best",120)});
+  } finally { Object.keys(SELL).forEach(k => delete SELL[k]); Object.assign(SELL, before.SELL); }
 }
 
 console.log("\n-- the spec's test-case table, exactly --");
 const TABLE = [
-  ["8x10",   80,  1195, 1495],
-  ["10x16", 160,  1272, 1592],
-  ["12x24", 288,  2290, 2866],
+  ["8x10",    80,   637,   727],
+  ["10x12",  120,   955,  1091],
+  ["10x16",  160,  1274,  1454],
+  ["12x16",  192,  1528,  1745],
+  ["12x24",  288,  2292,  2618],
 ];
 for (const [shed, area, better, best] of TABLE) {
   check(`${shed} (${area} sq ft) Better = $${better}`, flooringPrice("better", area)===better, flooringPrice("better", area));
   check(`${shed} (${area} sq ft) Best = $${best}`,   flooringPrice("best", area)===best,     flooringPrice("best", area));
 }
 check("Standard costs nothing at any size", [80,160,288,900].every(a=>flooringPrice("none",a)===0));
-check("the minimum is a floor, not a fee — a big shed pays by area",
-  flooringPrice("better", 288) > flooringSellMinCents("better")/100);
+check("a small shed is not rounded up to a minimum", flooringPrice("better", 80) < 700, flooringPrice("better", 80));
 
 async function price(extra){
   const res=await worker.fetch(new Request("https://x/shed/quote",{method:"POST",
@@ -73,7 +74,7 @@ async function price(extra){
 console.log("\n-- it reaches the quote, and only when chosen --");
 const qNone=await price({}), qBetter=await price({floor:"better"});
 check("choosing Better adds exactly its price to the total",
-  Math.round(qBetter.total-qNone.total)===1272, {none:Math.round(qNone.total), better:Math.round(qBetter.total)});
+  Math.round(qBetter.total-qNone.total)===1274, {none:Math.round(qNone.total), better:Math.round(qBetter.total)});
 const qExplicitNone=await price({floor:"none"});
 check("Standard adds nothing", Math.round(qExplicitNone.total)===Math.round(qNone.total));
 const qJunk=await price({floor:"marble"});
@@ -98,7 +99,7 @@ check("and asking for a sealed FLOOR on top adds nothing",
 console.log("\n-- the foundation does not change the flooring price --");
 for (const f of ["blocks","gravel","pad","existing"]) {
   const a=await price({floor:"better",foundation:f}), b=await price({foundation:f});
-  check(`on ${f}: Better still costs $1,272`, Math.round(a.total-b.total)===1272,
+  check(`on ${f}: Better still costs $1,274`, Math.round(a.total-b.total)===1274,
     {diff:Math.round(a.total-b.total)});
 }
 
@@ -121,7 +122,7 @@ check("the 12x12 room is billed, not the 12x16 footprint",
 
 console.log("\n-- option prices for the cards --");
 const op=(await price({})).optionPrices||{};
-check("the client is handed a dollar amount per tier", op.flooring && op.flooring.better===1272, op.flooring);
+check("the client is handed a dollar amount per tier", op.flooring && op.flooring.better===1274 && op.flooring.best===1454, op.flooring);
 check("and is offered no sealed tier to render", op.flooring && op.flooring.good===undefined, op.flooring);
 check("and the area it was worked out from", op.flooring && op.flooring.areaSqft===160, op.flooring);
 /* The whole reason pricing is server-side: the browser must never be able to
@@ -131,9 +132,10 @@ check("and the area it was worked out from", op.flooring && op.flooring.areaSqft
    for an unrelated reason is worse than no assertion. */
 const fbody=JSON.stringify(op.flooring||{});
 check("but never the cost per sq ft", !/555|695|125/.test(fbody), fbody);
-check("and never the margin or the rate", !/marginBp|3000|795|995|180/.test(fbody), fbody);
+check("and never the per-sq-ft rate itself", !/7\.96|9\.09|796|909/.test(fbody), fbody);
+check("and never the margin", !/marginBp|3000|180/.test(fbody), fbody);
 check("nothing anywhere in the response names the cost block",
-  !/marginBp|costSqftCents|costMinCents|FLOORING/.test(JSON.stringify(op)));
+  !/marginBp|sellSqftCents|costSqftCents|costMinCents|FLOORING/.test(JSON.stringify(op)));
 
 console.log("\n-- the quote line names the tier and the area --");
 const tok=await (await worker.fetch(new Request("https://x/admin/login",{method:"POST",
@@ -151,5 +153,29 @@ const rlNone=await (await worker.fetch(new Request("https://x/shed/quote?redline
 check("and there is no flooring line at all on a Standard floor",
   !/Flooring/.test(JSON.stringify(rlNone.redline||{})));
 
+
+console.log("\n-- 10x12 and 12x16 through the real quote endpoint --");
+{
+  const q = async (w,l,f) => (await price({w,l,floor:f})).optionPrices.flooring;
+  const a = await q(10,12,"best"), b = await q(12,16,"best");
+  check("10x12 handed Better $955 / Best $1,091", a.better===955 && a.best===1091 && a.areaSqft===120, a);
+  check("12x16 handed Better $1,528 / Best $1,745", b.better===1528 && b.best===1745 && b.areaSqft===192, b);
+  const n12 = await price({w:10,l:12}), b12 = await price({w:10,l:12,floor:"best"});
+  check("choosing Best on a 10x12 adds exactly $1,091 to the total", Math.round(b12.total-n12.total)===1091, Math.round(b12.total-n12.total));
+  const n16 = await price({w:12,l:16}), b16 = await price({w:12,l:16,floor:"better"});
+  check("choosing Better on a 12x16 adds exactly $1,528 to the total", Math.round(b16.total-n16.total)===1528, Math.round(b16.total-n16.total));
+}
+
+console.log("\n-- colour and baseboard ride along, unpriced --");
+{
+  const base = await price({w:10,l:12,floor:"best"});
+  for (const col of ["natural","blonde","greige","brown"]) for (const bs of ["white","wall"]) {
+    const x = await price({w:10,l:12,floor:"best",floorColor:col,floorBase:bs});
+    if (Math.round(x.total)!==Math.round(base.total)) { check("colour/base never change the price", false, {col,bs}); }
+  }
+  check("every colour and baseboard style prices the same", true);
+  const junk = await price({w:10,l:12,floor:"best",floorColor:"neon",floorBase:"gold"});
+  check("an unknown colour or baseboard is ignored, not an error", Math.round(junk.total)===Math.round(base.total));
+}
 console.log(fails?`\n${fails} FAILED\n`:"\nAll checks passed.\n");
 process.exit(fails?1:0);
