@@ -137,3 +137,60 @@ export function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, d
     signatory: signedAs
   };
 }
+
+
+/* Official quote + 3D design links the closer cannot remove. Built only from
+   the quote itself (never from the request). Shown locked in the send dialog
+   and always inserted into the outgoing body. */
+export function quoteLockedBlock({ quoteUrl, designUrl } = {}) {
+  const chunks = [];
+  if (quoteUrl) chunks.push("Your official itemised quote:\n" + quoteUrl);
+  if (designUrl) chunks.push("View your 3D design: " + designUrl);
+  return chunks.join("\n\n");
+}
+
+function escapeRe(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/* Take the generated links out of the editable message so the dialog can
+   show them in a separate, read-only block. */
+export function stripLockedLinks(body, { quoteUrl, designUrl } = {}) {
+  let out = String(body == null ? "" : body).replace(/\r\n?/g, "\n");
+  const drop = (re) => { out = out.replace(re, "\n"); };
+  if (quoteUrl) {
+    drop(new RegExp("(?:^|\\n)[ \\t]*Your official itemised quote:[ \\t]*\\n" + escapeRe(quoteUrl) + "[ \\t]*", "g"));
+    drop(new RegExp("(?:^|\\n)[ \\t]*" + escapeRe(quoteUrl) + "[ \\t]*", "g"));
+  }
+  if (designUrl) {
+    drop(new RegExp("(?:^|\\n)[ \\t]*View your 3D design:[ \\t]*" + escapeRe(designUrl) + "[ \\t]*", "g"));
+    drop(new RegExp("(?:^|\\n)[ \\t]*" + escapeRe(designUrl) + "[ \\t]*", "g"));
+  }
+  return out.replace(/\n{3,}/g, "\n\n").replace(/^[ \t]+\n/gm, "\n").replace(/^\n+/, "").replace(/\n+$/, "");
+}
+
+const SIGN_OFF = /^[A-Za-z'\-]+, ShedPro$|^ShedPro$/;
+
+/* Insert the official links (from the quote, not the client) if they are not
+   already in the body. Goes in before a detected sign-off, otherwise at the end. */
+export function ensureLockedLinks(body, { quoteUrl, designUrl, signatory } = {}) {
+  const text = String(body == null ? "" : body).replace(/\r\n?/g, "\n");
+  const chunks = [];
+  if (quoteUrl && !text.includes(quoteUrl)) chunks.push("Your official itemised quote:\n" + quoteUrl);
+  if (designUrl && !text.includes(designUrl)) chunks.push("View your 3D design: " + designUrl);
+  if (!chunks.length) return text.replace(/\s+$/, "");
+  const block = chunks.join("\n\n");
+  const lines = text.replace(/\s+$/, "").split("\n");
+  let last = lines.length - 1;
+  while (last >= 0 && lines[last].trim() === "") last--;
+  const lastLine = last >= 0 ? lines[last].trim() : "";
+  const sig = String(signatory || "").trim();
+  if (last >= 0 && (lastLine === sig || SIGN_OFF.test(lastLine))) {
+    let cut = last;
+    while (cut > 0 && lines[cut - 1].trim() === "") cut--;
+    const head = lines.slice(0, cut).join("\n").replace(/\s+$/, "");
+    return (head ? head + "\n\n" : "") + block + "\n\n" + lines[last];
+  }
+  const head = text.replace(/\s+$/, "");
+  return (head ? head + "\n\n" : "") + block;
+}

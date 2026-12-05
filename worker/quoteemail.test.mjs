@@ -230,3 +230,48 @@ test('with no address, the button does nothing at all', () => {
   assert.equal(p.location.href, '');
   assert.deepEqual(p.__seq, []);
 });
+
+import { quoteLockedBlock, stripLockedLinks, ensureLockedLinks, partnerQuoteEmail } from './quoteemail.js';
+
+const Q = 'https://www.potentianetwork.com/quote.html?id=116&doc=abc.def_ghi';
+const D = 'https://www.shedpro-utah.com/designer.html?d=5d9828fa78ed7dd60df19cb87b5f0704';
+
+test('locked links: official quote and 3D design form a block, and strip leaves the sign-off', () => {
+  const block = quoteLockedBlock({ quoteUrl: Q, designUrl: D });
+  assert.match(block, /Your official itemised quote:\nhttps:\/\/www\.potentianetwork\.com\/quote\.html\?id=116&doc=abc\.def_ghi/);
+  assert.match(block, /View your 3D design: https:\/\/www\.shedpro-utah\.com\/designer\.html\?d=5d9828fa78ed7dd60df19cb87b5f0704/);
+  const full = partnerQuoteEmail({
+    customer: { name: 'Jordan Example', email: 'jordan@example.com' },
+    config: { w: 12, l: 20, style: 'barn' },
+    totalDue: 18441,
+    quoteUrl: Q, designUrl: D, signatory: 'Kayden, ShedPro'
+  });
+  const editable = stripLockedLinks(full.body, { quoteUrl: Q, designUrl: D });
+  assert.doesNotMatch(editable, /potentianetwork\.com\/quote\.html/);
+  assert.doesNotMatch(editable, /shedpro-utah\.com\/designer/);
+  assert.doesNotMatch(editable, /official itemised quote/);
+  assert.doesNotMatch(editable, /View your 3D design/);
+  assert.match(editable, /Kayden, ShedPro$/);
+  assert.match(editable, /Hi Jordan/);
+});
+
+test('locked links: a body with no links still gets both, before the sign-off, and URLs stay unique', () => {
+  const omitted = 'Hi Jordan,\n\nHere is your quote in my own words.\n\nKayden, ShedPro';
+  const out = ensureLockedLinks(omitted, { quoteUrl: Q, designUrl: D, signatory: 'Kayden, ShedPro' });
+  assert.match(out, /Here is your quote in my own words\.\n\nYour official itemised quote:\nhttps:\/\/www\.potentianetwork\.com\/quote\.html\?id=116&doc=abc\.def_ghi\n\nView your 3D design: https:\/\/www\.shedpro-utah\.com\/designer\.html\?d=5d9828fa78ed7dd60df19cb87b5f0704\n\nKayden, ShedPro$/);
+  const again = ensureLockedLinks(out, { quoteUrl: Q, designUrl: D, signatory: 'Kayden, ShedPro' });
+  assert.equal(again, out);
+  assert.equal(out.split(Q).length - 1, 1);
+  assert.equal(out.split(D).length - 1, 1);
+});
+
+test('locked links: already-present URLs are not duplicated; a missing one is still added; no sign-off goes at the end', () => {
+  const hasQuote = 'Hello.\n\nSee ' + Q + '\n\nThanks.';
+  const out = ensureLockedLinks(hasQuote, { quoteUrl: Q, designUrl: D });
+  assert.equal(out.split(Q).length - 1, 1);
+  assert.match(out, /Thanks\.\n\nView your 3D design: /);
+  assert.doesNotMatch(out, /Your official itemised quote:/);
+  const noSig = ensureLockedLinks('Just the body.', { quoteUrl: Q, designUrl: D, signatory: 'Kayden, ShedPro' });
+  assert.match(noSig, /Just the body\.\n\nYour official itemised quote:[\s\S]*designer\.html\?d=/);
+  assert.doesNotMatch(noSig, /Kayden, ShedPro/);
+});
