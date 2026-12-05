@@ -401,6 +401,14 @@ async function lockProbe(env, sql, binds) {
   }
 }
 
+async function isUpsellAddon(env, sub) {
+  let d = sub.details;
+  if (d == null && sub.id) {
+    try { const r = await env.DB.prepare("SELECT details FROM submissions WHERE id = ?").bind(sub.id).first(); d = r && r.details; } catch (e) { return false; }
+  }
+  return /"upsellAddon":true/.test(typeof d === "string" ? d : JSON.stringify(d || {}));
+}
+
 export async function incentiveLockReason(env, sub) {
   if (!sub || !sub.id) return null;
   try {
@@ -441,6 +449,12 @@ function lockedLocalStatus(reason) {
  * distance is out of range or unknown, or when the quote is locked (see
  * incentiveLockReason). */
 export async function ensureAutoLocalJobDiscount(env, customer, sub) {
+  /* SP-44: an upsell add-on quote never picks up the automatic local 2%:
+     it is priced as a delta on a job that was already sold. Staff can
+     still apply incentives to it by hand like any open quote. */
+  if (sub && await isUpsellAddon(env, sub)) {
+    return { local: lockedLocalStatus("addon_quote"), added: false, locked: "addon_quote", adjustments: parseAdjustmentsField(sub.adjustments) };
+  }
   if (sub) {
     const lock = await incentiveLockReason(env, sub);
     if (lock) return { local: lockedLocalStatus(lock), added: false, locked: lock, adjustments: parseAdjustmentsField(sub.adjustments) };

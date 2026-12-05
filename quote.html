@@ -817,11 +817,14 @@ function quoteDesignUrl(details) {
   return '';
 }
 
+var ADDON = null;
 function render(submission, customer) {
   var details = {};
   try { details = JSON.parse(submission.details) || {}; } catch (e) {}
   SUPPLIER_LABELS = !!(details.redline && details.redline.supplierLabels && typeof supplierWindowLabel === 'function');
   var config = (details.config && typeof details.config === 'object') ? details.config : {};
+  ADDON = (details.upsellAddon && details.addon) ? details.addon : null;
+  if (ADDON) document.title = 'Add-on Quote — ShedPro';
   /* A porchAdds design's porch is an awning. Quotes priced before 23 Oct
      stored the line as "4' Side Porch (80 sqft)"; show it as an awning.
      Display only, and only when no adjustment could be keyed to the old name. */
@@ -845,7 +848,7 @@ function render(submission, customer) {
   });
 
   CONCRETE_SCOPE = submission.concrete_scope_effective != null ? submission.concrete_scope_effective : (submission.concrete_scope || '');
-  CONCRETE_ORDER = config.foundation === 'pad';
+  CONCRETE_ORDER = !ADDON && config.foundation === 'pad';
   if (customer) document.getElementById('back-link').href = 'admin-customer.html?id=' + encodeURIComponent(customer.id);
 
   /* The state and the ZIP are one field joined by a SPACE. Joined with a
@@ -905,11 +908,19 @@ function render(submission, customer) {
     +     '</div>'
     +   '</div>'
     +   '<div class="doc-meta">'
-    +     'Quote #' + esc(submission.id) + '<br>'
+    +     (ADDON ? 'Add-on Quote #' + esc(submission.id) + '<br>Adds to Quote #' + esc(ADDON.parentId) + '<br>' : 'Quote #' + esc(submission.id) + '<br>')
     +     esc(new Date(submission.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))
     +   '</div>'
     + '</div>'
 
+    /* SP-44: an add-on quote says up front what it is: only the items
+       below are added, the original project's quote and invoices stand. */
+    + (ADDON ? '<div class="doc-section addon-banner" style="border:1px solid rgba(111,207,151,0.55);background:rgba(111,207,151,0.08);border-radius:8px;padding:12px 14px">'
+        + '<div class="doc-label">Add-on to your existing project</div>'
+        + '<div style="font-size:13px;line-height:1.55">This quote adds the items below to your shed project (Quote #' + esc(ADDON.parentId) + '). '
+        + 'Only these items are priced here; your original quote and any invoices for it stay as they are.</div>'
+        + '<ul style="margin:6px 0 0 18px;font-size:13px">' + (ADDON.lines || []).map(function (l) { return '<li>' + esc(l.name) + '</li>'; }).join('') + '</ul>'
+        + '</div>' : '')
     + '<div class="doc-section">'
     +   '<div class="doc-label">Customer</div>'
     +   '<div class="doc-grid">'

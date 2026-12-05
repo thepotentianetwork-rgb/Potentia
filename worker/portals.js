@@ -591,6 +591,13 @@ export async function handlePortal(request, env, origin, path, deps) {
       const leads = (results || []).map((row) => partnerLeadListItem(row, deps));
       return json({ team: SALES_TEAMS[team].label, leads }, 200, origin);
     }
+    /* SP-44: a partner upsells an order on a lead shared with their team.
+       Same handler as the CRM's; it re-checks the team and records the
+       partner as the commission earner. */
+    const upM = path.match(/^\/portal\/partner\/submissions\/(\d+)\/addon$/);
+    if (upM && method === "POST" && deps.addonQuote) {
+      return deps.addonQuote(request, env, origin, Number(upM[1]), { role: "partner", uid: u.id, name: u.name || "Partner", team });
+    }
     const leadM = path.match(/^\/portal\/partner\/leads\/(\d+)$/);
     if (leadM && method === "GET") {
       const cid = Number(leadM[1]);

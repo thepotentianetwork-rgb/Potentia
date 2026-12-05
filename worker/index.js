@@ -52,6 +52,7 @@ import { runAutoDormant, ensureStatusChangedColumn } from "./dormant.js";
 import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
 import { listPartnerActivity } from "./partnercrm.js";
+import { addonConfigViolations, deltaRedline, upsellEligible, parseUpsellDetails, commissionFor, commissionView, UPSELL_COMMISSION_RATE } from "./upsell.js";
 import { closerSignatory, closerById, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
 import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS, sendMailerTest } from "./partnerbilling.js";
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
@@ -2682,7 +2683,7 @@ async function phaseDepositRatesForSub(env, sub) {
 // to something newer and this one shouldn't still read as a fresh lead.
 async function handleCleanupSuperseded(request, env, origin) {
   const { results } = await env.DB.prepare(
-    "SELECT id, customer_id, status FROM submissions ORDER BY customer_id, created_at DESC"
+    "SELECT id, customer_id, status FROM submissions WHERE COALESCE(details, '') NOT LIKE '%\"upsellAddon\":true%' ORDER BY customer_id, created_at DESC"
   ).all();
 
   const seenCustomer = new Set();
@@ -3535,6 +3536,124 @@ async function handleUpdateDesign(request, env, origin, id) {
                 effective_price: effective, stale: stale, compItems: compItems, removed: removed }, 200, origin);
 }
 
+// ---- SP-44 UPSELL: POST /admin/submissions/:id/addon ----
+/* Body { config, permalink?, renders?, dry_run?, created_by? }.
+   Prices the original design and the add-on design with TODAY's rules and
+   saves only the difference as a NEW quote linked to the original (see
+   worker/upsell.js). dry_run returns the same numbers without saving, for
+   the designer's running "add-ons so far" total. The original row is only
+   read, never written. */
+/* Only a column that is THERE (migration 0005). Re-checked until it is,
+   so running the migration takes effect without a redeploy. */
+const submissionParentColumnReady = new WeakSet();
+async function hasParentColumn(env) {
+  if (submissionParentColumnReady.has(env.DB)) return true;
+  try {
+    const { results } = await env.DB.prepare("PRAGMA table_info(submissions)").all();
+    if ((results || []).some((r) => r.name === "parent_submission_id")) { submissionParentColumnReady.add(env.DB); return true; }
+  } catch (e) {}
+  return false;
+}
+async function orderHasMoney(env, id) {
+  for (const sql of ["SELECT id FROM payments WHERE submission_id = ? AND amount > 0 LIMIT 1", "SELECT id FROM invoices WHERE submission_id = ? LIMIT 1"]) {
+    try { if (await env.DB.prepare(sql).bind(id).first()) return true; } catch (e) {}
+  }
+  return false;
+}
+function upsellActor(actor, body) {
+  if (actor && actor.role) return { role: actor.role, id: actor.uid != null ? actor.uid : null, name: String(actor.name || actor.role).slice(0, 80), team: actor.team || null };
+  /* The owner's admin login carries no name; the CRM sends the editor name it
+     already keeps for note edits. */
+  const n = body && typeof body.created_by === "string" ? body.created_by.trim().slice(0, 80) : "";
+  return { role: "admin", id: null, name: n || "Admin", team: null };
+}
+async function handleAddonQuote(request, env, origin, id, actor) {
+  const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  /* A partner may only upsell a customer shared with their own team. */
+  if (actor && actor.role === "partner") {
+    const c = await env.DB.prepare("SELECT shared_team FROM customers WHERE id = ?").bind(row.customer_id).first();
+    if (!c || !actor.team || c.shared_team !== actor.team) return json({ error: "Not found" }, 404, origin);
+  }
+  const details = parseUpsellDetails(row.details);
+  if (!upsellEligible(row, await orderHasMoney(env, id))) {
+    return json({ error: details.addon ? "This is already an add-on quote. Open the original order to upsell." : "Upsell is for sold orders (won, paid or invoiced).", code: "not_eligible" }, 409, origin);
+  }
+  if (!details.config) return json({ error: "This order has no saved design to build on." }, 400, origin);
+  const body = await request.json().catch(() => ({}));
+  if (!body.config || typeof body.config !== "object") return json({ error: "config required" }, 400, origin);
+
+  const violations = addonConfigViolations(details.config, body.config);
+  if (violations.length) return json({ error: "The original design is locked in add-on mode: " + violations.join(", ") + ".", code: "locked_change", violations }, 400, origin);
+
+  const legacyPromo = await promoGrandfathered(env, row.customer_id);
+  const qOpts = Object.assign({}, details.marginTarget != null ? { marginTarget: details.marginTarget } : {}, legacyPromo ? { legacyPromo: true } : {},
+    (details.redline && details.redline.supplierLabels) ? { supplierLabels: true } : {});
+  let before, after;
+  try {
+    ({ result: before } = await computeQuoteResult(details.config, Object.keys(qOpts).length ? qOpts : undefined, env));
+    ({ result: after } = await computeQuoteResult(body.config, Object.keys(qOpts).length ? qOpts : undefined, env));
+  } catch (e) {
+    return json({ error: "Could not price that design" }, 400, origin);
+  }
+  const delta = deltaRedline(before.redline, after.redline);
+  if (delta.negatives.length) {
+    return json({ error: "An add-on can't lower an existing item (" + delta.negatives.map((l) => l.name).join(", ") + "). Change the original order instead.", code: "negative_line", negatives: delta.negatives }, 400, origin);
+  }
+  const total = Math.round((Number(after.customer) - Number(before.customer)) * 100) / 100;
+  const lines = delta.lines;
+  if (!lines.length || !(total > 0)) return json({ error: "Nothing has been added yet.", code: "nothing_added", total: 0, lines: [] }, 400, origin);
+  const who = upsellActor(actor, body);
+  const commission = { rate: UPSELL_COMMISSION_RATE, base: total, amount: commissionFor(total), earner: who,
+    rule: "5% of the add-on's pre-tax total; pending until the add-on quote is won" };
+  const summary = { parentId: id, total, lines, uplift: after.redline && after.redline.cardUplift || 0,
+    originalAtTodaysPrices: Math.round(Number(before.customer) * 100) / 100,
+    originalQuotedPrice: details.quotedPrice != null ? details.quotedPrice : null };
+  if (body.dry_run) return json({ ok: true, dry_run: true, addon: summary, commission }, 200, origin);
+
+  const at = new Date().toISOString();
+  const renders = body.renders ? await uploadRenders(env, body.renders) : null;
+  const next = {
+    upsellAddon: true,
+    config: body.config, permalink: body.permalink || null,
+    address: details.address, city: details.city, state: details.state, zip: details.zip,
+    quotedPrice: total, marginTarget: details.marginTarget != null ? details.marginTarget : null,
+    redline: delta.redline, renders: renders || null,
+    addon: Object.assign({}, summary, { createdAt: at, createdBy: who, commission })
+  };
+  const text = JSON.stringify(next);
+  if (text.length > 20000) return json({ error: "Design too large to save" }, 400, origin);
+  const withParent = await hasParentColumn(env);
+  const ins = await env.DB.prepare(withParent
+    ? "INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at, parent_submission_id) VALUES (?,?,?,?,?,?,?,?)"
+    : "INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)")
+    .bind(...[row.customer_id, row.name, row.email, row.phone, text, "new", at].concat(withParent ? [id] : [])).run();
+  const newId = ins && ins.meta ? ins.meta.last_row_id : null;
+  const money = (n) => "$" + Math.round(Number(n)).toLocaleString("en-US");
+  try {
+    await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
+      .bind(row.customer_id, "Add-on quote #" + newId + " created for order #" + id + " by " + who.name + ": " + lines.map((l) => l.name).join(", ") + " \u2014 " + money(total) + " before tax. Upsell commission 5% (" + money(commission.amount) + ") pending until won.", at).run();
+  } catch (e) {}
+  return json({ ok: true, id: newId, parentId: id, addon: summary, commission }, 200, origin);
+}
+
+// GET /admin/upsells — every add-on quote with its commission and live status.
+async function handleListUpsells(request, env, origin) {
+  const where = " FROM submissions WHERE details LIKE '%\"upsellAddon\":true%' ORDER BY created_at DESC LIMIT 500";
+  let results = [];
+  try { ({ results } = await env.DB.prepare("SELECT id, customer_id, name, status, created_at, details, won_at" + where).all()); }
+  catch (e) { ({ results } = await env.DB.prepare("SELECT id, customer_id, name, status, created_at, details" + where).all()); }
+  const rows = (results || []).map((r) => {
+    const d = parseUpsellDetails(r.details);
+    return { id: r.id, customer_id: r.customer_id, name: r.name, status: r.status, created_at: r.created_at,
+             parentId: d.addon && d.addon.parentId, total: d.addon && d.addon.total, commission: commissionView(r) };
+  });
+  const by = {};
+  rows.forEach((r) => { const c = r.commission; if (!c) return; const k = (c.earner && c.earner.name) || "?";
+    by[k] = by[k] || { name: k, pending: 0, earned: 0, void: 0 }; by[k][c.status] += c.amount; });
+  return json({ upsells: rows, byEarner: Object.values(by) }, 200, origin);
+}
+
 /* 6" CONCRETE PAD UPGRADE: switch it on or off for one quote. The figures are
    worked out here from the quote's own pad size (padupgrade.js), never taken
    from the caller. Used by the admin route below and by the partner portal.
@@ -4179,7 +4298,7 @@ async function handleShedSubmit(request, env, origin, ctx) {
      older "new" quotes. A phone-only match or a brand new customer never
      hides anyone's live quote. */
   if (match.matchedBy === "email") {
-    await env.DB.prepare("UPDATE submissions SET status = 'superseded' WHERE customer_id = ? AND status = 'new'")
+    await env.DB.prepare("UPDATE submissions SET status = 'superseded' WHERE customer_id = ? AND status = 'new' AND COALESCE(details, '') NOT LIKE '%\"upsellAddon\":true%'")
       .bind(customerId)
       .run();
   }
@@ -6971,6 +7090,7 @@ export default {
         return await handlePortal(request, env, origin, path, {
           json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin: requireOwner,
           orderHasDeposit, setPadUpgrade, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
+          addonQuote: handleAddonQuote,
           createInvoice: handleCreateInvoice, listInvoices: handleListInvoices,
           syncInvoice: handleSyncInvoice, addPayment: handleAddPayment,
           customerBalances: handleCustomerBalances,
@@ -7304,6 +7424,17 @@ export default {
         const id = Number(path.slice("/admin/submissions/".length, -"/colors".length));
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         return await handleUpdateColors(request, env, origin, id);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/addon") && request.method === "POST") {
+        const who = await requireAuth(request, env);
+        if (!who) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/addon".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleAddonQuote(request, env, origin, id, who.role ? who : null);
+      }
+      if (path === "/admin/upsells" && request.method === "GET") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return await handleListUpsells(request, env, origin);
       }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/design") && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

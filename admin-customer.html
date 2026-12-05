@@ -780,6 +780,19 @@ function renderDesignHero(s, details) {
     designLink.textContent = 'View full 3D design';
     designLink.title = 'Opens the design with this customer\'s info prefilled — for staff, not for sending.';
     row.appendChild(designLink);
+    /* SP-44 UPSELL: a sold order (won, paid or invoiced) reopens in the
+       designer in add-on mode — the shed is locked, only add-ons can be
+       switched on, and saving makes a separate add-on quote for just those. */
+    if (upsellEligibleOrder(s, details)) {
+      var up = document.createElement('a');
+      up.className = 'btn btn-upsell';
+      up.href = upsellUrlFor(designUrl, s, details);
+      up.target = '_blank';
+      up.rel = 'noopener';
+      up.textContent = 'Upsell add-ons ↗';
+      up.title = 'Open this shed locked in the designer and quote only what you add (interior, floor, electrical…). Creates a separate add-on quote; this order is not changed.';
+      row.appendChild(up);
+    }
   }
   var quoteLink = document.createElement('a');
   quoteLink.className = 'btn';
@@ -789,6 +802,44 @@ function renderDesignHero(s, details) {
   row.appendChild(quoteLink);
   hero.appendChild(row);
   return hero;
+}
+function upsellEligibleOrder(s, details) {
+  if (!s || (details && details.addon)) return false;
+  if (s.status === 'lost' || s.status === 'superseded') return false;
+  var bal = balanceFor(s.id);
+  return s.status === 'won' || !!s.won_at || !!(bal && (Number(bal.paid) > 0 || bal.open_invoice));
+}
+function upsellUrlFor(designUrl, s, details) {
+  /* No design payload in the link: the designer loads the order's own saved
+     config from the CRM (staff login), so what is locked is exactly what was
+     sold, whatever the link carried. */
+  var ed = '';
+  try { ed = localStorage.getItem('crmEditorName') || ''; } catch (e) {}
+  return DESIGNER_URL + '?crm_addon=' + encodeURIComponent(s.id) + '&flooring=1' + (ed ? '&crm_editor=' + encodeURIComponent(ed) : '');
+}
+/* The add-on's link back to its order and the 5% upsell commission. */
+function addonInfoBox(details, s) {
+  var a = details && details.addon;
+  if (!a) return null;
+  var box = document.createElement('div');
+  box.className = 'addon-info';
+  box.style.cssText = 'margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(111,207,151,0.4);background:rgba(111,207,151,0.08);border-radius:8px;font-size:12px;line-height:1.55';
+  var c = a.commission || {};
+  var st = (s.status === 'won' || s.won_at) ? 'earned' : (s.status === 'lost' || s.status === 'superseded') ? 'void' : 'pending';
+  var stTxt = st === 'earned' ? 'earned' : st === 'void' ? 'void (add-on not sold)' : 'pending until this add-on is won';
+  var m = function (n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  box.innerHTML = '<div style="font-family:\'DM Mono\',monospace;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#6fcf97;margin-bottom:4px">Add-on quote \u00b7 adds to order #' + a.parentId + '</div>';
+  var l1 = document.createElement('div');
+  l1.textContent = (a.lines || []).map(function (l) { return l.name; }).join(' \u00b7 ');
+  var l2 = document.createElement('div');
+  l2.style.color = 'var(--dim)';
+  l2.textContent = 'Only these items are billed; order #' + a.parentId + ' and its invoices are unchanged.';
+  var l3 = document.createElement('div');
+  l3.className = 'addon-commission';
+  l3.style.marginTop = '4px';
+  l3.textContent = 'Upsell commission: 5% of ' + m(c.base) + ' = ' + m(c.amount) + ' \u2014 ' + ((c.earner && c.earner.name) || 'unknown') + ' \u00b7 ' + stTxt;
+  box.appendChild(l1); box.appendChild(l2); box.appendChild(l3);
+  return box;
 }
 function designHeroEmpty() {
   var p = document.createElement('p');
@@ -1327,7 +1378,7 @@ function orderHasConcrete(details) {
   return c.foundation === 'pad' || /concrete|slab/i.test(String(r.foundName || ''));
 }
 function renderConcreteScopeBlock(card, s, details) {
-  if (!orderHasConcrete(details)) return;
+  if (!orderHasConcrete(details) || (details && details.addon)) return;   // SP-44: an add-on pours no pad
   var wrap = document.createElement('div');
   wrap.className = 'concrete-scope';
   wrap.style.cssText = 'margin-top:14px;padding-top:12px;border-top:1px solid var(--dim)';
@@ -3919,7 +3970,8 @@ function renderOrders(submissions, installs) {
     qLabel.className = 'quote-num';
     qLabel.style.cssText = "font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);margin-right:8px";
     qLabel.textContent = 'Quote ' + qNum + ' of ' + submissions.length + ' \u00b7 #' + s.id +
-      (details.resubmitOf ? ' \u00b7 resubmit of #' + details.resubmitOf : '');
+      (details.resubmitOf ? ' \u00b7 resubmit of #' + details.resubmitOf : '') +
+      (details.addon ? ' \u00b7 add-on to #' + details.addon.parentId : '');
     date.insertBefore(qLabel, date.firstChild);
     if (s.chosen_at) {
       card.classList.add('order-chosen');
@@ -4132,6 +4184,8 @@ function renderOrders(submissions, installs) {
     }
 
     card.appendChild(top);
+    var addonBox = addonInfoBox(details, s);
+    if (addonBox) card.appendChild(addonBox);
     card.appendChild(renderDesignHero(s, details));
     /* Consult / call-back question is shown in Customer Notes, above team notes. */
     card.appendChild(summary);
