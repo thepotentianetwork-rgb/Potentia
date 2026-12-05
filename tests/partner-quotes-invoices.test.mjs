@@ -20,6 +20,7 @@ import {
 import { sendShedProEmail } from "../worker/shedpromail.js";
 import {
   handlePartnerBilling,
+  sendMailerTest,
   mintQuoteDocToken,
   readQuoteDocToken
 } from "../worker/partnerbilling.js";
@@ -138,14 +139,18 @@ test("partner quote email: from info@, signed Kayden, BCC Nando, no contact line
   assert.match(draft.body, /official itemised quote/);
 });
 
-test("mailer stays silent unless a hook is injected — no provider fallback", async () => {
-  const unconfigured = await sendShedProEmail({ RESEND_API_KEY: "re_should_not_be_used", STRIPE_SECRET_KEY: "sk_test_x" }, {
-    to: "jordan@example.com", subject: "Your ShedPro quote", body: "Hi"
-  });
-  assert.equal(unconfigured.ok, false);
-  assert.equal(unconfigured.error, "mailer_unconfigured");
+test("mailer: no key and no hook means nothing is sent; the kill switch turns Resend off", async () => {
+  const none = await sendShedProEmail({}, { to: "jordan@example.com", subject: "Your ShedPro quote", body: "Hi" });
+  assert.equal(none.ok, false);
+  assert.equal(none.error, "mailer_unconfigured");
+  const calls = [];
+  const off = await sendShedProEmail({ RESEND_API_KEY: "re_x", SHEDPRO_MAILER: "off", fetch: async (...a) => { calls.push(a); return { status: 200, json: async () => ({ id: "x" }) }; } },
+    { to: "jordan@example.com", subject: "Your ShedPro quote", body: "Hi" });
+  assert.equal(off.error, "mailer_unconfigured");
+  assert.equal(calls.length, 0);
   let seen = null;
   const hooked = await sendShedProEmail({
+    RESEND_API_KEY: "re_should_not_be_used",
     sendShedProEmail: async (msg) => { seen = msg; return { ok: true, id: "stub-1" }; }
   }, { to: "jordan@example.com", subject: "Your ShedPro quote", body: "Hi" });
   assert.equal(hooked.ok, true);
@@ -421,4 +426,24 @@ test("worker wires invoice helpers into handlePortal without partner hitting \/a
   const portals = read("worker/portals.js");
   assert.match(portals, /handlePartnerBilling/);
   assert.match(portals, /\/portal\/quote-doc/);
+});
+
+test("admin mailer test goes only to info@, with a clickable quote link, and changes nothing", async () => {
+  const db = makeDb();
+  const sent = [];
+  const env = envOf(db, { sendShedProEmail: async (m) => { sent.push(m); return { ok: true, id: "t1" }; } });
+  const json = (d, status = 200) => ({ status, async json() { return d; } });
+  const before = db.prepare("SELECT id, status, adjustments FROM submissions ORDER BY id").all();
+  const r = await sendMailerTest(env, "https://x", 58, json, {});
+  assert.equal(r.status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, "info@shedpro-utah.com");
+  assert.match(sent[0].subject, /^\[TEST\] /);
+  assert.match(sent[0].body, /info@shedpro-utah\.com only/);
+  assert.match(sent[0].body, /quote\.html\?id=58&doc=/);
+  assert.doesNotMatch(sent[0].body, /jordan@example\.com/);
+  assert.deepEqual(db.prepare("SELECT id, status, adjustments FROM submissions ORDER BY id").all(), before);
+  let n = 0;
+  try { n = db.prepare("SELECT COUNT(*) AS n FROM partner_sends").get().n; } catch (e) { n = 0; }
+  assert.equal(n, 0);
 });

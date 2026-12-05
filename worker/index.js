@@ -53,7 +53,7 @@ import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
 import { listPartnerActivity } from "./partnercrm.js";
 import { closerSignatory, closerById, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
-import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS } from "./partnerbilling.js";
+import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS, sendMailerTest } from "./partnerbilling.js";
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
 import { scheduleSubmissionAlert } from "./submissionalert.js";
 import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView } from "./scheduling.js";
@@ -7056,6 +7056,11 @@ export default {
         return await handleDeleteCustomer(request, env, origin, id);
       }
 
+      if (path === "/admin/mailer-test" && request.method === "POST") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const body = await request.json().catch(() => ({}));
+        return await sendMailerTest(env, origin, body && body.submission_id, json, { designLinkFor });
+      }
       if (path === "/admin/adjustments/last" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleLastAdjustments(request, env, origin, url);

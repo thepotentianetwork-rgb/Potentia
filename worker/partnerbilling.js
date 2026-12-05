@@ -418,6 +418,33 @@ function closerRequired(json, origin, actor, body) {
   }, 400, origin);
 }
 
+/* ADMIN MAILER TEST. Sends one sample partner-style quote email to
+   info@shedpro-utah.com ONLY (the recipient is fixed here, never read from
+   the request). Optionally uses a real quote's numbers and a real tokenized
+   quote link so the links in it can be clicked. Writes nothing: no status
+   change, no send log, no adjustments. */
+export async function sendMailerTest(env, origin, submissionId, json, deps) {
+  const sid = Number(submissionId);
+  const sub = sid ? await env.DB.prepare("SELECT id, status, details, adjustments, price_adjustment, adjustment_note, customer_id FROM submissions WHERE id = ?").bind(sid).first() : null;
+  const { details, bd } = sub ? quoteBreakdown(sub) : { details: { config: { w: 12, l: 20, style: "gable" } }, bd: null };
+  const token = sub ? await mintQuoteDocToken(env, { submissionId: sub.id, customerId: sub.customer_id }) : null;
+  const quoteUrl = token ? (QUOTE_PAGE + "?id=" + sub.id + "&doc=" + encodeURIComponent(token)) : null;
+  const draft = partnerQuoteEmail({
+    customer: { name: "Test", email: SHEDPRO_FROM },
+    config: details.config || {},
+    totalDue: bd && bd.total != null ? bd.total : null,
+    designUrl: designUrlOf(details, deps),
+    quoteUrl,
+    lines: lineSummary(bd),
+    signatory: ownSignatory("Fernando")
+  });
+  draft.to = SHEDPRO_FROM;
+  draft.subject = "[TEST] " + draft.subject;
+  draft.body = "This is a mailer test sent to info@shedpro-utah.com only. No customer was emailed and no quote was changed.\n\n" + draft.body;
+  const sent = await sendShedProEmail(env, draft);
+  return json({ ok: !!(sent && sent.ok), sent_to: draft.to, bcc: draft.bcc, subject: draft.subject, quote_url: quoteUrl, result: sent }, sent && sent.ok ? 200 : 503, origin);
+}
+
 async function quotePreview(env, origin, customer, body, json, deps, sess) {
   const blocked = partnerPriceOverrideField(body, "quote");
   if (blocked) return partnerPricingDenied(blocked, json, origin);
