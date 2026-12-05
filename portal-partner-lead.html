@@ -46,6 +46,10 @@
 .confirm-card h3{margin:0 0 10px;font-family:'Syncopate',sans-serif;font-size:13px;letter-spacing:0.08em}
 .confirm-meta{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);line-height:1.7;margin:0 0 10px}
 .confirm-body{white-space:pre-wrap;font-size:13px;line-height:1.55;color:var(--bright);margin:0 0 14px}
+.confirm-locked{margin:0 0 14px;padding:10px 12px;border:1px solid var(--dim);border-radius:6px;background:#0e1015}
+.confirm-locked[hidden]{display:none}
+.confirm-locked-label{margin:0 0 6px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--silver,#8a909e)}
+.confirm-locked pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:0;font-size:13px;line-height:1.55;color:var(--bright);font-family:inherit}
 .confirm-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .pay-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
 .pay-form label{display:flex;flex-direction:column;gap:4px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)}
@@ -1209,7 +1213,7 @@ function fetchQuotePreview(submissionId, closerId) {
   }).then(function (r) {
     if (!r.ok) throw new Error((r.data && r.data.error) || 'Could not preview the quote.');
     var email = (r.data && r.data.email) || {};
-    return { closer: closerId, meta: quoteMeta(r, email), subject: email.subject || '', body: email.body || '' };
+    return { closer: closerId, meta: quoteMeta(r, email), subject: email.subject || '', body: email.body || '', always_included: r.data.always_included || '' };
   });
 }
 /* Opens the send dialog with "Who worked with this customer?" on top. It is
@@ -1644,16 +1648,16 @@ function openConfirm(opts) {
     mlab.textContent = 'Message';
     bodyArea = document.createElement('textarea');
     bodyArea.id = 'quote-message';
-    bodyArea.rows = 12;
+    bodyArea.rows = 8;
     bodyArea.maxLength = 8000;
-    bodyArea.style.cssText = fieldCss + ';min-height:220px;resize:vertical';
+    bodyArea.style.cssText = fieldCss + ';min-height:160px;resize:vertical';
     mlab.appendChild(bodyArea);
     card.appendChild(mlab);
     hint = document.createElement('div');
     hint.style.cssText = 'margin:-6px 0 12px;font-size:12px;color:var(--silver,#8a909e);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
     var hintText = document.createElement('span');
     hintText.id = 'quote-edit-hint';
-    hintText.textContent = 'You can edit this before it goes out. Keep the quote link so the customer can open it.';
+    hintText.textContent = 'You can edit the message and the sign-off. The official quote and 3D design links below always go out with the email.';
     resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.id = 'quote-reset';
@@ -1663,13 +1667,26 @@ function openConfirm(opts) {
     hint.appendChild(hintText);
     hint.appendChild(resetBtn);
     card.appendChild(hint);
+    var lockedWrap = document.createElement('div');
+    lockedWrap.className = 'confirm-locked';
+    lockedWrap.id = 'quote-locked';
+    lockedWrap.hidden = true;
+    var lockedLab = document.createElement('div');
+    lockedLab.className = 'confirm-locked-label';
+    lockedLab.textContent = 'Always included';
+    var lockedPre = document.createElement('pre');
+    lockedPre.id = 'quote-locked-body';
+    lockedPre.setAttribute('aria-readonly', 'true');
+    lockedWrap.appendChild(lockedLab);
+    lockedWrap.appendChild(lockedPre);
+    card.appendChild(lockedWrap);
     var syncEdited = function () {
       subjEdited = subjInput.value !== defaults.subject;
       bodyEdited = bodyArea.value !== defaults.body;
       resetBtn.disabled = !(subjEdited || bodyEdited);
       hintText.textContent = (subjEdited || bodyEdited)
         ? 'Edited. Changing who worked with this customer won\u2019t change your text; use Reset to default to go back.'
-        : 'You can edit this before it goes out. Keep the quote link so the customer can open it.';
+        : 'You can edit the message and the sign-off. The official quote and 3D design links below always go out with the email.';
     };
     var clearErr = function () { if (err) err.textContent = ''; };
     subjInput.addEventListener('input', function () { clearErr(); syncEdited(); });
@@ -1689,6 +1706,10 @@ function openConfirm(opts) {
     defaults = { subject: r.subject || '', body: r.body || '' };
     if (!keepSubj) subjInput.value = defaults.subject;
     if (!keepBody) bodyArea.value = defaults.body;
+    if (lockedPre) {
+      lockedPre.textContent = r.always_included || '';
+      lockedWrap.hidden = !r.always_included;
+    }
     syncEdited();
   }
   function clearEmail() {
@@ -1697,6 +1718,7 @@ function openConfirm(opts) {
     defaults = { subject: '', body: '' };
     if (!keepSubj) subjInput.value = '';
     if (!keepBody) bodyArea.value = '';
+    if (lockedPre) { lockedPre.textContent = ''; lockedWrap.hidden = true; }
     syncEdited();
   }
   if (!opts.editable && (opts.body || opts.closers)) {

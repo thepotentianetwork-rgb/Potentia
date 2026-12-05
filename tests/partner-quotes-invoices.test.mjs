@@ -15,7 +15,8 @@ import {
   ADMIN_EMAIL_SIGNATORY,
   SHEDPRO_FROM,
   NANDO_NOTIFY_BCC,
-  partnerQuoteEmail
+  partnerQuoteEmail,
+  stripLockedLinks
 } from "../worker/quoteemail.js";
 import { sendShedProEmail } from "../worker/shedpromail.js";
 import {
@@ -473,10 +474,16 @@ test("editable quote email: edited subject and message are what goes out; To, Fr
   assert.deepEqual(p.bcc, ["info@shedpro-utah.com"]);
   assert.equal(p.cc, undefined);
   assert.equal(p.subject, "Your shed quote Bcc: evil@example.com");
-  assert.equal(p.text, msg);
+  assert.match(p.text, /^Hi Jordan,\nHere is the quote: https:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&doc=abc\./);
+  assert.match(p.text, /<script>alert\(1\)<\/script> & "quotes"/);
+  assert.match(p.text, /Your official itemised quote:\nhttps:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&doc=/);
+  assert.match(p.text, /View your 3D design: https:\/\/example\.test\/design\/1\n\nKayden, ShedPro$/);
+  assert.equal((p.text.match(/quote\.html\?id=58&doc=/g) || []).length, 2); // typed fake + official
   assert.equal(p.html.includes("<script>"), false);
   assert.match(p.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; &quot;quotes&quot;/);
   assert.match(p.html, /<a href="https:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&amp;doc=abc">/);
+  assert.match(p.html, /<a href="https:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&amp;doc=[^"]+">/);
+  assert.match(p.html, /<a href="https:\/\/example\.test\/design\/1">/);
   assert.equal(db.prepare("SELECT status FROM submissions WHERE id=58").get().status, "quoted");
   const log = db.prepare("SELECT * FROM partner_sends").all();
   assert.equal(log[0].subject, "Your shed quote Bcc: evil@example.com");
@@ -507,5 +514,84 @@ test("editable quote email: empty or oversized text is refused, nothing is sent 
   assert.match(sent[0].body, /official itemised quote/);
   const max = await send({ message: "y".repeat(8000), subject: "s".repeat(200) });
   assert.equal(max.status, 200);
-  assert.equal(sent[1].body.length, 8000);
+  assert.ok(sent[1].body.startsWith("y".repeat(8000)));
+  assert.ok(sent[1].body.length > 8000, "official links are added after the length check");
+  assert.match(sent[1].body, /official itemised quote/);
+});
+
+
+const DESIGN = "https://www.shedpro-utah.com/designer.html?d=testhash";
+
+test("preview takes official links out of the editable body and returns them as always_included", async () => {
+  const db = makeDb();
+  const env = envOf(db);
+  const r = await bill(env, "POST", "/portal/partner/leads/7/quote/preview", {
+    body: { submission_id: 58, closer: "kayden" },
+    deps: { designLinkFor: () => DESIGN }
+  });
+  assert.equal(r.status, 200);
+  assert.match(r.data.always_included, /official itemised quote:/);
+  assert.match(r.data.always_included, /quote\.html\?id=58&doc=/);
+  assert.match(r.data.always_included, /View your 3D design: https:\/\/www\.shedpro-utah\.com\/designer\.html\?d=testhash/);
+  assert.equal(r.data.design_url, DESIGN);
+  assert.doesNotMatch(r.data.email.body, /quote\.html\?id=58/);
+  assert.doesNotMatch(r.data.email.body, /official itemised quote/);
+  assert.doesNotMatch(r.data.email.body, /designer\.html/);
+  assert.match(r.data.email.body, /Kayden, ShedPro$/);
+  assert.match(r.data.quote_url, /quote\.html\?id=58&doc=/);
+});
+
+test("send inserts official links even when the body omitted them, does not duplicate, and the HTML is clickable", async () => {
+  const db = makeDb();
+  const calls = [];
+  const env = envOf(db, {
+    RESEND_API_KEY: "re_test",
+    fetch: async (url, opts) => { calls.push(JSON.parse(opts.body)); return { status: 200, json: async () => ({ id: "em_2" }) }; }
+  });
+  const deps = { designLinkFor: () => DESIGN };
+  const omitted = await bill(env, "POST", "/portal/partner/leads/7/quote/send", {
+    body: {
+      confirm: true, submission_id: 58, closer: "kayden",
+      subject: "Your shed quote",
+      message: "Hi Jordan,\n\nJust a note, no links.\n\nKayden, ShedPro",
+      quote_url: "https://evil.example/fake",
+      design_url: "https://evil.example/fake",
+      always_included: "https://evil.example/fake"
+    },
+    deps
+  });
+  assert.equal(omitted.status, 200);
+  const text = calls[0].text;
+  assert.match(text, /Just a note, no links\.\n\nYour official itemised quote:\nhttps:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&doc=/);
+  assert.match(text, /View your 3D design: https:\/\/www\.shedpro-utah\.com\/designer\.html\?d=testhash\n\nKayden, ShedPro$/);
+  assert.doesNotMatch(text, /evil\.example/);
+  assert.equal((text.match(/quote\.html\?id=58/g) || []).length, 1);
+  assert.equal((text.match(/designer\.html\?d=testhash/g) || []).length, 1);
+  const html = calls[0].html;
+  assert.match(html, /<a href="https:\/\/www\.potentianetwork\.com\/quote\.html\?id=58&amp;doc=[^"]+">/);
+  assert.match(html, /<a href="https:\/\/www\.shedpro-utah\.com\/designer\.html\?d=testhash">/);
+
+  // The 3D design URL is stable, so a body that already has it must not
+  // get a second copy. A fake quote URL from the client is ignored; the
+  // official one is still inserted once.
+  const db2 = makeDb();
+  const calls2 = [];
+  const env2 = envOf(db2, {
+    RESEND_API_KEY: "re_test",
+    fetch: async (url, opts) => { calls2.push(JSON.parse(opts.body)); return { status: 200, json: async () => ({ id: "em_3" }) }; }
+  });
+  const already = await bill(env2, "POST", "/portal/partner/leads/7/quote/send", {
+    body: {
+      confirm: true, submission_id: 58, closer: "kayden",
+      subject: "Your shed quote",
+      message: "See https://evil.example/quote.html?id=58&doc=nope and also " + DESIGN + "\n\nKayden, ShedPro"
+    },
+    deps
+  });
+  assert.equal(already.status, 200);
+  const t2 = calls2[0].text;
+  assert.equal((t2.match(/designer\.html\?d=testhash/g) || []).length, 1);
+  assert.equal((t2.match(/www\.potentianetwork\.com\/quote\.html\?id=58&doc=/g) || []).length, 1);
+  assert.match(t2, /Your official itemised quote:/);
+  assert.match(t2, /evil\.example\/quote\.html/);
 });

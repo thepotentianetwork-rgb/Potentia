@@ -15,7 +15,7 @@
 
 import { quoteLines } from "./quotelines.js";
 import { partnerAllowsCashCheck, handlePartnerIncentiveRoutes, ensureAutoLocalJobDiscount } from "./partnerincentives.js";
-import { partnerQuoteEmail, SHEDPRO_FROM, PARTNER_EMAIL_SIGNATORY, NANDO_NOTIFY_BCC } from "./quoteemail.js";
+import { partnerQuoteEmail, SHEDPRO_FROM, PARTNER_EMAIL_SIGNATORY, NANDO_NOTIFY_BCC, quoteLockedBlock, stripLockedLinks, ensureLockedLinks } from "./quoteemail.js";
 import { sendShedProEmail } from "./shedpromail.js";
 import { closerSignatory, findCloserFor, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns, closersFor, ownSignatory, savedCloserSignatory } from "./closers.js";
 
@@ -382,16 +382,17 @@ async function buildQuoteDraft(env, customer, sub, deps, signatory) {
   const { details, bd } = quoteBreakdown(sub);
   const token = await mintQuoteDocToken(env, { submissionId: sub.id, customerId: customer.id });
   const quoteUrl = token ? (QUOTE_PAGE + "?id=" + sub.id + "&doc=" + encodeURIComponent(token)) : null;
+  const designUrl = designUrlOf(details, deps);
   const draft = partnerQuoteEmail({
     customer,
     config: details.config || {},
     totalDue: bd && bd.total != null ? bd.total : null,
-    designUrl: designUrlOf(details, deps),
+    designUrl,
     quoteUrl,
     lines: lineSummary(bd),
     signatory
   });
-  return { draft, details, bd, token, quoteUrl };
+  return { draft, details, bd, token, quoteUrl, designUrl };
 }
 
 /* The closer the body names, if this actor may pick them. Required before a
@@ -445,8 +446,10 @@ export async function sendMailerTest(env, origin, submissionId, json, deps, edit
   if (edited.edits && edited.edits.message) draft.body = edited.edits.message;
   draft.subject = "[TEST] " + draft.subject;
   draft.body = "This is a mailer test sent to info@shedpro-utah.com only. No customer was emailed and no quote was changed.\n\n" + draft.body;
+  const designUrl = designUrlOf(details, deps);
+  draft.body = ensureLockedLinks(draft.body, { quoteUrl, designUrl, signatory: draft.signatory });
   const sent = await sendShedProEmail(env, draft);
-  return json({ ok: !!(sent && sent.ok), sent_to: draft.to, bcc: draft.bcc, subject: draft.subject, quote_url: quoteUrl, result: sent }, sent && sent.ok ? 200 : 503, origin);
+  return json({ ok: !!(sent && sent.ok), sent_to: draft.to, bcc: draft.bcc, subject: draft.subject, quote_url: quoteUrl, design_url: designUrl, result: sent }, sent && sent.ok ? 200 : 503, origin);
 }
 
 /* The sender may edit the Subject and the message before the quote goes out.
@@ -488,6 +491,10 @@ async function quotePreview(env, origin, customer, body, json, deps, sess) {
   const closer = signer.closer;
   const built = await buildQuoteDraft(env, customer, sub, deps, signer.signatory);
   if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
+  const locked = quoteLockedBlock({ quoteUrl: built.quoteUrl, designUrl: built.designUrl });
+  const email = Object.assign({}, built.draft, {
+    body: stripLockedLinks(built.draft.body, { quoteUrl: built.quoteUrl, designUrl: built.designUrl })
+  });
   return json({
     ok: true, preview: true,
     submission_id: sub.id,
@@ -496,8 +503,10 @@ async function quotePreview(env, origin, customer, body, json, deps, sess) {
     signatory: built.draft.signatory,
     from: SHEDPRO_FROM,
     nando_copied: NANDO_NOTIFY_BCC,
-    email: built.draft,
+    email,
+    always_included: locked,
     quote_url: built.quoteUrl,
+    design_url: built.designUrl || null,
     total: built.bd ? built.bd.total : null
   }, 200, origin);
 }
@@ -521,6 +530,14 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
     if (edited.edits.subject) built.draft.subject = edited.edits.subject;
     if (edited.edits.message) built.draft.body = edited.edits.message;
   }
+  /* Official links come from this quote, never from the request. Inserted
+     even when the closer deleted them from the message. Same URL already
+     in the body is left alone (no duplicate). */
+  built.draft.body = ensureLockedLinks(built.draft.body, {
+    quoteUrl: built.quoteUrl,
+    designUrl: built.designUrl,
+    signatory: built.draft.signatory
+  });
   const sent = await sendShedProEmail(env, built.draft);
   if (!sent || !sent.ok) {
     return json({
