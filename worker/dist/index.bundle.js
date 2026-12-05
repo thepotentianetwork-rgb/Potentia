@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "291bd21";
-const WORKER_BUILT_AT = "2026-12-05T03:35:21.317Z";
+const WORKER_BUILD = "2152128";
+const WORKER_BUILT_AT = "2026-12-05T03:36:37.373Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -11796,8 +11796,10 @@ function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate,
  * Order of preference:
  *   1. env.sendShedProEmail(msg) — an injected hook. Tests and local previews
  *      MUST use this (or env.fetch) and never reach the live provider.
- *   2. Resend, when env.RESEND_API_KEY is set. The shedpro-utah.com domain is
- *      verified in Resend (DKIM + return-path on send.shedpro-utah.com).
+ *   2. Resend, when env.SHEDPRO_RESEND_API_KEY (a sending-only key on the
+ *      Resend account that owns the verified shedpro-utah.com domain) or,
+ *      failing that, env.RESEND_API_KEY is set. Domain verified with DKIM +
+ *      return-path on send.shedpro-utah.com.
  *   3. Otherwise { ok:false, error:"mailer_unconfigured" } — nothing is sent
  *      and callers must not mark anything quoted.
  *
@@ -11862,7 +11864,8 @@ async function sendShedProEmail(env, msg) {
   if (typeof env.sendShedProEmail === "function") {
     return env.sendShedProEmail(msg);
   }
-  if (!env.RESEND_API_KEY || String(env.SHEDPRO_MAILER || "").toLowerCase() === "off") {
+  const apiKey = env.SHEDPRO_RESEND_API_KEY || env.RESEND_API_KEY;
+  if (!apiKey || String(env.SHEDPRO_MAILER || "").toLowerCase() === "off") {
     return { ok: false, skipped: true, error: "mailer_unconfigured" };
   }
   const f = typeof env.fetch === "function" ? env.fetch : fetch;
@@ -11870,7 +11873,7 @@ async function sendShedProEmail(env, msg) {
   try {
     res = await f("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify(shedProResendPayload(msg))
     });
   } catch (e) {
