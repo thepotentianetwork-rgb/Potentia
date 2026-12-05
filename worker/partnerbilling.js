@@ -423,7 +423,9 @@ function closerRequired(json, origin, actor, body) {
    the request). Optionally uses a real quote's numbers and a real tokenized
    quote link so the links in it can be clicked. Writes nothing: no status
    change, no send log, no adjustments. */
-export async function sendMailerTest(env, origin, submissionId, json, deps) {
+export async function sendMailerTest(env, origin, submissionId, json, deps, editsBody) {
+  const edited = readQuoteEdits(editsBody || {});
+  if (edited.error) return json({ error: edited.error, code: edited.code }, 400, origin);
   const sid = Number(submissionId);
   const sub = sid ? await env.DB.prepare("SELECT id, status, details, adjustments, price_adjustment, adjustment_note, customer_id FROM submissions WHERE id = ?").bind(sid).first() : null;
   const { details, bd } = sub ? quoteBreakdown(sub) : { details: { config: { w: 12, l: 20, style: "gable" } }, bd: null };
@@ -439,10 +441,38 @@ export async function sendMailerTest(env, origin, submissionId, json, deps) {
     signatory: ownSignatory("Fernando")
   });
   draft.to = SHEDPRO_FROM;
+  if (edited.edits && edited.edits.subject) draft.subject = edited.edits.subject;
+  if (edited.edits && edited.edits.message) draft.body = edited.edits.message;
   draft.subject = "[TEST] " + draft.subject;
   draft.body = "This is a mailer test sent to info@shedpro-utah.com only. No customer was emailed and no quote was changed.\n\n" + draft.body;
   const sent = await sendShedProEmail(env, draft);
   return json({ ok: !!(sent && sent.ok), sent_to: draft.to, bcc: draft.bcc, subject: draft.subject, quote_url: quoteUrl, result: sent }, sent && sent.ok ? 200 : 503, origin);
+}
+
+/* The sender may edit the Subject and the message before the quote goes out.
+   Only those two are taken from the request: To (the customer on file), From
+   and BCC are always set here. The text is plain; shedpromail.js escapes it
+   into the HTML copy, so nothing typed can inject markup. */
+export const QUOTE_SUBJECT_MAX = 200;
+export const QUOTE_MESSAGE_MAX = 8000;
+export function readQuoteEdits(body) {
+  const hasSubject = body && body.subject != null;
+  const hasMessage = body && body.message != null;
+  if (!hasSubject && !hasMessage) return { edits: null };
+  const out = {};
+  if (hasSubject) {
+    const subject = String(body.subject).replace(/[\r\n]+/g, " ").trim();
+    if (!subject) return { error: "The subject can't be empty.", code: "subject_required" };
+    if (subject.length > QUOTE_SUBJECT_MAX) return { error: "The subject is too long (" + QUOTE_SUBJECT_MAX + " characters max).", code: "subject_too_long" };
+    out.subject = subject;
+  }
+  if (hasMessage) {
+    const message = String(body.message).replace(/\r\n?/g, "\n").replace(/\u0000/g, "").trim();
+    if (!message) return { error: "The message can't be empty.", code: "message_required" };
+    if (message.length > QUOTE_MESSAGE_MAX) return { error: "The message is too long (" + QUOTE_MESSAGE_MAX + " characters max).", code: "message_too_long" };
+    out.message = message;
+  }
+  return { edits: out };
 }
 
 async function quotePreview(env, origin, customer, body, json, deps, sess) {
@@ -483,8 +513,14 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
   const signer = resolveSigner(actor, body, sess);
   if (!signer) return closerRequired(json, origin, actor, body);
   const closer = signer.closer;
+  const edited = readQuoteEdits(body);
+  if (edited.error) return json({ error: edited.error, code: edited.code }, 400, origin);
   const built = await buildQuoteDraft(env, customer, sub, deps, signer.signatory);
   if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
+  if (edited.edits) {
+    if (edited.edits.subject) built.draft.subject = edited.edits.subject;
+    if (edited.edits.message) built.draft.body = edited.edits.message;
+  }
   const sent = await sendShedProEmail(env, built.draft);
   if (!sent || !sent.ok) {
     return json({
@@ -505,7 +541,7 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
     customer_id: customer.id, submission_id: sub.id, kind: "quote",
     partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
     to_email: built.draft.to, bcc: built.draft.bcc, subject: built.draft.subject,
-    signatory: built.draft.signatory, meta: { quote_url: built.quoteUrl, closer: closer ? closer.id : null, closer_name: closer ? closer.name : null }
+    signatory: built.draft.signatory, meta: { quote_url: built.quoteUrl, closer: closer ? closer.id : null, closer_name: closer ? closer.name : null, edited: !!edited.edits }
   });
   return json({
     ok: true,
@@ -517,6 +553,8 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
     from: SHEDPRO_FROM,
     nando_copied: NANDO_NOTIFY_BCC,
     sent_to: built.draft.to,
+    subject: built.draft.subject,
+    edited: !!edited.edits,
     quote_url: built.quoteUrl
   }, 200, origin);
 }

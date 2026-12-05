@@ -1185,14 +1185,13 @@ function renderBilling(data) {
 }
 function quoteMeta(r, email) {
   return 'From: ' + (email.from || r.data.from) + '\nSigned: ' + (email.signatory || r.data.signatory)
-    + '\nTo: ' + email.to + '\nFernando copied (BCC): ' + (email.bcc || r.data.nando_copied)
-    + '\nSubject: ' + (email.subject || '');
+    + '\nTo: ' + email.to + '\nFernando copied (BCC): ' + (email.bcc || r.data.nando_copied);
 }
-function sendQuote(submissionId, closerId) {
+function sendQuote(submissionId, closerId, subject, message) {
   return api(leadPath('/quote/send'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ confirm: true, submission_id: submissionId, closer: closerId })
+    body: JSON.stringify({ confirm: true, submission_id: submissionId, closer: closerId, subject: subject, message: message })
   }).then(function (res) {
     if (!res.ok) throw new Error((res.data && res.data.error === 'mailer_unconfigured')
       ? 'The mailer is not configured yet, so the quote was not sent and the lead was not marked quoted.'
@@ -1210,7 +1209,7 @@ function fetchQuotePreview(submissionId, closerId) {
   }).then(function (r) {
     if (!r.ok) throw new Error((r.data && r.data.error) || 'Could not preview the quote.');
     var email = (r.data && r.data.email) || {};
-    return { closer: closerId, meta: quoteMeta(r, email), body: email.body || '' };
+    return { closer: closerId, meta: quoteMeta(r, email), subject: email.subject || '', body: email.body || '' };
   });
 }
 /* Opens the send dialog with "Who worked with this customer?" on top. It is
@@ -1222,10 +1221,11 @@ function previewQuote(submissionId) {
     /* This team has no closers on the list: no picker, signed with the rep's
        own first name by the worker. */
     fetchQuotePreview(submissionId, null).then(function (r) {
-      openConfirm({
-        title: 'Send this quote?', meta: r.meta, body: r.body, confirmLabel: 'Send quote',
-        onConfirm: function () { return sendQuote(submissionId, null); }
+      var dlg = openConfirm({
+        title: 'Send this quote?', meta: r.meta, editable: true, confirmLabel: 'Send quote',
+        onConfirm: function (o) { return sendQuote(submissionId, null, o.subject, o.message); }
       });
+      dlg.setEmail(r);
     }).catch(function (e) { alert((e && e.message) || 'Could not preview the quote.'); });
     return;
   }
@@ -1233,24 +1233,22 @@ function previewQuote(submissionId) {
   var pre = q.closer && closers.some(function (c) { return c.id === q.closer; }) ? q.closer : (BILLING && BILLING.closer_default) || '';
   if (!closers.some(function (c) { return c.id === pre; })) pre = '';
   var EMPTY = 'Pick who worked with this customer to see the email.\nIt is signed with their first name, from info@shedpro-utah.com.';
-  openConfirm({
+  var dlg = openConfirm({
     title: 'Send this quote?',
     meta: EMPTY,
     metaEmpty: EMPTY,
-    body: '',
+    editable: true,
     closers: closers,
     closerSelected: pre,
     onCloser: function (id) { return fetchQuotePreview(submissionId, id); },
     confirmLabel: 'Send quote',
-    onConfirm: function (o) { return sendQuote(submissionId, o.closer); }
+    onConfirm: function (o) { return sendQuote(submissionId, o.closer, o.subject, o.message); }
   });
   if (pre) {
     fetchQuotePreview(submissionId, pre).then(function (r) {
       var sel = document.getElementById('closer-select');
       if (!sel || sel.value !== r.closer) return;
-      var pres = document.querySelectorAll('#confirm-root pre');
-      if (pres[0]) pres[0].textContent = r.meta;
-      if (pres[1]) pres[1].textContent = r.body;
+      dlg.setEmail(r);
     }).catch(function (e) { alert((e && e.message) || 'Could not preview the quote.'); });
   }
 }
@@ -1625,7 +1623,83 @@ function openConfirm(opts) {
   meta.textContent = opts.meta || '';
   card.appendChild(meta);
   var body = null;
-  if (opts.body || opts.closers) {
+  var subjInput = null, bodyArea = null, resetBtn = null, hint = null;
+  var defaults = { subject: '', body: '' };
+  var subjEdited = false, bodyEdited = false;
+  var fieldCss = 'display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:9px 10px;background:#0e1015;border:1px solid var(--dim);color:var(--bright);font-family:inherit;font-size:16px;line-height:1.5;border-radius:6px;text-transform:none;letter-spacing:normal';
+  var labCss = 'display:block;margin:0 0 12px;font-family:DM Mono,monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--silver,#8a909e)';
+  if (opts.editable) {
+    var slab = document.createElement('label');
+    slab.style.cssText = labCss;
+    slab.textContent = 'Subject';
+    subjInput = document.createElement('input');
+    subjInput.type = 'text';
+    subjInput.id = 'quote-subject';
+    subjInput.maxLength = 200;
+    subjInput.style.cssText = fieldCss;
+    slab.appendChild(subjInput);
+    card.appendChild(slab);
+    var mlab = document.createElement('label');
+    mlab.style.cssText = labCss;
+    mlab.textContent = 'Message';
+    bodyArea = document.createElement('textarea');
+    bodyArea.id = 'quote-message';
+    bodyArea.rows = 12;
+    bodyArea.maxLength = 8000;
+    bodyArea.style.cssText = fieldCss + ';min-height:220px;resize:vertical';
+    mlab.appendChild(bodyArea);
+    card.appendChild(mlab);
+    hint = document.createElement('div');
+    hint.style.cssText = 'margin:-6px 0 12px;font-size:12px;color:var(--silver,#8a909e);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    var hintText = document.createElement('span');
+    hintText.id = 'quote-edit-hint';
+    hintText.textContent = 'You can edit this before it goes out. Keep the quote link so the customer can open it.';
+    resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.id = 'quote-reset';
+    resetBtn.className = 'inv-btn quiet';
+    resetBtn.textContent = 'Reset to default';
+    resetBtn.disabled = true;
+    hint.appendChild(hintText);
+    hint.appendChild(resetBtn);
+    card.appendChild(hint);
+    var syncEdited = function () {
+      subjEdited = subjInput.value !== defaults.subject;
+      bodyEdited = bodyArea.value !== defaults.body;
+      resetBtn.disabled = !(subjEdited || bodyEdited);
+      hintText.textContent = (subjEdited || bodyEdited)
+        ? 'Edited. Changing who worked with this customer won\u2019t change your text; use Reset to default to go back.'
+        : 'You can edit this before it goes out. Keep the quote link so the customer can open it.';
+    };
+    var clearErr = function () { if (err) err.textContent = ''; };
+    subjInput.addEventListener('input', function () { clearErr(); syncEdited(); });
+    bodyArea.addEventListener('input', function () { clearErr(); syncEdited(); });
+    resetBtn.addEventListener('click', function () {
+      subjInput.value = defaults.subject;
+      bodyArea.value = defaults.body;
+      syncEdited();
+    });
+  }
+  function setEmail(r) {
+    /* A new default (first load, or the closer changed) replaces what is on
+       screen only for a field the sender has not touched. */
+    var keepSubj = subjInput.value !== defaults.subject;
+    var keepBody = bodyArea.value !== defaults.body;
+    meta.textContent = r.meta;
+    defaults = { subject: r.subject || '', body: r.body || '' };
+    if (!keepSubj) subjInput.value = defaults.subject;
+    if (!keepBody) bodyArea.value = defaults.body;
+    syncEdited();
+  }
+  function clearEmail() {
+    var keepSubj = subjInput.value !== defaults.subject;
+    var keepBody = bodyArea.value !== defaults.body;
+    defaults = { subject: '', body: '' };
+    if (!keepSubj) subjInput.value = '';
+    if (!keepBody) bodyArea.value = '';
+    syncEdited();
+  }
+  if (!opts.editable && (opts.body || opts.closers)) {
     body = document.createElement('pre');
     body.className = 'confirm-body';
     body.textContent = opts.body || '';
@@ -1680,10 +1754,10 @@ function openConfirm(opts) {
     closerInput.addEventListener('change', function () {
       err.textContent = '';
       syncCloser();
-      if (!closerInput.value) { meta.textContent = opts.metaEmpty || ''; body.textContent = ''; return; }
+      if (!closerInput.value) { meta.textContent = opts.metaEmpty || ''; if (opts.editable) clearEmail(); else body.textContent = ''; return; }
       Promise.resolve(opts.onCloser(closerInput.value)).then(function (r) {
         if (closerInput.value !== r.closer) return;
-        meta.textContent = r.meta; body.textContent = r.body;
+        if (opts.editable) setEmail(r); else { meta.textContent = r.meta; body.textContent = r.body; }
       }).catch(function (e) { err.textContent = (e && e.message) || 'Could not refresh the email.'; });
     });
     syncCloser();
@@ -1694,7 +1768,11 @@ function openConfirm(opts) {
     var payBy = payInput && payInput.value;
     var closerId = closerInput && closerInput.value;
     if (closerInput && !closerId) { err.textContent = 'Pick who worked with this customer first.'; return; }
-    Promise.resolve().then(function () { return opts.onConfirm({ due_date: due, pay_by: payBy, closer: closerId }); }).catch(function (e) {
+    var subjectVal = subjInput ? subjInput.value.trim() : undefined;
+    var messageVal = bodyArea ? bodyArea.value.trim() : undefined;
+    if (subjInput && !subjectVal) { err.textContent = 'The subject can\u2019t be empty.'; return; }
+    if (bodyArea && !messageVal) { err.textContent = 'The message can\u2019t be empty.'; return; }
+    Promise.resolve().then(function () { return opts.onConfirm({ due_date: due, pay_by: payBy, closer: closerId, subject: subjectVal, message: messageVal }); }).catch(function (e) {
       err.textContent = (e && e.message) || 'Could not complete that.';
     });
   });
@@ -1704,6 +1782,7 @@ function openConfirm(opts) {
   overlay.appendChild(card);
   overlay.addEventListener('click', function (e) { if (e.target === overlay) closeConfirm(); });
   root.appendChild(overlay);
+  return { setEmail: setEmail };
 }
 </script>
 </body>
