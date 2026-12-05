@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computePricing, applyPricingOverrides, pricingDefaults, SELL,
-         flooringSellRateCents, flooringSellMinCents, rollUpColorUpcharge, wallAreaFt } from './pricing.js';
+         flooringSellRateCents, rollUpColorUpcharge, wallAreaFt } from './pricing.js';
 
 function withOverride(o, fn) {
   const before = pricingDefaults();
@@ -18,15 +18,15 @@ test('shipped values of the new groups equal the old constants', () => {
   assert.equal(SELL.finishFloor.rate, 7);
   assert.deepEqual(SELL.rollupColor, { white: 0, black: 100, brown: 100 });
   assert.deepEqual(SELL.upliftPct, { flooring: 0, baseProxy: 0 });
-  assert.equal(flooringSellRateCents('better'), 795);
-  assert.equal(flooringSellMinCents('best'), 149500);
+  assert.equal(flooringSellRateCents('better'), 796);   // sheet rate, 5 Dec 2026
+  assert.equal(flooringSellRateCents('best'), 909);
   assert.equal(rollUpColorUpcharge({ style: 'rollup', color: 'black' }), 100);
 });
 
-test('flooring uplift raises rate and minimum ~15%', () => {
+test('flooring uplift is no longer applied: the sheet rate is already the customer price', () => {
   withOverride({ SELL: { upliftPct: { flooring: 15 } } }, () => {
-    assert.equal(flooringSellRateCents('better'), 915);   // 7.95 -> 9.15
-    assert.equal(flooringSellMinCents('better'), 137500); // 1195 -> 1375
+    assert.equal(flooringSellRateCents('better'), 796);
+    assert.equal(flooringSellRateCents('best'), 909);
   });
 });
 
