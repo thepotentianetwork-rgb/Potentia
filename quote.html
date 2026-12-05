@@ -46,10 +46,28 @@ body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond
 .doc-meta strong{color:var(--bright)}
 
 .doc-section{margin-bottom:32px}
-.doc-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.3em;color:var(--dim);text-transform:uppercase;margin-bottom:14px;border-bottom:1px solid var(--dim);padding-bottom:8px}
+.doc-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.3em;color:var(--silver);text-transform:uppercase;margin-bottom:14px;border-bottom:1px solid var(--dim);padding-bottom:8px}
 
+/* LAYOUT PASS (5 Dec 2026): customer info, the build, and pricing/payment are
+   three clearly separate blocks. Layout/markup/CSS only: no figure, label or
+   rule changes. The small section labels were --dim on --deep (near invisible
+   on screen), so they are --silver now; print colours are set in @media print. */
+.band-head{display:flex;align-items:center;gap:14px;margin:44px 0 18px;font-family:'Syncopate',sans-serif;font-size:12px;letter-spacing:0.28em;color:var(--sp-blue);text-transform:uppercase}
+.band-head::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--sp-blue-deep),transparent)}
+.band-head:first-of-type{margin-top:8px}
+.cust-card{border:1px solid var(--sp-blue-deep);border-left:4px solid var(--sp-blue);background:rgba(44,192,253,0.05);padding:22px 26px 24px;margin-bottom:8px;break-inside:avoid;page-break-inside:avoid}
+.cust-card .doc-label{border-bottom-color:rgba(44,192,253,0.25);margin-bottom:16px}
+.cust-card .doc-field .fv{font-size:19px;color:var(--bright)}
+.cust-card .doc-field.cust-wide{grid-column:1 / -1}
+.cust-card .cust-notes{margin-top:18px;padding-top:14px;border-top:1px dashed rgba(44,192,253,0.25)}
+.cust-card .cust-notes .fv{font-size:16px;color:var(--chrome);line-height:1.5}
+.bill-card{border:1px solid var(--chrome);border-top:3px solid var(--sp-orange);background:rgba(255,255,255,0.025);padding:24px 20px 20px}
+.bill-card .price-box{padding:22px 20px;gap:10px 16px}
+.bill-card .doc-section:last-child{margin-bottom:0}
+.band-head.band-bill{color:var(--sp-orange)}
+.band-head.band-bill::after{background:linear-gradient(90deg,#b86d12,transparent)}
 .doc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 32px}
-.doc-field .fl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;margin-bottom:4px}
+.doc-field .fl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--silver);text-transform:uppercase;margin-bottom:4px}
 .doc-field .fv{font-size:17px;color:var(--chrome);font-weight:300}
 
 .price-box{background:rgba(44,192,253,0.06);border:1px solid var(--sp-blue-deep);padding:24px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
@@ -107,13 +125,13 @@ body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond
 .br-amt{color:var(--bright);font-family:'DM Mono',monospace;font-size:13px}
 .spec-val{color:var(--chrome);font-family:'Cormorant Garamond',serif;font-size:15px}
 
-.sub-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;margin-bottom:6px}
+.sub-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--silver);text-transform:uppercase;margin-bottom:6px}
 .br-note{font-family:'Cormorant Garamond',serif;font-size:13px;color:var(--silver);margin-top:10px;line-height:1.5}
 
 .design-link{display:inline-block;margin-top:14px;font-family:'DM Mono',monospace;font-size:12px;color:var(--sp-blue);text-decoration:none}
 .design-link:hover{color:var(--bright)}
 
-.doc-footer{margin-top:40px;padding-top:24px;border-top:1px solid var(--dim);font-family:'DM Mono',monospace;font-size:11px;color:var(--dim);line-height:1.8}
+.doc-footer{margin-top:40px;padding-top:24px;border-top:1px solid var(--dim);font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);line-height:1.8}
 
 .empty{font-family:'DM Mono',monospace;font-size:12px;color:var(--dim)}
 
@@ -145,6 +163,13 @@ body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond
   .price-side-right{align-items:flex-start;text-align:left}
   .price-value{font-size:34px}
   .br-row.br-save{margin:0 -8px;padding-left:8px;padding-right:8px}
+  .band-head{margin:34px 0 14px;font-size:11px;letter-spacing:0.22em}
+  .cust-card{padding:18px 16px 20px}
+  .cust-card .doc-grid{grid-template-columns:1fr;gap:14px}
+  .cust-card .doc-field .fv{font-size:18px;overflow-wrap:anywhere}
+  .bill-card{padding:18px 10px 16px}
+  .bill-card .br-amt{white-space:nowrap;padding-left:10px}
+  .bill-card .price-box{padding:18px 14px}
 }
 
 @media print{
@@ -154,6 +179,16 @@ body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond
   .doc{border:none;background:#fff;max-width:100%}
   .doc-brand-name,.price-value,.doc-field .fv,.doc-meta strong,.br-amt,.spec-val{color:#111}
   .doc-brand-contact,.doc-meta,.doc-label,.doc-field .fl,.doc-footer,.render-caption,.floorplan-legend,.br-label,.sub-label,.br-note{color:#333}
+  .band-head{color:#1c8fc2;margin-top:26px;break-after:avoid;page-break-after:avoid}
+  .price-box{break-inside:avoid;page-break-inside:avoid}
+  /* The Total (tax included) figure kept its on-screen near-white colour and
+     printed invisible on white paper. */
+  .br-row.br-total .br-label,.br-row.br-total .br-amt{color:#111}
+  .band-head.band-bill{color:#b86d12}
+  .cust-card{background:#f5f9fc;border-color:#bcdcf0;border-left-color:#2cc0fd}
+  .cust-card .doc-field .fv,.cust-card .cust-notes .fv{color:#111}
+  .cust-card .cust-notes{border-top-color:#bcdcf0}
+  .bill-card{background:#fff;border:none;border-top:3px solid #f6941f;padding:18px 0 0}
   .price-box{background:#f5f9fc;border-color:#bcdcf0}
   .price-box-deal{background:#f2fbf6;border-color:#15803d}
   .br-row.br-save{background:#f2fbf6}
@@ -921,16 +956,19 @@ function render(submission, customer) {
         + 'Only these items are priced here; your original quote and any invoices for it stay as they are.</div>'
         + '<ul style="margin:6px 0 0 18px;font-size:13px">' + (ADDON.lines || []).map(function (l) { return '<li>' + esc(l.name) + '</li>'; }).join('') + '</ul>'
         + '</div>' : '')
-    + '<div class="doc-section">'
-    +   '<div class="doc-label">Customer</div>'
+    + '<div class="band-head">Customer</div>'
+    + '<div class="cust-card">'
+    +   '<div class="doc-label">Contact &amp; site</div>'
     +   '<div class="doc-grid">'
     +     field('Name', submission.name)
     +     field('Email', submission.email)
     +     field('Phone', submission.phone)
     +     field('Address', addressLine)
     +   '</div>'
+    +   (details.notes ? '<div class="cust-notes"><div class="sub-label">Customer notes</div><div class="fv">' + esc(details.notes) + '</div></div>' : '')
     + '</div>'
 
+    + '<div class="band-head">Your Build</div>'
     + '<div class="doc-section">'
     +   '<div class="doc-label">Building Design</div>'
     +   '<div class="doc-grid">' + fields + '</div>'
@@ -944,11 +982,7 @@ function render(submission, customer) {
     + '<div class="doc-section" id="renders-section"></div>'
     + '<div class="doc-section" id="floorplan-section"></div>'
 
-    + (BUILDER_VIEW ? '' : buildBreakdown(breakdown))
-
-    + (BUILDER_VIEW ? '' : priceBox(breakdown, totalDue))
-
-    + (details.notes ? '<div class="doc-section"><div class="doc-label">Customer Notes</div><div class="fv" style="font-size:15px">' + esc(details.notes) + '</div></div>' : '')
+    + (BUILDER_VIEW ? '' : '<div class="band-head band-bill">Pricing &amp; Payment</div><div class="bill-card">' + buildBreakdown(breakdown) + priceBox(breakdown, totalDue) + '</div>')
 
     + '<div class="doc-footer">'
     +   (BUILDER_VIEW

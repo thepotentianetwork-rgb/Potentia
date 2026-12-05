@@ -108,6 +108,7 @@
 }
 </style>
 <link rel="stylesheet" href="customer-header-badges.css">
+<link rel="stylesheet" href="customer-sections.css">
 </head>
 <body class="admin-shell partner-shell">
 
@@ -130,6 +131,7 @@
 </header>
 
 <main>
+  <section class="cust-panel" id="customer-panel">
   <p class="sec-label">Customer</p>
   <div class="cust-title">
     <h2 id="customer-name">Loading…</h2>
@@ -148,6 +150,7 @@
     <h2>Customer Notes</h2>
     <div id="customer-notes-list"><p class="empty">Loading…</p></div>
   </section>
+  </section><!-- /customer-panel -->
 
   <section id="notes-section">
     <p class="sec-label">Our team</p>
@@ -207,7 +210,7 @@
     <div class="call-count" id="call-count"></div>
     <div id="calls-list"><p class="empty">Loading…</p></div>
   </section>
-  <section id="billing-section" class="billing-sec">
+  <section id="billing-section" class="billing-sec bill-panel">
     <p class="sec-label">Billing</p>
     <h2>Quote &amp; Payment</h2>
     <p class="inv-note" id="billing-from">Quotes and invoices go out from info@shedpro-utah.com. Quotes are signed by whoever worked with the customer. Fernando is copied at info@.</p>
@@ -1051,6 +1054,13 @@ function loadBilling() {
     renderBilling(BILLING);
   }).catch(function () {});
 }
+/* Layout-only band heading used to separate quote totals, promos and invoices. */
+function billBand(text, kind) {
+  var h = document.createElement('div');
+  h.className = 'ord-band ord-band-' + kind;
+  h.textContent = text;
+  return h;
+}
 function renderBilling(data) {
   var box = document.getElementById('billing-box');
   box.innerHTML = '';
@@ -1068,6 +1078,7 @@ function renderBilling(data) {
     title.className = 'inv-label';
     title.textContent = 'Order #' + q.submission_id + ' · ' + (q.status || 'new') + (q.closer_name ? ' · Closer: ' + q.closer_name : '');
     card.appendChild(title);
+    card.appendChild(billBand('Quote & totals', 'bill'));
     if (q.billable) {
       var tot = document.createElement('div');
       tot.className = 'inv-amt';
@@ -1109,11 +1120,13 @@ function renderBilling(data) {
       row.appendChild(bal);
     }
     card.appendChild(row);
+    card.appendChild(billBand('Promos & incentives', 'promo'));
     renderIncentives(card, q);
     box.appendChild(card);
   });
 
   var invoices = data.invoices || [];
+  box.appendChild(billBand('Invoices & payments', 'bill'));
   var invWrap = document.createElement('div');
   invWrap.className = 'inv-block';
   var invLabel = document.createElement('div');
