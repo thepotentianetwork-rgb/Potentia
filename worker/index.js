@@ -18,7 +18,7 @@
 // import) so it's evaluated once when the isolate boots, same as every
 // other module-level const here.
 
-import { computePricing, repriceFinish, applyPricingOverrides, mergedPricingConfig, SELL, interiorPrice, insulationSell, foundationFinishPrice, gravelFoundationPrice, porchLineFor, porchDeckLineFor, porchIsPartialFor, porchLenFtFor, wallAreaFt, sellDoorUpcharge, gridsSellFor, sellPerSqft, flooringPrice, clampMarginTarget, elecIncludesFor, sellBarLedge, sprinklerHeadPrice, sprinklerFeet, concretePromoAmount, cardFeeSettings, cashDiscountSettings, concreteScopeFor, porchAddsSize } from "./pricing.js";
+import { computePricing, repriceFinish, applyPricingOverrides, mergedPricingConfig, SELL, interiorPrice, insulationSell, foundationFinishPrice, gravelFoundationPrice, porchLineFor, porchDeckLineFor, porchIsPartialFor, porchLenFtFor, wallAreaFt, sellDoorUpcharge, gridsSellFor, sellPerSqft, flooringPrice, clampMarginTarget, elecIncludesFor, sellBarLedge, sprinklerHeadPrice, sprinklerFeet, concretePromoAmount, cardFeeSettings, cashDiscountSettings, concreteScopeFor, porchAddsSize, padSqftFor } from "./pricing.js";
 import { applyColorEdit, detailsWithColors } from "./colors.js";
 import { ensureChosenColumn, chooseQuote, quotedAverage } from "./quotehistory.js";
 import { ensureNoteEditTables, editCrmNote, deleteCrmNote, editCustomerNotes, listNoteEdits } from "./noteedits.js";
@@ -26,7 +26,7 @@ import { runLeadPipeline, ensureLeadPipelineTables, listSegments, setSegmentEnab
 import { crawlSite } from "./intlcrawl.js";
 import { analyzeIntlLead } from "./intlaudit.js";
 import { listTemplates, saveTemplate, createDraftCampaign, listCampaigns, getCampaign, editMessage, setCampaignStatus, listSuppressions, addSuppression, handleUnsubscribe, runOutreachTick, nandoApprove, setDryRun, resumeCampaign, sendStatus, dryRunReport, handleResendWebhook } from "./intlcampaigns.js";
-import { PAD6_ID, scopeWithPadUpgrade, quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure, withIncentiveAdds } from "./quotelines.js";
+import { PAD6_ID, pad6Amount, scopeWithPadUpgrade, quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure, withIncentiveAdds } from "./quotelines.js";
 import { fullAddress } from "./address.js";
 import { buildSpecLines, designLinkFor } from "./buildspec.js";
 import { planBuild, foundationKind, anchorLabel, STAGE_LABELS } from "./schedule.js";
@@ -3498,7 +3498,16 @@ async function handleUpdateDesign(request, env, origin, id) {
      has no concrete pad. Any other quote is untouched. */
   let upgradeNote = "";
   let listChanged = false;
-  if (list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) {
+  /* The design came back from the designer with the 6" pad ticked: put the
+     upgrade on (never taken off from here; that is the CRM's Remove). */
+  try {
+    const nd = JSON.parse(text);
+    if (nd && nd.config && (nd.config.pad6 === true || nd.config.pad6 === "true") && !list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) {
+      const on = withPadUpgrade(nd, list, true);
+      if (on.list) { list = on.list; listChanged = true; upgradeNote = " 6\" pad upgrade added (picked in the designer)."; }
+    }
+  } catch (e) {}
+  if (!listChanged && list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) {
     let newDetails = null;
     try { newDetails = JSON.parse(text); } catch (e) {}
     const fresh = refreshPadUpgrade(newDetails, list);
@@ -4178,6 +4187,13 @@ async function handleShedSubmit(request, env, origin, ctx) {
   const submitted = await env.DB.prepare("INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)")
     .bind(customerId, name, email, phone, details, "new", new Date().toISOString())
     .run();
+  /* 6" pad upgrade picked in the designer: the new quote gets the upgrade
+     adjustment straight away, priced by the server from this quote's own pad
+     (setPadUpgrade). A design without a concrete pad simply does not get it. */
+  const newSubId = submitted && submitted.meta && submitted.meta.last_row_id;
+  if (newSubId && body.details === undefined && body.config && (body.config.pad6 === true || body.config.pad6 === "true") && body.config.foundation === "pad") {
+    try { await setPadUpgrade(env, newSubId, true, "picked in the 3D designer"); } catch (e) {}
+  }
   const actor = await classifySubmissionActor(request, env);
   const alertSource = (actor.kind === "partner" || actor.kind === "sales")
     ? (actor.name ? ("Partner lead (" + actor.name + ")") : "Partner lead")
@@ -4728,6 +4744,10 @@ function validateShedConfig(raw) {
     dormerR: clampNum(raw.dormerR, 0, 12, 0),
     foundation: enumOr(raw.foundation, SHED_FOUNDATION, "blocks"),
     foundationFinish: enumOr(raw.foundationFinish, SHED_FOUNDATION_FINISH, "plain"),
+    /* 6" concrete pad upgrade picked in the designer. Only means anything on a
+       pad we pour; priced at $4.50/sq ft of the pad (quotelines PAD6_RATE) and
+       stored on the quote as the 'upgrade' adjustment, never in the redline. */
+    pad6: (raw.pad6 === true || raw.pad6 === "true") && raw.foundation === "pad",
     loft: typeof raw.loft === "string" ? raw.loft.slice(0, 20) : "none",
     elec: enumOr(raw.elec, SHED_ELEC, "none"),
     intFinish: enumOr(raw.intFinish, SHED_INT_FINISH, "none"),
@@ -4952,7 +4972,9 @@ function computeOptionPrices(cfg) {
       gravel: gravelFoundationPrice(padSqft),
       pad: (Number(SELL.foundation.pad) || 0) - concretePromoAmount(SELL.foundation.pad),
       padList: Number(SELL.foundation.pad) || 0,
-      padPromo: concretePromoAmount(SELL.foundation.pad)
+      padPromo: concretePromoAmount(SELL.foundation.pad),
+      /* 6" pad upgrade for THIS size: $4.50 x the pad's sq ft, whole dollars. */
+      pad6: pad6Amount(padSqft)
     }),
     /* Sprinkler relocation: the price of one head at each distance the
        designer offers (key = the most feet that price covers), plus the
@@ -5069,10 +5091,19 @@ async function handleShedQuote(request, env, origin) {
     return json({ error: "Could not price this build" }, 400, origin);
   }
 
+  /* The 6" pad upgrade is not in the redline (on a quote it is an
+     adjustment, see padupgrade.js), so the designer's total adds it here: the
+     sheet price, marked up like every other line when card pricing is on. */
+  const cd = result.cashDiscount;
+  const pad6Sheet = cfg.pad6 ? pad6Amount(padSqftFor(cfg)) : 0;
+  const pad6Shown = cd && cd.enabled ? pad6Sheet * (1 + cd.uplift) : pad6Sheet;
+  if (pad6Sheet > 0) {
+    result.customer += pad6Shown;
+    if (result.sheetCustomer != null) result.sheetCustomer += pad6Sheet;
+  }
   /* The designer shows regular prices and says so, with what paying any
      other way saves on THIS build (pre-tax, like the total it sits under).
      Staff (redline) see the same line the customer does. */
-  const cd = result.cashDiscount;
   const cashDiscount = cd && cd.enabled ? (() => {
     const cashTotal = result.sheetCustomer != null ? result.sheetCustomer : result.customer / (1 + cd.uplift);
     return { percentLabel: cashDiscountPctLabel(cd.uplift), cashTotal,

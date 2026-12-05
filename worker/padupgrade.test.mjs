@@ -408,3 +408,46 @@ test("wiring: the portal hands setPadUpgrade to the partner routes; the bundle c
   assert.match(idx, /orderHasDeposit, setPadUpgrade,/);
   assert.match(fs.readFileSync(path.join(HERE, "build-bundle.mjs"), "utf8"), /"padupgrade\.js"/);
 });
+
+/* ── the public 3D designer: /shed/quote and /shed/submit ──────────────── */
+async function shed(env, p, body) {
+  const res = await worker.fetch(new Request("https://x" + p, { method: "POST", headers: { Origin: "https://www.shedpro-utah.com", "Content-Type": "application/json" }, body: JSON.stringify(body) }), env, { waitUntil() {} });
+  return { status: res.status, data: await res.json().catch(() => null) };
+}
+test("designer: the pad tile is offered the 6\" price for this size, and ticking it moves the total by exactly that", async () => {
+  const { env } = await boot();
+  for (const [w, l, amount] of [[10, 20, 900], [10, 12, 540], [8, 10, 360], [12, 24, 1296]]) {
+    const cfg = { style: "gable", w, l, h: 9, foundation: "pad" };
+    const a = await shed(env, "/shed/quote", { config: cfg });
+    const b = await shed(env, "/shed/quote", { config: Object.assign({}, cfg, { pad6: true }) });
+    assert.equal(a.data.optionPrices.foundation.pad6, amount, w + "x" + l + " tile");
+    assert.equal(r2(b.data.total - a.data.total), amount, w + "x" + l + " total");
+  }
+  /* porch: tile price and the quote rule agree */
+  const porchCfg = { style: "gable", w: 12, l: 20, h: 9, foundation: "pad", porchLoc: "front", porchDepth: 6, porchDeck: "composite" };
+  const pq = await shed(env, "/shed/quote", { config: porchCfg });
+  assert.equal(pq.data.optionPrices.foundation.pad6, padUpgradeStatus({ config: porchCfg, redline: computePricing(porchCfg).redline }, []).amount);
+  /* not on gravel, even if a client sends pad6 */
+  const g = await shed(env, "/shed/quote", { config: { style: "gable", w: 10, l: 20, h: 9, foundation: "gravel" } });
+  const g6 = await shed(env, "/shed/quote", { config: { style: "gable", w: 10, l: 20, h: 9, foundation: "gravel", pad6: true } });
+  assert.equal(g6.data.total, g.data.total);
+});
+test("designer: a submitted design with the 6\" pad lands in the CRM with the upgrade adjustment already on it", async () => {
+  const { db, env } = await boot();
+  const cfg = { style: "gable", w: 10, l: 20, h: 9, foundation: "pad", pad6: true };
+  const r = await shed(env, "/shed/submit", { contact: { name: "Pad Six", email: "pad6@example.invalid" }, config: cfg });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const row = db.prepare("SELECT id, adjustments, effective_price, details FROM submissions WHERE email = 'pad6@example.invalid'").get();
+  const list = JSON.parse(row.adjustments);
+  assert.deepEqual(list.map((a) => [a.kind, a.id, a.sqft, a.amount]), [["upgrade", "pad6", 200, 900]]);
+  const d = JSON.parse(row.details);
+  assert.equal(r2(row.effective_price), r2(d.quotedPrice + 900), "quotedPrice stays the design without the upgrade; the upgrade is the adjustment");
+  const q = await shed(env, "/shed/quote", { config: cfg });
+  assert.equal(r2(q.data.total), r2(d.quotedPrice + 900), "designer total == what the CRM quote charges");
+  /* without pad6: no adjustment */
+  await shed(env, "/shed/submit", { contact: { name: "Pad Four", email: "pad4@example.invalid" }, config: Object.assign({}, cfg, { pad6: false }) });
+  assert.equal(db.prepare("SELECT adjustments FROM submissions WHERE email = 'pad4@example.invalid'").get().adjustments, null);
+  /* gravel + forged pad6: no adjustment */
+  await shed(env, "/shed/submit", { contact: { name: "Gravel", email: "grav@example.invalid" }, config: Object.assign({}, cfg, { foundation: "gravel" }) });
+  assert.equal(db.prepare("SELECT adjustments FROM submissions WHERE email = 'grav@example.invalid'").get().adjustments, null);
+});
