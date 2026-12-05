@@ -281,6 +281,14 @@ function enclosedSqft(){
    footprint instead of the shrunk enclosure — caught by
    pricing.regress.mjs, which is exactly the case it's there to catch. */
 function padSqft(){ return Math.round(enclosedSqft()); }
+/* The pad's sq ft for a saved design config, for the 6" pad upgrade price.
+   Same figure computePricing bills broom finish, stain and gravel on. Sets and
+   resets the module state like computePricing does, so call it on its own. */
+export function padSqftFor(cfg){
+  resetConfig();
+  setConfig(cfg);
+  return padSqft();
+}
 
 
 /* INTERIOR FINISH PRICE — the single implementation.

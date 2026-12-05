@@ -27,7 +27,7 @@ export const EXPORTED = ['TAX_RATE', 'DEPOSIT_RATE', 'LEGACY_DEPOSIT_RATE', 'dep
   'REMOVAL_NAMES', 'compItemPrices', 'compedMap', 'nameList', 'quoteLines', 'withIncentiveAdds',
   'shedStyleName', 'isSitePrep', 'travelAmount', 'travelLabel', 'overrideMap', 'padPromoOf', 'overridePays',
   'cashDiscountDisclosure', 'cashDiscountPctLabel', 'CASH_DISCOUNT_LABEL', 'CARD_UPLIFT_MAX',
-  'cardUpliftOf', 'cashDiscountFraction', 'ROOF_PALETTES', 'RIDGE_STYLES', 'roofSpec', 'loftSpec',
+  'cardUpliftOf', 'cashDiscountFraction', 'PAD6_ID', 'PAD6_RATE', 'PAD6_LABEL', 'pad6Amount', 'padUpgradeOf', 'scopeWithPadUpgrade', 'ROOF_PALETTES', 'RIDGE_STYLES', 'roofSpec', 'loftSpec',
   'supplierWindowLabel', 'supplierDoorLabel'];
 
 export function generate(source) {

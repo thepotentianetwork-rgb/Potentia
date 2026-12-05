@@ -217,6 +217,44 @@ function overrideMap(redline, adjustments) {
   return out;
 }
 
+/* 6" CONCRETE PAD UPGRADE (Nando, 4 Dec 2026): "a $900 upsell at 200 sq ft, so
+   scale that down for the other sizes" = $4.50 per sq ft of the pad, whole
+   dollars. An adjustment {kind:'upgrade', id:'pad6', item, sqft, rate, amount}
+   written by the server from the quote itself (never typed by a client), which
+   lands INSIDE the Concrete Foundation phase as its own sub-line, so it is
+   taxed (7.25%) and deposited with the concrete like every other concrete
+   line. Pre-tax, like every other figure in here.
+   It only applies to a quote with a concrete pad that is neither comped nor
+   re-priced by hand: a manual pad price (the 6" pad a staffer already typed on
+   a quote) already is the upgrade, so this never stacks on top of it. */
+const PAD6_ID = 'pad6';
+const PAD6_RATE = 4.5;
+const PAD6_LABEL = '6" concrete pad upgrade (thicker slab)';
+function pad6Amount(sqft) {
+  const s = Number(sqft);
+  if (!isFinite(s) || s <= 0) return 0;
+  return Math.round(s * PAD6_RATE);
+}
+function padUpgradeOf(redline, adjustments) {
+  if (!redline || typeof redline !== 'object' || !redline.foundName) return null;
+  const a = (adjustments || []).filter(function (x) { return x && x.kind === 'upgrade' && x.id === PAD6_ID; })[0];
+  if (!a || a.item !== redline.foundName) return null;
+  const prices = compItemPrices(redline);
+  if (prices[a.item] == null || !/^Concrete Pad/i.test(String(a.item))) return null;
+  if (compedMap(redline, adjustments)[a.item] != null) return null;
+  if ((adjustments || []).some(function (x) { return x && x.kind === 'override' && x.item === a.item; })) return null;
+  const amt = Math.round(Number(a.amount));
+  if (!isFinite(amt) || amt <= 0) return null;
+  return { amt: amt, label: PAD6_LABEL, sqft: Number(a.sqft) || null, rate: Number(a.rate) || PAD6_RATE };
+}
+/* The scope of work says "4" thick slab". With the upgrade it is a 6" slab:
+   that one phrase changes, nothing else is claimed. */
+function scopeWithPadUpgrade(text, bd) {
+  const t = String(text == null ? '' : text);
+  if (!bd || !bd.padUpgrade) return t;
+  return t.replace(/\b4"\s*thick slab/gi, '6" thick slab');
+}
+
 /* The comped lines for this submission, as name -> amount. quote.html builds
    this in render() before calling taxBreakdown; here it is derived inside, so
    a caller cannot forget to. */
@@ -276,6 +314,7 @@ function quoteLinesCore(redline, adjustments, opts) {
   const COMPED = compedMap(redline, adjustments);
   const OVR = overrideMap(redline, adjustments);
   const ADJUSTMENTS = adjustments || [];
+  const PADUP = padUpgradeOf(redline, adjustments);
 
   /* A staff-edited name on an override is what the customer should see on
      the quote and the PDF. The priced key stays the original item name, so
@@ -407,22 +446,29 @@ function quoteLinesCore(redline, adjustments, opts) {
   /* A coat over the customer's own slab (foundation 'existing') has no pad
      line beside it: the row is just the coat, under its own name. */
   const coatOnly = hasFinish && !(num(redline.foundSell) > 0) && !redline.foundName;
+  /* The pad upgrade is its own line in the concrete phase, so the phase reads
+     "Concrete Foundation" with the pad and the upgrade (and any stain) under it. */
+  const hasUp = !!(PADUP && !coatOnly);
   if (hasFinish) foundLabel = coatOnly ? shownName(redline.finishSellName, redline.finishSellName) : 'Concrete Foundation';
+  else if (hasUp) foundLabel = 'Concrete Foundation';
   /* Folded into the Shed phase (Nando, 23 Oct 2026): no pad to pour, so the
      coat is a Shed sub-line with no phase or deposit of its own. */
   const coatAmt = coatOnly ? num(redline.finishSell) - compedIn(nameList(redline, 'foundation')) : 0;
-  const foundRow = coatOnly ? null : add(foundLabel, num(redline.foundSell) + (hasFinish ? num(redline.finishSell) : 0) - compedIn(nameList(redline, 'foundation')));
+  const foundRow = coatOnly ? null : add(foundLabel, num(redline.foundSell) + (hasFinish ? num(redline.finishSell) : 0) + (hasUp ? PADUP.amt : 0) - compedIn(nameList(redline, 'foundation')));
   if (foundRow) foundRow.kind = 'foundation';
-  if (foundRow && hasFinish && !coatOnly) {
+  if (foundRow && (hasFinish || hasUp) && !coatOnly) {
     const padOvr = OVR[redline.foundName];
     const padNet = num(redline.foundSell) - (COMPED[redline.foundName] || 0) - (padOvr ? padOvr.delta : 0);
-    const finNet = num(redline.finishSell) - (COMPED[redline.finishSellName] || 0) - (OVR[redline.finishSellName] ? OVR[redline.finishSellName].delta : 0);
+    const finNet = hasFinish ? num(redline.finishSell) - (COMPED[redline.finishSellName] || 0) - (OVR[redline.finishSellName] ? OVR[redline.finishSellName].delta : 0) : 0;
+    const upLine = hasUp ? [{ label: PADUP.label, amt: PADUP.amt, includes: null }] : [];
     /* Regular: the pad before its promo (the promo is a discount line). */
     const padReg = padOvr ? (padOvr.up ? padOvr.typed : padOvr.regular) : num(redline.foundSell) + num(redline.foundPromo);
     /* Stripe's memo is 500 characters; this row reads as one line there. */
     foundRow.memoCompact = true;
-    foundRow.subLines = [{ label: padLabel, amt: padNet, includes: null }, { label: shownName(redline.finishSellName, redline.finishSellName), amt: finNet, includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }].filter(function (l) { return l.amt; });
-    foundRow.regularSubLines = [{ label: padLabel, amt: padReg, includes: null }, { label: shownName(redline.finishSellName, redline.finishSellName), amt: regularOf(redline.finishSellName, redline.finishSell), includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }];
+    const stainNet = hasFinish ? [{ label: shownName(redline.finishSellName, redline.finishSellName), amt: finNet, includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }] : [];
+    const stainReg = hasFinish ? [{ label: shownName(redline.finishSellName, redline.finishSellName), amt: regularOf(redline.finishSellName, redline.finishSell), includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }] : [];
+    foundRow.subLines = [{ label: padLabel, amt: padNet, includes: null }].concat(upLine, stainNet).filter(function (l) { return l.amt; });
+    foundRow.regularSubLines = [{ label: padLabel, amt: padReg, includes: null }].concat(upLine, stainReg);
   }
   /* A promo on the pad: the row's amount is already what they pay; this is
      only so the page can show the list price struck through and the promo
@@ -720,7 +766,10 @@ function quoteLinesCore(redline, adjustments, opts) {
       .map(function (l) { return { label: String(l.label), note: l.note || 'Price TBD \u2014 final price confirmed before deposit' }; }),
     charges: charges,
     discounts: discounts,
-    discountTotal: discounts.reduce(function (t, d) { return t + d.amt; }, 0)
+    discountTotal: discounts.reduce(function (t, d) { return t + d.amt; }, 0),
+    /* The 6" pad upgrade when this quote has it (see padUpgradeOf): which
+       sq ft it was worked out on, for the page and the scope text. */
+    padUpgrade: (PADUP && !coatOnly) ? { label: PADUP.label, sqft: PADUP.sqft, rate: PADUP.rate } : null
   });
 }
 
@@ -807,6 +856,8 @@ function markUpAdjustments(redline, adjustments, k) {
     if (!a) return a;
     if (a.kind === 'amount') { const v = Number(a.value); return v > 0 ? Object.assign({}, a, { value: v * k }) : a; }
     if (a.kind === 'travel') return Object.assign({}, a, { rate: Number(a.rate) * k });
+    /* A sheet price like every other line: it carries the card markup. */
+    if (a.kind === 'upgrade' && a.id === PAD6_ID) return Object.assign({}, a, { amount: Number(a.amount) * k });
     if (a.kind === 'override' && prices[a.item] != null) {
       const regular = prices[a.item] + padPromoOf(redline, a.item);
       const t = Number(a.amount);
@@ -1080,6 +1131,12 @@ function supplierDoorLabel(dd) {
   root.CARD_UPLIFT_MAX = CARD_UPLIFT_MAX;
   root.cardUpliftOf = cardUpliftOf;
   root.cashDiscountFraction = cashDiscountFraction;
+  root.PAD6_ID = PAD6_ID;
+  root.PAD6_RATE = PAD6_RATE;
+  root.PAD6_LABEL = PAD6_LABEL;
+  root.pad6Amount = pad6Amount;
+  root.padUpgradeOf = padUpgradeOf;
+  root.scopeWithPadUpgrade = scopeWithPadUpgrade;
   root.ROOF_PALETTES = ROOF_PALETTES;
   root.RIDGE_STYLES = RIDGE_STYLES;
   root.roofSpec = roofSpec;

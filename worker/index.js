@@ -18,7 +18,7 @@
 // import) so it's evaluated once when the isolate boots, same as every
 // other module-level const here.
 
-import { computePricing, repriceFinish, applyPricingOverrides, mergedPricingConfig, SELL, interiorPrice, insulationSell, foundationFinishPrice, gravelFoundationPrice, porchLineFor, porchDeckLineFor, porchIsPartialFor, porchLenFtFor, wallAreaFt, sellDoorUpcharge, gridsSellFor, sellPerSqft, flooringPrice, clampMarginTarget, elecIncludesFor, sellBarLedge, sprinklerHeadPrice, sprinklerFeet, concretePromoAmount, cardFeeSettings, cashDiscountSettings, concreteScopeFor, porchAddsSize } from "./pricing.js";
+import { computePricing, repriceFinish, applyPricingOverrides, mergedPricingConfig, SELL, interiorPrice, insulationSell, foundationFinishPrice, gravelFoundationPrice, porchLineFor, porchDeckLineFor, porchIsPartialFor, porchLenFtFor, wallAreaFt, sellDoorUpcharge, gridsSellFor, sellPerSqft, flooringPrice, clampMarginTarget, elecIncludesFor, sellBarLedge, sprinklerHeadPrice, sprinklerFeet, concretePromoAmount, cardFeeSettings, cashDiscountSettings, concreteScopeFor, porchAddsSize, padSqftFor } from "./pricing.js";
 import { applyColorEdit, detailsWithColors } from "./colors.js";
 import { ensureChosenColumn, chooseQuote, quotedAverage } from "./quotehistory.js";
 import { ensureNoteEditTables, editCrmNote, deleteCrmNote, editCustomerNotes, listNoteEdits } from "./noteedits.js";
@@ -26,7 +26,7 @@ import { runLeadPipeline, ensureLeadPipelineTables, listSegments, setSegmentEnab
 import { crawlSite } from "./intlcrawl.js";
 import { analyzeIntlLead } from "./intlaudit.js";
 import { listTemplates, saveTemplate, createDraftCampaign, listCampaigns, getCampaign, editMessage, setCampaignStatus, listSuppressions, addSuppression, handleUnsubscribe, runOutreachTick, nandoApprove, setDryRun, resumeCampaign, sendStatus, dryRunReport, handleResendWebhook } from "./intlcampaigns.js";
-import { quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure, withIncentiveAdds } from "./quotelines.js";
+import { PAD6_ID, pad6Amount, scopeWithPadUpgrade, quoteLines, compedMap, padPromoOf, overridePays, shedStyleName, travelAmount, cardUpliftOf, cashDiscountPctLabel, cashDiscountDisclosure, withIncentiveAdds } from "./quotelines.js";
 import { fullAddress } from "./address.js";
 import { buildSpecLines, designLinkFor } from "./buildspec.js";
 import { planBuild, foundationKind, anchorLabel, STAGE_LABELS } from "./schedule.js";
@@ -55,6 +55,7 @@ import { listPartnerActivity } from "./partnercrm.js";
 import { closerSignatory, closerById, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
 import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS, sendMailerTest } from "./partnerbilling.js";
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
+import { padUpgradeStatus, padUpgradeEntry, withPadUpgrade, refreshPadUpgrade } from "./padupgrade.js";
 import { scheduleSubmissionAlert } from "./submissionalert.js";
 import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView } from "./scheduling.js";
 import { ensureCrewTables, crewMap, annotateSchedule, warningsForStages, assignmentOf, isSaturdayOnlyCrew, planPartnerBuild, partnerTakenDays, openSaturdaySlots } from "./crews.js";
@@ -908,6 +909,7 @@ async function handleGetCustomer(request, env, origin, id) {
   submissions.forEach((sub) => {
     sub.travel_per_day = travelPerDay;
     sub.adjustment_list = adjustmentsOf(sub);
+    sub.pad_upgrade = padUpgradeStatus(sub.details, sub.adjustment_list);
     let redline = null, parsed = null;
     try {
       parsed = JSON.parse(sub.details);
@@ -2627,6 +2629,7 @@ async function handleGetSubmission(request, env, origin, id) {
   // Normalised here so the quote document never has to know that older rows
   // store a single adjustment and newer ones store a list.
   submission.adjustment_list = adjustmentsOf(submission);
+  submission.pad_upgrade = padUpgradeStatus(submission.details, submission.adjustment_list);
   /* This is the endpoint the QUOTE reads, so it is the one that decides
      whether an old order itemises its electrical package. See
      withElecIncludes: the contents are filled back in from the stored package
@@ -2904,7 +2907,7 @@ function trackUrlFor(env, token) {
 //
 // Several percentages add rather than compound: 10% and 5% is 15% off, not
 // 14.5%. Compounding is not what anyone means when they say it out loud.
-const ADJUSTMENT_KINDS = ["comp", "percent", "amount", "travel", "override"];
+const ADJUSTMENT_KINDS = ["comp", "percent", "amount", "travel", "override", "upgrade"];
 
 // Every individually-priced, customer-visible line on a quote, by the name it
 // appears under — which is exactly the set that can be given away. Read from
@@ -3037,7 +3040,18 @@ function applyAdjustments(subtotal, adjustments, compItems) {
     overrideDelta += was - overridePays(amt, promoOf[a.item] || 0);
   });
 
-  let running = subtotal + addTotal - compTotal - overrideDelta;
+  /* The 6" pad upgrade is a sheet-price line added to the concrete pad: it
+     counts only while that pad is on the quote, not comped and not re-priced
+     by hand (quotelines padUpgradeOf, the same rule). */
+  let upgradeTotal = 0;
+  list.filter((a) => a && a.kind === "upgrade" && a.id === PAD6_ID).forEach((a) => {
+    const amt = Math.round(Number(a.amount));
+    if (!(amt > 0) || priceOf[a.item] == null || !/^Concrete Pad/i.test(String(a.item))) return;
+    if (compedNames[a.item] || list.some((x) => x && x.kind === "override" && x.item === a.item)) return;
+    upgradeTotal += amt;
+  });
+
+  let running = subtotal + addTotal + upgradeTotal - compTotal - overrideDelta;
   if (running < 0) running = 0;
   const afterComps = running;
 
@@ -3067,6 +3081,7 @@ function applyAdjustments(subtotal, adjustments, compItems) {
     comped: comped,
     compTotal: Math.round(compTotal * 100) / 100,
     overrideDelta: Math.round(overrideDelta * 100) / 100,
+    upgradeTotal: upgradeTotal,
     percentTotal: Math.round(percentTotal * 100) / 100,
     travelTotal: Math.round(travelTotal * 100) / 100,
     amountTotal: Math.round(amountTotal * 100) / 100,
@@ -3110,6 +3125,13 @@ function validateAdjustments(raw) {
       if (label && label !== item) entry.label = label;
       if (a.source) entry.source = String(a.source).trim().slice(0, 40);
       out.push(entry);
+    } else if (kind === "upgrade") {
+      /* Only the 6" pad upgrade exists. The figures here are placeholders: the
+         server writes the real ones from the quote itself (padUpgradeEntry), so
+         a client can only switch it on or off, never set its price. */
+      if (String(a.id || PAD6_ID) !== PAD6_ID) return { error: "unknown upgrade" };
+      if (out.some((x) => x.kind === "upgrade")) return { error: "only one pad upgrade per quote" };
+      out.push({ kind: kind, id: PAD6_ID, item: String(a.item || "").trim().slice(0, 200), note: null });
     } else if (kind === "travel") {
       /* Days can be a half day; the amount is per day, in dollars. Both have
          to be real, positive numbers — a surcharge of $0 is not a line. One
@@ -3312,7 +3334,7 @@ async function handleLastAdjustments(request, env, origin, url) {
 function staleAdjustments(list, compItems) {
   const names = {};
   (compItems || []).forEach((i) => { names[i.name] = true; });
-  return (list || []).filter((a) => (a.kind === "comp" || a.kind === "override") && !names[a.item]);
+  return (list || []).filter((a) => (a.kind === "comp" || a.kind === "override" || a.kind === "upgrade") && !names[a.item]);
 }
 
 /* An order with money against it is not re-priced from the designer
@@ -3470,22 +3492,91 @@ async function handleUpdateDesign(request, env, origin, id) {
   while (text.length > 20000 && next.history.length) { next.history.shift(); text = JSON.stringify(next); }
   if (text.length > 20000) { next.renders = details.renders || null; text = JSON.stringify(next); }
 
-  const list = adjustmentsOf(row);
+  let list = adjustmentsOf(row);
+  /* A quote with the 6" pad upgrade keeps it through a design change: the sq ft
+     are re-worked from the new size, or the line is dropped if the new design
+     has no concrete pad. Any other quote is untouched. */
+  let upgradeNote = "";
+  let listChanged = false;
+  /* The design came back from the designer with the 6" pad ticked: put the
+     upgrade on (never taken off from here; that is the CRM's Remove). */
+  try {
+    const nd = JSON.parse(text);
+    if (nd && nd.config && (nd.config.pad6 === true || nd.config.pad6 === "true") && !list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) {
+      const on = withPadUpgrade(nd, list, true);
+      if (on.list) { list = on.list; listChanged = true; upgradeNote = " 6\" pad upgrade added (picked in the designer)."; }
+    }
+  } catch (e) {}
+  if (!listChanged && list.some((a) => a && a.kind === "upgrade" && a.id === PAD6_ID)) {
+    let newDetails = null;
+    try { newDetails = JSON.parse(text); } catch (e) {}
+    const fresh = refreshPadUpgrade(newDetails, list);
+    if (fresh.changed) {
+      list = fresh.list;
+      listChanged = true;
+      upgradeNote = fresh.dropped ? " The 6\" pad upgrade was removed (the new design has no concrete pad)." : " The 6\" pad upgrade was re-priced for the new size.";
+    }
+  }
   const compItems = compItemsFromRedline(result.redline);
   const stale = staleAdjustments(list, compItems);
   const effective = list.length ? applyAdjustments(result.customer, list, compItems).adjusted : null;
-  await env.DB.prepare("UPDATE submissions SET details = ?, effective_price = ? WHERE id = ?")
-    .bind(text, effective, id).run();
+  const updSql = "UPDATE submissions SET details = ?, effective_price = ?" + (listChanged ? ", adjustments = ?" : "") + " WHERE id = ?";
+  const updArgs = listChanged ? [text, effective, list.length ? JSON.stringify(list) : null, id] : [text, effective, id];
+  await env.DB.prepare(updSql).bind(...updArgs).run();
 
   const money = (n) => (n == null ? "?" : "$" + Math.round(Number(n)).toLocaleString("en-US"));
   const note = (removed ? "Add-on removed from the quote (staff): " + removed + "; quote " : "Design updated from the designer (staff): quote ") + money(prev.quotedPrice) + " \u2192 " + money(result.customer) +
-    (stale.length ? ". Adjustments no longer matching a line: " + stale.map((a) => a.item).join(", ") : "");
+    (stale.length ? ". Adjustments no longer matching a line: " + stale.map((a) => a.item).join(", ") : "") + upgradeNote;
   try {
     await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
       .bind(row.customer_id, note, prev.at).run();
   } catch (e) {}
   return json({ ok: true, id: id, quotedPrice: result.customer, previousPrice: prev.quotedPrice,
                 effective_price: effective, stale: stale, compItems: compItems, removed: removed }, 200, origin);
+}
+
+/* 6" CONCRETE PAD UPGRADE: switch it on or off for one quote. The figures are
+   worked out here from the quote's own pad size (padupgrade.js), never taken
+   from the caller. Used by the admin route below and by the partner portal.
+   `by` is who did it, for the note on the customer. Returns
+   { ok, adjustments, effective_price, pad_upgrade } or { error, status }. */
+async function setPadUpgrade(env, id, on, by) {
+  await ensureSubmissionAdjustColumns(env);
+  const row = await env.DB.prepare(
+    "SELECT id, customer_id, details, adjustments, price_adjustment, adjustment_note FROM submissions WHERE id = ?"
+  ).bind(id).first();
+  if (!row) return { error: "Not found", status: 404 };
+  const list = adjustmentsOf(row);
+  const res = withPadUpgrade(row.details, list, !!on);
+  if (res.error) return { error: res.error, status: 409 };
+  let quoted = null, redline = null;
+  try {
+    const d = JSON.parse(row.details);
+    if (d) { if (d.quotedPrice != null) quoted = Number(d.quotedPrice); redline = d.redline || null; }
+  } catch (e) {}
+  const compItems = compItemsFromRedline(withIncentiveAdds(redline, res.list));
+  let effective = null;
+  if (res.list.length && quoted != null && Number.isFinite(quoted)) {
+    effective = applyAdjustments(quoted, res.list, compItems).adjusted;
+  }
+  await env.DB.prepare(
+    "UPDATE submissions SET adjustments = ?, effective_price = ?, price_adjustment = NULL, adjustment_note = NULL, adjustments_updated_at = ? WHERE id = ?"
+  ).bind(res.list.length ? JSON.stringify(res.list) : null, effective, new Date().toISOString(), id).run();
+  const st = padUpgradeStatus(row.details, res.list);
+  try {
+    await env.DB.prepare("INSERT INTO notes (customer_id, text, created_at) VALUES (?,?,?)")
+      .bind(row.customer_id, "6\" concrete pad upgrade " + (on ? "added" : "removed") + " on quote #" + id + (by ? " (" + by + ")" : "") +
+        (on ? ": " + (st.sqft || "?") + " sq ft x $4.50 = $" + st.amount.toLocaleString("en-US") + " before tax." : "."), new Date().toISOString()).run();
+  } catch (e) {}
+  return { ok: true, adjustments: res.list, effective_price: effective, pad_upgrade: st };
+}
+
+// POST /admin/submissions/:id/pad-upgrade — { on: true|false }
+async function handleSetPadUpgrade(request, env, origin, id) {
+  const body = await request.json().catch(() => ({}));
+  const r = await setPadUpgrade(env, id, body.on === true || body.on === "true" || body.on === 1, "staff");
+  if (r.error) return json({ error: r.error }, r.status || 400, origin);
+  return json(r, 200, origin);
 }
 
 // ---- SP-51 pending line items ----
@@ -3589,14 +3680,24 @@ async function handleSetAdjustments(request, env, origin, id) {
   const v = validateAdjustments(body.adjustments);
   if (v.error) return json({ error: v.error }, 400, origin);
 
-  let quoted = null, redline = null;
+  let quoted = null, redline = null, dets = null;
   try {
     const d = JSON.parse(row.details);
     if (d) {
+      dets = d;
       if (d.quotedPrice != null) quoted = Number(d.quotedPrice);
       redline = d.redline || null;
     }
   } catch (e) {}
+
+  /* A pad upgrade in the list is re-worked from this quote's own pad size, so
+     what is stored is never what the browser sent (also keeps "copy from the
+     last quote" honest: the sq ft come from this quote, not that one). */
+  if (v.list.some((a) => a.kind === "upgrade")) {
+    const res = withPadUpgrade(dets, v.list.filter((a) => a.kind !== "upgrade"), true);
+    if (res.error) return json({ error: res.error }, 400, origin);
+    v.list = res.list;
+  }
 
   const compItems = compItemsFromRedline(withIncentiveAdds(redline, v.list));
   // A comp naming a line this quote does not have would silently do nothing,
@@ -4086,6 +4187,13 @@ async function handleShedSubmit(request, env, origin, ctx) {
   const submitted = await env.DB.prepare("INSERT INTO submissions (customer_id, name, email, phone, details, status, created_at) VALUES (?,?,?,?,?,?,?)")
     .bind(customerId, name, email, phone, details, "new", new Date().toISOString())
     .run();
+  /* 6" pad upgrade picked in the designer: the new quote gets the upgrade
+     adjustment straight away, priced by the server from this quote's own pad
+     (setPadUpgrade). A design without a concrete pad simply does not get it. */
+  const newSubId = submitted && submitted.meta && submitted.meta.last_row_id;
+  if (newSubId && body.details === undefined && body.config && (body.config.pad6 === true || body.config.pad6 === "true") && body.config.foundation === "pad") {
+    try { await setPadUpgrade(env, newSubId, true, "picked in the 3D designer"); } catch (e) {}
+  }
   const actor = await classifySubmissionActor(request, env);
   const alertSource = (actor.kind === "partner" || actor.kind === "sales")
     ? (actor.name ? ("Partner lead (" + actor.name + ")") : "Partner lead")
@@ -4636,6 +4744,10 @@ function validateShedConfig(raw) {
     dormerR: clampNum(raw.dormerR, 0, 12, 0),
     foundation: enumOr(raw.foundation, SHED_FOUNDATION, "blocks"),
     foundationFinish: enumOr(raw.foundationFinish, SHED_FOUNDATION_FINISH, "plain"),
+    /* 6" concrete pad upgrade picked in the designer. Only means anything on a
+       pad we pour; priced at $4.50/sq ft of the pad (quotelines PAD6_RATE) and
+       stored on the quote as the 'upgrade' adjustment, never in the redline. */
+    pad6: (raw.pad6 === true || raw.pad6 === "true") && raw.foundation === "pad",
     loft: typeof raw.loft === "string" ? raw.loft.slice(0, 20) : "none",
     elec: enumOr(raw.elec, SHED_ELEC, "none"),
     intFinish: enumOr(raw.intFinish, SHED_INT_FINISH, "none"),
@@ -4860,7 +4972,9 @@ function computeOptionPrices(cfg) {
       gravel: gravelFoundationPrice(padSqft),
       pad: (Number(SELL.foundation.pad) || 0) - concretePromoAmount(SELL.foundation.pad),
       padList: Number(SELL.foundation.pad) || 0,
-      padPromo: concretePromoAmount(SELL.foundation.pad)
+      padPromo: concretePromoAmount(SELL.foundation.pad),
+      /* 6" pad upgrade for THIS size: $4.50 x the pad's sq ft, whole dollars. */
+      pad6: pad6Amount(padSqft)
     }),
     /* Sprinkler relocation: the price of one head at each distance the
        designer offers (key = the most feet that price covers), plus the
@@ -4977,10 +5091,19 @@ async function handleShedQuote(request, env, origin) {
     return json({ error: "Could not price this build" }, 400, origin);
   }
 
+  /* The 6" pad upgrade is not in the redline (on a quote it is an
+     adjustment, see padupgrade.js), so the designer's total adds it here: the
+     sheet price, marked up like every other line when card pricing is on. */
+  const cd = result.cashDiscount;
+  const pad6Sheet = cfg.pad6 ? pad6Amount(padSqftFor(cfg)) : 0;
+  const pad6Shown = cd && cd.enabled ? pad6Sheet * (1 + cd.uplift) : pad6Sheet;
+  if (pad6Sheet > 0) {
+    result.customer += pad6Shown;
+    if (result.sheetCustomer != null) result.sheetCustomer += pad6Sheet;
+  }
   /* The designer shows regular prices and says so, with what paying any
      other way saves on THIS build (pre-tax, like the total it sits under).
      Staff (redline) see the same line the customer does. */
-  const cd = result.cashDiscount;
   const cashDiscount = cd && cd.enabled ? (() => {
     const cashTotal = result.sheetCustomer != null ? result.sheetCustomer : result.customer / (1 + cd.uplift);
     return { percentLabel: cashDiscountPctLabel(cd.uplift), cashTotal,
@@ -5423,7 +5546,7 @@ async function trackPayload(env, submissionId, token) {
   const customLines = [];
   let discount = 0;
   adjList.forEach((a) => {
-    if (!a || a.kind === "comp" || a.kind === "override" || a.kind === "travel") return;      // already inside their own phase rows
+    if (!a || a.kind === "comp" || a.kind === "override" || a.kind === "travel" || a.kind === "upgrade") return;      // already inside their own phase rows
     const v = Number(a.value);
     if (!isFinite(v) || !v) return;
     /* A percentage is a share of the pre-adjustment subtotal, which is the
@@ -6847,7 +6970,7 @@ export default {
         }
         return await handlePortal(request, env, origin, path, {
           json, issueSession, verifySession, revokeSession, bearerToken, requireAdmin: requireOwner,
-          orderHasDeposit, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
+          orderHasDeposit, setPadUpgrade, trackPayload, configSummary, buildSpecLines, designLinkFor, getSubmission: handleGetSubmission,
           createInvoice: handleCreateInvoice, listInvoices: handleListInvoices,
           syncInvoice: handleSyncInvoice, addPayment: handleAddPayment,
           customerBalances: handleCustomerBalances,
@@ -7193,6 +7316,12 @@ export default {
         const id = Number(path.slice("/admin/submissions/".length, -"/adjustments".length));
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         return await handleSetAdjustments(request, env, origin, id);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/pad-upgrade") && request.method === "POST") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/pad-upgrade".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return await handleSetPadUpgrade(request, env, origin, id);
       }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/adjustment") && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

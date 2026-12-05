@@ -1612,6 +1612,58 @@ function paintIncentives(panel, q, data) {
   pctSec.appendChild(pctBtns);
   panel.appendChild(pctSec);
 
+  /* ── Upgrades: 6" concrete pad (an upsell, not a discount) ──
+     $4.50 per sq ft of the pad, worked out by the worker from this quote's own
+     size. Only on a quote that has a concrete pad. */
+  var up = data.pad_upgrade;
+  if (up && up.item) {
+    var upSec = document.createElement('div');
+    upSec.className = 'inc-section';
+    upSec.id = 'pad-upgrade-section';
+    var upH = document.createElement('h4');
+    upH.textContent = 'Upgrades \u2014 6\u2033 concrete pad';
+    upSec.appendChild(upH);
+    var upHelp = document.createElement('p');
+    upHelp.className = 'inc-help';
+    upHelp.textContent = up.eligible
+      ? up.label + ': ' + up.sqft.toLocaleString() + ' sq ft \u00d7 $' + up.rate.toFixed(2) + ' = $' + up.amount.toLocaleString() + ' before tax. It is added to the Concrete phase of the quote, taxed and billed with it. Pad size is the shed footprint.'
+      : (up.reason || 'Not available on this quote.');
+    upSec.appendChild(upHelp);
+    if (up.selected) {
+      var upOn = document.createElement('p');
+      upOn.className = 'inc-on';
+      upOn.textContent = 'On this quote now: 6\u2033 concrete pad upgrade.';
+      upSec.appendChild(upOn);
+    }
+    var upRow = document.createElement('div');
+    upRow.className = 'inv-row';
+    var upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.className = 'inv-btn send';
+    upBtn.id = 'pad-upgrade-btn';
+    upBtn.textContent = up.selected ? 'Remove 6\u2033 pad upgrade' : 'Add 6\u2033 pad upgrade';
+    upBtn.disabled = !!up.locked || (!up.eligible && !up.selected);
+    if (up.locked) {
+      var lockP = document.createElement('p');
+      lockP.className = 'inc-help';
+      lockP.textContent = 'This quote is already signed or billed, so the upgrade can\u2019t be changed here. Ask the office.';
+      upSec.appendChild(lockP);
+    }
+    upBtn.addEventListener('click', function () {
+      var turnOn = !up.selected;
+      openConfirm({
+        title: turnOn ? 'Add the 6\u2033 concrete pad upgrade?' : 'Remove the 6\u2033 concrete pad upgrade?',
+        meta: turnOn
+          ? '6\u2033 concrete pad upgrade (thicker slab) will show as its own line in the Concrete phase of this quote: ' + up.sqft.toLocaleString() + ' sq ft \u00d7 $' + up.rate.toFixed(2) + ' = $' + up.amount.toLocaleString() + ' before tax. This applies to this quote only.'
+          : 'The upgrade line comes off the Concrete phase of this quote.',
+        confirmLabel: turnOn ? 'Add upgrade' : 'Remove upgrade',
+        onConfirm: function () { return run('pad-upgrade', { submission_id: q.submission_id, on: turnOn }); }
+      });
+    });
+    upRow.appendChild(upBtn);
+    upSec.appendChild(upRow);
+    panel.appendChild(upSec);
+  }
   /* ── Rules (collapsed) ── */
   var rules = el('details', 'inc-rules');
   rules.appendChild(el('summary', null, 'How incentives work'));
