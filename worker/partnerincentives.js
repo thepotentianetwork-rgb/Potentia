@@ -18,12 +18,17 @@
  * deposits / invoice-only lines, and site-prep (shed/concrete removal,
  * sprinkler relocation).
  *
+ * Each free item must also be under $250 on its own (freecap.js, Nando
+ * 5 Dec 2026). This cap is for sales reps, partners and closers only;
+ * the admin quote builder is uncapped. No approval lifts the per-item cap.
+ *
  * Items cannot be added to the quote just to be comped. Prices come from
  * the quote line. Cash/check 2.9% is separate and is not counted in the caps.
  */
 
 import { quoteLines, withIncentiveAdds, compItemPrices, isSitePrep, PAD6_ID } from "./quotelines.js";
 import { padUpgradeStatus } from "./padupgrade.js";
+import { FREE_ITEM_CAP, FREE_ITEM_MESSAGE, FREE_ITEM_CODE, underFreeCap, freeCapMessage } from "./freecap.js";
 
 export const PARTNER_INCENTIVE_FREE_CAP = 250;
 export const PARTNER_INCENTIVE_PERCENT_CAP = 5;
@@ -265,6 +270,13 @@ export function resolveIncentiveFree(redline, details, wanted) {
     if (excluded) {
       errors.push(existing.name + " cannot be included free as an incentive");
       error_code = error_code || "partner_incentive_excluded";
+      return;
+    }
+    /* Nando, 5 Dec 2026: each free item must be under $250. No approval
+       lifts this, so it is refused here, before any request is made. */
+    if (!underFreeCap(existing.amount)) {
+      errors.push(freeCapMessage({ kind: "comp", item: existing.name, amount: existing.amount }));
+      error_code = error_code || FREE_ITEM_CODE;
       return;
     }
     if (seen[existing.name]) { errors.push("Each item can only be included once"); return; }
@@ -603,6 +615,11 @@ async function evaluateBody(env, customer, sub, body, opts) {
   if (inferred.scope !== INCENTIVE_SCOPE_FREE && body && body.percent != null && body.percent !== "") {
     percent = Number(body.percent);
     if (!Number.isFinite(percent)) resolved.errors.push("Percent must be a number");
+    else if (Math.abs(percent) >= 100) {
+      /* 100% off gives the whole quote away, far past the per-item cap. */
+      resolved.errors.push(FREE_ITEM_MESSAGE + " A 100% discount is not allowed.");
+      resolved.error_code = resolved.error_code || FREE_ITEM_CODE;
+    }
   }
   const note = body && body.note ? String(body.note).trim().slice(0, 200) : "";
   const askedLocal = !!(body && (body.local_job === true || body.local_job === "true" || body.local_job === 1));
@@ -639,7 +656,10 @@ export function quoteItemsForIncentives(redline) {
       on_quote: true,
       eligible: !excluded && amount > 0,
       excluded: excluded || null,
-      enabled: !excluded && amount > 0
+      enabled: !excluded && amount > 0,
+      /* worth $250 or more: shown, but cannot be given away */
+      over_cap: !excluded && amount > 0 && !underFreeCap(amount),
+      cap_message: !excluded && amount > 0 && !underFreeCap(amount) ? FREE_ITEM_MESSAGE : null
     });
   });
   return out;
@@ -826,6 +846,8 @@ async function incentiveGet(env, origin, customer, submissionId, json, team, sha
     locked: lockReason || null,
     caps: {
       freeCap: PARTNER_INCENTIVE_FREE_CAP,
+      freeItemMax: FREE_ITEM_CAP,
+      freeItemMessage: FREE_ITEM_MESSAGE,
       percentCap: PARTNER_INCENTIVE_PERCENT_CAP,
       localPercent: LOCAL_JOB_PERCENT,
       localMaxMiles: LOCAL_JOB_MAX_MILES,

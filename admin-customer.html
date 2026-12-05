@@ -1743,14 +1743,14 @@ function salesIncentiveControls(s, data) {
   panel.style.margin = '8px 0';
   var help = document.createElement('p');
   help.className = 'adj-note-shown';
-  help.textContent = 'Free items (up to $250; site prep cannot be included free) and percent discounts are separate. Up to 5% partner off stacks on discounts already on the quote. The local 2% is added automatically when the job is within 25 mi of Logan — no checkbox or reason. Out of range, request approval. Cash/check 2.9% is also separate.';
+  help.textContent = 'Free items (each under $250; site prep cannot be included free) and percent discounts are separate. Up to 5% partner off stacks on discounts already on the quote. The local 2% is added automatically when the job is within 25 mi of Logan — no checkbox or reason. Out of range, request approval. Cash/check 2.9% is also separate.';
   panel.appendChild(help);
 
   var freeBox = document.createElement('div');
   freeBox.style.margin = '8px 0 12px';
   var freeH = document.createElement('div');
   freeH.className = 'adj-label';
-  freeH.textContent = 'Free items — up to $250';
+  freeH.textContent = 'Free items — each under $250';
   freeBox.appendChild(freeH);
   var eligible = (data.on_quote || data.catalog || []).filter(function (c) { return c.eligible || c.enabled; });
   eligible.forEach(function (c) {
@@ -1760,6 +1760,11 @@ function salesIncentiveControls(s, data) {
     cb.type = 'checkbox'; cb.dataset.key = c.key; cb.dataset.item = c.item || c.label || c.key;
     lab.appendChild(cb);
     lab.appendChild(document.createTextNode((c.label || c.item) + ' — $' + Math.round(c.amount || c.unit || 0) + ' already on this quote'));
+    if (c.over_cap || (Math.round((Number(c.amount || c.unit) || 0) * 100) >= 25000)) {
+      cb.disabled = true;
+      lab.style.opacity = '0.6';
+      lab.appendChild(document.createTextNode(' \u2014 Free items must be under $250.'));
+    }
     freeBox.appendChild(lab);
   });
   if (!eligible.length) {
@@ -2353,7 +2358,7 @@ function renderAdjustBlock(card, s, details) {
   if (localStorage.getItem('potentia_role') === 'sales') {
     var salesNote = document.createElement('p');
     salesNote.className = 'adj-note-shown';
-    salesNote.textContent = 'Sales incentives are limited to planter boxes, shutters, and vents up to $250, plus up to 5% off. Cash/check 2.9% is separate. Anything more needs Fernando’s approval.';
+    salesNote.textContent = 'Sales incentives are limited to planter boxes, shutters, and vents up to $250, plus up to 5% off. Free items must be under $250. Cash/check 2.9% is separate. Anything more needs Fernando’s approval.';
     block.appendChild(salesNote);
   } else {
     block.appendChild(form);
