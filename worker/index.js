@@ -56,6 +56,7 @@ import { addonConfigViolations, deltaRedline, upsellEligible, parseUpsellDetails
 import { closerSignatory, closerById, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
 import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS, sendMailerTest } from "./partnerbilling.js";
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
+import { freeCapError, FREE_ITEM_CODE, FREE_ITEM_MESSAGE } from "./freecap.js";
 import { padUpgradeStatus, padUpgradeEntry, withPadUpgrade, refreshPadUpgrade } from "./padupgrade.js";
 import { scheduleSubmissionAlert } from "./submissionalert.js";
 import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView } from "./scheduling.js";
@@ -3792,7 +3793,7 @@ async function handleLineItemEvents(env, origin, id) {
 // Replaces the whole list; an empty list clears it.
 async function handleSetAdjustments(request, env, origin, id) {
   await ensureSubmissionAdjustColumns(env);
-  const row = await env.DB.prepare("SELECT id, details FROM submissions WHERE id = ?").bind(id).first();
+  const row = await env.DB.prepare("SELECT id, details, adjustments, price_adjustment, adjustment_note FROM submissions WHERE id = ?").bind(id).first();
   if (!row) return json({ error: "Not found" }, 404, origin);
 
   const body = await request.json().catch(() => ({}));
@@ -3834,6 +3835,11 @@ async function handleSetAdjustments(request, env, origin, id) {
     }
   }
 
+  /* Free items must be under $250 each (freecap.js). Checked against the
+     lines on this quote; a free item already stored on the quote is kept. */
+  const capErr = freeCapError(v.list, compItems, adjustmentsOf(row));
+  if (capErr) return json(capErr, 400, origin);
+
   // With no adjustments there is no effective price — the quote stands on its
   // own. Computed and reported as null in that case rather than as the
   // unadjusted total, so the response says exactly what was stored; returning
@@ -3842,6 +3848,10 @@ async function handleSetAdjustments(request, env, origin, id) {
   let effective = null;
   if (v.list.length && quoted != null && Number.isFinite(quoted)) {
     effective = applyAdjustments(quoted, v.list, compItems).adjusted;
+    /* Discounts that take a whole quote to $0 give everything away. */
+    if (quoted >= 250 && effective < 1) {
+      return json({ error: FREE_ITEM_MESSAGE + " A discount that takes the whole quote to $0 is not allowed.", code: FREE_ITEM_CODE }, 400, origin);
+    }
   }
 
   await env.DB.prepare(

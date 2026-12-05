@@ -247,14 +247,32 @@ test("a window at $200 can be included free; a window at $300 needs approval; a 
   assert.equal(a.scope, "free");
   assert.equal(a.applied, true);
 
-  setWindows(db, [{ label: "Picture Window", price: 300 }]);
+  /* Several free items that are each under $250 but together past the $250
+     auto limit still go to the office for approval. */
+  setWindows(db, [{ label: "Picture Window", price: 200 }, { label: "Awning Window", price: 200 }]);
   const over = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
-    body: { submission_id: 58, scope: "free", free: [{ item: "Picture Window" }] }
+    body: { submission_id: 58, scope: "free", free: [{ item: "Picture Window" }, { item: "Awning Window" }] }
   });
   assert.equal(over.status, 403);
   const o = await over.json();
   assert.equal(o.code, "partner_incentive_needs_approval");
   assert.ok(o.caps.freeOver > 0);
+
+  /* Nando, 5 Dec 2026: each free item must be under $250. One item at $300 is
+     refused outright (no approval request), unlike the total cap above. */
+  setWindows(db, [{ label: "Big Picture Window", price: 300 }]);
+  const big = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
+    body: { submission_id: 58, scope: "free", free: [{ item: "Big Picture Window" }] }
+  });
+  assert.equal(big.status, 400);
+  const b = await big.json();
+  assert.equal(b.code, "free_item_cap");
+  assert.match(b.error, /^Free items must be under \$250\./);
+  const bigReq = await bill(env, "POST", "/portal/partner/leads/7/incentives/request", {
+    body: { submission_id: 58, scope: "free", free: [{ item: "Big Picture Window" }] }
+  });
+  assert.equal(bigReq.status, 400);
+  assert.equal((await bigReq.json()).code, "free_item_cap");
 
   const shed = await bill(env, "POST", "/portal/partner/leads/7/incentives/apply", {
     body: { submission_id: 58, scope: "free", free: [{ item: "Base Shed" }] }
