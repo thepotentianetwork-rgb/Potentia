@@ -60,11 +60,9 @@ export async function ensureJobLineItemTables(env) {
     )`,
     `CREATE INDEX IF NOT EXISTS idx_job_line_item_events_item ON job_line_item_events(line_item_id)`
   ];
-  if (typeof env.DB.exec === "function") {
-    await env.DB.exec(sql.join(";"));
-  } else {
-    for (const s of sql) await env.DB.prepare(s).run();
-  }
+  /* One prepared statement each. D1's exec() treats every LINE as its own
+     statement, so a multi-line CREATE TABLE through exec() fails on D1. */
+  for (const s of sql) await env.DB.prepare(s).run();
   lineItemTablesReady.add(binding);
 }
 
