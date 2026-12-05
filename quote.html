@@ -24,6 +24,15 @@ body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond
 .back-link:hover{color:var(--bright)}
 .print-btn{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.15em;color:var(--black);background:var(--sp-blue);border:none;padding:10px 20px;text-transform:uppercase;cursor:pointer;font-weight:700}
 .print-btn:hover{background:#5ad0ff}
+/* Who worked with the customer: required before the emailed quote. Hidden on
+   the customer copy, the builder and partner views (partners pick on their
+   lead page). */
+.closer-bar{max-width:800px;margin:0 auto 20px;display:none;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;border:1px solid var(--dim);background:var(--deep)}
+.closer-bar label{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.15em;color:var(--silver);text-transform:uppercase}
+.closer-bar select{font-family:'DM Mono',monospace;font-size:13px;color:var(--bright);background:var(--black);border:1px solid var(--silver);padding:9px 12px;min-width:220px;max-width:100%}
+.closer-bar select.needs{border-color:var(--sp-orange)}
+.closer-sign{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);flex-basis:100%}
+.closer-sign strong{color:var(--bright);font-weight:400}
 
 .doc{max-width:800px;margin:0 auto;background:var(--deep);border:1px solid var(--dim);padding:48px}
 .doc::before{content:'';display:block;height:2px;background:linear-gradient(90deg,var(--sp-blue),var(--sp-orange));margin:-48px -48px 40px}
@@ -141,7 +150,7 @@ body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond
 @media print{
   .br-scope{color:#333 !important}
   body{background:#fff;color:#111;padding:0}
-  .toolbar{display:none}
+  .toolbar,.closer-bar{display:none !important}
   .doc{border:none;background:#fff;max-width:100%}
   .doc-brand-name,.price-value,.doc-field .fv,.doc-meta strong,.br-amt,.spec-val{color:#111}
   .doc-brand-contact,.doc-meta,.doc-label,.doc-field .fl,.doc-footer,.render-caption,.floorplan-legend,.br-label,.sub-label,.br-note{color:#333}
@@ -178,6 +187,12 @@ body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond
   <a href="#" class="back-link" id="back-link">← Back</a>
   <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
   <button class="print-btn" id="email-btn" style="display:none" onclick="emailQuote()"></button>
+</div>
+
+<div class="closer-bar" id="closer-bar">
+  <label for="closer-select">Who worked with this customer?</label>
+  <select id="closer-select" aria-required="true" onchange="pickCloser(this.value)"><option value="">Select who worked with this customer…</option></select>
+  <div class="closer-sign" id="closer-sign">Pick one to enable <strong>Email quote</strong>. The email is signed with their first name.</div>
 </div>
 
 <div class="doc" id="doc">
@@ -307,7 +322,7 @@ function buildPhrase(config) {
 
 /* Returns null when there is no address to send to — the caller says so rather
    than opening an empty draft, which looks like it worked. */
-function quoteEmailDraft(customer, config, totalDue, designUrl) {
+function quoteEmailDraft(customer, config, totalDue, designUrl, signatory) {
   var to = String((customer && customer.email) || '').trim();
   if (!to) return null;
 
@@ -331,11 +346,12 @@ function quoteEmailDraft(customer, config, totalDue, designUrl) {
     body.push('View your 3D design: ' + designUrl);
   }
   body.push('');
-  body.push('Any questions, just reply to this or give us a call on ' + SHEDPRO_PHONE + '.');
-  body.push('');
-  body.push('ShedPro');
+  /* "<First>, ShedPro", from whoever was picked in "Who worked with this
+     customer?" (list: worker/closers.js). Without one it is plain "ShedPro",
+     but the button stays off until someone is picked. */
+  body.push(signatory || 'ShedPro');
 
-  return { to: to, subject: subject, body: body.join('\n') };
+  return { to: to, subject: subject, body: body.join('\n'), signatory: signatory || '' };
 }
 
 /* The button. Saves the PDF first, THEN opens the draft, because the body says
@@ -343,6 +359,55 @@ function quoteEmailDraft(customer, config, totalDue, designUrl) {
    window.print() blocks until the dialog is dismissed, so the draft opens
    after it rather than behind it. */
 var EMAIL_DRAFT = null;
+var EMAIL_CTX = null;
+
+/* THE CLOSER PICKER. The worker (GET /admin/submissions/:id/closer) says who
+   this login may choose, what is already saved on the quote, and which one to
+   pre-select (this customer's last, else this login's last). */
+var CLOSERS = [];
+var CLOSER_ID = '';
+var CLOSER_LOADED = false;
+function closerById(id) {
+  for (var i = 0; i < CLOSERS.length; i++) if (CLOSERS[i].id === id) return CLOSERS[i];
+  return null;
+}
+function loadClosers() {
+  if (CLOSER_LOADED || !submissionId) return;
+  CLOSER_LOADED = true;
+  authFetch('/admin/submissions/' + submissionId + '/closer').then(function (r) {
+    if (!r.ok || !r.data) return;
+    CLOSERS = r.data.closers || [];
+    var sel = document.getElementById('closer-select');
+    if (sel) {
+      CLOSERS.forEach(function (c) {
+        var o = document.createElement('option');
+        o.value = c.id; o.textContent = c.name;
+        sel.appendChild(o);
+      });
+    }
+    var pre = r.data.selected && closerById(r.data.selected) ? r.data.selected : (r.data.default || '');
+    pickCloser(closerById(pre) ? pre : '');
+  }).catch(function () {});
+}
+function pickCloser(id) {
+  CLOSER_ID = id || '';
+  var sel = document.getElementById('closer-select');
+  if (sel) { sel.value = CLOSER_ID; sel.className = CLOSER_ID ? '' : 'needs'; }
+  var c = closerById(CLOSER_ID);
+  var sign = document.getElementById('closer-sign');
+  if (sign) {
+    sign.textContent = '';
+    if (c) {
+      sign.appendChild(document.createTextNode('Email will be signed: '));
+      var st = document.createElement('strong'); st.textContent = c.signatory; sign.appendChild(st);
+    } else {
+      sign.appendChild(document.createTextNode('Pick one to enable '));
+      var eb = document.createElement('strong'); eb.textContent = 'Email quote'; sign.appendChild(eb);
+      sign.appendChild(document.createTextNode('. The email is signed with their first name.'));
+    }
+  }
+  if (EMAIL_CTX) syncEmailBtn(EMAIL_CTX.customer, EMAIL_CTX.config, EMAIL_CTX.totalDue, EMAIL_CTX.designUrl);
+}
 
 function syncEmailBtn(customer, config, totalDue, designUrl) {
   var btn = document.getElementById('email-btn');
@@ -354,14 +419,32 @@ function syncEmailBtn(customer, config, totalDue, designUrl) {
     btn.style.display = 'none';
     return;
   }
-  EMAIL_DRAFT = quoteEmailDraft(customer, config, totalDue, designUrl);
+  EMAIL_CTX = { customer: customer, config: config, totalDue: totalDue, designUrl: designUrl };
+  var c = closerById(CLOSER_ID);
+  EMAIL_DRAFT = quoteEmailDraft(customer, config, totalDue, designUrl, c ? c.signatory : '');
   btn.style.display = '';
+  var bar = document.getElementById('closer-bar');
+  if (bar) bar.style.display = (EMAIL_DRAFT && !BUILDER_VIEW) ? 'flex' : 'none';
   if (EMAIL_DRAFT) {
+    if (!BUILDER_VIEW) loadClosers();
     btn.textContent = 'Email quote';
-    btn.disabled = false;
-    btn.style.opacity = '';
-    btn.title = 'Saves the PDF, then opens an email to ' + EMAIL_DRAFT.to
-      + ' written and ready to send \u2014 attach the PDF you just saved.';
+    if (!c && BUILDER_VIEW) {
+      /* Builder portal: unchanged, no closer to pick. */
+      btn.disabled = false;
+      btn.style.opacity = '';
+      btn.title = 'Saves the PDF, then opens an email to ' + EMAIL_DRAFT.to
+        + ' written and ready to send \u2014 attach the PDF you just saved.';
+    } else if (!c) {
+      /* Required: the email is signed by whoever worked with the customer. */
+      btn.disabled = true;
+      btn.style.opacity = '0.45';
+      btn.title = 'Pick who worked with this customer first \u2014 the email is signed with their name.';
+    } else {
+      btn.disabled = false;
+      btn.style.opacity = '';
+      btn.title = 'Saves the PDF, then opens an email to ' + EMAIL_DRAFT.to
+        + ' signed ' + c.signatory + ' \u2014 attach the PDF you just saved.';
+    }
   } else {
     /* Said out loud rather than hidden. A missing button looks like the
        feature is broken; this says which piece of data is missing and where
@@ -374,12 +457,36 @@ function syncEmailBtn(customer, config, totalDue, designUrl) {
   }
 }
 
+/* Saves who worked with the customer on this quote (commission tracking), then
+   resolves. Rejects when it could not be saved, so a send never goes out with
+   the closer unrecorded. */
+function saveCloserChoice() {
+  var headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  return fetch(API_BASE + '/admin/submissions/' + submissionId + '/closer', {
+    method: 'POST', headers: headers, body: JSON.stringify({ closer: CLOSER_ID })
+  }).then(function (res) {
+    if (!res.ok) throw new Error('Could not save who worked with this customer (' + res.status + ').');
+  });
+}
+
 function emailQuote() {
   if (!EMAIL_DRAFT) return;
-  /* Print first. If the dialog is cancelled the draft still opens — someone
-     who already has the PDF should not have to print it twice. */
-  try { window.print(); } catch (e) {}
-  window.location.href = mailtoHref(EMAIL_DRAFT);
+  if (BUILDER_VIEW) {
+    try { window.print(); } catch (e) {}
+    window.location.href = mailtoHref(EMAIL_DRAFT);
+    return;
+  }
+  if (!closerById(CLOSER_ID)) return;
+  var draft = EMAIL_DRAFT;
+  saveCloserChoice().then(function () {
+    /* Print first. If the dialog is cancelled the draft still opens — someone
+       who already has the PDF should not have to print it twice. */
+    try { window.print(); } catch (e) {}
+    window.location.href = mailtoHref(draft);
+  }, function (e) {
+    alert((e && e.message) || 'Could not save who worked with this customer. The email was not opened.');
+  });
 }
 
 function mailtoHref(draft) {

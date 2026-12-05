@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "374617a";
-const WORKER_BUILT_AT = "2026-12-04T23:48:54.974Z";
+const WORKER_BUILD = "353aa01";
+const WORKER_BUILT_AT = "2026-12-05T03:50:26.388Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -11510,15 +11510,156 @@ async function runAutoDormant(db, { now = new Date(), dryRun = false } = {}) {
 
 // ---- end inlined dormant.js ----
 
+// ---- inlined from worker/closers.js by build-bundle.mjs — do not edit below by hand ----
+/* WHO WORKED WITH THE CUSTOMER — the closer on a quote, and the name an
+ * emailed quote is signed with.
+ *
+ * ONE PLACE TO EDIT: the CLOSERS list below. Add, rename or remove a closer
+ * here and every picker (admin quote page, partner lead page), the email
+ * signature, and the server-side check all follow. Nothing else lists names.
+ *
+ *   id     stable key stored on the quote (submissions.closer). Never reuse
+ *          an id for a different person.
+ *   name   full name, for the picker and for commission reports.
+ *   first  what the email is signed with: "<first>, ShedPro".
+ *   teams  OPTIONAL. Partner teams (portals.js SALES_TEAMS keys) that may pick
+ *          this closer. Leave it off and every team sees them. Admin and the
+ *          sales role always see every closer.
+ *
+ * A partner team with NO closers on this list gets no picker and no
+ * requirement: its quote emails are signed with the logged-in rep's own first
+ * name ("<First>, ShedPro", plain "ShedPro" if the login has no name), and no
+ * closer is stored. They are never signed as somebody from another team.
+ *
+ * The owner is a separate choice (OWNER_CLOSER): offered on the admin
+ * (owner) login only, never to partner teams or the sales role.
+ *
+ * Emails always go from info@shedpro-utah.com; this only decides the sign-off.
+ * No one is ever signed as Cristian Sandoval.
+ */
+
+const CLOSERS = [
+  { id: "kayden", name: "Kayden Carlos", first: "Kayden", teams: ["absolute_built"] },
+  { id: "cameron", name: "Cameron Cornejo", first: "Cameron", teams: ["absolute_built"] },
+  { id: "jonathon", name: "Jonathon Flaks", first: "Jonathon", teams: ["absolute_built"] }
+];
+
+const OWNER_CLOSER = { id: "fernando", name: "Fernando (owner)", first: "Fernando", owner: true };
+
+/* "<First>, ShedPro" — the one place the sign-off format is written. */
+function closerSignatory(closer) {
+  return closer && closer.first ? closer.first + ", ShedPro" : "";
+}
+
+/* actor: { kind: "admin" | "sales" | "partner", team?: string } */
+function closersFor(actor) {
+  const kind = actor && actor.kind;
+  const team = actor && actor.team;
+  const list = CLOSERS.filter((c) => !c.teams || kind !== "partner" || c.teams.indexOf(team) !== -1);
+  return kind === "admin" ? list.concat([OWNER_CLOSER]) : list;
+}
+
+function findCloserFor(actor, id) {
+  const key = String(id == null ? "" : id).trim().toLowerCase();
+  if (!key) return null;
+  return closersFor(actor).filter((c) => c.id === key)[0] || null;
+}
+
+/* Looks a closer up across everyone (to label what is already stored). */
+function closerById(id) {
+  const key = String(id == null ? "" : id).trim().toLowerCase();
+  return CLOSERS.concat([OWNER_CLOSER]).filter((c) => c.id === key)[0] || null;
+}
+
+/* Who is choosing, as a short key kept on the quote: "admin", "sales" or
+   "team:<team>". Used to default the picker to what this group used last. */
+function closerActorKey(actor) {
+  const kind = actor && actor.kind;
+  if (kind === "partner") return "team:" + ((actor && actor.team) || "");
+  return kind === "sales" ? "sales" : "admin";
+}
+
+function publicClosers(actor) {
+  return closersFor(actor).map((c) => ({ id: c.id, name: c.name, first: c.first, signatory: closerSignatory(c) }));
+}
+
+const closerColsReady = new WeakSet();
+async function ensureCloserColumns(env) {
+  if (closerColsReady.has(env.DB)) return;
+  const { results } = await env.DB.prepare("PRAGMA table_info(submissions)").all();
+  const have = new Set((results || []).map((r) => r.name));
+  for (const c of ["closer", "closer_name", "closer_set_at", "closer_set_by"]) {
+    if (!have.has(c)) await env.DB.prepare("ALTER TABLE submissions ADD COLUMN " + c + " TEXT").run();
+  }
+  closerColsReady.add(env.DB);
+}
+
+/* The closer to pre-select: the one already on this quote, else the last one
+   chosen on any of this customer's quotes, else the last one this same group
+   (admin / sales / partner team) chose. A stored closer who has since been
+   removed from CLOSERS, or is not offered to this actor, is skipped. */
+async function defaultCloserId(env, actor, submissionId, customerId) {
+  await ensureCloserColumns(env);
+  const ok = (id) => (id && findCloserFor(actor, id) ? id : null);
+  if (submissionId) {
+    const own = await env.DB.prepare("SELECT closer FROM submissions WHERE id = ?").bind(Number(submissionId)).first();
+    const hit = ok(own && own.closer);
+    if (hit) return hit;
+  }
+  if (customerId) {
+    const { results } = await env.DB.prepare(
+      "SELECT closer FROM submissions WHERE customer_id = ? AND closer IS NOT NULL AND closer != '' ORDER BY closer_set_at DESC, id DESC LIMIT 10"
+    ).bind(Number(customerId)).all();
+    for (const r of results || []) { const hit = ok(r.closer); if (hit) return hit; }
+  }
+  const { results } = await env.DB.prepare(
+    "SELECT closer FROM submissions WHERE closer_set_by = ? AND closer IS NOT NULL AND closer != '' ORDER BY closer_set_at DESC, id DESC LIMIT 10"
+  ).bind(closerActorKey(actor)).all();
+  for (const r of results || []) { const hit = ok(r.closer); if (hit) return hit; }
+  return null;
+}
+
+/* Stores the closer on the quote. Returns the closer, or null when this actor
+   may not pick that id (nothing is written then). */
+async function saveCloser(env, actor, submissionId, id) {
+  const closer = findCloserFor(actor, id);
+  if (!closer) return null;
+  await ensureCloserColumns(env);
+  await env.DB.prepare(
+    "UPDATE submissions SET closer = ?, closer_name = ?, closer_set_at = ?, closer_set_by = ? WHERE id = ?"
+  ).bind(closer.id, closer.name, new Date().toISOString(), closerActorKey(actor), Number(submissionId)).run();
+  return closer;
+}
+
+/* Sign-off for a team with no closers: the logged-in rep's own first name. */
+function ownSignatory(sessName) {
+  const first = String(sessName || "").trim().split(/\s+/)[0] || "";
+  return /^[A-Za-z'\-]+$/.test(first) ? first.charAt(0).toUpperCase() + first.slice(1) + ", ShedPro" : "ShedPro";
+}
+
+/* "<First>, ShedPro" for the closer saved on a quote, else the fallback. */
+async function savedCloserSignatory(env, submissionId, fallback) {
+  if (!submissionId) return fallback;
+  await ensureCloserColumns(env);
+  const row = await env.DB.prepare("SELECT closer FROM submissions WHERE id = ?").bind(Number(submissionId)).first();
+  const c = closerById(row && row.closer);
+  return c ? closerSignatory(c) : fallback;
+}
+
+// ---- end inlined closers.js ----
+
 // ---- inlined from worker/quoteemail.js by build-bundle.mjs — do not edit below by hand ----
 /* Official ShedPro customer quote email copy.
  *
  * Admin today still composes a mailto/Gmail draft from quote.html (signed as
  * that page already is). Partner sends go through the worker and MUST use
- * these constants so the signature is easy to change in one place.
+ * these helpers so the copy is easy to change in one place.
  *
- * From address is always info@shedpro-utah.com. Partner sign-off is Kayden;
- * admin-sent mail is unchanged (Fernando, ShedPro) and is not rewritten here.
+ * From address is always info@shedpro-utah.com. A quote email is signed by
+ * whoever worked with the customer ("<First>, ShedPro", chosen in the picker,
+ * list in closers.js). PARTNER_EMAIL_SIGNATORY is only the fallback for
+ * partner invoice notices on a quote with no closer saved. Admin compose is built
+ * in quote.html from the same closers list.
  */
 
 
@@ -11565,7 +11706,8 @@ function money(n) {
  * cannot render a PDF today). Prefer quoteUrl (tokenized native quote page)
  * and/or itemised lines from the same quote engine.
  */
-function partnerQuoteEmail({ customer, config, totalDue, designUrl, quoteUrl, lines } = {}) {
+function partnerQuoteEmail({ customer, config, totalDue, designUrl, quoteUrl, lines, signatory } = {}) {
+  const signedAs = String(signatory || "").trim() || PARTNER_EMAIL_SIGNATORY;
   const to = String((customer && customer.email) || "").trim();
   if (!to) return null;
   const who = quoteFirstName(customer && customer.name);
@@ -11601,7 +11743,7 @@ function partnerQuoteEmail({ customer, config, totalDue, designUrl, quoteUrl, li
     body.push("View your 3D design: " + designUrl);
   }
   body.push("");
-  body.push(PARTNER_EMAIL_SIGNATORY);
+  body.push(signedAs);
   return {
     from: SHEDPRO_FROM,
     from_name: SHEDPRO_FROM_NAME,
@@ -11609,11 +11751,14 @@ function partnerQuoteEmail({ customer, config, totalDue, designUrl, quoteUrl, li
     bcc: NANDO_NOTIFY_BCC,
     subject,
     body: body.join("\n"),
-    signatory: PARTNER_EMAIL_SIGNATORY
+    signatory: signedAs
   };
 }
 
-function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate } = {}) {
+/* Signed by the closer saved on that quote (pass signatory, e.g. from
+   savedCloserSignatory); "Kayden, ShedPro" when none is saved. */
+function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate, signatory } = {}) {
+  const signedAs = String(signatory || "").trim() || PARTNER_EMAIL_SIGNATORY;
   const to = String((customer && customer.email) || "").trim();
   if (!to) return null;
   const who = quoteFirstName(customer && customer.name);
@@ -11631,7 +11776,7 @@ function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate 
     body.push(hostedUrl);
   }
   body.push("");
-  body.push(PARTNER_EMAIL_SIGNATORY);
+  body.push(signedAs);
   return {
     from: SHEDPRO_FROM,
     from_name: SHEDPRO_FROM_NAME,
@@ -11639,20 +11784,135 @@ function partnerInvoiceNoticeEmail({ customer, kind, amount, hostedUrl, dueDate 
     bcc: NANDO_NOTIFY_BCC,
     subject,
     body: body.join("\n"),
-    signatory: PARTNER_EMAIL_SIGNATORY
+    signatory: signedAs
   };
+}
+
+
+/* Official quote + 3D design links the closer cannot remove. Built only from
+   the quote itself (never from the request). Shown locked in the send dialog
+   and always inserted into the outgoing body. */
+function quoteLockedBlock({ quoteUrl, designUrl } = {}) {
+  const chunks = [];
+  if (quoteUrl) chunks.push("Your official itemised quote:\n" + quoteUrl);
+  if (designUrl) chunks.push("View your 3D design: " + designUrl);
+  return chunks.join("\n\n");
+}
+
+function escapeRe(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/* Take the generated links out of the editable message so the dialog can
+   show them in a separate, read-only block. */
+function stripLockedLinks(body, { quoteUrl, designUrl } = {}) {
+  let out = String(body == null ? "" : body).replace(/\r\n?/g, "\n");
+  const drop = (re) => { out = out.replace(re, "\n"); };
+  if (quoteUrl) {
+    drop(new RegExp("(?:^|\\n)[ \\t]*Your official itemised quote:[ \\t]*\\n" + escapeRe(quoteUrl) + "[ \\t]*", "g"));
+    drop(new RegExp("(?:^|\\n)[ \\t]*" + escapeRe(quoteUrl) + "[ \\t]*", "g"));
+  }
+  if (designUrl) {
+    drop(new RegExp("(?:^|\\n)[ \\t]*View your 3D design:[ \\t]*" + escapeRe(designUrl) + "[ \\t]*", "g"));
+    drop(new RegExp("(?:^|\\n)[ \\t]*" + escapeRe(designUrl) + "[ \\t]*", "g"));
+  }
+  return out.replace(/\n{3,}/g, "\n\n").replace(/^[ \t]+\n/gm, "\n").replace(/^\n+/, "").replace(/\n+$/, "");
+}
+
+const SIGN_OFF = /^[A-Za-z'\-]+, ShedPro$|^ShedPro$/;
+
+/* Insert the official links (from the quote, not the client) if they are not
+   already in the body. Goes in before a detected sign-off, otherwise at the end. */
+function ensureLockedLinks(body, { quoteUrl, designUrl, signatory } = {}) {
+  const text = String(body == null ? "" : body).replace(/\r\n?/g, "\n");
+  const chunks = [];
+  if (quoteUrl && !text.includes(quoteUrl)) chunks.push("Your official itemised quote:\n" + quoteUrl);
+  if (designUrl && !text.includes(designUrl)) chunks.push("View your 3D design: " + designUrl);
+  if (!chunks.length) return text.replace(/\s+$/, "");
+  const block = chunks.join("\n\n");
+  const lines = text.replace(/\s+$/, "").split("\n");
+  let last = lines.length - 1;
+  while (last >= 0 && lines[last].trim() === "") last--;
+  const lastLine = last >= 0 ? lines[last].trim() : "";
+  const sig = String(signatory || "").trim();
+  if (last >= 0 && (lastLine === sig || SIGN_OFF.test(lastLine))) {
+    let cut = last;
+    while (cut > 0 && lines[cut - 1].trim() === "") cut--;
+    const head = lines.slice(0, cut).join("\n").replace(/\s+$/, "");
+    return (head ? head + "\n\n" : "") + block + "\n\n" + lines[last];
+  }
+  const head = text.replace(/\s+$/, "");
+  return (head ? head + "\n\n" : "") + block;
 }
 
 // ---- end inlined quoteemail.js ----
 
 // ---- inlined from worker/shedpromail.js by build-bundle.mjs — do not edit below by hand ----
-/* Pluggable ShedPro customer mailer (info@shedpro-utah.com).
+/* ShedPro customer mailer (info@shedpro-utah.com), sent through Resend.
  *
- * Tests and local previews MUST inject env.sendShedProEmail and never hit a
- * live provider. Production stays silent unless that hook (or a future
- * explicit SHEDPRO_MAILER binding) is configured — we do not fall through to
- * Resend, Gmail, or Stripe just because a key happens to be on the worker.
+ * Order of preference:
+ *   1. env.sendShedProEmail(msg) — an injected hook. Tests and local previews
+ *      MUST use this (or env.fetch) and never reach the live provider.
+ *   2. Resend, when env.SHEDPRO_RESEND_API_KEY (a sending-only key on the
+ *      Resend account that owns the verified shedpro-utah.com domain) or,
+ *      failing that, env.RESEND_API_KEY is set. Domain verified with DKIM +
+ *      return-path on send.shedpro-utah.com.
+ *   3. Otherwise { ok:false, error:"mailer_unconfigured" } — nothing is sent
+ *      and callers must not mark anything quoted.
+ *
+ * Kill switch: SHEDPRO_MAILER="off" turns step 2 off without a redeploy of code.
+ *
+ * From is always "ShedPro <info@shedpro-utah.com>", Reply-To info@, and the
+ * message's own bcc (partner flow: info@) is passed through. Body is the
+ * plain text the dialog shows; the HTML copy is the same text with URLs made
+ * clickable, nothing added.
  */
+
+const SHEDPRO_MAIL_FROM = "ShedPro <info@shedpro-utah.com>";
+const SHEDPRO_MAIL_REPLY_TO = "info@shedpro-utah.com";
+
+function escHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/* Plain text -> simple HTML. URLs become links; trailing sentence punctuation
+   stays outside the link. Line breaks are kept. */
+function shedProHtmlFromText(text) {
+  const lines = String(text == null ? "" : text).split("\n");
+  const out = lines.map((line) => {
+    let html = "";
+    let last = 0;
+    const re = /https?:\/\/[^\s<>"']+/g;
+    let m;
+    while ((m = re.exec(line))) {
+      let url = m[0];
+      let tail = "";
+      while (/[.,;:!?)\]]$/.test(url)) { tail = url.slice(-1) + tail; url = url.slice(0, -1); }
+      html += escHtml(line.slice(last, m.index));
+      html += '<a href="' + escHtml(url) + '">' + escHtml(url) + "</a>" + escHtml(tail);
+      last = m.index + m[0].length;
+    }
+    html += escHtml(line.slice(last));
+    return html;
+  });
+  return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111">' +
+    out.join("<br>\n") + "</div>";
+}
+
+function shedProResendPayload(msg) {
+  const to = Array.isArray(msg.to) ? msg.to : [msg.to];
+  const text = String(msg.text != null ? msg.text : (msg.body || ""));
+  const payload = {
+    from: SHEDPRO_MAIL_FROM,
+    to,
+    reply_to: SHEDPRO_MAIL_REPLY_TO,
+    subject: msg.subject,
+    text,
+    html: msg.html || shedProHtmlFromText(text)
+  };
+  if (msg.bcc) payload.bcc = Array.isArray(msg.bcc) ? msg.bcc : [msg.bcc];
+  return payload;
+}
 
 async function sendShedProEmail(env, msg) {
   if (!msg || !msg.to || !msg.subject) {
@@ -11661,7 +11921,28 @@ async function sendShedProEmail(env, msg) {
   if (typeof env.sendShedProEmail === "function") {
     return env.sendShedProEmail(msg);
   }
-  return { ok: false, skipped: true, error: "mailer_unconfigured" };
+  const apiKey = env.SHEDPRO_RESEND_API_KEY || env.RESEND_API_KEY;
+  if (!apiKey || String(env.SHEDPRO_MAILER || "").toLowerCase() === "off") {
+    return { ok: false, skipped: true, error: "mailer_unconfigured" };
+  }
+  const f = typeof env.fetch === "function" ? env.fetch : fetch;
+  let res;
+  try {
+    res = await f("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify(shedProResendPayload(msg))
+    });
+  } catch (e) {
+    return { ok: false, error: "network: " + String((e && e.message) || e).slice(0, 200) };
+  }
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (res && res.status >= 200 && res.status < 300) {
+    return { ok: true, id: (data && data.id) || null };
+  }
+  const why = (data && (data.message || data.error)) ? String(data.message || data.error).slice(0, 200) : "";
+  return { ok: false, error: "resend " + (res && res.status) + (why ? ": " + why : "") };
 }
 
 // ---- end inlined shedpromail.js ----
@@ -13447,7 +13728,7 @@ async function handlePartnerBilling(request, env, origin, path, method, ctx) {
   if (qPrev && method === "POST") {
     const c = await sharedCustomer(env, team, Number(qPrev[1]));
     if (!c) return forbidden();
-    return quotePreview(env, origin, c, await readBody(request), json, deps);
+    return quotePreview(env, origin, c, await readBody(request), json, deps, sess);
   }
   const qSend = path.match(/^\/portal\/partner\/leads\/(\d+)\/quote\/send$/);
   if (qSend && method === "POST") {
@@ -13489,15 +13770,20 @@ async function readBody(request) {
 
 async function billingGet(env, origin, customer, json, deps) {
   await ensurePartnerSends(env);
+  await ensureCloserColumns(env);
+  const actor = { kind: "partner", team: customer.shared_team };
   const { results: subs } = await env.DB.prepare(
-    "SELECT id, status, details, adjustments, price_adjustment, adjustment_note, created_at FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
+    "SELECT id, status, details, adjustments, price_adjustment, adjustment_note, created_at, closer, closer_name FROM submissions WHERE customer_id = ? ORDER BY created_at DESC, id DESC"
   ).bind(customer.id).all();
   const list = subs || [];
   for (const s of list) await ensureAutoLocalJobDiscount(env, customer, s);
+  const closerDefault = await defaultCloserId(env, actor, null, customer.id);
   const quotes = list.map((s) => {
     const { details, bd } = quoteBreakdown(s);
     return {
       submission_id: s.id,
+      closer: s.closer || null,
+      closer_name: s.closer_name || null,
       status: s.status || "new",
       created_at: s.created_at,
       total: bd ? bd.total : null,
@@ -13525,6 +13811,8 @@ async function billingGet(env, origin, customer, json, deps) {
     customer: { id: customer.id, name: customer.name, email: customer.email || null },
     from: SHEDPRO_FROM,
     signatory: PARTNER_EMAIL_SIGNATORY,
+    closers: publicClosers(actor),
+    closer_default: closerDefault,
     nando_copied: NANDO_NOTIFY_BCC,
     quotes,
     invoices: shown,
@@ -13555,40 +13843,136 @@ function designUrlOf(details, deps) {
   return details && details.permalink ? details.permalink : null;
 }
 
-async function buildQuoteDraft(env, customer, sub, deps) {
+async function buildQuoteDraft(env, customer, sub, deps, signatory) {
   await ensureAutoLocalJobDiscount(env, customer, sub);
   const { details, bd } = quoteBreakdown(sub);
   const token = await mintQuoteDocToken(env, { submissionId: sub.id, customerId: customer.id });
   const quoteUrl = token ? (QUOTE_PAGE + "?id=" + sub.id + "&doc=" + encodeURIComponent(token)) : null;
+  const designUrl = designUrlOf(details, deps);
   const draft = partnerQuoteEmail({
     customer,
     config: details.config || {},
     totalDue: bd && bd.total != null ? bd.total : null,
-    designUrl: designUrlOf(details, deps),
+    designUrl,
     quoteUrl,
-    lines: lineSummary(bd)
+    lines: lineSummary(bd),
+    signatory
   });
-  return { draft, details, bd, token, quoteUrl };
+  return { draft, details, bd, token, quoteUrl, designUrl };
 }
 
-async function quotePreview(env, origin, customer, body, json, deps) {
+/* The closer the body names, if this actor may pick them. Required before a
+   quote email can be previewed or sent. */
+function pickedCloser(actor, body) {
+  return findCloserFor(actor, body && body.closer);
+}
+/* { closer, signatory } for this send, or null when a pick is required and
+   missing. A team with no closers on the list skips the picker: signed with
+   the rep's own first name, nothing stored. */
+function resolveSigner(actor, body, sess) {
+  if (!closersFor(actor).length) return { closer: null, signatory: ownSignatory(sess && sess.name) };
+  const closer = pickedCloser(actor, body);
+  return closer ? { closer, signatory: closerSignatory(closer) } : null;
+}
+function closerRequired(json, origin, actor, body) {
+  const given = body && body.closer != null && String(body.closer).trim() !== "";
+  return json({
+    error: given
+      ? "That person is not on the list of closers for this team. Pick who worked with this customer."
+      : "Pick who worked with this customer before sending the quote.",
+    code: "closer_required",
+    closers: publicClosers(actor)
+  }, 400, origin);
+}
+
+/* ADMIN MAILER TEST. Sends one sample partner-style quote email to
+   info@shedpro-utah.com ONLY (the recipient is fixed here, never read from
+   the request). Optionally uses a real quote's numbers and a real tokenized
+   quote link so the links in it can be clicked. Writes nothing: no status
+   change, no send log, no adjustments. */
+async function sendMailerTest(env, origin, submissionId, json, deps, editsBody) {
+  const edited = readQuoteEdits(editsBody || {});
+  if (edited.error) return json({ error: edited.error, code: edited.code }, 400, origin);
+  const sid = Number(submissionId);
+  const sub = sid ? await env.DB.prepare("SELECT id, status, details, adjustments, price_adjustment, adjustment_note, customer_id FROM submissions WHERE id = ?").bind(sid).first() : null;
+  const { details, bd } = sub ? quoteBreakdown(sub) : { details: { config: { w: 12, l: 20, style: "gable" } }, bd: null };
+  const token = sub ? await mintQuoteDocToken(env, { submissionId: sub.id, customerId: sub.customer_id }) : null;
+  const quoteUrl = token ? (QUOTE_PAGE + "?id=" + sub.id + "&doc=" + encodeURIComponent(token)) : null;
+  const draft = partnerQuoteEmail({
+    customer: { name: "Test", email: SHEDPRO_FROM },
+    config: details.config || {},
+    totalDue: bd && bd.total != null ? bd.total : null,
+    designUrl: designUrlOf(details, deps),
+    quoteUrl,
+    lines: lineSummary(bd),
+    signatory: ownSignatory("Fernando")
+  });
+  draft.to = SHEDPRO_FROM;
+  if (edited.edits && edited.edits.subject) draft.subject = edited.edits.subject;
+  if (edited.edits && edited.edits.message) draft.body = edited.edits.message;
+  draft.subject = "[TEST] " + draft.subject;
+  draft.body = "This is a mailer test sent to info@shedpro-utah.com only. No customer was emailed and no quote was changed.\n\n" + draft.body;
+  const designUrl = designUrlOf(details, deps);
+  draft.body = ensureLockedLinks(draft.body, { quoteUrl, designUrl, signatory: draft.signatory });
+  const sent = await sendShedProEmail(env, draft);
+  return json({ ok: !!(sent && sent.ok), sent_to: draft.to, bcc: draft.bcc, subject: draft.subject, quote_url: quoteUrl, design_url: designUrl, result: sent }, sent && sent.ok ? 200 : 503, origin);
+}
+
+/* The sender may edit the Subject and the message before the quote goes out.
+   Only those two are taken from the request: To (the customer on file), From
+   and BCC are always set here. The text is plain; shedpromail.js escapes it
+   into the HTML copy, so nothing typed can inject markup. */
+const QUOTE_SUBJECT_MAX = 200;
+const QUOTE_MESSAGE_MAX = 8000;
+function readQuoteEdits(body) {
+  const hasSubject = body && body.subject != null;
+  const hasMessage = body && body.message != null;
+  if (!hasSubject && !hasMessage) return { edits: null };
+  const out = {};
+  if (hasSubject) {
+    const subject = String(body.subject).replace(/[\r\n]+/g, " ").trim();
+    if (!subject) return { error: "The subject can't be empty.", code: "subject_required" };
+    if (subject.length > QUOTE_SUBJECT_MAX) return { error: "The subject is too long (" + QUOTE_SUBJECT_MAX + " characters max).", code: "subject_too_long" };
+    out.subject = subject;
+  }
+  if (hasMessage) {
+    const message = String(body.message).replace(/\r\n?/g, "\n").replace(/\u0000/g, "").trim();
+    if (!message) return { error: "The message can't be empty.", code: "message_required" };
+    if (message.length > QUOTE_MESSAGE_MAX) return { error: "The message is too long (" + QUOTE_MESSAGE_MAX + " characters max).", code: "message_too_long" };
+    out.message = message;
+  }
+  return { edits: out };
+}
+
+async function quotePreview(env, origin, customer, body, json, deps, sess) {
   const blocked = partnerPriceOverrideField(body, "quote");
   if (blocked) return partnerPricingDenied(blocked, json, origin);
   const team = customer.shared_team;
   const sub = await pickSubmission(env, team, customer, body);
   if (!sub) return json({ error: "No submission to quote" }, 400, origin);
   if (!customer.email) return json({ error: "This lead has no email address on file" }, 400, origin);
-  const built = await buildQuoteDraft(env, customer, sub, deps);
+  const actor = { kind: "partner", team };
+  const signer = resolveSigner(actor, body, sess);
+  if (!signer) return closerRequired(json, origin, actor, body);
+  const closer = signer.closer;
+  const built = await buildQuoteDraft(env, customer, sub, deps, signer.signatory);
   if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
+  const locked = quoteLockedBlock({ quoteUrl: built.quoteUrl, designUrl: built.designUrl });
+  const email = Object.assign({}, built.draft, {
+    body: stripLockedLinks(built.draft.body, { quoteUrl: built.quoteUrl, designUrl: built.designUrl })
+  });
   return json({
     ok: true, preview: true,
     submission_id: sub.id,
     confirm_required: true,
-    signatory: PARTNER_EMAIL_SIGNATORY,
+    closer: closer ? closer.id : null,
+    signatory: built.draft.signatory,
     from: SHEDPRO_FROM,
     nando_copied: NANDO_NOTIFY_BCC,
-    email: built.draft,
+    email,
+    always_included: locked,
     quote_url: built.quoteUrl,
+    design_url: built.designUrl || null,
     total: built.bd ? built.bd.total : null
   }, 200, origin);
 }
@@ -13600,8 +13984,26 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
   const sub = await pickSubmission(env, team, customer, body);
   if (!sub) return json({ error: "No submission to quote" }, 400, origin);
   if (!customer.email) return json({ error: "This lead has no email address on file" }, 400, origin);
-  const built = await buildQuoteDraft(env, customer, sub, deps);
+  const actor = { kind: "partner", team };
+  const signer = resolveSigner(actor, body, sess);
+  if (!signer) return closerRequired(json, origin, actor, body);
+  const closer = signer.closer;
+  const edited = readQuoteEdits(body);
+  if (edited.error) return json({ error: edited.error, code: edited.code }, 400, origin);
+  const built = await buildQuoteDraft(env, customer, sub, deps, signer.signatory);
   if (!built.draft) return json({ error: "This lead has no email address on file" }, 400, origin);
+  if (edited.edits) {
+    if (edited.edits.subject) built.draft.subject = edited.edits.subject;
+    if (edited.edits.message) built.draft.body = edited.edits.message;
+  }
+  /* Official links come from this quote, never from the request. Inserted
+     even when the closer deleted them from the message. Same URL already
+     in the body is left alone (no duplicate). */
+  built.draft.body = ensureLockedLinks(built.draft.body, {
+    quoteUrl: built.quoteUrl,
+    designUrl: built.designUrl,
+    signatory: built.draft.signatory
+  });
   const sent = await sendShedProEmail(env, built.draft);
   if (!sent || !sent.ok) {
     return json({
@@ -13615,20 +14017,27 @@ async function quoteSend(env, origin, customer, body, json, deps, sess, team) {
     await env.DB.prepare("UPDATE submissions SET status = ? WHERE id = ? AND customer_id = ?")
       .bind("quoted", sub.id, customer.id).run();
   }
+  /* The closer is recorded only once the email really went out, so the quote
+     record never names someone for a send that did not happen. */
+  if (closer) await saveCloser(env, actor, sub.id, closer.id);
   await logSend(env, {
     customer_id: customer.id, submission_id: sub.id, kind: "quote",
     partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
     to_email: built.draft.to, bcc: built.draft.bcc, subject: built.draft.subject,
-    signatory: built.draft.signatory, meta: { quote_url: built.quoteUrl }
+    signatory: built.draft.signatory, meta: { quote_url: built.quoteUrl, closer: closer ? closer.id : null, closer_name: closer ? closer.name : null, edited: !!edited.edits }
   });
   return json({
     ok: true,
     submission_id: sub.id,
     status: "quoted",
-    signatory: PARTNER_EMAIL_SIGNATORY,
+    closer: closer ? closer.id : null,
+    closer_name: closer ? closer.name : null,
+    signatory: built.draft.signatory,
     from: SHEDPRO_FROM,
     nando_copied: NANDO_NOTIFY_BCC,
     sent_to: built.draft.to,
+    subject: built.draft.subject,
+    edited: !!edited.edits,
     quote_url: built.quoteUrl
   }, 200, origin);
 }
@@ -13713,7 +14122,7 @@ async function invoicePreview(env, origin, customer, body, json, deps) {
   if (data && !data.error) {
     sanitizeInvoiceResult(data);
     data.confirm_required = true;
-    data.signatory = PARTNER_EMAIL_SIGNATORY;
+    data.signatory = await savedCloserSignatory(env, gate.sub && gate.sub.id, PARTNER_EMAIL_SIGNATORY);
     data.from = SHEDPRO_FROM;
     data.nando_copied = NANDO_NOTIFY_BCC;
     data.sent_by_stripe = true;
@@ -13737,14 +14146,15 @@ async function invoiceSend(env, origin, customer, body, json, deps, sess, team) 
   const status = res.status || (data.error ? 400 : 200);
   if (data && data.ok) {
     sanitizeInvoiceResult(data);
+    const invSignatory = await savedCloserSignatory(env, gate.sub && gate.sub.id, PARTNER_EMAIL_SIGNATORY);
     await logSend(env, {
       customer_id: customer.id, submission_id: gate.sub.id, kind: "invoice:" + (body.kind || "invoice"),
       partner_user_id: sess && sess.uid, partner_name: sess && sess.name, team,
       to_email: data.sent_to || customer.email, bcc: NANDO_NOTIFY_BCC,
-      subject: "invoice " + (body.kind || ""), signatory: PARTNER_EMAIL_SIGNATORY,
+      subject: "invoice " + (body.kind || ""), signatory: invSignatory,
       meta: { invoice_id: data.id, hosted_url: data.hosted_url, amount: data.amount, kind: body.kind }
     });
-    data.signatory = PARTNER_EMAIL_SIGNATORY;
+    data.signatory = invSignatory;
     data.from = SHEDPRO_FROM;
     data.nando_copied = NANDO_NOTIFY_BCC;
     data.sent_by_stripe = true;
@@ -14878,6 +15288,7 @@ const N = "\\d+";
 const SALES_ALLOW = [
   ["GET", `^/admin/customers$`], ["GET", `^/admin/customers/${N}$`], ["GET", `^/admin/customers/${N}/note-edits$`],
   ["GET", `^/admin/submissions/${N}$`], ["GET", `^/admin/submissions/${N}/design-status$`],
+  ["GET", `^/admin/submissions/${N}/closer$`], ["POST", `^/admin/submissions/${N}/closer$`],
   ["GET", `^/admin/schedule$`], ["GET", `^/admin/production$`], ["GET", `^/admin/activity$`],
   ["POST", `^/admin/customers/${N}/(notes|followup|calls)$`], ["POST", `^/admin/notes/${N}$`],
   ["POST", `^/admin/submissions/${N}/(customer-notes|design|colors|choose|track-link|installs|plan|schedule-message)$`],
@@ -16712,8 +17123,9 @@ async function handleGetCustomer(request, env, origin, id) {
 
   await ensureSubmissionAdjustColumns(env);
   try { await ensureChosenColumn(env); } catch (e) {}
+  try { await ensureCloserColumns(env); } catch (e) {}
   const { results: submissions } = await env.DB.prepare(
-    "SELECT id, details, status, created_at, price_adjustment, adjustment_note, adjustments, effective_price, chosen_at" +
+    "SELECT id, details, status, created_at, price_adjustment, adjustment_note, adjustments, effective_price, chosen_at, closer, closer_name, closer_set_at" +
     ((await hasConcreteScopeColumn(env)) ? ", concrete_scope" : "") + ((await hasLostColumns(env)) ? ", lost_reason, lost_note, lost_competitor, lost_at" : "") + " FROM submissions WHERE customer_id = ? ORDER BY created_at DESC"
   )
     .bind(id)
@@ -19491,6 +19903,42 @@ async function handleSetLostReason(request, env, origin) {
   await env.DB.prepare("UPDATE submissions SET lost_reason = ?, lost_note = ?, lost_competitor = ? WHERE id = ?")
     .bind(lr.reason, lr.note, lr.competitor, id).run();
   return json({ ok: true }, 200, origin);
+}
+
+/* ---- who worked with the customer (the closer) on a quote ----
+   GET  /admin/submissions/:id/closer  the closers this login may pick, what is
+        saved on the quote, and which one to pre-select.
+   POST /admin/submissions/:id/closer  { closer } saves it (admin quote page,
+        right before the emailed quote is composed). The partner portal saves
+        it through its own quote/send route (partnerbilling.js).
+   The list lives in worker/closers.js. Owner login also gets "Fernando
+   (owner)"; the sales role does not. */
+function closerActor(session) {
+  return { kind: session && session.role === "sales" ? "sales" : "admin" };
+}
+async function handleGetCloser(request, env, origin, id, session) {
+  await ensureCloserColumns(env);
+  const row = await env.DB.prepare("SELECT id, customer_id, closer, closer_name FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const actor = closerActor(session);
+  const def = await defaultCloserId(env, actor, id, row.customer_id);
+  const saved = closerById(row.closer);
+  return json({
+    submission_id: id,
+    closers: publicClosers(actor),
+    selected: row.closer || null,
+    selected_name: row.closer_name || (saved && saved.name) || null,
+    default: def
+  }, 200, origin);
+}
+async function handleSetCloser(request, env, origin, id, session) {
+  const body = await request.json().catch(() => ({}));
+  const row = await env.DB.prepare("SELECT id FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const actor = closerActor(session);
+  const closer = await saveCloser(env, actor, id, body && body.closer);
+  if (!closer) return json({ error: "Pick who worked with this customer.", code: "closer_required", closers: publicClosers(actor) }, 400, origin);
+  return json({ ok: true, closer: closer.id, closer_name: closer.name, signatory: closerSignatory(closer) }, 200, origin);
 }
 
 // ---- /admin/pricing ----
@@ -22848,9 +23296,23 @@ export default {
         return await handleDeleteCustomer(request, env, origin, id);
       }
 
+      if (path === "/admin/mailer-test" && request.method === "POST") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const body = await request.json().catch(() => ({}));
+        return await sendMailerTest(env, origin, body && body.submission_id, json, { designLinkFor }, body);
+      }
       if (path === "/admin/adjustments/last" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleLastAdjustments(request, env, origin, url);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/closer") && (request.method === "GET" || request.method === "POST")) {
+        const sess = await requireAuth(request, env);
+        if (!sess) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/closer".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return request.method === "GET"
+          ? await handleGetCloser(request, env, origin, id, sess)
+          : await handleSetCloser(request, env, origin, id, sess);
       }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/design-status") && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

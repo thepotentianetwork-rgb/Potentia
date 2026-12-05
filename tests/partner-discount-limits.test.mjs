@@ -120,7 +120,7 @@ test("quote preview/send totals come from the stored quote, including existing d
   assert.ok(expected && expected.total < bare.total, "fixture discount should lower the total");
 
   const preview = await bill(env, "POST", "/portal/partner/leads/7/quote/preview", {
-    body: { submission_id: 58 }
+    body: { submission_id: 58, closer: "kayden" }
   });
   assert.equal(preview.status, 200);
   assert.equal(preview.data.total, expected.total);
@@ -282,6 +282,11 @@ test("partner pages have no discount editors; designer prefill is contact-only",
   assert.match(quote, /PARTNER_VIEW \? '\/portal\/partner\/quotes\/'/);
   /* quote.html is a document: it may render discounts already on the quote,
      but partner/token views do not expose a compose or save-adjustments call. */
-  assert.equal(/method:\s*['"]POST['"]/.test(quote), false);
+  /* The one write the quote page makes is "who worked with this customer"
+     (admin only, before the emailed quote). Take that call out, then the page
+     must have no other POST and no adjustments route. */
+  const withoutCloser = quote.replace(/function saveCloserChoice\(\) \{[\s\S]*?\n\}\n/, "");
+  assert.notEqual(withoutCloser, quote, "saveCloserChoice should be the only POST on the page");
+  assert.equal(/method:\s*['"]POST['"]/.test(withoutCloser), false);
   assert.equal(/\/adjustments/.test(quote), false);
 });

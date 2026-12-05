@@ -18,14 +18,14 @@
 
 import { quoteLines, TAX_RATE } from "./quotelines.js";
 
-const ready = new WeakSet();
+const lineItemTablesReady = new WeakSet();
 const DESC_MAX = 200;
-const NOTE_MAX = 500;
+const LINE_ITEM_NOTE_MAX = 500;
 const AMOUNT_MAX = 1000000;
 
 export async function ensureJobLineItemTables(env) {
   const binding = env && env.DB;
-  if (!binding || ready.has(binding)) return;
+  if (!binding || lineItemTablesReady.has(binding)) return;
   const sql = [
     `CREATE TABLE IF NOT EXISTS job_line_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -65,7 +65,7 @@ export async function ensureJobLineItemTables(env) {
   } else {
     for (const s of sql) await env.DB.prepare(s).run();
   }
-  ready.add(binding);
+  lineItemTablesReady.add(binding);
 }
 
 export function actorName(who) {
@@ -85,7 +85,7 @@ export function parseLineItemFields(body) {
   if (!Number.isFinite(amount) || amount === 0) return { error: "Amount must be a non-zero number." };
   if (Math.abs(amount) > AMOUNT_MAX) return { error: "Amount is too large." };
   const taxable = body && body.taxable === false || body && body.taxable === 0 || body && body.taxable === "0" ? false : true;
-  const note = String(body && body.note != null ? body.note : "").trim().slice(0, NOTE_MAX) || null;
+  const note = String(body && body.note != null ? body.note : "").trim().slice(0, LINE_ITEM_NOTE_MAX) || null;
   return { description, amount: Math.round(amount * 100) / 100, taxable, note };
 }
 

@@ -3892,6 +3892,16 @@ function renderOrders(submissions, installs) {
     } else {
       price.textContent = '—';
     }
+    /* Who worked with the customer (picked when the emailed quote was sent).
+       Kept on the order for commission tracking. Nothing shows until chosen. */
+    if (s.closer_name || s.closer) {
+      var closerTag = document.createElement('span');
+      closerTag.className = 'closer-badge';
+      closerTag.style.cssText = "display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--silver, var(--dim));font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase";
+      closerTag.textContent = 'Closer: ' + (s.closer_name || s.closer);
+      closerTag.title = 'Who worked with this customer' + (s.closer_set_at ? ' \u00b7 set ' + new Date(s.closer_set_at).toLocaleString() : '');
+      date.appendChild(closerTag);
+    }
     top.appendChild(date);
     top.appendChild(price);
 

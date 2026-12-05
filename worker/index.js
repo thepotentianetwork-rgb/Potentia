@@ -52,7 +52,8 @@ import { runAutoDormant, ensureStatusChangedColumn } from "./dormant.js";
 import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
 import { listPartnerActivity } from "./partnercrm.js";
-import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS } from "./partnerbilling.js";
+import { closerSignatory, closerById, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
+import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS, sendMailerTest } from "./partnerbilling.js";
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
 import { scheduleSubmissionAlert } from "./submissionalert.js";
 import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView } from "./scheduling.js";
@@ -883,8 +884,9 @@ async function handleGetCustomer(request, env, origin, id) {
 
   await ensureSubmissionAdjustColumns(env);
   try { await ensureChosenColumn(env); } catch (e) {}
+  try { await ensureCloserColumns(env); } catch (e) {}
   const { results: submissions } = await env.DB.prepare(
-    "SELECT id, details, status, created_at, price_adjustment, adjustment_note, adjustments, effective_price, chosen_at" +
+    "SELECT id, details, status, created_at, price_adjustment, adjustment_note, adjustments, effective_price, chosen_at, closer, closer_name, closer_set_at" +
     ((await hasConcreteScopeColumn(env)) ? ", concrete_scope" : "") + ((await hasLostColumns(env)) ? ", lost_reason, lost_note, lost_competitor, lost_at" : "") + " FROM submissions WHERE customer_id = ? ORDER BY created_at DESC"
   )
     .bind(id)
@@ -3757,6 +3759,42 @@ async function handleSetLostReason(request, env, origin) {
   await env.DB.prepare("UPDATE submissions SET lost_reason = ?, lost_note = ?, lost_competitor = ? WHERE id = ?")
     .bind(lr.reason, lr.note, lr.competitor, id).run();
   return json({ ok: true }, 200, origin);
+}
+
+/* ---- who worked with the customer (the closer) on a quote ----
+   GET  /admin/submissions/:id/closer  the closers this login may pick, what is
+        saved on the quote, and which one to pre-select.
+   POST /admin/submissions/:id/closer  { closer } saves it (admin quote page,
+        right before the emailed quote is composed). The partner portal saves
+        it through its own quote/send route (partnerbilling.js).
+   The list lives in worker/closers.js. Owner login also gets "Fernando
+   (owner)"; the sales role does not. */
+function closerActor(session) {
+  return { kind: session && session.role === "sales" ? "sales" : "admin" };
+}
+async function handleGetCloser(request, env, origin, id, session) {
+  await ensureCloserColumns(env);
+  const row = await env.DB.prepare("SELECT id, customer_id, closer, closer_name FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const actor = closerActor(session);
+  const def = await defaultCloserId(env, actor, id, row.customer_id);
+  const saved = closerById(row.closer);
+  return json({
+    submission_id: id,
+    closers: publicClosers(actor),
+    selected: row.closer || null,
+    selected_name: row.closer_name || (saved && saved.name) || null,
+    default: def
+  }, 200, origin);
+}
+async function handleSetCloser(request, env, origin, id, session) {
+  const body = await request.json().catch(() => ({}));
+  const row = await env.DB.prepare("SELECT id FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "Not found" }, 404, origin);
+  const actor = closerActor(session);
+  const closer = await saveCloser(env, actor, id, body && body.closer);
+  if (!closer) return json({ error: "Pick who worked with this customer.", code: "closer_required", closers: publicClosers(actor) }, 400, origin);
+  return json({ ok: true, closer: closer.id, closer_name: closer.name, signatory: closerSignatory(closer) }, 200, origin);
 }
 
 // ---- /admin/pricing ----
@@ -7114,9 +7152,23 @@ export default {
         return await handleDeleteCustomer(request, env, origin, id);
       }
 
+      if (path === "/admin/mailer-test" && request.method === "POST") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const body = await request.json().catch(() => ({}));
+        return await sendMailerTest(env, origin, body && body.submission_id, json, { designLinkFor }, body);
+      }
       if (path === "/admin/adjustments/last" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleLastAdjustments(request, env, origin, url);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/closer") && (request.method === "GET" || request.method === "POST")) {
+        const sess = await requireAuth(request, env);
+        if (!sess) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/closer".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        return request.method === "GET"
+          ? await handleGetCloser(request, env, origin, id, sess)
+          : await handleSetCloser(request, env, origin, id, sess);
       }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/design-status") && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
