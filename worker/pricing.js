@@ -333,12 +333,14 @@ export function insulationSell(W, D, wallHft){
    optionPrices.flooring and nothing else, the same treatment SELL.siding and
    SELL.wallHeight get.
 
-   Rates are from the supplier price sheet of 5 Dec 2026 ("LVP Flooring —
-   Pricing & Colors"), which are ALREADY the customer price: material plus
-   install labour, then the agreed markup. So there is no margin, uplift or
-   job minimum applied on top here — adding one would double-charge. Better is
-   the sheet's Level 1 line ($7.96) and Best is the Noir line ($9.09).
-   Integer cents, so a float cent can't land a hair under a whole dollar.
+   Rates start from the supplier price sheet of 5 Dec 2026 ("LVP Flooring —
+   Pricing & Colors"): Better was the Level 1 line ($7.96) and Best the Noir
+   line ($9.09). Those figures were already the customer price (material plus
+   install labour, then the agreed markup). On 6 Dec 2026 Nando asked for a
+   further 30% on those customer rates. Stored in whole cents, rounded the
+   same way flooringPrice rounds a job to the dollar: Math.round(sheetCents
+   * 1.30), so Better is 1035 ($10.35) and Best is 1182 ($11.82). There is
+   still no job minimum and no extra SELL.upliftPct.flooring on top.
 
    Baseboard, trim and door transitions are NOT on the sheet ("quoted
    separately"). The tier copy in the designer still calls them included; this
@@ -352,8 +354,8 @@ export let FLOORING = {
        nothing stopping a customer buying both and being billed $590 to seal
        one slab. Flooring is the thing the Foundation step does NOT cover:
        plank over whatever the shed stands on. */
-    better: { sellSqftCents: 796 },
-    best:   { sellSqftCents: 909 }
+    better: { sellSqftCents: 1035 },
+    best:   { sellSqftCents: 1182 }
   }
 };
 /* What the customer reads. The install spec (coats, plank thickness, wear
@@ -370,7 +372,7 @@ function upliftPct(k){
   var u = SELL && SELL.upliftPct, v = u ? Number(u[k]) : 0;
   return (isFinite(v) && v > 0) ? Math.min(100, v) : 0;
 }
-/* Sell rate per square foot, in whole cents. Better 796, Best 909. A tier we
+/* Sell rate per square foot, in whole cents. Better 1035, Best 1182. A tier we
    don't sell (including the old "good") is 0. SELL.upliftPct.flooring is no
    longer read: the rate is already the final customer price. */
 export function flooringSellRateCents(tier){
@@ -380,7 +382,7 @@ export function flooringSellRateCents(tier){
 /* Whole dollars for THIS shed. Area is the ENCLOSED floor — a porch deck is
    not floored and a loft is not a second floor to price, so neither counts.
    The same price on plywood and on concrete. No job minimum: it is area x
-   rate, rounded to the dollar (120 sq ft Best = $1,090.80 -> $1,091). */
+   rate, rounded to the dollar (120 sq ft Best = $1,418.40 -> $1,418). */
 export function flooringPrice(tier, areaSqft){
   var rate = flooringSellRateCents(tier); if(!rate) return 0;
   return Math.round((areaSqft||0) * rate / 100);
