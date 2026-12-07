@@ -12,12 +12,14 @@
   'use strict';
 
   var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";
-  var opts = { apiBase: API_BASE, tokenKey: 'potentia_admin_token', loginHref: 'admin-login.html', logoutPath: '/admin/logout' };
+  var opts = { apiBase: API_BASE, tokenKey: 'potentia_admin_token', loginHref: 'admin-login.html', logoutPath: '/admin/logout',
+    /* Partner portal passes its own endpoint and lead page. */
+    consultsPath: '/admin/consultations', customerBase: 'admin-customer.html', viewKey: 'shedpro_consults_view', partner: false };
   var token = null;
 
   function authFetch(path) {
     return fetch(opts.apiBase + path, { headers: { 'Authorization': 'Bearer ' + token } }).then(function (res) {
-      if (res.status === 401) {
+      if (res.status === 401 || (opts.partner && res.status === 403)) {
         try { localStorage.removeItem(opts.tokenKey); } catch (e) {}
         window.location.href = opts.loginHref;
         throw new Error('Session expired');
@@ -95,10 +97,8 @@
   var ALL = [];
 
   var VIEWS = [{ key: 'list', label: 'List' }, { key: 'cal', label: 'Month' }];
-  var VIEW_KEY = 'shedpro_consults_view';
+  var VIEW_KEY = opts.viewKey || 'shedpro_consults_view';
   var view = 'list';
-  try { view = localStorage.getItem(VIEW_KEY) || 'list'; } catch (e) {}
-  if (view !== 'cal' && view !== 'list') view = 'list';
 
   var FILTERS = [
     { key: 'upcoming', label: 'Upcoming' },
@@ -187,7 +187,7 @@
     top.className = 'consult-top';
     var name = document.createElement('a');
     name.className = 'job-name';
-    name.href = 'admin-customer.html?id=' + encodeURIComponent(c.customer_id);
+    name.href = opts.customerBase + '?id=' + encodeURIComponent(c.customer_id);
     name.textContent = c.customer_name || 'Unnamed customer';
     top.appendChild(name);
     var badge = document.createElement('span');
@@ -206,10 +206,10 @@
     var meta = document.createElement('div');
     meta.className = 'consult-meta';
     var bits = [];
-    bits.push('<span><b>Rep:</b> ' + esc(c.rep || 'Not assigned') + '</span>');
-    if (c.booked_by) bits.push('<span><b>Booked by:</b> ' + esc(c.booked_by) + '</span>');
+    if (c.rep || !opts.partner) bits.push('<span><b>Rep:</b> ' + esc(c.rep || 'Not assigned') + '</span>');
+    if (c.booked_by && !opts.partner) bits.push('<span><b>Booked by:</b> ' + esc(c.booked_by) + '</span>');
     meta.innerHTML = bits.join('');
-    body.appendChild(meta);
+    if (meta.childNodes.length) body.appendChild(meta);
 
     if (c.notes) {
       var note = document.createElement('div');
@@ -234,7 +234,7 @@
       list.innerHTML = '<p class="empty">' + (filter === 'upcoming'
         ? 'No upcoming consultations booked.'
         : filter === 'past' ? 'No past consultations.' : 'No consultations booked yet.') +
-        '<br>Consults are booked from the Schedule control on a customer record.</p>';
+        (opts.partner ? '' : '<br>Consults are booked from the Schedule control on a customer record.') + '</p>';
       return;
     }
     var by = {}, order = [];
@@ -360,7 +360,7 @@
   }
 
   function load() {
-    return authFetch('/admin/consultations').then(function (res) {
+    return authFetch(opts.consultsPath).then(function (res) {
       var list = document.getElementById('list');
       if (!res.ok) {
         list.innerHTML = '<p class="empty">Could not load consultations' +
@@ -381,6 +381,9 @@
 
   function start(o) {
     Object.assign(opts, o || {});
+    VIEW_KEY = opts.viewKey || VIEW_KEY;
+    try { view = localStorage.getItem(VIEW_KEY) || 'list'; } catch (e) { view = 'list'; }
+    if (view !== 'cal' && view !== 'list') view = 'list';
     try { token = localStorage.getItem(opts.tokenKey); } catch (e) {}
     if (!token) { window.location.href = opts.loginHref; return; }
     bindLogout();

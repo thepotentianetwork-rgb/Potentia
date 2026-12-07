@@ -24,6 +24,7 @@
  */
 
 import { fullAddress } from "./address.js";
+import { listAllConsults } from "./scheduling.js";
 import { shedStyleName } from "./quotelines.js";
 import { handlePartnerBilling } from "./partnerbilling.js";
 import { handlePartnerCrm } from "./partnercrm.js";
@@ -647,6 +648,13 @@ export async function handlePortal(request, env, origin, path, deps) {
         temp_override: c.temp_override || null, follow_up_at: c.follow_up_at || null
       };
       return json({ team: SALES_TEAMS[team].label, customer, submissions, notes, calls, installs }, 200, origin);
+    }
+    /* SP-61: consultation schedule for a partner — only consults for customers
+       shared with this partner's team. Other teams' and unshared (admin-only)
+       customers' bookings are never returned. Read-only. */
+    if (path === "/portal/partner/consultations" && method === "GET") {
+      const out = await listAllConsults(env, { team });
+      return json(Object.assign({ team: SALES_TEAMS[team].label }, out), 200, origin);
     }
     if (path === "/portal/partner/schedule" && method === "GET") {
       /* Same won-order filter as /admin/schedule: an install row can outlive
