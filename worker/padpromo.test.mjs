@@ -42,13 +42,13 @@ test('the #69 case: $4,500 typed, the $500 promo comes off, pad costs $4,000', (
   assert.equal(phaseParts(bd).reduce((t, p) => t + p.totalCents, 0), toC(bd.total));
 });
 
-test('lowered below regular: the promo and the cut are both discounts; pays typed less promo', () => {
+test('lowered below regular: the pad reads at the typed price; only the promo is a discount; pays typed less promo', () => {
   const r = redline();
   const bd = quoteLines(r, [ovr(r, 3000, 'Site already level')]);
   const pad = bd.rows.find((x) => x.kind === 'foundation');
   assert.equal(pad.amt, 2500);
-  assert.equal(pad.regularAmt, 3500);
-  assert.deepEqual(bd.discounts.map((d) => [d.kind, d.amt]), [['promo', 500], ['override', 500]]);
+  assert.equal(pad.regularAmt, 3000);
+  assert.deepEqual(bd.discounts.map((d) => [d.kind, d.amt]), [['promo', 500]]);
 });
 
 test('typed below the promo: the promo is never more than the price; nothing negative', () => {
@@ -57,9 +57,10 @@ test('typed below the promo: the promo is never more than the price; nothing neg
   assert.equal(overridePays(4500, 500), 4000);
   const bd = quoteLines(r, [ovr(r, 300, 'Bundle')]);
   assert.ok(!bd.rows.some((x) => x.kind === 'foundation'));
+  /* The pad is shown at the typed price, with the promo (capped at it) off. */
   const free = bd.freeRows[0];
-  assert.equal(toC(free.regularAmt), toC(3500));
-  assert.equal(toC(free.discounts.reduce((t, d) => t + d.amt, 0)), toC(3500));
+  assert.equal(toC(free.regularAmt), toC(300));
+  assert.deepEqual(free.discounts.map((d) => [d.kind, toC(d.amt)]), [['promo', toC(300)]]);
 });
 
 test('a quote priced before the promo is unaffected: the typed price is what they pay', () => {

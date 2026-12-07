@@ -1424,10 +1424,10 @@ function renderConcreteScopeBlock(card, s, details) {
    (GET /admin/adjustments/last). Lines are matched by name, the same key the
    comp and price pickers use. Anything naming a line this quote does not
    have is skipped and listed. Nothing here re-implements a pricing rule: the
-   copied entries are the same objects the form would have made, so a raised
-   price still shows only the new price, a lowered one still becomes a
-   discount line with its reason, and the pad promo still comes off a typed
-   pad price, all decided by the worker as before. */
+   copied entries are the same objects the form would have made, so a changed
+   line price, up or down, still shows only the new price and is never a
+   discount line, and the pad promo still comes off a typed pad price, all
+   decided by the worker as before (Nando, 7 Dec 2026). */
 function planAdjustmentCopy(source, current, compItems) {
   var names = {};
   (compItems || []).forEach(function (i) { names[i.name] = true; });
@@ -2262,11 +2262,11 @@ function renderAdjustBlock(card, s, details) {
       : 'Reason shown on the quote';
     if (isOvr) {
       /* Re-price one line for this job — the concrete pad or the sprinkler
-         relocation after a site visit, say. Raised, the quote shows just the
-         new price; lowered, the cut is a discount with the reason. On the pad
-         the promo still comes off the price typed (Nando, 9 Oct 2026). */
+         relocation after a site visit, say. Up or down, the quote shows just
+         the new price; it is never a discount line (Nando, 7 Dec 2026). On the
+         pad the promo still comes off the price typed. */
       valIn.placeholder = 'New price';
-      noteIn.placeholder = 'Reason (shown on the quote only if you lower it)';
+      noteIn.placeholder = 'Internal note (not shown on the quote)';
       nameIn.placeholder = 'Name shown on the quote';
       fillNameFromItem();
       var cur = compPrices[itemSel.value];

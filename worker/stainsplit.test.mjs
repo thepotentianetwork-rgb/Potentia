@@ -52,12 +52,16 @@ test('card quote: regular lines marked up 3%, promo at -$500; cash = sheet less 
   near(bd.total / (1 + bd.cashDiscount.uplift), base.total, 'effective uplift');
 });
 
-test('staff discounts and price cuts are at what was typed; charges are marked up', () => {
+test('staff discounts are at what was typed; charges are marked up; a lowered line price is just the new price', () => {
   const rl = stamped();
   const bd = quoteLines(rl, [{ kind: 'amount', value: -250, note: 'Loyalty' }, { kind: 'amount', value: 100, note: 'Extra outlet' },
                              { kind: 'override', item: rl.foundName, amount: 3200, note: 'Small pad' }]);
   assert.equal(bd.discounts.find((d) => d.label === 'Loyalty').amt, 250);
-  assert.equal(bd.discounts.find((d) => d.kind === 'override').amt, 300, 'cut 3,500 -> 3,200 reads $300');
+  assert.equal(bd.discounts.find((d) => d.kind === 'override'), undefined, 'a lowered line price is not a discount');
+  /* cut 3,500 -> 3,200: the pad reads at the new price, the $300 kept at its
+     typed (sheet) value as before: 3,500 x 1.03 - 300 = 3,305. Totals as before. */
+  const pad = bd.rows.find((r) => r.kind === 'foundation').regularSubLines.find((l) => /^Concrete Pad/.test(l.label));
+  near(pad.amt, 3305);
   near(bd.charges.find((c) => c.label === 'Extra outlet').amt, 103);
   const inv = buildInvoice(bd, 'balance', [], { adjustments: [{ kind: 'amount', value: -250, note: 'Loyalty' }, { kind: 'amount', value: 100, note: 'Extra outlet' }] });
   assert.equal(inv.lines.reduce((t, l) => t + l.amountCents, 0), inv.totalCents);
