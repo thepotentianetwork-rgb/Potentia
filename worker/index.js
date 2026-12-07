@@ -58,7 +58,7 @@ import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
 import { padUpgradeStatus, padUpgradeEntry, withPadUpgrade, refreshPadUpgrade } from "./padupgrade.js";
 import { scheduleSubmissionAlert } from "./submissionalert.js";
-import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView } from "./scheduling.js";
+import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView, listAllConsults } from "./scheduling.js";
 import { ensureCrewTables, crewMap, annotateSchedule, warningsForStages, assignmentOf, isSaturdayOnlyCrew, planPartnerBuild, partnerTakenDays, openSaturdaySlots } from "./crews.js";
 import { ensureJobLineItemTables, attachLineItems, listLineItemsForSubs, parseLineItemFields, createLineItem, updateLineItem, cancelLineItem, applyLineItem, eventsForItem, totalsWith, adjustmentFromItem } from "./lineitems.js";
 
@@ -7264,6 +7264,11 @@ export default {
           }
           if (out) return json(out, out.error ? (out.status || 400) : 200, origin);
         }
+      }
+      /* SP-61: consultation schedule — every booked consult, read-only. */
+      if (path === "/admin/consultations" && request.method === "GET") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return json(await listAllConsults(env), 200, origin);
       }
       if (path === "/admin/schedule" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

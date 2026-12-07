@@ -23,6 +23,8 @@
  */
 
 import { ensureStatusChangedColumn } from "./dormant.js";
+import { closerById } from "./closers.js";
+import { fullAddress } from "./address.js";
 
 export const SCHEDULED_STATUS = "scheduled";
 /* Statuses a booking is allowed to move to "scheduled". */
@@ -192,4 +194,75 @@ export async function customerSchedulingView(env, customerId, deps) {
     can_plan_build: !!sub && sub.status === "won",
     default_consult_minutes: DEFAULT_CONSULT_MINUTES
   };
+}
+
+/* SP-61 — CONSULTATION SCHEDULE (read-only).
+ *
+ * Every booked consultation across all customers, for the separate
+ * "Consultations" page in admin. Bookings are made from the Schedule control
+ * on the customer record (createConsult above) and stored in `consultations`
+ * with a date and a time. The website "talk to a designer" / contact forms
+ * write a lead (submissions.details.consult) with no appointment date, so
+ * they are NOT listed here.
+ *
+ * This only reads. If the consultations table does not exist yet it returns
+ * an empty list instead of creating it, so a page view never writes to D1.
+ */
+export async function listAllConsults(env) {
+  let results = [];
+  try {
+    ({ results } = await env.DB.prepare(
+      "SELECT c.id, c.customer_id, c.submission_id, c.scheduled_date, c.scheduled_time, c.duration_minutes, " +
+      "c.notes, c.status, c.created_at, c.created_by, " +
+      "cu.name AS customer_name, cu.phone AS customer_phone, cu.address, cu.city, cu.state, cu.zip, " +
+      "s.status AS customer_status, s.closer, s.closer_name " +
+      "FROM consultations c " +
+      "LEFT JOIN customers cu ON cu.id = c.customer_id " +
+      "LEFT JOIN submissions s ON s.id = c.submission_id " +
+      "ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
+    ).all());
+  } catch (e) {
+    if (/no such (table|column)/i.test(String(e && e.message))) {
+      /* Older databases may lack the closer columns: retry without them. */
+      if (/column/i.test(String(e.message))) {
+        try {
+          ({ results } = await env.DB.prepare(
+            "SELECT c.id, c.customer_id, c.submission_id, c.scheduled_date, c.scheduled_time, c.duration_minutes, " +
+            "c.notes, c.status, c.created_at, c.created_by, " +
+            "cu.name AS customer_name, cu.phone AS customer_phone, cu.address, cu.city, cu.state, cu.zip, " +
+            "s.status AS customer_status " +
+            "FROM consultations c " +
+            "LEFT JOIN customers cu ON cu.id = c.customer_id " +
+            "LEFT JOIN submissions s ON s.id = c.submission_id " +
+            "ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
+          ).all());
+        } catch (e2) { results = []; }
+      } else {
+        results = [];
+      }
+    } else {
+      throw e;
+    }
+  }
+  const consults = (results || []).map((r) => {
+    const closer = r.closer_name || ((closerById(r.closer) || {}).name) || null;
+    return {
+      id: r.id,
+      customer_id: r.customer_id,
+      submission_id: r.submission_id,
+      customer_name: r.customer_name || null,
+      customer_phone: r.customer_phone || null,
+      address: fullAddress(r) || null,
+      scheduled_date: r.scheduled_date,
+      scheduled_time: r.scheduled_time,
+      duration_minutes: r.duration_minutes,
+      notes: r.notes || null,
+      status: r.status || "scheduled",
+      customer_status: r.customer_status || null,
+      rep: closer,
+      booked_by: r.created_by || null,
+      created_at: r.created_at
+    };
+  });
+  return { consults, count: consults.length, timezone: "America/Denver" };
 }

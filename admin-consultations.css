@@ -1,0 +1,40 @@
+/* SP-61 — consultation schedule. Shares admin-schedule.css for the look;
+   only the pieces unique to consultations live here. */
+
+/* Work schedule | Consultations switch, at the top of both schedule pages. */
+.sched-switch{display:inline-flex;border:1px solid var(--dim);margin:6px 0 18px}
+.sched-switch a{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--silver);text-decoration:none;padding:9px 14px;border-right:1px solid var(--dim)}
+.sched-switch a:last-child{border-right:0}
+.sched-switch a:hover{color:var(--bright)}
+.sched-switch a.on{color:var(--black);background:var(--sp-blue)}
+
+.consult-row{align-items:flex-start}
+.consult-time{flex:0 0 96px;display:flex;flex-direction:column;gap:3px;padding-top:2px}
+.consult-time-start{font-family:'DM Mono',monospace;font-size:14px;letter-spacing:0.04em;color:var(--sp-blue)}
+.consult-time-dur{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--silver)}
+.consult-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.consult-status{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;padding:3px 9px;border:1px solid var(--dim)}
+.consult-status.st-upcoming{color:#5fd08a;border-color:rgba(95,208,138,0.5);background:rgba(95,208,138,0.1)}
+.consult-status.st-past{color:var(--silver);border-color:var(--dim)}
+.consult-status.st-cancelled{color:var(--sp-orange);border-color:rgba(246,148,31,0.45)}
+.consult-row.is-cancelled .job-name{text-decoration:line-through;opacity:0.7}
+.consult-meta b{color:var(--chrome);font-weight:400;margin-right:4px}
+.consult-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--silver)}
+
+/* Month grid: consultation days are outlined blue, not filled like build days. */
+.cal-day.has-consult{background:none;border-color:var(--sp-blue)}
+.cal-day.has-consult .cal-num{color:var(--bright);font-weight:400}
+.cal-chip.chip-consult{color:var(--sp-blue);border-color:rgba(44,192,253,0.45);background:rgba(44,192,253,0.1)}
+.cc-first{display:none}
+.cal-chip.chip-consult.chip-done{color:var(--silver);border-color:var(--dim);background:rgba(255,255,255,0.03)}
+
+@media (max-width:760px){
+  .consult-row{flex-direction:row;gap:12px}
+  .consult-time{flex:0 0 72px}
+  .consult-time-start{font-size:12px}
+  .cal-chip.chip-consult{font-size:8px;padding:2px 3px;white-space:normal;line-height:1.25}
+  .cal-chip.chip-consult .cc-time,.cal-chip.chip-consult .cc-first{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cal-chip.chip-consult .cc-name{display:none}
+  .cal-grid{gap:3px}
+}
+.count.consult-count{color:var(--silver)}

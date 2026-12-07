@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consultations — ShedPro Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="shedpro-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syncopate:wght@400;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin-shell.css">
+<link rel="stylesheet" href="admin-schedule.css">
+<link rel="stylesheet" href="admin-consultations.css">
+</head>
+<body class="admin-shell">
+
+<header class="shell">
+  <a class="h-brand" href="admin-dashboard.html">
+    <img src="shedpro-logo.png" alt="ShedPro">
+    <span class="h-brand-text">
+      <span class="h-title">SHEDPRO</span>
+      <span class="h-sub">Command &middot; by Potentia</span>
+    </span>
+  </a>
+  <nav class="shell-tabs" aria-label="Admin"></nav>
+  <div class="h-actions">
+    <span class="h-date" id="h-date"></span>
+    <button class="logout" id="logout-btn">Log Out</button>
+  </div>
+</header>
+
+<main>
+  <p class="sec-label">ShedPro</p>
+  <div class="sched-switch" role="navigation" aria-label="Schedules">
+    <a href="admin-schedule.html">Work schedule</a>
+    <a href="admin-consultations.html" class="on" aria-current="page">Consultations</a>
+  </div>
+  <h2>Consultations</h2>
+  <p class="lede">Every consultation booked from the customer record, by date and time. Separate from the work schedule. Tap a name to open the customer.</p>
+
+  <div class="ranges" id="views"></div>
+  <div class="ranges" id="ranges"></div>
+  <div class="monthbar" id="monthbar" hidden>
+    <button class="range-btn" id="prev-month" type="button" aria-label="Previous month">&#8249;</button>
+    <span class="month-name" id="month-name"></span>
+    <button class="range-btn" id="next-month" type="button" aria-label="Next month">&#8250;</button>
+    <button class="range-btn" id="this-month" type="button">Today</button>
+  </div>
+  <div class="count consult-count" id="count"></div>
+  <div id="cal" hidden></div>
+  <div id="list"><p class="empty">Loading&hellip;</p></div>
+</main>
+
+<script src="admin-nav.js"></script>
+<script src="admin-shell.js"></script>
+<script src="admin-voice.js"></script>
+<script src="admin-activity.js"></script>
+<script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
+<script src="admin-consultations.js"></script>
+<script>
+ConsultationsPage.start({
+  apiBase: API_BASE,
+  tokenKey: "potentia_admin_token",
+  loginHref: "admin-login.html",
+  logoutPath: "/admin/logout"
+});
+
+if (window.AdminShell) AdminShell.mount();
+(function () {
+  if (!window.AdminActivity) return;
+  AdminActivity.load(ConsultationsPage.authFetch, { limit: 80 }).then(function (r) {
+    if (window.AdminNav) AdminNav.setCount(r.unseen);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

@@ -21,7 +21,15 @@
         { href: 'admin-pricing.html', label: 'Pricing' }
       ]
     },
-    { id: 'shop', href: 'admin-schedule.html', label: 'Shop' },
+    /* SP-61: Shop holds the work schedule and the separate consultation schedule. */
+    {
+      id: 'shop',
+      label: 'Shop',
+      children: [
+        { href: 'admin-schedule.html', label: 'Work schedule' },
+        { href: 'admin-consultations.html', label: 'Consultations' }
+      ]
+    },
     { id: 'data', href: 'admin-data.html', label: 'Data' },
     { id: 'web', href: 'admin-website.html', label: 'Web analytics' }
   ];
@@ -101,7 +109,7 @@
   /* ROLE: sales keeps Customers + Schedule + Activity under Sales / Shop. */
   var ROLE = (function () { try { return localStorage.getItem('potentia_role') || 'admin'; } catch (e) { return 'admin'; } })();
   var IS_OWNER = ROLE !== 'sales';
-  var SALES_ALLOWED = { 'admin.html': 1, 'admin-schedule.html': 1, 'admin-activity.html': 1 };
+  var SALES_ALLOWED = { 'admin.html': 1, 'admin-schedule.html': 1, 'admin-consultations.html': 1, 'admin-activity.html': 1 };
 
   if (ROLE === 'sales') {
     NAV = NAV.filter(function (item) {
