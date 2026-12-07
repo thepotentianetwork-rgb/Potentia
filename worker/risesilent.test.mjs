@@ -1,8 +1,9 @@
-/* Nando, 9 Oct 2026: "If I edit line pricing and up the price, don't show the
-   original price just change it. Only when I lower it should it explain why."
-   Raised line prices and plain rises show only the new price everywhere;
-   lowered line prices are discount lines with the staff's reason. Display
-   only: every total, deposit and phase figure is what it was. */
+/* Nando, 7 Dec 2026: "Change line item price should change it without it
+   being a discount." A line price staff change, UP OR DOWN, just reads at
+   the new price everywhere: no old price, no discount line, no reason. This
+   replaces the 9 Oct 2026 rule that showed a lowered price as the old price
+   plus a discount line. Display only: every total, deposit and phase figure
+   is what it was. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -51,28 +52,28 @@ test('a raised line price: the row is simply the new price, no old figure, no di
   assert.ok(!JSON.stringify(up).includes('Sloped lot'), 'the reason for a raise is not shown anywhere');
 });
 
-test('a lowered line price: shown at its old price with a discount line giving the reason', () => {
+test('a lowered line price: the row is simply the new price, no old figure, no discount', () => {
   const r = base();
   const was = quoteLines(r, []).rows.find((x) => x.kind === 'foundation');
   const bd = quoteLines(r, [{ kind: 'override', item: r.foundName, amount: 2400, note: 'Site already level' }]);
   const pad = bd.rows.find((x) => x.kind === 'foundation');
   assert.equal(pad.amt, 1900, 'the pad promo still comes off the typed price');
-  const d = bd.discounts.find((x) => x.kind === 'override');
-  assert.equal(d.label, r.foundName + ' \u2014 Site already level');
-  assert.equal(toC(pad.regularAmt), toC(2400 + d.amt));
-  assert.equal(toC(d.amt), toC(Number(r.foundSell) + Number(r.foundPromo) - 2400));
-  assert.deepEqual(bd.discounts.map((x) => x.kind), ['promo', 'override']);
-  assert.ok(was);
-  // it counts in "You save"
+  assert.equal(toC(pad.regularAmt), toC(2400), 'the row reads at the typed price, before its promo');
+  assert.deepEqual(bd.discounts.map((x) => x.kind), ['promo'], 'the cut is not a discount');
+  assert.ok(!JSON.stringify(bd).includes('Site already level'), 'the reason for a lowered price is not shown anywhere');
+  assert.ok(was.regularAmt > pad.regularAmt);
+  // "You save" counts only the real promo
+  assert.equal(toC(bd.discountTotal), toC(500));
   assert.equal(toC(bd.savings), toC(bd.discountTotal * (1 + TAX_RATE)));
 });
 
-test('a line lowered to zero is still shown at its price, with the cut among the discounts', () => {
+test('a line lowered to zero: no phase, no discount line (a $0 price is simply not billed)', () => {
   const r = base();
   const bd = quoteLines(r, [{ kind: 'override', item: r.foundName, amount: 0, note: 'Bundle deal' }]);
   assert.ok(!bd.rows.some((x) => x.kind === 'foundation'));
-  assert.equal(bd.freeRows.length, 1);
-  assert.equal(bd.discounts[0].label, r.foundName + ' \u2014 Bundle deal');
+  assert.equal(bd.freeRows.length, 0);
+  assert.equal(bd.discounts.length, 0);
+  assert.ok(!JSON.stringify(bd).includes('Bundle deal'));
 });
 
 test('a plain rise (no note) is folded into the phases; a noted extra keeps its line', () => {
@@ -94,7 +95,7 @@ test('a plain rise (no note) is folded into the phases; a noted extra keeps its 
   shed.regularSubLines.forEach((l, i) => assert.ok(l.amt > s0.regularSubLines[i].amt));
 });
 
-test('invoices: a rise has no line of its own; a lowered price is a discount line; totals unchanged', () => {
+test('invoices: neither a rise nor a lowered price is a discount line; totals unchanged', () => {
   const r = base();
   const adj = [{ kind: 'percent', value: 5 }, { kind: 'override', item: r.foundName, amount: 2500, note: 'Site already level' }];
   const bd = quoteLines(r, adj);
@@ -102,7 +103,8 @@ test('invoices: a rise has no line of its own; a lowered price is a discount lin
   assert.equal(inv.lines.reduce((t, l) => t + l.amountCents, 0), inv.totalCents);
   assert.ok(!inv.lines.some((l) => /Adjustment|\(5%\)/.test(l.label)), inv.lines.map((l) => l.label).join(' | '));
   const disc = inv.lines.filter((l) => l.discount);
-  assert.deepEqual(disc.map((l) => l.label), ['Concrete pad promo', r.foundName + ' \u2014 Site already level']);
+  assert.deepEqual(disc.map((l) => l.label), ['Concrete pad promo']);
+  assert.ok(!inv.lines.some((l) => /Site already level/.test(l.label)));
   const tax = inv.lines.findIndex((l) => /Sales Tax/.test(l.label));
   assert.ok(inv.lines.indexOf(disc[0]) < tax);
   const bal = buildInvoice(bd, 'balance', [], { adjustments: adj });
@@ -114,7 +116,7 @@ test('invoices: a rise has no line of its own; a lowered price is a discount lin
   });
 });
 
-test('quote page: a raise reads only the new price; a cut is explained in the Discounts section', () => {
+test('quote page: a raise and a lowered price both read only the new price', () => {
   const page = loadQuotePage();
   const r = base();
   page.ADJUSTMENTS = [{ kind: 'override', item: r.foundName, amount: 3900, note: 'Sloped lot' }, { kind: 'percent', value: 4 }];
@@ -125,7 +127,7 @@ test('quote page: a raise reads only the new price; a cut is explained in the Di
   page.ADJUSTMENTS = [{ kind: 'override', item: r.foundName, amount: 2400, note: 'Site already level' }];
   bd = page.taxBreakdown(r);
   t = text(page.buildBreakdown(bd));
-  assert.ok(t.indexOf('Discounts') < t.indexOf('Site already level'));
-  assert.ok(t.indexOf('Site already level') < t.indexOf('Sales Tax'));
-  assert.doesNotMatch(t, /Price set for this job/);
+  assert.doesNotMatch(t, /Site already level|Price set for this job/);
+  assert.match(t, /Concrete Pad \(4&quot; slab\)\u00a6+\$2,400/, 'the pad reads at the typed price');
+  assert.doesNotMatch(t, /\$3,500/, 'no old pad price');
 });

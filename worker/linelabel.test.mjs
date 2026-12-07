@@ -86,15 +86,13 @@ test('a custom name is not overwritten by the default 4" slab wording', () => {
   assert.equal(bd.total, plain.total);
 });
 
-test('a lowered price keeps the new name on the line and the note as the discount reason', () => {
+test('a lowered price keeps the new name on the line, and is not a discount', () => {
   const r = redline();
   const bd = quoteLines(r, [{ kind: 'override', item: padName(r), amount: 2000, note: 'Site already level', label: '6" Concrete Pad' }]);
   const pad = found(bd);
   assert.match(pad.label, /6" Concrete Pad/);
-  const disc = (bd.discounts || []).find((d) => d.kind === 'override');
-  assert.ok(disc);
-  assert.match(disc.label, /6" Concrete Pad/);
-  assert.match(disc.label, /Site already level/);
+  assert.ok(!(bd.discounts || []).some((d) => d.kind === 'override'));
+  assert.doesNotMatch(JSON.stringify(bd.discounts || []), /Site already level/);
 });
 
 test('Jen-like stamped quote: the renamed pad shows on card and cash figures, totals unchanged by the label', () => {

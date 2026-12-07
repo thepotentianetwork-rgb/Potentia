@@ -616,11 +616,10 @@ function buildBreakdown(bd) {
   var rowsHtml = bd.rows.map(function (r) {
     var html = '<div class="br-row"><span class="br-label">' + esc(r.label) + '</span>'
       + '<span class="br-amt">' + money2(reg(r)) + '</span></div>';
-    /* A line staff re-priced (Nando, 9 Oct 2026: "If I edit line pricing and
-       up the price, don't show the original price just change it. Only when
-       I lower it should it explain why."): raised, the row is simply at the
-       new price; lowered, the row is at its old price and the cut is a line
-       in the Discounts section with the staff's reason. Nothing here. */
+    /* A line staff re-priced (Nando, 7 Dec 2026: "Change line item price
+       should change it without it being a discount."): up or down, the row is
+       simply at the new price, with no old price and no discount line.
+       Nothing here. */
     // Sub-lines (e.g. Electrical inside the Shed phase) are shown indented,
     // already-included-in-the-row-above dollars — not their own deposit
     // phase, just a customer-facing breakout of what's in that total.

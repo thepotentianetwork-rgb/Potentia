@@ -166,7 +166,13 @@ export function nameList(redline, which) {
    on conditions of the site"), or any other line on the quote. Returns
    name -> {was, amt, delta, note}; delta (was - amt) comes off the phase the
    line belongs to, exactly where a comp would. A line that is comped is free,
-   and a comp wins over an override. */
+   and a comp wins over an override.
+   A re-priced line just reads at its new price, UP OR DOWN (Nando, 7 Dec
+   2026: "Change line item price should change it without it being a
+   discount"). No "was" price and no discount line for it; discounts appear
+   only when one is added explicitly (a comp, a staff discount, the pad
+   promo). This replaces the 9 Oct 2026 rule that showed a lowered price as
+   the old price plus a discount line with the staff's note. */
 /* THE CONCRETE PROMO SURVIVES A RE-PRICED PAD (Nando, 9 Oct 2026: "Make the
    promo come off whatever pad price I type"). When the quote carries the pad
    promo (redline.foundPromo — quotes priced before the promo have none), the
@@ -190,14 +196,10 @@ export function overrideMap(redline, adjustments) {
     if (!a || a.kind !== 'override' || prices[a.item] == null || comped[a.item] != null) return;
     const amt = Math.max(0, Math.round(Number(a.amount) * 100) / 100);
     if (!isFinite(amt)) return;
-    /* up: the price was RAISED. Nando, 9 Oct 2026: "If I edit line pricing
-       and up the price, don't show the original price just change it. Only
-       when I lower it should it explain why." A raise is just the line's
-       price; a cut is a discount line with the staff's note as its reason. */
     /* typed: what staff entered; regular: the line's regular price (the pad
        before its promo); amt: what the customer pays for it; promo: what the
        pad promo takes off the typed price; cut: how far staff LOWERED it
-       below regular (a discount line with their reason), 0 when raised. */
+       below regular (kept for callers; no longer shown as a discount). */
     const promo = Math.min(padPromoOf(redline, a.item), amt);
     const regular = prices[a.item] + padPromoOf(redline, a.item);
     const pays = overridePays(amt, promo);
@@ -328,24 +330,21 @@ function quoteLinesCore(redline, adjustments, opts) {
     });
     return t;
   }
-  /* The comps, and any line price staff LOWERED, named, for the Discounts
-     section. A lowered price is a discount that says why (the staff note); a
-     RAISED price is not here at all: it is simply the line's price, with no
-     trace of what it was (Nando, 9 Oct 2026). */
+  /* The comps, named, for the Discounts section. A line price staff changed
+     (up or down) is not a discount: it is simply the line's price, with no
+     trace of what it was (Nando, 7 Dec 2026). */
   function compsIn(names) {
     const out = [];
     names.forEach(function (n) {
       if (n && COMPED[n] != null && COMPED[n] > 0) out.push({ label: shownName(n, n) + ' \u2014 included free', amt: COMPED[n], kind: 'comp', item: n });
-      else if (n && OVR[n] && OVR[n].cut > 0) out.push({ label: shownName(n, n) + ' \u2014 ' + (OVR[n].note ? String(OVR[n].note).trim() : 'price adjusted'), amt: OVR[n].cut, kind: 'override', item: n });
     });
     return out;
   }
-  /* What a line shows at its "regular" price: its own price, or the raised
-     price when staff raised it (never the old one), or the old price when
-     staff lowered it (the cut is then its own discount line). */
+  /* What a line shows at its "regular" price: its own price, or the price
+     staff set for it, up or down (never the old one). */
   function regularOf(name, amt) {
     const o = name && OVR[name];
-    return o && o.up ? o.typed : num(amt);
+    return o ? o.typed : num(amt);
   }
   /* Rows a comp wiped out entirely (a free concrete pad): no phase, no
      money, but the item is still shown at its regular price with the comp
@@ -455,7 +454,7 @@ function quoteLinesCore(redline, adjustments, opts) {
     const finNet = hasFinish ? num(redline.finishSell) - (COMPED[redline.finishSellName] || 0) - (OVR[redline.finishSellName] ? OVR[redline.finishSellName].delta : 0) : 0;
     const upLine = hasUp ? [{ label: PADUP.label, amt: PADUP.amt, includes: null }] : [];
     /* Regular: the pad before its promo (the promo is a discount line). */
-    const padReg = padOvr ? (padOvr.up ? padOvr.typed : padOvr.regular) : num(redline.foundSell) + num(redline.foundPromo);
+    const padReg = padOvr ? padOvr.typed : num(redline.foundSell) + num(redline.foundPromo);
     /* Stripe's memo is 500 characters; this row reads as one line there. */
     foundRow.memoCompact = true;
     const stainNet = hasFinish ? [{ label: shownName(redline.finishSellName, redline.finishSellName), amt: finNet, includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }] : [];
@@ -469,9 +468,8 @@ function quoteLinesCore(redline, adjustments, opts) {
   /* Concrete is an estimate (site conditions); the quote says so beside it. */
   const foundOvr = OVR[redline.foundName];
   if (foundRow && /^Concrete/i.test(foundLabel) && !foundOvr && !coatOnly) foundRow.estimate = true;
-  /* Overridden: the staff figure is the price, so the promo arithmetic no
-     longer describes it. Raised: the row is just its new price. Lowered: the
-     cut is a discount line (compsIn) with the staff's reason. */
+  /* Overridden: the staff figure is the price, up or down, so the row is
+     just its new price (Nando, 7 Dec 2026). */
   /* Re-priced, the promo still comes off the typed price (padPromoOf). */
   const padPromo = foundOvr ? foundOvr.promo : num(redline.foundPromo);
   const promoDisc = (COMPED[redline.foundName] == null && padPromo > 0)
@@ -862,8 +860,11 @@ function markUpAdjustments(redline, adjustments, k) {
       const regular = prices[a.item] + padPromoOf(redline, a.item);
       const t = Number(a.amount);
       if (!isFinite(t)) return a;
-      /* Raised: the new price is a regular price, marked up. Lowered: the cut
-         is a discount at what was taken off. */
+      /* The typed price is the line's price, up or down. On a quote stamped
+         discountsAtSheet it is marked up like a sheet price when raised; when
+         lowered, the amount taken off is kept at its typed (sheet) value, so
+         totals stay exactly what they were. Either way the line reads at this
+         price and nothing is listed as a discount (Nando, 7 Dec 2026). */
       return Object.assign({}, a, { amount: t >= regular ? t * k : Math.max(0, regular * k - (regular - t)) });
     }
     return a;

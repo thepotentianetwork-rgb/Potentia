@@ -400,9 +400,9 @@ test('override: the sprinkler job re-priced, down as well as up', () => {
   const bd = quoteLines(redline, [{ kind: 'override', item: 'Sprinkler Relocation \u2014 3 heads', amount: 650 }]);
   assert.equal(bd.rows[0].kind, 'clearance');
   assert.equal(bd.rows[0].amt, 650);
-  /* Lowered: the row at its old price, the cut a discount with the reason. */
-  assert.equal(bd.rows[0].regularAmt, 900);
-  assert.deepEqual(bd.discounts.filter((d) => d.kind === 'override').map((d) => [d.label, d.amt]), [['Sprinkler Relocation \u2014 3 heads \u2014 price adjusted', 250]]);
+  /* Lowered: the row at its new price, no discount (Nando, 7 Dec 2026). */
+  assert.equal(bd.rows[0].regularAmt, 650);
+  assert.deepEqual(bd.discounts.filter((d) => d.kind === 'override'), []);
   const r2 = computePricing({ ...PAD, sprinklers: [5], addons: { shedRemoval: true } }).redline;
   const row = quoteLines(r2, [{ kind: 'override', item: 'Sprinkler Relocation \u2014 1 head', amount: 450 }]).rows[0];
   assert.equal(row.amt, 1450);
