@@ -176,3 +176,39 @@ test("GET /admin/crew-slots lists the next Saturdays and who holds them", async 
   assert.equal(r.crew.key, "build_partner");
   assert.deepEqual(r.slots.map((s) => [s.date, s.open]), [["2026-12-12", false], ["2026-12-19", true], ["2026-12-26", true]]);
 });
+
+/* ---- SP-61: consultation schedule (GET /admin/consultations) ---- */
+test("SP-61 consultation schedule lists every booked consult with customer, address, rep; read-only", async () => {
+  const { env, shed, token } = await setup([{ name: "Ann One", status: "quoted" }, { name: "Bob Two", status: "new" }]);
+  shed.exec("UPDATE customers SET address='1 Main St', city='Logan', state='UT', zip='84321' WHERE id=1");
+  await call(env, "POST", "/admin/customers/2/consults", { token, body: { date: "2026-12-12", time: "16:00", notes: "later" } });
+  await call(env, "POST", "/admin/customers/1/consults", { token, body: { date: "2026-12-09", time: "14:00", notes: "earlier" } });
+  const before = shed.prepare("SELECT count(*) n FROM consultations").get().n;
+  const r = await call(env, "GET", "/admin/consultations", { token });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.count, 2);
+  assert.deepEqual(r.data.consults.map((c) => c.customer_name), ["Ann One", "Bob Two"], "sorted by date then time");
+  const a = r.data.consults[0];
+  assert.equal(a.scheduled_date, "2026-12-09");
+  assert.equal(a.scheduled_time, "14:00");
+  assert.equal(a.duration_minutes, 30);
+  assert.equal(a.address, "1 Main St, Logan, UT 84321");
+  assert.equal(a.status, "scheduled");
+  assert.equal(a.notes, "earlier");
+  assert.equal(a.rep, null, "no closer stored -> no rep invented");
+  assert.equal(a.customer_id, 1);
+  assert.equal(shed.prepare("SELECT count(*) n FROM consultations").get().n, before, "listing writes nothing");
+});
+
+test("SP-61 consultation schedule needs a login; sales may read it; missing table -> empty list, not created", async () => {
+  const { env, shed, token } = await setup([{ name: "A New", status: "new" }]);
+  assert.equal((await call(env, "GET", "/admin/consultations")).status, 401);
+  const u = (await call(env, "POST", "/portal/users", { token, body: { role: "sales", login: "rep2", name: "Rep" } })).data;
+  const s = (await call(env, "POST", "/portal/login", { body: { login: "rep2", password: u.password } })).data.token;
+  assert.equal((await call(env, "GET", "/admin/consultations", { token: s })).status, 200);
+  shed.exec("DROP TABLE IF EXISTS consultations");
+  const r = await call(env, "GET", "/admin/consultations", { token });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.consults, []);
+  assert.equal(shed.prepare("SELECT count(*) n FROM sqlite_master WHERE name='consultations'").get().n, 0, "GET does not create the table");
+});
