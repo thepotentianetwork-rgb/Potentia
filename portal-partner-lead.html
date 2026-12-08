@@ -54,6 +54,35 @@
 .pay-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
 .pay-form label{display:flex;flex-direction:column;gap:4px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)}
 .pay-form input,.pay-form select{font-family:'DM Mono',monospace;font-size:12px;padding:6px 8px;background:#0e1015;border:1px solid var(--dim);color:var(--bright)}
+/* SP-64: Incentives dropdown above "Show billing & order history" */
+.inc-drop{margin:0 0 12px}
+.inc-drop[hidden]{display:none}
+.inc-drop-btn{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 12px;position:relative}
+.inc-drop-caret{display:inline-block;width:0;height:0;border-left:7px solid var(--sp-blue);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}
+.inc-drop-btn[aria-expanded="true"] .inc-drop-caret{transform:rotate(90deg)}
+.inc-drop-sum{font-weight:400;font-size:12px;letter-spacing:0.06em;color:var(--silver);text-transform:none}
+.inc-drop-sum:empty{display:none}
+.inc-drop-body{margin:0 0 28px}
+.inc-drop-body[hidden]{display:none}
+.inc-drop-body>.inc-panel{margin-top:0}
+.inc-drop-order{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--sp-blue);margin:14px 0 6px}
+/* Gentle pulse: a soft ring in the ShedPro blue that breathes out from the
+   header while the dropdown is closed. Stops once it is opened. */
+@keyframes inc-pulse-ring{
+  0%{box-shadow:0 0 0 0 rgba(44,192,253,0.75),0 0 6px 0 rgba(44,192,253,0.35)}
+  70%{box-shadow:0 0 0 12px rgba(44,192,253,0),0 0 22px 6px rgba(44,192,253,0)}
+  100%{box-shadow:0 0 0 0 rgba(44,192,253,0),0 0 6px 0 rgba(44,192,253,0)}
+}
+.inc-pulse{animation:inc-pulse-ring 2.4s ease-out infinite}
+/* Small glowing dot beside the caret, breathing in step with the ring. */
+.inc-drop-dot{width:9px;height:9px;border-radius:50%;background:var(--sp-blue);box-shadow:0 0 8px 2px rgba(44,192,253,0.6);flex:none;margin-right:-4px}
+@keyframes inc-dot-breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.inc-pulse .inc-drop-dot{animation:inc-dot-breathe 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  .inc-pulse{animation:none;box-shadow:0 0 0 2px rgba(44,192,253,0.35)}
+  .inc-drop-caret{transition:none}
+  .inc-pulse .inc-drop-dot{animation:none}
+}
 .inc-panel{margin:14px 0 4px;padding:16px;border:1px solid rgba(255,255,255,0.10);border-radius:10px;background:rgba(255,255,255,0.02)}
 .inc-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px}
 .inc-panel h3{font-family:'Cormorant Garamond',serif;font-size:22px;margin:0;color:var(--bright);font-weight:500}
@@ -163,6 +192,15 @@
   </section>
 
   <div id="focus-builds"></div>
+  <!-- SP-64: Incentives, moved out of the Billing quote cards into its own
+       dropdown directly above the "Show billing & order history" button.
+       Same button style; closed by default. The controls inside are unchanged. -->
+  <div id="incentives-drop" class="inc-drop" hidden>
+    <button type="button" class="show-all-btn inc-drop-btn inc-pulse" id="incentives-drop-btn" aria-expanded="false" aria-controls="incentives-drop-body">
+      <span class="inc-drop-caret" aria-hidden="true"></span><span class="inc-drop-dot" aria-hidden="true"></span><span class="inc-drop-label">Show incentives</span><span class="inc-drop-sum" id="incentives-drop-sum"></span>
+    </button>
+    <div id="incentives-drop-body" class="inc-drop-body" hidden></div>
+  </div>
   <button type="button" class="show-all-btn" id="show-all-btn" hidden></button>
   <p class="inv-note" id="new-design-wrap" hidden></p>
 
@@ -1058,6 +1096,7 @@ function renderBilling(data) {
   var box = document.getElementById('billing-box');
   box.innerHTML = '';
   var quotes = data.quotes || [];
+  var incQuotes = [];
   if (!quotes.length) {
     var empty = document.createElement('p');
     empty.className = 'empty';
@@ -1112,9 +1151,10 @@ function renderBilling(data) {
       row.appendChild(bal);
     }
     card.appendChild(row);
-    renderIncentives(card, q);
     box.appendChild(card);
+    incQuotes.push(q);
   });
+  renderIncentivesDrop(incQuotes);
 
   var invoices = data.invoices || [];
   var invWrap = document.createElement('div');
@@ -1337,6 +1377,45 @@ function syncInvoice(invoiceId) {
 }
 
 function incMoney(n) { return '$' + Math.round(Number(n) || 0).toLocaleString(); }
+/* SP-64: the Incentives panels now live in the dropdown above the
+   "Show billing & order history" button instead of inside each Billing quote
+   card. renderIncentives/paintIncentives are unchanged, so every incentive
+   control, cap and approval path works exactly as before. Open/closed is kept
+   for the life of the page, so a reload after applying something never snaps
+   it shut. */
+var SHOW_INCENTIVES = false;
+function paintIncentivesDrop() {
+  var drop = document.getElementById('incentives-drop');
+  var btn = document.getElementById('incentives-drop-btn');
+  var body = document.getElementById('incentives-drop-body');
+  if (!drop || !btn || !body) return;
+  body.hidden = !SHOW_INCENTIVES;
+  btn.setAttribute('aria-expanded', SHOW_INCENTIVES ? 'true' : 'false');
+  btn.classList.toggle('inc-pulse', !SHOW_INCENTIVES);
+  var lab = btn.querySelector('.inc-drop-label');
+  if (lab) lab.textContent = SHOW_INCENTIVES ? 'Hide incentives' : 'Show incentives';
+}
+function renderIncentivesDrop(quotes) {
+  var drop = document.getElementById('incentives-drop');
+  var body = document.getElementById('incentives-drop-body');
+  var btn = document.getElementById('incentives-drop-btn');
+  if (!drop || !body || !btn) return;
+  body.innerHTML = '';
+  quotes = (quotes || []).filter(function (q) { return q && q.submission_id; });
+  drop.hidden = !quotes.length;
+  if (!quotes.length) return;
+  quotes.forEach(function (q) {
+    if (quotes.length > 1) {
+      var lab = document.createElement('p');
+      lab.className = 'inc-drop-order';
+      lab.textContent = 'Order #' + q.submission_id;
+      body.appendChild(lab);
+    }
+    renderIncentives(body, q);
+  });
+  btn.onclick = function () { SHOW_INCENTIVES = !SHOW_INCENTIVES; paintIncentivesDrop(); };
+  paintIncentivesDrop();
+}
 function renderIncentives(card, q) {
   var panel = document.createElement('div');
   panel.className = 'inc-panel';
