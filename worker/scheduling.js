@@ -208,7 +208,16 @@ export async function customerSchedulingView(env, customerId, deps) {
  * This only reads. If the consultations table does not exist yet it returns
  * an empty list instead of creating it, so a page view never writes to D1.
  */
-export async function listAllConsults(env) {
+/* scope.team (optional): a partner sales team key. When given, only consults
+ * whose customer is shared with that team (customers.shared_team = team) are
+ * returned — the same rule the partner leads list uses. Admin passes nothing
+ * and sees every booking. The partner response leaves out booked_by and the
+ * submission status, which are internal. */
+export async function listAllConsults(env, scope) {
+  const team = scope && scope.team ? String(scope.team) : null;
+  const forPartner = !!team;
+  const teamWhere = team ? " WHERE cu.shared_team = ? AND cu.shared_team IS NOT NULL" : "";
+  const teamArgs = team ? [team] : [];
   let results = [];
   try {
     ({ results } = await env.DB.prepare(
@@ -218,13 +227,13 @@ export async function listAllConsults(env) {
       "s.status AS customer_status, s.closer, s.closer_name " +
       "FROM consultations c " +
       "LEFT JOIN customers cu ON cu.id = c.customer_id " +
-      "LEFT JOIN submissions s ON s.id = c.submission_id " +
-      "ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
-    ).all());
+      "LEFT JOIN submissions s ON s.id = c.submission_id" + teamWhere +
+      " ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
+    ).bind(...teamArgs).all());
   } catch (e) {
     if (/no such (table|column)/i.test(String(e && e.message))) {
       /* Older databases may lack the closer columns: retry without them. */
-      if (/column/i.test(String(e.message))) {
+      if (/column/i.test(String(e.message)) && !/shared_team/i.test(String(e.message))) {
         try {
           ({ results } = await env.DB.prepare(
             "SELECT c.id, c.customer_id, c.submission_id, c.scheduled_date, c.scheduled_time, c.duration_minutes, " +
@@ -233,9 +242,9 @@ export async function listAllConsults(env) {
             "s.status AS customer_status " +
             "FROM consultations c " +
             "LEFT JOIN customers cu ON cu.id = c.customer_id " +
-            "LEFT JOIN submissions s ON s.id = c.submission_id " +
-            "ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
-          ).all());
+            "LEFT JOIN submissions s ON s.id = c.submission_id" + teamWhere +
+            " ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
+          ).bind(...teamArgs).all());
         } catch (e2) { results = []; }
       } else {
         results = [];
@@ -246,7 +255,7 @@ export async function listAllConsults(env) {
   }
   const consults = (results || []).map((r) => {
     const closer = r.closer_name || ((closerById(r.closer) || {}).name) || null;
-    return {
+    const out = {
       id: r.id,
       customer_id: r.customer_id,
       submission_id: r.submission_id,
@@ -258,11 +267,14 @@ export async function listAllConsults(env) {
       duration_minutes: r.duration_minutes,
       notes: r.notes || null,
       status: r.status || "scheduled",
-      customer_status: r.customer_status || null,
       rep: closer,
-      booked_by: r.created_by || null,
       created_at: r.created_at
     };
+    if (!forPartner) {
+      out.customer_status = r.customer_status || null;
+      out.booked_by = r.created_by || null;
+    }
+    return out;
   });
   return { consults, count: consults.length, timezone: "America/Denver" };
 }

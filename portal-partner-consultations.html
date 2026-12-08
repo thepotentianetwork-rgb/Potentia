@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consultations — ShedPro Partner</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="shedpro-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syncopate:wght@400;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin-shell.css">
+<link rel="stylesheet" href="admin-customers.css">
+<link rel="stylesheet" href="admin-schedule.css">
+<link rel="stylesheet" href="admin-consultations.css">
+<style>
+/* Leads list + job detail panel only. The calendar itself is admin-schedule.css. */
+.lead{border:1px solid var(--dim);background:var(--deep);padding:18px 20px;margin-bottom:12px}
+.lead h3{font-weight:400;color:var(--bright);font-size:22px;margin-bottom:6px}
+.lead a{color:var(--sp-blue)}
+.mono{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver)}
+
+.modal[hidden]{display:none !important}
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal-backdrop{position:absolute;inset:0;background:rgba(4,4,7,0.72)}
+.modal-sheet{position:relative;background:var(--deep);border:1px solid var(--dim);border-bottom:none;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:28px 24px 36px;border-radius:16px 16px 0 0}
+.modal-sheet::before{content:'';position:absolute;top:-1px;left:-1px;right:-1px;height:2px;background:linear-gradient(90deg,var(--sp-blue),var(--sp-orange))}
+.modal-close{position:absolute;top:14px;right:14px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--silver);background:none;border:1px solid var(--dim);padding:8px 12px;cursor:pointer;min-height:40px}
+.modal-close:hover{border-color:var(--sp-blue);color:var(--bright)}
+.modal-tag{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;margin-bottom:8px;color:var(--sp-orange)}
+.modal-tag.own{color:var(--sp-blue)}
+.modal-sheet h3{font-size:28px;font-weight:300;color:var(--bright);margin-bottom:8px}
+.modal-date{font-family:'DM Mono',monospace;font-size:12px;color:var(--silver);margin-bottom:18px}
+.modal-rows{display:grid;gap:10px;margin:16px 0 20px}
+.modal-row{display:grid;grid-template-columns:110px 1fr;gap:10px;border-bottom:1px solid rgba(42,45,56,0.55);padding-bottom:8px}
+.modal-row dt{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim);padding-top:3px}
+.modal-row dd{font-size:16px;color:var(--bright)}
+.modal-3d{display:block;margin-top:8px;text-decoration:none}
+.modal-3d-card{border:1px solid rgba(44,192,253,0.45);background:linear-gradient(180deg,rgba(44,192,253,0.08),rgba(4,4,7,0.4));padding:22px 18px;text-align:center}
+.modal-3d-card strong{display:block;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:var(--sp-blue);margin-bottom:6px}
+.modal-3d-card span{font-size:14px;color:var(--silver)}
+.modal-contact a{color:var(--sp-blue)}
+@media (min-width:700px){
+  .modal{align-items:center;padding:24px}
+  .modal-sheet{border-radius:4px;border-bottom:1px solid var(--dim);max-height:86vh}
+}
+
+/* Keep each panel at the width its admin page was designed for.
+   Both CSS files set `main` and `h2`, so the last one would win without these. */
+#panel-leads{max-width:1200px}
+#panel-leads h2{margin-bottom:24px}
+#panel-sched{max-width:1000px}
+#panel-sched h2{margin-bottom:6px}
+
+/* Partner has no AdminNav menu, so Leads / Schedule must stay visible on a phone. */
+@media (max-width:1099px){
+  body.admin-shell.partner-shell .shell-tabs{
+    display:flex;flex:1 1 100%;width:100%;order:3;justify-content:flex-start;
+    gap:2px;padding:0;align-self:stretch;min-height:44px;
+  }
+}
+</style>
+</head>
+<body class="admin-shell partner-shell">
+
+<header class="shell">
+  <a class="h-brand" href="portal-partner.html">
+    <img src="shedpro-logo.png" alt="ShedPro">
+    <span class="h-brand-text">
+      <span class="h-title">SHEDPRO</span>
+      <span class="h-sub" id="team">Absolute Built &middot; Sales Partner</span>
+    </span>
+  </a>
+  <nav class="shell-tabs" aria-label="Partner">
+    <a class="shell-tab" href="portal-partner.html#leads" id="tab-leads">Leads</a>
+    <a class="shell-tab" href="portal-partner.html#schedule" id="tab-sched">Schedule</a>
+    <a class="shell-tab current" href="portal-partner-consultations.html" id="tab-consults">Consultations</a>
+    <a class="shell-tab" href="portal-partner-activity.html" id="tab-activity">Activity</a>
+  </nav>
+  <div class="h-actions">
+    <button class="logout" id="logout-btn">Log Out</button>
+  </div>
+</header>
+
+<main>
+  <p class="sec-label">ShedPro Partner</p>
+  <h2>Consultations</h2>
+  <p class="lede">Consultation bookings for the leads ShedPro has shared with your team, by date and time. Tap a name to open the lead.</p>
+
+  <div class="ranges" id="views"></div>
+  <div class="ranges" id="ranges"></div>
+  <div class="monthbar" id="monthbar" hidden>
+    <button class="range-btn" id="prev-month" type="button" aria-label="Previous month">&#8249;</button>
+    <span class="month-name" id="month-name"></span>
+    <button class="range-btn" id="next-month" type="button" aria-label="Next month">&#8250;</button>
+    <button class="range-btn" id="this-month" type="button">Today</button>
+  </div>
+  <div class="count consult-count" id="count"></div>
+  <div id="cal" hidden></div>
+  <div id="list"><p class="empty">Loading&hellip;</p></div>
+</main>
+
+<script>var API_BASE = "https://potentia-assistant.thepotentianetwork.workers.dev";</script>
+<script src="admin-consultations.js"></script>
+<script>
+ConsultationsPage.start({
+  partner: true,
+  apiBase: API_BASE,
+  tokenKey: "potentia_portal_token",
+  loginHref: "portal-login.html",
+  logoutPath: "/portal/logout",
+  consultsPath: "/portal/partner/consultations",
+  customerBase: "portal-partner-lead.html",
+  viewKey: "shedpro_partner_consults_view"
+});
+</script>
+</body>
+</html>

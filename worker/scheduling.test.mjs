@@ -212,3 +212,37 @@ test("SP-61 consultation schedule needs a login; sales may read it; missing tabl
   assert.deepEqual(r.data.consults, []);
   assert.equal(shed.prepare("SELECT count(*) n FROM sqlite_master WHERE name='consultations'").get().n, 0, "GET does not create the table");
 });
+
+/* ---- SP-61 partner: consultation schedule scoped to the partner's shared leads ---- */
+test("SP-61 partner consultations: only consults for customers shared with the partner's team", async () => {
+  const { env, shed, token } = await setup([
+    { name: "Shared One", status: "quoted" }, { name: "Unshared Two", status: "quoted" }, { name: "Shared Three", status: "new" }
+  ]);
+  try { shed.exec("ALTER TABLE customers ADD COLUMN shared_team TEXT"); } catch (e) {}
+  shed.exec("UPDATE customers SET shared_team='absolute_built' WHERE id IN (1,3)");
+  await call(env, "POST", "/admin/customers/1/consults", { token, body: { date: "2026-12-08", time: "14:00", notes: "Katie Booked Appointment" } });
+  await call(env, "POST", "/admin/customers/2/consults", { token, body: { date: "2026-12-09", time: "10:00", notes: "admin only" } });
+  await call(env, "POST", "/admin/customers/3/consults", { token, body: { date: "2026-12-14", time: "14:00" } });
+
+  const u = (await call(env, "POST", "/portal/users", { token, body: { role: "partner", login: "kayden@x.com", name: "Kayden", sales_team: "absolute_built" } })).data;
+  const p = (await call(env, "POST", "/portal/login", { body: { portal: "team", login: "kayden@x.com", password: u.password } })).data.token;
+  const r = await call(env, "GET", "/portal/partner/consultations", { token: p });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(r.data.consults.map((c) => c.customer_name), ["Shared One", "Shared Three"]);
+  assert.equal(r.data.count, 2);
+  for (const c of r.data.consults) {
+    assert.equal("booked_by" in c, false, "no internal booked-by for partners");
+    assert.equal("customer_status" in c, false);
+  }
+  assert.equal(JSON.stringify(r.data).includes("admin only"), false);
+  assert.equal(JSON.stringify(r.data).includes("Unshared Two"), false);
+
+  // admin still sees all three, with booked_by
+  const a = await call(env, "GET", "/admin/consultations", { token });
+  assert.equal(a.data.count, 3);
+  assert.ok(a.data.consults.every((c) => "booked_by" in c));
+
+  // unauthenticated and admin-route access
+  assert.equal((await call(env, "GET", "/portal/partner/consultations")).status, 401);
+  assert.equal((await call(env, "GET", "/admin/consultations", { token: p })).status, 403, "partner cannot use the admin list");
+});
