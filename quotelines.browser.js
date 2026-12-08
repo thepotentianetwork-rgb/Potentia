@@ -494,7 +494,13 @@ function quoteLinesCore(redline, adjustments, opts) {
   });
   /* SP-44: an upsell add-on's redline holds only the added items, so its
      shed row is the add-ons, not the shed. */
-  const shedRow = add(redline.addonOf ? 'Add-ons to your shed' : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
+  /* SP-62: a per-quote title for the add-on's shed phase
+     (redline.addonPhaseTitle, e.g. "Interior Finishing"), so one add-on quote
+     can name what it charges for without renaming every add-on quote. Blank
+     or absent: "Add-ons to your shed", exactly as before. */
+  const addonTitle = redline.addonOf && typeof redline.addonPhaseTitle === 'string' && redline.addonPhaseTitle.trim()
+    ? redline.addonPhaseTitle.trim() : 'Add-ons to your shed';
+  const shedRow = add(redline.addonOf ? addonTitle : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
   if (intRow) intRow.kind = 'interior';
