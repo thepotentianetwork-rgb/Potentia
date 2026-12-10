@@ -584,6 +584,22 @@ function quoteLinesCore(redline, adjustments, opts) {
     }
   }
 
+  /* SP-62: optional per-phase description bullets (Nando, 10 Dec 2026: "Include
+     more details though about what they're getting"). redline.phaseDetails is
+     { shed: [...], interior: [...], foundation: [...], clearance: [...] }; each
+     list is shown as small unpriced text under that phase on the quote, the
+     PDF and the invoice memo. Display only: no amount changes. Absent: nothing
+     is added, so every other quote renders exactly as before. */
+  const PD = redline.phaseDetails;
+  if (PD && typeof PD === 'object' && !Array.isArray(PD)) {
+    rows.forEach(function (r) {
+      const list = PD[r.kind];
+      if (!Array.isArray(list)) return;
+      const clean = list.filter(function (t) { return typeof t === 'string' && t.trim(); }).map(function (t) { return t.trim(); });
+      if (clean.length) r.details = clean;
+    });
+  }
+
   if (!rows.length) return null;
   rows.forEach(function (r, i) {
     r.phase = i + 1;

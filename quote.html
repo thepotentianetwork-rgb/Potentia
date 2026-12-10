@@ -629,6 +629,11 @@ function buildBreakdown(bd) {
       html += '<div class="br-row br-inc br-est">Estimate. Final price may vary based on site conditions.</div>';
     }
     if (r.kind === 'foundation') html += concreteScopeHtml(r.label);
+    /* SP-62: per-phase description bullets (redline.phaseDetails), no prices. */
+    (Array.isArray(r.details) ? r.details : []).forEach(function (t) {
+      html += '<div class="br-row br-inc br-phase-detail" style="padding-left:20px">\u2014&nbsp;&nbsp;' + esc(t) + '</div>';
+    });
+    if (r.kind === 'foundation') html += concreteScopeHtml(r.label);
     (r.regularSubLines || r.subLines || []).forEach(function (s) {
       html += '<div class="br-row" style="padding-left:20px;font-size:13px;color:var(--silver)">'
         + '<span class="br-label">&nbsp;&nbsp;+ ' + esc(s.label) + '</span>'

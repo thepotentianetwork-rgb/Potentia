@@ -143,3 +143,34 @@ test('customer quote page: #119 two phases, each price shown once', () => {
   assert.match(t, /Phase 2 Deposit \(50%\)\u00a6\$2,082/);
   assert.match(t, /Total Deposit Due\u00a6\$3,388/);
 });
+
+/* ── Per-phase description bullets (Nando, 10 Dec 2026: "Include more details
+   though about what they're getting"). redline.phaseDetails = { kind: [...] }. */
+const STEPH_DETAILS = {
+  shed: ['Premium Luxury Vinyl Plank, 200 sq ft', 'Color: Light Oak, with white baseboard',
+    'Thicker planks with a heavy-duty wear layer and a quieter, more solid feel underfoot', 'Includes baseboard and door transition'],
+  interior: ['Insulation + vapor barrier', 'Priced for 200 sq ft']
+};
+test('#119 with phaseDetails: bullets on each phase, same prices', () => {
+  const rl = Object.assign(stephTwoPhase(), { phaseDetails: STEPH_DETAILS });
+  const bd = quoteLines(rl, STEPH_ADJ_2);
+  assert.deepEqual(bd.rows.map((r) => [r.label, r.details]), [
+    ['Phase 1 \u2014 Flooring', STEPH_DETAILS.shed], ['Phase 2 \u2014 Insulation', STEPH_DETAILS.interior]]);
+  assert.equal(toC(bd.total), 677592);
+  assert.equal(toC(bd.depositTotal), 338796);
+});
+test('no phaseDetails (or junk): no details on any row', () => {
+  for (const pd of [undefined, null, [], 'x', { shed: 'nope' }, { shed: ['', '  '] }]) {
+    const rl = Object.assign(stephTwoPhase(), { phaseDetails: pd });
+    quoteLines(rl, STEPH_ADJ_2).rows.forEach((r) => assert.equal(r.details, undefined));
+  }
+});
+test('customer quote page: phase bullets render under each phase without prices', () => {
+  const page = loadQuotePage();
+  page.ADJUSTMENTS = STEPH_ADJ_2;
+  const bd = page.taxBreakdown(Object.assign(stephTwoPhase(), { phaseDetails: STEPH_DETAILS }));
+  const t = (page.buildBreakdown(bd) + page.priceBox(bd, bd.total)).replace(/<[^>]+>/g, '\u00a6').replace(/&nbsp;/g, ' ').replace(/\u00a6+/g, '\u00a6');
+  assert.match(t, /Phase 1 \u2014 Flooring\u00a6\$2,435\u00a6\u2014  Premium Luxury Vinyl Plank, 200 sq ft\u00a6/);
+  assert.match(t, /Phase 2 \u2014 Insulation\u00a6\$3,883\u00a6\u2014  Insulation \+ vapor barrier\u00a6/);
+  assert.equal((t.match(/\$2,435/g) || []).length, 1);
+});

@@ -223,13 +223,21 @@ function jobLines(bd, adjustments) {
   bd.rows.forEach((r) => {
     const rowCents = toCents(r.amt) + toCents(r.foldAmt || 0) - rowDisc.filter((d) => d.phase === r.phase).reduce((t, d) => t + d.amountCents, 0);
     const subs = (r.regularSubLines || r.subLines || []).filter((x) => x && x.label);
-    if (!subs.length) { if (rowCents) lines.push({ label: phaseLabel(r), amountCents: rowCents }); return; }
+    const details = Array.isArray(r.details) ? r.details : [];
+    if (!subs.length) {
+      if (rowCents) lines.push({ label: phaseLabel(r), amountCents: rowCents });
+      /* SP-62: phase description bullets (redline.phaseDetails), $0 notes. */
+      details.forEach((n) => lines.push({ label: '\u2014 ' + n, amountCents: 0, fixed: true, note: true }));
+      return;
+    }
     const items = subs.map((x) => ({ label: r.label + ': ' + x.label, amountCents: toCents(x.amt) }));
     /* A rise folded into the phase, and any penny of rounding, go on the
        phase's largest item — the base shed, nearly always. */
     const drift = rowCents - items.reduce((t, l) => t + l.amountCents, 0);
     if (drift) items.reduce((a, b) => (Math.abs(b.amountCents) > Math.abs(a.amountCents) ? b : a)).amountCents += drift;
     if (r.estimate) lines.push({ label: r.label + ': Estimate. Final price may vary based on site conditions.', amountCents: 0, fixed: true, note: true });
+    /* SP-62: phase description bullets (redline.phaseDetails), $0 notes. */
+    details.forEach((n) => lines.push({ label: '\u2014 ' + n, amountCents: 0, fixed: true, note: true }));
     items.forEach((it, i) => {
       lines.push(it);
       const inc = subs[i].includes;
@@ -488,6 +496,7 @@ export function buildMemo(bd, opts = {}) {
     if (heading) out.push(heading, '');
     bd.rows.forEach((r) => {
       out.push(r.label + ' \u2014 ' + usd(r.regularAmt != null ? r.regularAmt : r.amt));
+      if (withIncludes && Array.isArray(r.details)) r.details.forEach((t) => out.push('       \u2014 ' + t));
       if (!withSubLines || r.memoCompact) return;
       (r.regularSubLines || r.subLines || []).forEach((s) => {
         /* memoLabel: a shorter name where the full one would push the
