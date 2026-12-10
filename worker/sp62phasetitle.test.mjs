@@ -106,3 +106,40 @@ test('customer quote page: the planned #119 reads one phase "Phase 1 \u2014 Inte
   assert.match(t, /Phase 1 Deposit \(50%\)\u00a6\$3,388/);
   assert.doesNotMatch(t, /Phase 2|Add-ons to your shed|Discounts/);
 });
+
+/* ── Two named phases (Nando, 10 Dec 2026: "I'd rather not see two of the
+   same prices on the quote. It can be phase 1 flooring phase 2 insulation").
+   #119 keeps its saved structure (flooring in the shed phase, insulation as
+   its own phase); the data change is the phase title plus the insulation
+   label. A phase that is one line must not print that line's price again. */
+const STEPH_ADJ_2 = [Object.assign({}, STEPH_ADJ[0], { label: 'Insulation' })];
+function stephTwoPhase() { return Object.assign({}, JSON.parse(JSON.stringify(STEPH_REDLINE)), { addonPhaseTitle: 'Flooring' }); }
+
+test('#119 two phases: "Phase 1 \u2014 Flooring" $2,435 and "Phase 2 \u2014 Insulation" $3,883, no repeated line, same totals', () => {
+  const bd = quoteLines(stephTwoPhase(), STEPH_ADJ_2);
+  assert.deepEqual(bd.rows.map((r) => [r.label, toC(r.regularAmt != null ? r.regularAmt : r.amt)]), [
+    ['Phase 1 \u2014 Flooring', 243492], ['Phase 2 \u2014 Insulation', 388295]]);
+  bd.rows.forEach((r) => assert.ok(!(r.regularSubLines || r.subLines || []).length, r.label + ' has no repeated sub-line'));
+  assert.deepEqual(bd.discounts, []);
+  assert.equal(toC(bd.adjustedSubtotal), 631787);
+  assert.equal(toC(bd.total), 677592);
+  assert.equal(toC(bd.depositTotal), 338796);
+});
+
+test('without addonPhaseTitle a one-line add-on phase still lists its line exactly as before', () => {
+  const bd = quoteLines(STEPH_REDLINE, STEPH_ADJ);
+  assert.equal((bd.rows[0].regularSubLines || bd.rows[0].subLines).length, 1);
+});
+
+test('customer quote page: #119 two phases, each price shown once', () => {
+  const page = loadQuotePage();
+  page.ADJUSTMENTS = STEPH_ADJ_2;
+  const bd = page.taxBreakdown(stephTwoPhase());
+  const t = (page.buildBreakdown(bd) + page.priceBox(bd, bd.total)).replace(/<[^>]+>/g, '\u00a6').replace(/&nbsp;/g, ' ').replace(/\u00a6+/g, '\u00a6');
+  assert.match(t, /Phase 1 \u2014 Flooring\u00a6\$2,435\u00a6Phase 2 \u2014 Insulation\u00a6\$3,883\u00a6/);
+  assert.equal((t.match(/\$2,435/g) || []).length, 1);
+  assert.equal((t.match(/\$3,883/g) || []).length, 1);
+  assert.match(t, /Phase 1 Deposit \(50%\)\u00a6\$1,306/);
+  assert.match(t, /Phase 2 Deposit \(50%\)\u00a6\$2,082/);
+  assert.match(t, /Total Deposit Due\u00a6\$3,388/);
+});

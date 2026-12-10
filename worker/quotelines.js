@@ -491,8 +491,8 @@ function quoteLinesCore(redline, adjustments, opts) {
      (redline.addonPhaseTitle, e.g. "Interior Finishing"), so one add-on quote
      can name what it charges for without renaming every add-on quote. Blank
      or absent: "Add-ons to your shed", exactly as before. */
-  const addonTitle = redline.addonOf && typeof redline.addonPhaseTitle === 'string' && redline.addonPhaseTitle.trim()
-    ? redline.addonPhaseTitle.trim() : 'Add-ons to your shed';
+  const addonTitleSet = !!(redline.addonOf && typeof redline.addonPhaseTitle === 'string' && redline.addonPhaseTitle.trim());
+  const addonTitle = addonTitleSet ? redline.addonPhaseTitle.trim() : 'Add-ons to your shed';
   const shedRow = add(redline.addonOf ? addonTitle : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
@@ -562,6 +562,20 @@ function quoteLinesCore(redline, adjustments, opts) {
   shedSubLine(redline.elecSell, shownName(redline.elecSellName, redline.elecSellName || 'Electrical'), redline.elecIncludes);
   shedSubLine(redline.floorSell, shownName(redline.floorSellName, redline.floorSellName || 'Flooring'));
   travelLines.forEach(function (t) { shedSubLine(t.amt, t.label); });
+
+  /* SP-62: an add-on quote that names its phase (redline.addonPhaseTitle) and
+     has exactly one line in it would print the same price twice, once on the
+     phase and again on the indented line under it. The phase title already
+     says what it is, so that lone line is dropped; the phase keeps its price,
+     deposit and invoice line. Only quotes that set addonPhaseTitle, and only
+     when the line IS the whole phase, so no other quote changes. */
+  if (shedRow && addonTitleSet && shedRow.subLines && shedRow.subLines.length === 1) {
+    const only = (shedRow.regularSubLines && shedRow.regularSubLines[0]) || shedRow.subLines[0];
+    if (!(only.includes && only.includes.length) && Math.abs(num(only.amt) - shedRow.amt) < 0.005) {
+      delete shedRow.subLines;
+      delete shedRow.regularSubLines;
+    }
+  }
 
   if (!rows.length) return null;
   rows.forEach(function (r, i) {
