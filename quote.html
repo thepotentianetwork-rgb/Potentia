@@ -634,6 +634,13 @@ function buildBreakdown(bd) {
       html += '<div class="br-row br-inc br-phase-detail" style="padding-left:20px">\u2014&nbsp;&nbsp;' + esc(t) + '</div>';
     });
     if (r.kind === 'foundation') html += concreteScopeHtml(r.label);
+    /* SP-68D: a charge pinned to this phase (adjustment `phase`) is listed
+       right under it, as an added line with its price. */
+    (bd.charges || []).forEach(function (c) {
+      if (c.phase == null || Number(c.phase) !== Number(r.phase) || c.taxable === false) return;
+      html += '<div class="br-row br-charge" style="padding-left:20px"><span class="br-label">&nbsp;&nbsp;+ ' + esc(c.label) + '</span>'
+        + '<span class="br-amt">' + money2(c.amt) + '</span></div>';
+    });
     (r.regularSubLines || r.subLines || []).forEach(function (s) {
       html += '<div class="br-row" style="padding-left:20px;font-size:13px;color:var(--silver)">'
         + '<span class="br-label">&nbsp;&nbsp;+ ' + esc(s.label) + '</span>'
@@ -666,6 +673,7 @@ function buildBreakdown(bd) {
   var untaxedCharges = [];
   charges.forEach(function (c) {
     if (c.taxable === false) { untaxedCharges.push(c); return; }
+    if (c.phase != null && bd.rows.some(function (r) { return Number(r.phase) === Number(c.phase); })) { regularSub += c.amt; return; }
     rowsHtml += '<div class="br-row br-charge"><span class="br-label">' + esc(c.label) + '</span>'
       + '<span class="br-amt">' + money2(c.amt) + '</span></div>';
     regularSub += c.amt;

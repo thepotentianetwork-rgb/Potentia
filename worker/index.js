@@ -3156,6 +3156,10 @@ function validateAdjustments(raw) {
       if (kind === "amount" && a.line_item_id != null && Number.isFinite(Number(a.line_item_id))) {
         rest.line_item_id = Number(a.line_item_id);
       }
+      /* SP-68D: a charge pinned to one phase keeps its phase when saved. */
+      if (kind === "amount" && a.phase != null && Number.isInteger(Number(a.phase)) && Number(a.phase) > 0) {
+        rest.phase = Number(a.phase);
+      }
       if (kind === "percent" && a.local_job) rest.local_job = true;
       if (kind === "percent" && a.reason) rest.reason = String(a.reason).trim().slice(0, 200);
       out.push(rest);
