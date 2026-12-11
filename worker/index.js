@@ -3597,6 +3597,12 @@ async function handleAddonQuote(request, env, origin, id, actor) {
     return json({ error: "Could not price that design" }, 400, origin);
   }
   const delta = deltaRedline(before.redline, after.redline);
+  /* SP-67: the add-on quote's phase bullets name the floor colour, which
+     lives in the saved design rather than in the redline. Stamped here, once,
+     when the add-on is created; absent on older add-ons, which just skip it. */
+  if (delta.redline && Number(delta.redline.floorSell) > 0 && body.config.floorColor) {
+    delta.redline.addonSpec = { floorColor: String(body.config.floorColor).slice(0, 24) };
+  }
   if (delta.negatives.length) {
     return json({ error: "An add-on can't lower an existing item (" + delta.negatives.map((l) => l.name).join(", ") + "). Change the original order instead.", code: "negative_line", negatives: delta.negatives }, 400, origin);
   }

@@ -312,6 +312,78 @@ function quoteLines(redline, adjustments, opts) {
   if (rl.discountsAtSheet && cardUpliftOf(rl)) return sheetDiscountLines(rl, adjustments, opts);
   return withCardPrice(rl, quoteLinesCore(rl, adjustments, opts));
 }
+/* SP-67 AUTO PHASE LAYOUT FOR ADD-ON QUOTES (Nando, 11 Dec 2026, about #119:
+   "All future quotes should look like that").
+
+   An add-on quote with no hand-set redline.addonPhaseTitle / redline.phaseDetails
+   (those still win, untouched: #119) reads one phase per item: Flooring,
+   Electrical, Loft, Insulation, then interior finishing, each with a clear
+   title, small unpriced bullets, and its price shown once.
+
+   ADDON_COPY is the ONE place the bullet wording lives, and every line in it is
+   confirmed copy, never invented:
+     - flooring tiers: the designer's own customer-facing option text
+       (Shed-Pro-Website designer.html FLOOR_TIERS: "Includes baseboard and door
+       transition" etc.), plus the label's own spec (tier name, sq ft) and the
+       colour name from the build spec (worker/buildspec.js SPEC_FLOOR_COLOR);
+     - "Installation labor included" for flooring and for insulation: Nando,
+       10 Dec 2026 ("yes both prices include labor already");
+     - insulation is "R-19 insulation with vapor barrier": Nando, 10 Dec 2026
+       ("r19 insulation");
+     - electrical: the package's own includes list already on the quote.
+   An item with no confirmed copy (loft, drywall & paint, spray foam, ...) gets
+   its title and no bullets. */
+const ADDON_FLOOR_TIERS = {
+  'premium luxury vinyl plank': ['Thicker planks with a heavy-duty wear layer and a quieter, more solid feel underfoot', 'Includes baseboard and door transition'],
+  'luxury vinyl plank': ['Waterproof rigid-core planks with a real wood look, built for hot summers and freezing winters', 'Includes baseboard and door transition']
+};
+/* Same names the designer's picker shows (worker/buildspec.js SPEC_FLOOR_COLOR);
+   a test keeps the two in step. */
+const ADDON_FLOOR_COLORS = { natural: 'Natural Oak', blonde: 'Light Oak', greige: 'Warm Greige', brown: 'Deep Brown' };
+const ADDON_LABOR = 'Installation labor included';
+const ADDON_INSULATION = ['R-19 insulation with vapor barrier', ADDON_LABOR];
+
+/* The items an add-on quote splits out into their own phases, in the order
+   they read. Pure: names and amounts straight off the redline. */
+function addonAutoItems(redline) {
+  const items = [];
+  const nm = function (v) { return typeof v === 'string' ? v.trim() : ''; };
+  if (num(redline.elecSell) > 0 && nm(redline.elecSellName)) {
+    items.push({ key: 'elec', kind: 'addon_elec', name: redline.elecSellName, amt: num(redline.elecSell), fallback: redline.elecSellName,
+      details: Array.isArray(redline.elecIncludes) ? redline.elecIncludes.filter(function (t) { return typeof t === 'string' && t.trim(); }) : [] });
+  }
+  if (num(redline.loftSell) > 0 && nm(redline.loftSellName)) {
+    items.push({ key: 'loft', kind: 'addon_loft', name: redline.loftSellName, amt: num(redline.loftSell), fallback: redline.loftSellName, details: [] });
+  }
+  if (num(redline.floorSell) > 0 && nm(redline.floorSellName)) {
+    const m = /^Flooring\s*\u2014\s*(.+?)\s*\(([\d,.]+)\s*sq ft\)\s*$/i.exec(redline.floorSellName);
+    const details = [];
+    if (m) {
+      details.push(m[1] + ', ' + m[2] + ' sq ft');
+      const col = redline.addonSpec && ADDON_FLOOR_COLORS[redline.addonSpec.floorColor];
+      if (col) details.push('Color: ' + col);
+      (ADDON_FLOOR_TIERS[m[1].toLowerCase()] || []).forEach(function (t) { details.push(t); });
+      details.push(ADDON_LABOR);
+    }
+    items.push({ key: 'floor', kind: 'addon_floor', name: redline.floorSellName, amt: num(redline.floorSell), fallback: 'Flooring', details: details });
+  }
+  (redline.addonLines || []).forEach(function (l) {
+    if (l && /^insulation$/i.test(nm(l.name)) && num(l.amt) > 0) {
+      items.push({ key: 'insulationLine', kind: 'addon_insulation', name: l.name, amt: num(l.amt), fallback: 'Insulation', details: ADDON_INSULATION.slice() });
+    }
+  });
+  return items;
+}
+/* Bullets for the interior-finishing phase. Insulation is confirmed (R-19 with
+   vapor barrier); "installation labor included" is confirmed for insulation
+   only, so a phase that also carries drywall, mud or paint says R-19 and
+   nothing about labor. Spray foam and drywall/paint wording are gaps. */
+function addonInteriorDetails(name) {
+  const n = String(name || '');
+  if (!/insulation/i.test(n) || /spray\s*foam/i.test(n)) return [];
+  return /drywall|mud|paint/i.test(n) ? [ADDON_INSULATION[0]] : ADDON_INSULATION.slice();
+}
+
 function quoteLinesCore(redline, adjustments, opts) {
   const COMPED = compedMap(redline, adjustments);
   const OVR = overrideMap(redline, adjustments);
@@ -500,11 +572,33 @@ function quoteLinesCore(redline, adjustments, opts) {
      or absent: "Add-ons to your shed", exactly as before. */
   const addonTitleSet = !!(redline.addonOf && typeof redline.addonPhaseTitle === 'string' && redline.addonPhaseTitle.trim());
   const addonTitle = addonTitleSet ? redline.addonPhaseTitle.trim() : 'Add-ons to your shed';
-  const shedRow = add(redline.addonOf ? addonTitle : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
+  /* SP-67: no hand-set title or bullets on an add-on quote: one phase per
+     item (see ADDON_COPY above). Anything hand-set, any non-add-on quote, and
+     any quote with travel or a coat-only slab keeps the layout it always had. */
+  const hasPhaseDetails = !!(redline.phaseDetails && typeof redline.phaseDetails === 'object' && !Array.isArray(redline.phaseDetails) && Object.keys(redline.phaseDetails).length);
+  const autoOn = !!(redline.addonOf && !addonTitleSet && !hasPhaseDetails && travelTotal === 0 && !coatOnly);
+  const autoItems = autoOn ? addonAutoItems(redline) : [];
+  const autoNames = {};
+  let autoNet = 0;
+  autoItems.forEach(function (it) {
+    it.net = it.amt - compedIn([it.name]);
+    autoNames[it.name] = true;
+    autoNet += it.net;
+  });
+  const shedRow = add(redline.addonOf ? addonTitle : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal - autoNet + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
+  autoItems.forEach(function (it) {
+    it.row = add(shownName(it.name, it.fallback), it.net);
+    if (it.row) {
+      it.row.kind = it.kind;
+      if (it.details.length) it.row.details = it.details.slice();
+    }
+    discountsFor(it.row, [it.name], shownName(it.name, it.fallback), it.kind);
+  });
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
   if (intRow) intRow.kind = 'interior';
-  discountsFor(shedRow, nameList(redline, 'shed').concat(coatOnly ? nameList(redline, 'foundation') : []), 'Shed', 'shed');
+  if (intRow && autoOn) { const d = addonInteriorDetails(shownName(redline.intSellName, redline.intSellName)); if (d.length) intRow.details = d; }
+  discountsFor(shedRow, nameList(redline, 'shed').filter(function (n) { return !autoNames[n]; }).concat(coatOnly ? nameList(redline, 'foundation') : []), 'Shed', 'shed');
   discountsFor(intRow, nameList(redline, 'interior'), shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), 'interior');
 
   /* Electrical and flooring are still billed and deposited as part of the Shed
@@ -543,6 +637,7 @@ function quoteLinesCore(redline, adjustments, opts) {
   function shedItemsFrom(lines, nameKey, amtKey) {
     (lines || []).forEach(function (l) {
       if (!l || isSitePrep(l[nameKey])) return;   // its own phase
+      if (autoNames[l[nameKey]]) return;          // SP-67: split into its own phase
       shedItem(l[nameKey], l[amtKey], leadTimeIncludes(l));
     });
   }
@@ -561,13 +656,13 @@ function quoteLinesCore(redline, adjustments, opts) {
   shedItemsFrom(redline.doorUpLines, 'label', 'up');
   shedItemsFrom(redline.windowSellLines, 'label', 'price');
   shedItemsFrom(redline.dormerSellLines, 'label', 'price');
-  shedItem(redline.loftSellName, redline.loftSell);
+  if (!autoNames[redline.loftSellName]) shedItem(redline.loftSellName, redline.loftSell);
   shedItemsFrom(redline.shelfSellLines, 'label', 'price');
   shedItemsFrom(redline.addonLines, 'name', 'amt');
 
   if (coatOnly) shedItem(redline.finishSellName, redline.finishSell);
-  shedSubLine(redline.elecSell, shownName(redline.elecSellName, redline.elecSellName || 'Electrical'), redline.elecIncludes);
-  shedSubLine(redline.floorSell, shownName(redline.floorSellName, redline.floorSellName || 'Flooring'));
+  if (!autoNames[redline.elecSellName]) shedSubLine(redline.elecSell, shownName(redline.elecSellName, redline.elecSellName || 'Electrical'), redline.elecIncludes);
+  if (!autoNames[redline.floorSellName]) shedSubLine(redline.floorSell, shownName(redline.floorSellName, redline.floorSellName || 'Flooring'));
   travelLines.forEach(function (t) { shedSubLine(t.amt, t.label); });
 
   /* SP-62: an add-on quote that names its phase (redline.addonPhaseTitle) and
@@ -576,9 +671,11 @@ function quoteLinesCore(redline, adjustments, opts) {
      says what it is, so that lone line is dropped; the phase keeps its price,
      deposit and invoice line. Only quotes that set addonPhaseTitle, and only
      when the line IS the whole phase, so no other quote changes. */
-  if (shedRow && addonTitleSet && shedRow.subLines && shedRow.subLines.length === 1) {
+  if (shedRow && (addonTitleSet || autoOn) && shedRow.subLines && shedRow.subLines.length === 1) {
     const only = (shedRow.regularSubLines && shedRow.regularSubLines[0]) || shedRow.subLines[0];
     if (!(only.includes && only.includes.length) && Math.abs(num(only.amt) - shedRow.amt) < 0.005) {
+      /* SP-67: with no hand-set title the phase is named after its one item. */
+      if (autoOn && only.label) shedRow.label = only.label;
       delete shedRow.subLines;
       delete shedRow.regularSubLines;
     }
@@ -1188,4 +1285,6 @@ function supplierDoorLabel(dd) {
   root.loftSpec = loftSpec;
   root.supplierWindowLabel = supplierWindowLabel;
   root.supplierDoorLabel = supplierDoorLabel;
+  root.ADDON_FLOOR_TIERS = ADDON_FLOOR_TIERS;
+  root.ADDON_FLOOR_COLORS = ADDON_FLOOR_COLORS;
 })(typeof window !== 'undefined' ? window : globalThis);

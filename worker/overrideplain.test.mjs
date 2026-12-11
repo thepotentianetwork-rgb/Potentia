@@ -34,7 +34,7 @@ const STEPH_ADJ = [{ kind: 'override', item: 'Drywall, Mud & Paint + Insulation 
 test('#119: Phase 2 reads at the new price ($3,882.95), no discount line, totals unchanged', () => {
   const bd = quoteLines(STEPH_REDLINE, STEPH_ADJ);
   const p1 = bd.rows.find((r) => r.phase === 1), p2 = bd.rows.find((r) => r.phase === 2);
-  assert.equal(p1.label, 'Phase 1 \u2014 Add-ons to your shed');
+  assert.equal(p1.label, 'Phase 1 \u2014 Flooring');   // SP-67: auto layout, one phase per item
   assert.equal(toC(p1.regularAmt), 243492);
   assert.equal(p2.label, 'Phase 2 \u2014 Insulation (200 sqft)');
   assert.equal(toC(p2.regularAmt), 388295, 'the new price is the line amount');
