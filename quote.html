@@ -628,7 +628,6 @@ function buildBreakdown(bd) {
     if (r.estimate) {
       html += '<div class="br-row br-inc br-est">Estimate. Final price may vary based on site conditions.</div>';
     }
-    if (r.kind === 'foundation') html += concreteScopeHtml(r.label);
     /* SP-62: per-phase description bullets (redline.phaseDetails), no prices. */
     (Array.isArray(r.details) ? r.details : []).forEach(function (t) {
       html += '<div class="br-row br-inc br-phase-detail" style="padding-left:20px">\u2014&nbsp;&nbsp;' + esc(t) + '</div>';
