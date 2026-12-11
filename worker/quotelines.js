@@ -737,6 +737,39 @@ function quoteLinesCore(redline, adjustments, opts) {
     });
   }
 
+  /* SP-68D: A CHARGE PINNED TO ONE PHASE (Nando, 11 Dec 2026: "The 4000 needs
+     to be under phase 1 since it's part of the concrete work"). A taxable
+     amount charge carrying `phase: N` is taken back out of the spread above
+     and added, with its tax, to phase N only, so that phase's total and
+     deposit carry all of it and the other phases are what they would be
+     without it. The job total, tax and deposit total do not change. A charge
+     naming a phase this quote does not have stays spread, as before. Only
+     quotes with such a charge are affected. */
+  const pinnedCharges = [];
+  ADJUSTMENTS.forEach(function (a) {
+    if (!a || a.kind !== 'amount' || a.phase == null || a.taxable === false) return;
+    const v = Number(a.value), ph = Number(a.phase);
+    if (!(v > 0) || !isFinite(ph)) return;
+    const row = rows.find(function (r) { return Number(r.phase) === ph; });
+    if (!row) return;
+    pinnedCharges.push({ row: row, amt: v, label: a.note || 'Adjustment' });
+  });
+  if (pinnedCharges.length) {
+    const pinnedTotal = pinnedCharges.reduce(function (t, p) { return t + p.amt; }, 0);
+    const spreadSubtotal = adjustedSubtotal - pinnedTotal;
+    const spreadRatio = subtotal > 0 ? (spreadSubtotal / subtotal) : 1;
+    rows.forEach(function (r) {
+      const extra = pinnedCharges.filter(function (p) { return p.row === r; }).reduce(function (t, p) { return t + p.amt; }, 0);
+      const base = r.amt * spreadRatio + extra;
+      r.tax = base * TAX_RATE;
+      r.total = base + r.tax;
+      r.depositRate = depositRateForPhase(r.phase, opts);
+      r.deposit = r.total * r.depositRate;
+      if (extra) r.phaseCharges = pinnedCharges.filter(function (p) { return p.row === r; })
+        .map(function (p) { return { label: p.label, amt: p.amt }; });
+    });
+  }
+
   const tax = adjustedSubtotal * TAX_RATE;
   /* Untaxed additions are not a phase, but they still follow the job's
      deposit rate so remaining-balance maths stay honest. Absent on every
@@ -780,7 +813,14 @@ function quoteLinesCore(redline, adjustments, opts) {
     } else return;
     if (amt < 0) adjDiscounts.push({ label: label, amt: -amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
     else if (amt > 0 && !String(a.note || '').trim() && a.taxable !== false) foldTotal += amt;
-    else if (amt > 0) charges.push({ label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
+    else if (amt > 0) {
+      const c = { label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true };
+      /* SP-68D: a charge pinned to a phase is listed under that phase. */
+      if (a.kind === 'amount' && pinnedCharges.some(function (p) { return p.label === c.label && Math.abs(p.amt - amt) < 1e-9; })) {
+        c.phase = pinnedCharges.find(function (p) { return p.label === c.label && Math.abs(p.amt - amt) < 1e-9; }).row.phase;
+      }
+      charges.push(c);
+    }
   });
   /* The folded rise spread over the phases in cents, by the share of
      each phase in what a percentage is worked out on (travel excluded), so
