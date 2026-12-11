@@ -28,7 +28,7 @@ export const EXPORTED = ['TAX_RATE', 'DEPOSIT_RATE', 'LEGACY_DEPOSIT_RATE', 'dep
   'shedStyleName', 'isSitePrep', 'travelAmount', 'travelLabel', 'overrideMap', 'padPromoOf', 'overridePays',
   'cashDiscountDisclosure', 'cashDiscountPctLabel', 'CASH_DISCOUNT_LABEL', 'CARD_UPLIFT_MAX',
   'cardUpliftOf', 'cashDiscountFraction', 'PAD6_ID', 'PAD6_RATE', 'PAD6_LABEL', 'pad6Amount', 'padUpgradeOf', 'scopeWithPadUpgrade', 'ROOF_PALETTES', 'RIDGE_STYLES', 'roofSpec', 'loftSpec',
-  'supplierWindowLabel', 'supplierDoorLabel'];
+  'supplierWindowLabel', 'supplierDoorLabel', 'ADDON_FLOOR_TIERS', 'ADDON_FLOOR_COLORS'];
 
 export function generate(source) {
   const body = source.replace(/^export /gm, '');

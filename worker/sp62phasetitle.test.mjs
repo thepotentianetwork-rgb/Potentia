@@ -57,9 +57,9 @@ function loadQuotePage() {
   return ctx;
 }
 
-test('#119 as saved today: two phases, "Add-ons to your shed" (no title set)', () => {
+test('#119 as first saved (no title set): SP-67 auto layout, one phase per item, flooring then insulation', () => {
   const bd = quoteLines(STEPH_REDLINE, STEPH_ADJ);
-  assert.deepEqual(bd.rows.map((r) => r.label), ['Phase 1 \u2014 Add-ons to your shed', 'Phase 2 \u2014 Insulation (200 sqft)']);
+  assert.deepEqual(bd.rows.map((r) => r.label), ['Phase 1 \u2014 Flooring', 'Phase 2 \u2014 Insulation (200 sqft)']);
 });
 
 test('#119 planned: one phase "Phase 1 \u2014 Interior Finishing" with flooring + insulation, no discount, same totals', () => {
@@ -83,7 +83,9 @@ test('#119 planned: one phase "Phase 1 \u2014 Interior Finishing" with flooring 
 
 test('one phase without a title keeps "Add-ons to your shed"; blank title too', () => {
   for (const t of [undefined, '', '   ', 42]) {
-    const bd = quoteLines(stephOnePhase(t), STEPH_ADJ);
+    const rl = stephOnePhase(t);
+    rl.phaseDetails = { shed: [] };   // hand-set details opt out of the SP-67 auto layout
+    const bd = quoteLines(rl, STEPH_ADJ);
     assert.equal(bd.rows[0].label, 'Phase 1 \u2014 Add-ons to your shed');
   }
 });
@@ -126,9 +128,10 @@ test('#119 two phases: "Phase 1 \u2014 Flooring" $2,435 and "Phase 2 \u2014 Insu
   assert.equal(toC(bd.depositTotal), 338796);
 });
 
-test('without addonPhaseTitle a one-line add-on phase still lists its line exactly as before', () => {
+test('without addonPhaseTitle (SP-67) the flooring phase is its own phase and its price shows once', () => {
   const bd = quoteLines(STEPH_REDLINE, STEPH_ADJ);
-  assert.equal((bd.rows[0].regularSubLines || bd.rows[0].subLines).length, 1);
+  assert.equal(bd.rows[0].subLines, undefined);
+  assert.equal(toC(bd.rows[0].regularAmt != null ? bd.rows[0].regularAmt : bd.rows[0].amt), 243492);
 });
 
 test('customer quote page: #119 two phases, each price shown once', () => {
