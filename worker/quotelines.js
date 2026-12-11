@@ -487,7 +487,13 @@ function quoteLinesCore(redline, adjustments, opts) {
   });
   /* SP-44: an upsell add-on's redline holds only the added items, so its
      shed row is the add-ons, not the shed. */
-  const shedRow = add(redline.addonOf ? 'Add-ons to your shed' : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
+  /* SP-62: a per-quote title for the add-on's shed phase
+     (redline.addonPhaseTitle, e.g. "Interior Finishing"), so one add-on quote
+     can name what it charges for without renaming every add-on quote. Blank
+     or absent: "Add-ons to your shed", exactly as before. */
+  const addonTitleSet = !!(redline.addonOf && typeof redline.addonPhaseTitle === 'string' && redline.addonPhaseTitle.trim());
+  const addonTitle = addonTitleSet ? redline.addonPhaseTitle.trim() : 'Add-ons to your shed';
+  const shedRow = add(redline.addonOf ? addonTitle : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
   if (intRow) intRow.kind = 'interior';
@@ -556,6 +562,36 @@ function quoteLinesCore(redline, adjustments, opts) {
   shedSubLine(redline.elecSell, shownName(redline.elecSellName, redline.elecSellName || 'Electrical'), redline.elecIncludes);
   shedSubLine(redline.floorSell, shownName(redline.floorSellName, redline.floorSellName || 'Flooring'));
   travelLines.forEach(function (t) { shedSubLine(t.amt, t.label); });
+
+  /* SP-62: an add-on quote that names its phase (redline.addonPhaseTitle) and
+     has exactly one line in it would print the same price twice, once on the
+     phase and again on the indented line under it. The phase title already
+     says what it is, so that lone line is dropped; the phase keeps its price,
+     deposit and invoice line. Only quotes that set addonPhaseTitle, and only
+     when the line IS the whole phase, so no other quote changes. */
+  if (shedRow && addonTitleSet && shedRow.subLines && shedRow.subLines.length === 1) {
+    const only = (shedRow.regularSubLines && shedRow.regularSubLines[0]) || shedRow.subLines[0];
+    if (!(only.includes && only.includes.length) && Math.abs(num(only.amt) - shedRow.amt) < 0.005) {
+      delete shedRow.subLines;
+      delete shedRow.regularSubLines;
+    }
+  }
+
+  /* SP-62: optional per-phase description bullets (Nando, 10 Dec 2026: "Include
+     more details though about what they're getting"). redline.phaseDetails is
+     { shed: [...], interior: [...], foundation: [...], clearance: [...] }; each
+     list is shown as small unpriced text under that phase on the quote, the
+     PDF and the invoice memo. Display only: no amount changes. Absent: nothing
+     is added, so every other quote renders exactly as before. */
+  const PD = redline.phaseDetails;
+  if (PD && typeof PD === 'object' && !Array.isArray(PD)) {
+    rows.forEach(function (r) {
+      const list = PD[r.kind];
+      if (!Array.isArray(list)) return;
+      const clean = list.filter(function (t) { return typeof t === 'string' && t.trim(); }).map(function (t) { return t.trim(); });
+      if (clean.length) r.details = clean;
+    });
+  }
 
   if (!rows.length) return null;
   rows.forEach(function (r, i) {
