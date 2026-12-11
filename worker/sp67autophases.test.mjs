@@ -52,9 +52,9 @@ test('#119 without the hand-set values reads the same phases and bullets (auto)'
   rl.addonSpec = { floorColor: 'blonde' };
   const bd = quoteLines(rl, ADJ119);
   assert.deepEqual(bd.rows.map((r) => [r.label, r.kind, Math.round(reg(r) * 100)]), [
-    ['Phase 1 \u2014 Flooring', 'addon_floor', 243492], ['Phase 2 \u2014 Insulation', 'interior', 388295]]);
-  assert.deepEqual(bd.rows[0].details, Q119.phaseDetails.shed);
-  assert.deepEqual(bd.rows[1].details, Q119.phaseDetails.interior);
+    ['Phase 1 \u2014 Insulation', 'interior', 388295], ['Phase 2 \u2014 Flooring', 'addon_floor', 243492]]);   // SP-69 build order
+  assert.deepEqual(bd.rows[1].details, Q119.phaseDetails.shed);
+  assert.deepEqual(bd.rows[0].details, Q119.phaseDetails.interior);
   assert.equal(Math.round(bd.total * 100), 677592);
   assert.equal(Math.round(bd.depositTotal * 100), 338796);
 });
@@ -78,11 +78,11 @@ const SAMPLE = mk({
 test('sample add-on: one phase per item, price once each, totals and 50% deposits add up', () => {
   const bd = quoteLines(SAMPLE, []);
   assert.deepEqual(bd.rows.map((r) => r.label), [
-    'Phase 1 \u2014 Add-ons to your shed', 'Phase 2 \u2014 Standard Electrical', 'Phase 3 \u2014 Flooring', 'Phase 4 \u2014 Insulation']);
-  assert.deepEqual(bd.rows.map((r) => Math.round(reg(r))), [890, 1725, 2364, 3400]);
+    'Phase 1 \u2014 Add-ons to your shed', 'Phase 2 \u2014 Standard Electrical', 'Phase 3 \u2014 Insulation', 'Phase 4 \u2014 Flooring']);
+  assert.deepEqual(bd.rows.map((r) => Math.round(reg(r))), [890, 1725, 3400, 2364]);
   assert.deepEqual(bd.rows[1].details, ['(4) 6" Lights', 'Porch Light', '(6) Outlets']);
-  assert.ok(bd.rows[2].details.includes('Color: Deep Brown'));
-  assert.deepEqual(bd.rows[3].details, ['R-19 insulation with vapor barrier', 'Installation labor included']);
+  assert.ok(bd.rows[3].details.includes('Color: Deep Brown'));
+  assert.deepEqual(bd.rows[2].details, ['R-19 insulation with vapor barrier', 'Installation labor included']);
   assert.deepEqual((bd.rows[0].regularSubLines || bd.rows[0].subLines).map((s) => s.label), ['Black Vinyl 36x36', 'White Vinyl 36x36']);
   assert.equal(Math.round(bd.adjustedSubtotal), 890 + 1725 + 2364 + 3400);
   const legacy = quoteLines(Object.assign({}, SAMPLE, { phaseDetails: { shed: [] } }), []);

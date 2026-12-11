@@ -31,14 +31,14 @@ const STEPH_REDLINE = {
 const STEPH_ADJ = [{ kind: 'override', item: 'Drywall, Mud & Paint + Insulation (200 sqft)', amount: 3656,
   note: 'Drywall mud and paint cost shown in previous shed estimate.', label: 'Insulation (200 sqft)' }];
 
-test('#119: Phase 2 reads at the new price ($3,882.95), no discount line, totals unchanged', () => {
+test('#119: the insulation phase reads at the new price ($3,882.95), no discount line, totals unchanged', () => {
   const bd = quoteLines(STEPH_REDLINE, STEPH_ADJ);
   const p1 = bd.rows.find((r) => r.phase === 1), p2 = bd.rows.find((r) => r.phase === 2);
-  assert.equal(p1.label, 'Phase 1 \u2014 Flooring');   // SP-67: auto layout, one phase per item
-  assert.equal(toC(p1.regularAmt), 243492);
-  assert.equal(p2.label, 'Phase 2 \u2014 Insulation (200 sqft)');
-  assert.equal(toC(p2.regularAmt), 388295, 'the new price is the line amount');
-  assert.equal(toC(p2.amt), 388295);
+  assert.equal(p2.label, 'Phase 2 \u2014 Flooring');   // SP-67 auto layout, SP-69 build order: insulation first, flooring last
+  assert.equal(toC(p2.regularAmt), 243492);
+  assert.equal(p1.label, 'Phase 1 \u2014 Insulation (200 sqft)');
+  assert.equal(toC(p1.regularAmt), 388295, 'the new price is the line amount');
+  assert.equal(toC(p1.amt), 388295);
   assert.deepEqual(bd.discounts, []);
   assert.ok(!JSON.stringify(bd).includes('previous shed estimate'), 'the staff note is not shown');
   // unchanged money: 2,434.92 + 3,882.95 = 6,317.87 pre-tax
@@ -47,7 +47,7 @@ test('#119: Phase 2 reads at the new price ($3,882.95), no discount line, totals
   assert.equal(toC(bd.tax), toC(6317.87 * TAX_RATE));
   assert.equal(toC(bd.total), 677592);
   assert.equal(toC(bd.depositTotal), 338796, '50% deposits');
-  assert.equal(toC(p2.deposit), 208223);
+  assert.equal(toC(p1.deposit), 208223);
   assert.equal(toC(bd.savings), 0, 'no "You save" for a re-priced line');
   assert.equal(toC(bd.cashDiscount.cashTotal), 645645);
 });
@@ -58,14 +58,14 @@ test('#119: deposit and balance invoices and phase bills show the new price, no 
     const inv = buildInvoice(bd, kind, [], { adjustments: STEPH_ADJ });
     assert.equal(inv.lines.reduce((t, l) => t + l.amountCents, 0), inv.totalCents, kind + ' lines add up');
     assert.ok(!inv.lines.some((l) => l.discount), kind + ' has no discount line');
-    assert.ok(inv.lines.some((l) => l.label === 'Phase 2 \u2014 Insulation (200 sqft)' && l.amountCents === 388295));
+    assert.ok(inv.lines.some((l) => l.label === 'Phase 1 \u2014 Insulation (200 sqft)' && l.amountCents === 388295));
   }
   assert.equal(buildInvoice(bd, 'deposit', [], { adjustments: STEPH_ADJ }).totalCents, 338796);
   assert.equal(buildInvoice(bd, 'balance', [], { adjustments: STEPH_ADJ }).totalCents, 677592);
   assert.doesNotMatch(buildMemo(bd), /Discounts|previous shed estimate/);
-  assert.match(buildMemo(bd), /Phase 2 \u2014 Insulation \(200 sqft\) \u2014 \$3,882\.95/);
-  const p2 = phaseParts(bd).find((p) => p.phase === 2);
-  const pi = buildPhaseInvoice(bd, [], [{ phase: 2, part: 'deposit' }], {});
+  assert.match(buildMemo(bd), /Phase 1 \u2014 Insulation \(200 sqft\) \u2014 \$3,882\.95/);
+  const p2 = phaseParts(bd).find((p) => p.phase === 1);
+  const pi = buildPhaseInvoice(bd, [], [{ phase: 1, part: 'deposit' }], {});
   assert.equal(pi.totalCents, p2.depositCents);
   assert.equal(pi.totalCents, 208223);
   assert.ok(!pi.lines.some((l) => /Discount/.test(l.label)));
@@ -88,12 +88,12 @@ function loadQuotePage() {
   return ctx;
 }
 
-test('#119: the customer quote page / PDF shows Phase 2 at $3,883 and no Discounts section', () => {
+test('#119: the customer quote page / PDF shows the insulation phase (Phase 1) at $3,883 and no Discounts section', () => {
   const page = loadQuotePage();
   page.ADJUSTMENTS = STEPH_ADJ;
   const bd = page.taxBreakdown(STEPH_REDLINE);
   const t = (page.buildBreakdown(bd) + page.priceBox(bd, bd.total)).replace(/<[^>]+>/g, '\u00a6').replace(/&nbsp;/g, ' ');
-  assert.match(t, /Phase 2 \u2014 Insulation \(200 sqft\)\u00a6+\$3,883/);
+  assert.match(t, /Phase 1 \u2014 Insulation \(200 sqft\)\u00a6+\$3,883/);
   assert.doesNotMatch(t, /\$7,792|Discounts|previous shed estimate|Before discounts/);
 });
 

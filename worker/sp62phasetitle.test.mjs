@@ -57,9 +57,9 @@ function loadQuotePage() {
   return ctx;
 }
 
-test('#119 as first saved (no title set): SP-67 auto layout, one phase per item, flooring then insulation', () => {
+test('#119 as first saved (no title set): SP-67 auto layout, one phase per item, insulation then flooring (SP-69 build order)', () => {
   const bd = quoteLines(STEPH_REDLINE, STEPH_ADJ);
-  assert.deepEqual(bd.rows.map((r) => r.label), ['Phase 1 \u2014 Flooring', 'Phase 2 \u2014 Insulation (200 sqft)']);
+  assert.deepEqual(bd.rows.map((r) => r.label), ['Phase 1 \u2014 Insulation (200 sqft)', 'Phase 2 \u2014 Flooring']);
 });
 
 test('#119 planned: one phase "Phase 1 \u2014 Interior Finishing" with flooring + insulation, no discount, same totals', () => {
@@ -130,8 +130,9 @@ test('#119 two phases: "Phase 1 \u2014 Flooring" $2,435 and "Phase 2 \u2014 Insu
 
 test('without addonPhaseTitle (SP-67) the flooring phase is its own phase and its price shows once', () => {
   const bd = quoteLines(STEPH_REDLINE, STEPH_ADJ);
-  assert.equal(bd.rows[0].subLines, undefined);
-  assert.equal(toC(bd.rows[0].regularAmt != null ? bd.rows[0].regularAmt : bd.rows[0].amt), 243492);
+  const fl = bd.rows.find((r) => r.kind === 'addon_floor');
+  assert.equal(fl.subLines, undefined);
+  assert.equal(toC(fl.regularAmt != null ? fl.regularAmt : fl.amt), 243492);
 });
 
 test('customer quote page: #119 two phases, each price shown once', () => {
