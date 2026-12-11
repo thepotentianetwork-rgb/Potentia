@@ -316,8 +316,9 @@ function quoteLines(redline, adjustments, opts) {
    "All future quotes should look like that").
 
    An add-on quote with no hand-set redline.addonPhaseTitle / redline.phaseDetails
-   (those still win, untouched: #119) reads one phase per item: Flooring,
-   Electrical, Loft, Insulation, then interior finishing, each with a clear
+   (those still win, untouched) reads one phase per item in build order
+   (SP-69): Electrical, Loft, Insulation, interior finishing (drywall, mud &
+   paint), then Flooring last, each with a clear
    title, small unpriced bullets, and its price shown once.
 
    ADDON_COPY is the ONE place the bullet wording lives, and every line in it is
@@ -355,6 +356,11 @@ function addonAutoItems(redline) {
   if (num(redline.loftSell) > 0 && nm(redline.loftSellName)) {
     items.push({ key: 'loft', kind: 'addon_loft', name: redline.loftSellName, amt: num(redline.loftSell), fallback: redline.loftSellName, details: [] });
   }
+  (redline.addonLines || []).forEach(function (l) {
+    if (l && /^insulation$/i.test(nm(l.name)) && num(l.amt) > 0) {
+      items.push({ key: 'insulationLine', kind: 'addon_insulation', name: l.name, amt: num(l.amt), fallback: 'Insulation', details: ADDON_INSULATION.slice() });
+    }
+  });
   if (num(redline.floorSell) > 0 && nm(redline.floorSellName)) {
     const m = /^Flooring\s*\u2014\s*(.+?)\s*\(([\d,.]+)\s*sq ft\)\s*$/i.exec(redline.floorSellName);
     const details = [];
@@ -367,11 +373,6 @@ function addonAutoItems(redline) {
     }
     items.push({ key: 'floor', kind: 'addon_floor', name: redline.floorSellName, amt: num(redline.floorSell), fallback: 'Flooring', details: details });
   }
-  (redline.addonLines || []).forEach(function (l) {
-    if (l && /^insulation$/i.test(nm(l.name)) && num(l.amt) > 0) {
-      items.push({ key: 'insulationLine', kind: 'addon_insulation', name: l.name, amt: num(l.amt), fallback: 'Insulation', details: ADDON_INSULATION.slice() });
-    }
-  });
   return items;
 }
 /* Bullets for the interior-finishing phase. Insulation is confirmed (R-19 with
@@ -587,16 +588,21 @@ function quoteLinesCore(redline, adjustments, opts) {
   });
   const shedRow = add(redline.addonOf ? addonTitle : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal - autoNet + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
-  autoItems.forEach(function (it) {
+  function addAutoItem(it) {
     it.row = add(shownName(it.name, it.fallback), it.net);
     if (it.row) {
       it.row.kind = it.kind;
       if (it.details.length) it.row.details = it.details.slice();
     }
     discountsFor(it.row, [it.name], shownName(it.name, it.fallback), it.kind);
-  });
+  }
+  /* SP-69 (Nando, 11 Dec 2026: "insulation should come before drywall flooring
+     etc"): build sequence. Electrical, loft, insulation, then the interior
+     finishing row (drywall, mud & paint), then flooring last. */
+  autoItems.filter(function (it) { return it.kind !== 'addon_floor'; }).forEach(addAutoItem);
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
   if (intRow) intRow.kind = 'interior';
+  autoItems.filter(function (it) { return it.kind === 'addon_floor'; }).forEach(addAutoItem);
   if (intRow && autoOn) { const d = addonInteriorDetails(shownName(redline.intSellName, redline.intSellName)); if (d.length) intRow.details = d; }
   discountsFor(shedRow, nameList(redline, 'shed').filter(function (n) { return !autoNames[n]; }).concat(coatOnly ? nameList(redline, 'foundation') : []), 'Shed', 'shed');
   discountsFor(intRow, nameList(redline, 'interior'), shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), 'interior');
