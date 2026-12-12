@@ -52,6 +52,7 @@ import { runAutoDormant, ensureStatusChangedColumn } from "./dormant.js";
 import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
 import { listPartnerActivity } from "./partnercrm.js";
+import { TEXTING_MESSAGE_TYPES, TEXTING_STATUSES, TEXTING_SCHEMA_SQL, validateTextingSubmission, textingTokenShape, textingClean } from "./textingonboarding.js";
 import { addonConfigViolations, deltaRedline, upsellEligible, parseUpsellDetails, commissionFor, commissionView, UPSELL_COMMISSION_RATE } from "./upsell.js";
 import { closerSignatory, closerById, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
 import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS, sendMailerTest } from "./partnerbilling.js";
@@ -6723,6 +6724,113 @@ function intakeSummary(body, photoCount) {
   return bits.join(" \u2014 ").slice(0, 2000);
 }
 
+/* ---- Texting onboarding (Twilio sole-proprietor registration intake) ----
+   An owner opens a per-business link, fills in who they are, and Potentia
+   registers their business for texting on their behalf. The link's token is
+   random, stored in texting_links (CRM_DB) and is the only thing that selects
+   the business: the business name in a submission is ALWAYS the link's, never
+   the request body's.
+
+   Public:  GET /texting/link?b=TOKEN   POST /texting/submit
+   Staff:   GET /crm/texting            POST /crm/texting/status
+   Nothing here sends an email or a text. */
+const textingTablesReady = new WeakSet();
+async function ensureTextingTables(env) {
+  const db = env.CRM_DB;
+  if (!db || textingTablesReady.has(db)) return;
+  await db.batch([db.prepare(TEXTING_SCHEMA_SQL[0]), db.prepare(TEXTING_SCHEMA_SQL[1])]);
+  await db.prepare(TEXTING_SCHEMA_SQL[2]).run();
+  textingTablesReady.add(db);
+}
+
+async function textingLinkFor(env, token) {
+  if (!textingTokenShape(token)) return null;
+  return await env.CRM_DB.prepare(
+    "SELECT token, slug, business_name FROM texting_links WHERE token = ? AND revoked_at IS NULL"
+  ).bind(token).first();
+}
+
+async function handleTextingLink(request, env, origin) {
+  await ensureTextingTables(env);
+  const token = new URL(request.url).searchParams.get("b") || "";
+  const link = await textingLinkFor(env, token);
+  if (!link) return json({ error: "This link is not valid." }, 404, origin);
+  return json({ business_name: link.business_name, message_types: TEXTING_MESSAGE_TYPES }, 200, origin);
+}
+
+async function handleTextingSubmit(request, env, origin) {
+  await ensureTextingTables(env);
+  const raw = await request.text();
+  if (raw.length > 20000) return json({ error: "Submission too large." }, 413, origin);
+  let body = {};
+  try { body = JSON.parse(raw); } catch (e) { return json({ error: "Invalid request." }, 400, origin); }
+  /* Honeypot: a field no person sees. Answered like a success, written nowhere. */
+  if (body && typeof body.nickname === "string" && body.nickname.trim() !== "") {
+    return json({ ok: true }, 200, origin);
+  }
+  const link = await textingLinkFor(env, body && body.b);
+  if (!link) return json({ error: "This link is not valid.", errors: { _link: "This link is not valid." } }, 404, origin);
+
+  const checked = validateTextingSubmission(body, link);
+  if (!checked.ok) return json({ error: "Please fix the highlighted fields.", errors: checked.errors }, 400, origin);
+  const v = checked.value;
+
+  /* The same person tapping Send twice is one submission, not two. */
+  const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const dupe = await env.CRM_DB.prepare(
+    "SELECT id FROM texting_onboarding WHERE link_token = ? AND mobile_phone = ? AND created_at > ? LIMIT 1"
+  ).bind(link.token, v.mobile_phone, since).first();
+  if (dupe) return json({ ok: true }, 200, origin);
+
+  const now = new Date().toISOString();
+  await env.CRM_DB.prepare(
+    `INSERT INTO texting_onboarding (link_token, business_slug, business_name, owner_first, owner_last, entity_type,
+       legal_name, ein, address_street, address_city, address_state, address_zip, email, contact_phone, mobile_phone,
+       website, opt_in_note, message_types, message_types_other, billing_name, billing_email, authorized,
+       authorized_at, status, created_at, updated_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'new',?,?)`
+  ).bind(link.token, link.slug, v.business_name, v.owner_first, v.owner_last, v.entity_type,
+    v.legal_name || null, v.ein || null, v.address_street, v.address_city, v.address_state, v.address_zip,
+    v.email, v.contact_phone, v.mobile_phone, v.website, v.opt_in_note || null,
+    JSON.stringify(v.message_types), v.message_types_other || null, v.billing_name, v.billing_email,
+    v.authorized, now, now, now).run();
+  return json({ ok: true }, 200, origin);
+}
+
+/* Staff list: the links to send (with their tokens, which is why this is behind
+   the CRM login) and the latest submissions. Bounded read. */
+async function handleTextingList(env, origin) {
+  await ensureTextingTables(env);
+  const links = await env.CRM_DB.prepare(
+    `SELECT l.token, l.slug, l.business_name, l.created_at, l.revoked_at,
+            (SELECT COUNT(*) FROM texting_onboarding t WHERE t.link_token = l.token) AS submissions
+       FROM texting_links l ORDER BY l.created_at LIMIT 50`
+  ).all();
+  const subs = await env.CRM_DB.prepare(
+    "SELECT * FROM texting_onboarding ORDER BY id DESC LIMIT 200"
+  ).all();
+  return json({ links: links.results || [], submissions: subs.results || [], statuses: TEXTING_STATUSES }, 200, origin);
+}
+
+async function handleTextingStatus(request, env, origin) {
+  await ensureTextingTables(env);
+  const body = await request.json().catch(() => ({}));
+  const id = Number(body.id);
+  if (!id) return json({ error: "Invalid id" }, 400, origin);
+  const sets = []; const vals = [];
+  if (body.status !== undefined) {
+    if (TEXTING_STATUSES.indexOf(body.status) === -1) return json({ error: "Invalid status" }, 400, origin);
+    sets.push("status = ?"); vals.push(body.status);
+  }
+  if (body.staff_notes !== undefined) { sets.push("staff_notes = ?"); vals.push(textingClean(body.staff_notes, 2000) || null); }
+  if (!sets.length) return json({ error: "Nothing to update" }, 400, origin);
+  sets.push("updated_at = ?"); vals.push(new Date().toISOString());
+  const res = await env.CRM_DB.prepare("UPDATE texting_onboarding SET " + sets.join(", ") + " WHERE id = ?")
+    .bind(...vals, id).run();
+  if (!res.meta || !res.meta.changes) return json({ error: "Not found" }, 404, origin);
+  return json({ ok: true }, 200, origin);
+}
+
 /* ---- POST /crm/intake — public. The contractor intake sheet posts here
    alongside its Formspree submit, the same way the contact form does.
 
@@ -7611,6 +7719,29 @@ export default {
       if (path === "/crm/intake/deposit" && request.method === "POST") {
         if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleIntakeDeposit(request, env, origin);
+      }
+
+      /* Texting onboarding. The public pair is rate limited per IP; the staff pair
+         needs the CRM login like the rest of /crm/*. */
+      if (path === "/texting/link" && request.method === "GET") {
+        if (!env.CRM_DB) return json({ error: "Unavailable" }, 503, origin);
+        const rl = await rateLimit(request, env, "textinglink", 60, 3600);
+        if (!rl.ok) return tooMany(rl.retryAfter, origin);
+        return await handleTextingLink(request, env, origin);
+      }
+      if (path === "/texting/submit" && request.method === "POST") {
+        if (!env.CRM_DB) return json({ error: "Unavailable" }, 503, origin);
+        const rl = await rateLimit(request, env, "textingsubmit", 15, 3600);
+        if (!rl.ok) return tooMany(rl.retryAfter, origin);
+        return await handleTextingSubmit(request, env, origin);
+      }
+      if (path === "/crm/texting" && request.method === "GET") {
+        if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return await handleTextingList(env, origin);
+      }
+      if (path === "/crm/texting/status" && request.method === "POST") {
+        if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return await handleTextingStatus(request, env, origin);
       }
 
       if (path === "/crm/intake" && request.method === "POST") {
