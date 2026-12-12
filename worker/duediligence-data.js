@@ -2146,6 +2146,451 @@ const DD_PATCHES = [
     "src": "https://cachecounty.gov/building/building-inspections.html"
    }
   }
+ },
+ {
+  "key": "ut-cache-hyrum",
+  "city": "Hyrum",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "HYRUM"
+  ],
+  "dept": {
+   "name": "Hyrum City Building/Zoning + Cache County Building Division (permit)",
+   "phone": "Hyrum: unverified – confirm with the building dept; Cache County Building (435) 755-1650 press 1",
+   "email": "cachecountyplanreview@gmail.com",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.hyrumcity.gov/building/page/building-permits"
+  },
+  "permit": {
+   "text": "Hyrum 17.04.070 definition: building permits required as per State law and city zoning clearance required for accessory buildings (storage pods max 140 sq ft). Cache County: permit for sheds over 200 sq ft.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.utah.gov/pmn/files/473661.pdf"
+  },
+  "setbacks": {
+   "side_ft": 1,
+   "rear_ft": 1,
+   "house_ft": 10,
+   "neighbor_ft": null,
+   "text": "Hyrum zoning text in Ord. 19-04: sheds/barns and other accessory buildings (not garages) must be at least 10 ft to the rear of the main building with side and rear lot-line setbacks of 1 ft; detached garages elsewhere on the lot: 1 ft side/rear; deviation by Planning Commission review. Text read from the ordinance posted on the Utah Public Notice site - confirm it is still the current code. Distance from a neighbor's house: unverified – confirm with the building dept",
+   "src": "https://www.utah.gov/pmn/files/473661.pdf"
+  },
+  "height": {
+   "max_ft": 25,
+   "text": "17.04.070 definition: accessory buildings have a height limit of 25 ft.",
+   "src": "https://www.utah.gov/pmn/files/473661.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.utah.gov/pmn/files/473661.pdf"
+  },
+  "engineering": {
+   "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "climate": {
+   "snow": "roof snow load at least 35 psf in valley areas (100 psf canyons/mountains); check utahsnowload.usu.edu",
+   "wind": "90 mph (IRC) / 115 mph ultimate (IBC); seismic D",
+   "frost_in": 30,
+   "src": "https://www.cachecounty.gov/building/building-inspectors.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Two steps. (1) Zoning clearance from Hyrum City. (2) Building permit from Cache County Building Division: email one PDF packet to cachecountyplanreview@gmail.com (no paper or partial applications).",
+    "url": "https://cachecounty.gov/building/electronic-plan-submission.html",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "zoning_step": {
+    "text": "City zoning clearance required before the county permit (17.04.070 definition of accessory building).",
+    "src": "https://www.utah.gov/pmn/files/473661.pdf"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application (parcel number, contractor license numbers, signed)",
+     "Approved city zoning clearance and site plan",
+     "Building plans (floor plan with dimensions, elevations, electrical/plumbing/heating plans as applicable) with engineering calculations and an engineer's stamp (Electronic Plan Submission page)",
+     "Owner/Builder Certification if the owner does the work"
+    ],
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "fees": {
+    "text": "Permit cost depends on square footage and value, set after plan review; see the Building Fee Schedule adopted Nov 6, 2024 on the county FAQ page (amounts not read).",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/faq.html"
+   },
+   "review": {
+    "text": "Review time not stated on the pages read.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "inspections": {
+    "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM. Required inspection list for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
+ },
+ {
+  "key": "ut-cache-millville",
+  "city": "Millville",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "MILLVILLE"
+  ],
+  "dept": {
+   "name": "Millville City (zoning clearance) + Cache County Building Division (permit)",
+   "phone": "Millville: unverified – confirm with the building dept; Cache County Building (435) 755-1650 press 1",
+   "email": "cachecountyplanreview@gmail.com",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://millvilleut.gov/city-government/citycode/"
+  },
+  "permit": {
+   "text": "R-1 chapter 17.20A.050: no building permit required for an accessory structure up to and including 200 sq ft unless state law requires one. Over 200 sq ft: Cache County building permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://millvilleut.gov/wp-content/uploads/2023/05/Chapter-17.20A-Single-Family-and-Two-Family-Residential-R-1.pdf"
+  },
+  "setbacks": {
+   "side_ft": 0,
+   "rear_ft": 0,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "17.20A.040 (R-1): accessory buildings need no side or rear setback at an interior lot line, but the roof drip line must stay on the lot; street side of a corner lot 20 ft. NOTE: this is the 2023 chapter PDF; Ord. 2025-7 updated Title 17 residential zoning (setbacks), so confirm current text. Distance from the house/neighbor's house: unverified – confirm with the building dept",
+   "src": "https://millvilleut.gov/wp-content/uploads/2023/05/Chapter-17.20A-Single-Family-and-Two-Family-Residential-R-1.pdf"
+  },
+  "height": {
+   "max_ft": 35,
+   "text": "17.20A.040(F): max building height 35 ft (R-1), measured from the highest point of the roof to the main entrance threshold. Accessory-specific cap: unverified – confirm with the building dept",
+   "src": "https://millvilleut.gov/wp-content/uploads/2023/05/Chapter-17.20A-Single-Family-and-Two-Family-Residential-R-1.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://millvilleut.gov/city-government/citycode/"
+  },
+  "engineering": {
+   "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "climate": {
+   "snow": "roof snow load at least 35 psf in valley areas (100 psf canyons/mountains); check utahsnowload.usu.edu",
+   "wind": "90 mph (IRC) / 115 mph ultimate (IBC); seismic D",
+   "frost_in": 30,
+   "src": "https://www.cachecounty.gov/building/building-inspectors.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Two steps. (1) Zoning clearance from Millville City. (2) Building permit from Cache County Building Division: email one PDF packet to cachecountyplanreview@gmail.com (no paper or partial applications).",
+    "url": "https://cachecounty.gov/building/electronic-plan-submission.html",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "zoning_step": {
+    "text": "City zoning clearance before the county permit (exact city steps: unverified – confirm with the building dept).",
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application (parcel number, contractor license numbers, signed)",
+     "Approved city zoning clearance and site plan",
+     "Building plans (floor plan with dimensions, elevations, electrical/plumbing/heating plans as applicable) with engineering calculations and an engineer's stamp (Electronic Plan Submission page)",
+     "Owner/Builder Certification if the owner does the work"
+    ],
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "fees": {
+    "text": "Permit cost depends on square footage and value, set after plan review; see the Building Fee Schedule adopted Nov 6, 2024 on the county FAQ page (amounts not read).",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/faq.html"
+   },
+   "review": {
+    "text": "Review time not stated on the pages read.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "inspections": {
+    "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM. Required inspection list for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
+ },
+ {
+  "key": "ut-cache-richmond",
+  "city": "Richmond",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "RICHMOND"
+  ],
+  "dept": {
+   "name": "Richmond City (zoning clearance) + Cache County Building Division (permit)",
+   "phone": "Richmond (435) 258-2092; Cache County Building (435) 755-1650 press 1",
+   "email": "cachecountyplanreview@gmail.com",
+   "address": "90 South 100 West, Richmond, UT 84333",
+   "url": "https://richmond.municipalcodeonline.com/"
+  },
+  "permit": {
+   "text": "Cache County: building permit for sheds over 200 sq ft; Richmond city zoning clearance step: unverified – confirm with the building dept",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Richmond 12-805 location section not readable).",
+   "src": "https://richmond.municipalcodeonline.com/book/print?name=12-805-6_Area_Of_Accessory_Buildings&type=ordinances"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://richmond.municipalcodeonline.com/book/print?name=12-805-7_Height_Of_Accessory_Buildings&type=ordinances"
+  },
+  "size": {
+   "text": "12-805-6 (amended Ord. 2026-10, 8/19/2026): accessory buildings in a residential zone combined may not cover more than 25% of the rear yard (detached ADUs excluded).",
+   "src": "https://richmond.municipalcodeonline.com/book/print?name=12-805-6_Area_Of_Accessory_Buildings&type=ordinances"
+  },
+  "engineering": {
+   "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "climate": {
+   "snow": "roof snow load at least 35 psf in valley areas (100 psf canyons/mountains); check utahsnowload.usu.edu",
+   "wind": "90 mph (IRC) / 115 mph ultimate (IBC); seismic D",
+   "frost_in": 30,
+   "src": "https://www.cachecounty.gov/building/building-inspectors.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Two steps. (1) Zoning clearance from Richmond City. (2) Building permit from Cache County Building Division: email one PDF packet to cachecountyplanreview@gmail.com (no paper or partial applications).",
+    "url": "https://cachecounty.gov/building/electronic-plan-submission.html",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "zoning_step": {
+    "text": "Richmond city zoning clearance before the county permit (exact city steps: unverified – confirm with the building dept).",
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application (parcel number, contractor license numbers, signed)",
+     "Approved city zoning clearance and site plan",
+     "Building plans (floor plan with dimensions, elevations, electrical/plumbing/heating plans as applicable) with engineering calculations and an engineer's stamp (Electronic Plan Submission page)",
+     "Owner/Builder Certification if the owner does the work"
+    ],
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "fees": {
+    "text": "Permit cost depends on square footage and value, set after plan review; see the Building Fee Schedule adopted Nov 6, 2024 on the county FAQ page (amounts not read).",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/faq.html"
+   },
+   "review": {
+    "text": "Review time not stated on the pages read.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "inspections": {
+    "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM. Required inspection list for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
+ },
+ {
+  "key": "ut-cache-river-heights",
+  "city": "River Heights",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "RIVER HEIGHTS"
+  ],
+  "dept": {
+   "name": "River Heights City (zoning clearance permit) + Cache County Building Division (permit)",
+   "phone": "River Heights: unverified – confirm with the building dept; Cache County Building (435) 755-1650 press 1",
+   "email": "cachecountyplanreview@gmail.com",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://riverheights.gov/river-heights-city-code/"
+  },
+  "permit": {
+   "text": "Cache County: building permit for sheds over 200 sq ft. River Heights publishes a Zoning Clearance Permit form (riverheights.gov Zoning-Clearance-Permit.pdf, not read). City threshold: unverified – confirm with the building dept",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (River Heights code page not readable during research).",
+   "src": "https://riverheights.gov/river-heights-city-code/"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://riverheights.gov/river-heights-city-code/"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://riverheights.gov/river-heights-city-code/"
+  },
+  "engineering": {
+   "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "climate": {
+   "snow": "roof snow load at least 35 psf in valley areas (100 psf canyons/mountains); check utahsnowload.usu.edu",
+   "wind": "90 mph (IRC) / 115 mph ultimate (IBC); seismic D",
+   "frost_in": 30,
+   "src": "https://www.cachecounty.gov/building/building-inspectors.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Two steps. (1) Zoning clearance from River Heights City. (2) Building permit from Cache County Building Division: email one PDF packet to cachecountyplanreview@gmail.com (no paper or partial applications).",
+    "url": "https://cachecounty.gov/building/electronic-plan-submission.html",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "zoning_step": {
+    "text": "Zoning Clearance Permit from River Heights before the county permit (form: https://riverheights.gov/wp-content/uploads/2026/08/Zoning-Clearance-Permit.pdf, not read).",
+    "src": "https://riverheights.gov/wp-content/uploads/2026/08/Zoning-Clearance-Permit.pdf"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application (parcel number, contractor license numbers, signed)",
+     "Approved city zoning clearance and site plan",
+     "Building plans (floor plan with dimensions, elevations, electrical/plumbing/heating plans as applicable) with engineering calculations and an engineer's stamp (Electronic Plan Submission page)",
+     "Owner/Builder Certification if the owner does the work"
+    ],
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "fees": {
+    "text": "Permit cost depends on square footage and value, set after plan review; see the Building Fee Schedule adopted Nov 6, 2024 on the county FAQ page (amounts not read).",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/faq.html"
+   },
+   "review": {
+    "text": "Review time not stated on the pages read.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "inspections": {
+    "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM. Required inspection list for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
+ },
+ {
+  "key": "ut-cache-wellsville",
+  "city": "Wellsville",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "WELLSVILLE"
+  ],
+  "dept": {
+   "name": "Wellsville City (zoning clearance) + Cache County Building Division (permit)",
+   "phone": "Wellsville: unverified – confirm with the building dept; Cache County Building (435) 755-1650 press 1",
+   "email": "cachecountyplanreview@gmail.com",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.wellsvillecity.org/"
+  },
+  "permit": {
+   "text": "Cache County: building permit for sheds over 200 sq ft; Wellsville city zoning clearance first. City-specific permit exemption text: unverified – confirm with the building dept",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 10,
+   "house_ft": 6,
+   "neighbor_ft": null,
+   "text": "Wellsville Code Table 10-15-1 (accessory uses): front - 10 ft behind the deepest part of the front plane of the house; side yard 5 ft (RSF 12,000 sf zone: 2 ft) if building height is 12 ft or less; if taller than 12 ft side yard is one half of building height (height measured grade to roof midpoint); rear yard 10 ft; 6 ft between accessory and primary structure; corner lots: 20 ft from street side line. Distance from a neighbor's house: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/wellsvilleut/latest/wellsville_ut/0-0-0-8191"
+  },
+  "height": {
+   "max_ft": 25,
+   "text": "Table 10-15-1: accessory structures max 25 ft (RCA, ROS 1/2, RSF); 30 ft in RAC-5 and ROS 1.",
+   "src": "https://codelibrary.amlegal.com/codes/wellsvilleut/latest/wellsville_ut/0-0-0-8191"
+  },
+  "size": {
+   "text": "Table 10-15-1 lot coverage (all building footprints): 25% RCA/RAC-5/ROS 1; 35% ROS 1/2 and RSF. Accessory-specific size cap: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/wellsvilleut/latest/wellsville_ut/0-0-0-8191"
+  },
+  "engineering": {
+   "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "climate": {
+   "snow": "roof snow load at least 35 psf in valley areas (100 psf canyons/mountains); check utahsnowload.usu.edu",
+   "wind": "90 mph (IRC) / 115 mph ultimate (IBC); seismic D",
+   "frost_in": 30,
+   "src": "https://www.cachecounty.gov/building/building-inspectors.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Two steps. (1) Zoning clearance from Wellsville City. (2) Building permit from Cache County Building Division: email one PDF packet to cachecountyplanreview@gmail.com (no paper or partial applications).",
+    "url": "https://cachecounty.gov/building/electronic-plan-submission.html",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "zoning_step": {
+    "text": "Wellsville city zoning clearance before the county permit (exact city steps: unverified – confirm with the building dept).",
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application (parcel number, contractor license numbers, signed)",
+     "Approved city zoning clearance and site plan",
+     "Building plans (floor plan with dimensions, elevations, electrical/plumbing/heating plans as applicable) with engineering calculations and an engineer's stamp (Electronic Plan Submission page)",
+     "Owner/Builder Certification if the owner does the work"
+    ],
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "fees": {
+    "text": "Permit cost depends on square footage and value, set after plan review; see the Building Fee Schedule adopted Nov 6, 2024 on the county FAQ page (amounts not read).",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/faq.html"
+   },
+   "review": {
+    "text": "Review time not stated on the pages read.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "inspections": {
+    "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM. Required inspection list for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
