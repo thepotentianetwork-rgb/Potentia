@@ -1792,6 +1792,360 @@ const DD_PATCHES = [
     "src": "https://cachecounty.gov/building/building-inspections.html"
    }
   }
+ },
+ {
+  "key": "ut-cache-hyde-park",
+  "city": "Hyde Park",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "HYDE PARK"
+  ],
+  "dept": {
+   "name": "Hyde Park City (zoning clearance) + Cache County Building Division (permit)",
+   "phone": "Hyde Park: unverified – confirm with the building dept; Cache County Building (435) 755-1650 press 1",
+   "email": "cachecountyplanreview@gmail.com",
+   "address": "Hyde Park city office: unverified – confirm with the building dept",
+   "url": "https://hosting.civiclinq.com/hydeparkut/books/municipal-code/12.110.050"
+  },
+  "permit": {
+   "text": "Cache County: building permit for sheds over 200 sq ft. Hyde Park code classes accessory buildings: Standard under 200 sq ft; Class A 200 to under 450 sq ft; Class B 450 sq ft or more, or height 14 ft or more. City zoning clearance step: unverified – confirm with the building dept",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://hosting.civiclinq.com/hydeparkut/books/municipal-code/12.110.050"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 5,
+   "house_ft": null,
+   "neighbor_ft": 10,
+   "text": "Hyde Park 12.110.050 accessory setbacks (A, R-2, R-1 zones): side 5 ft (2 ft with a firewall); rear 5 ft (2 ft with firewall) if the building is 6 ft or more behind the main building, Class B (450 sq ft+ or 14 ft+ tall) rear 10 ft at height 14 ft or more; if less than 6 ft behind the main building, same as main building; all: not closer than 10 ft to any dwelling on an adjacent lot. Front 30 ft. Corner lots: street side 20 ft. Distance from own house: unverified – confirm with the building dept. NOTE: text read from the Zoneomics mirror of Hyde Park's code; confirm against the official civiclinq code.",
+   "src": "https://hosting.civiclinq.com/hydeparkut/books/municipal-code/12.110.050"
+  },
+  "height": {
+   "max_ft": 25,
+   "text": "12.110.050: accessory building max 25 ft (measured to average roof height, midpoint ridge to eave); Class B at 14 ft or more has bigger rear setback.",
+   "src": "https://hosting.civiclinq.com/hydeparkut/books/municipal-code/12.110.050"
+  },
+  "size": {
+   "text": "12.110.050: accessory buildings may cover at most 25% of the rear lot; lot coverage includes main and accessory buildings together. No other size cap read.",
+   "src": "https://hosting.civiclinq.com/hydeparkut/books/municipal-code/12.110.050"
+  },
+  "engineering": {
+   "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "climate": {
+   "snow": "roof snow load at least 35 psf in valley areas (100 psf canyons/mountains); check utahsnowload.usu.edu",
+   "wind": "90 mph (IRC) / 115 mph ultimate (IBC); seismic D",
+   "frost_in": 30,
+   "src": "https://www.cachecounty.gov/building/building-inspectors.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Two steps. (1) Zoning clearance from Hyde Park City. (2) Building permit from Cache County Building Division: email one PDF packet to cachecountyplanreview@gmail.com (no paper or partial applications).",
+    "url": "https://cachecounty.gov/building/electronic-plan-submission.html",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "zoning_step": {
+    "text": "Hyde Park city zoning clearance before the county permit (exact city steps: unverified – confirm with the building dept).",
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application (parcel number, contractor license numbers, signed)",
+     "Approved city zoning clearance and site plan",
+     "Building plans (floor plan with dimensions, elevations, electrical/plumbing/heating plans as applicable) with engineering calculations and an engineer's stamp (Electronic Plan Submission page)",
+     "Owner/Builder Certification if the owner does the work"
+    ],
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "fees": {
+    "text": "Permit cost depends on square footage and value, set after plan review; see the Building Fee Schedule adopted Nov 6, 2024 on the county FAQ page (amounts not read).",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/faq.html"
+   },
+   "review": {
+    "text": "Review time not stated on the pages read.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "inspections": {
+    "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM. Required inspection list for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
+ },
+ {
+  "key": "ut-cache-nibley",
+  "city": "Nibley",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "NIBLEY"
+  ],
+  "dept": {
+   "name": "Nibley City Planning (zoning clearance) + Cache County Building Division (permit)",
+   "phone": "Nibley (435) 752-0431; Cache County Building (435) 755-1650 press 1",
+   "email": "cachecountyplanreview@gmail.com",
+   "address": "455 W 3200 S, Nibley, UT 84321",
+   "url": "https://www.nibleycity.gov/planning-zoning"
+  },
+  "permit": {
+   "text": "NCC 19.24.060(B)(1): zoning clearance permit AND building permit required for accessory buildings over 200 sq ft in residential zones (over 120 sq ft in industrial/commercial/neighborhood commercial) and any accessory building over 15 ft tall. A permit may be required below those sizes if utilities are added.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://nibley.municipalcodeonline.com/book/print?name=19.24.060_Accessory_Buildings&type=ordinances"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": 1,
+   "text": "NCC 19.24.060 (as amended Ord. 26-04, 5/28/2026): buildings needing a permit must meet the zone setbacks in NCC 19.22.010 (not read; the May 2025 planning agenda chart lists accessory-use side 3 ft, rear 1 ft, front 20 ft, street side 20 ft, max height 15 ft) and never within 1 ft of an adjacent lot; must sit outside public utility and other restrictive easements; roof may not drain onto the neighbor. Buildings that do NOT need a permit have no side/rear setback but cannot be in the front yard setback and cannot drain onto the neighbor. Distance from the house: unverified – confirm with the building dept",
+   "src": "https://nibley.municipalcodeonline.com/book/print?name=19.24.060_Accessory_Buildings&type=ordinances"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "NCC 19.24.060(C): lots up to 0.49 ac: 20 ft; 0.5-0.74 ac: 20 ft; 0.75 ac and larger: 30 ft.",
+   "src": "https://nibley.municipalcodeonline.com/book/print?name=19.24.060_Accessory_Buildings&type=ordinances"
+  },
+  "size": {
+   "text": "NCC 19.24.060(C) max total accessory sq ft by lot size: 0-14,000 sq ft 1,000; 0.33-0.49 ac 1,200; 0.5-0.74 ac 1,500; 0.75-0.99 ac 3,000; 1.00-1.99 ac 5,000; 2+ ac no limit. All accessory buildings together max 25% of the rear yard. No living space in accessory buildings except permitted ADUs.",
+   "src": "https://nibley.municipalcodeonline.com/book/print?name=19.24.060_Accessory_Buildings&type=ordinances"
+  },
+  "engineering": {
+   "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "A permit may be required for accessory buildings under 200 sq ft if utilities are provided (NCC 19.24.060(B)(1)).",
+   "src": "https://nibley.municipalcodeonline.com/book/print?name=19.24.060_Accessory_Buildings&type=ordinances"
+  },
+  "climate": {
+   "snow": "roof snow load at least 35 psf in valley areas (100 psf canyons/mountains); check utahsnowload.usu.edu",
+   "wind": "90 mph (IRC) / 115 mph ultimate (IBC); seismic D",
+   "frost_in": 30,
+   "src": "https://www.cachecounty.gov/building/building-inspectors.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Two steps. (1) Zoning clearance from Nibley City. (2) Building permit from Cache County Building Division: email one PDF packet to cachecountyplanreview@gmail.com (no paper or partial applications).",
+    "url": "https://cachecounty.gov/building/electronic-plan-submission.html",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "zoning_step": {
+    "text": "Zoning clearance permit from Nibley City first (NCC 19.24.060(B)(1)); then the county building permit. Nibley does not charge impact fees on accessory buildings.",
+    "src": "https://nibley.municipalcodeonline.com/book/print?name=19.24.060_Accessory_Buildings&type=ordinances"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application (parcel number, contractor license numbers, signed)",
+     "Approved city zoning clearance and site plan",
+     "Building plans (floor plan with dimensions, elevations, electrical/plumbing/heating plans as applicable) with engineering calculations and an engineer's stamp (Electronic Plan Submission page)",
+     "Owner/Builder Certification if the owner does the work"
+    ],
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "fees": {
+    "text": "Permit cost depends on square footage and value, set after plan review; see the Building Fee Schedule adopted Nov 6, 2024 on the county FAQ page (amounts not read).",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/faq.html"
+   },
+   "review": {
+    "text": "Review time not stated on the pages read.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "inspections": {
+    "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM. Required inspection list for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
+ },
+ {
+  "key": "ut-cache-north-logan",
+  "city": "North Logan",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "NORTH LOGAN"
+  ],
+  "dept": {
+   "name": "North Logan City Building Department",
+   "phone": "City (435) 752-1310; CBO Darrin Hancey (435) 563-6507 ext 13; Inspections (435) 563-6507 ext 25",
+   "email": "darrin.h@hpcutah.gov",
+   "address": "North Logan City offices, 2525 North 600 East (per building page)",
+   "url": "https://www.northlogancity.gov/building"
+  },
+  "permit": {
+   "text": "Zoning Clearance first for ANY permanent structure including accessory structures. Any structure over 200 sq ft also requires a building permit after zoning approval.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.northlogancity.gov/building"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (North Logan zoning code 12C not readable online during research).",
+   "src": "https://northlogan.municipalcodeonline.com/"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://northlogan.municipalcodeonline.com/"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://northlogan.municipalcodeonline.com/"
+  },
+  "engineering": {
+   "text": "No local stamped-plan trigger found on the city page; no local amendments to the state codes. Plans go through the city building department (separate from Cache County). ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.northlogancity.gov/building"
+  },
+  "utilities": {
+   "text": "Electrical, GenerLink, Mechanical, Plumbing and Repair permits are exempt from Zoning Clearance (permits still required).",
+   "src": "https://www.northlogancity.gov/building"
+  },
+  "climate": {
+   "snow": "ground snow load 53 psf",
+   "wind": "115 mph ultimate (IBC), 90 mph (IRC), Exposure C assumed; seismic site class D",
+   "frost_in": null,
+   "src": "https://www.northlogancity.gov/building"
+  },
+  "process": {
+   "apply": {
+    "text": "Two-step online/city process: Zoning Clearance first, then upload the zoning clearance approval letter with building plans for the building permit. Submit via the city building page.",
+    "url": "https://www.northlogancity.gov/building",
+    "src": "https://www.northlogancity.gov/building"
+   },
+   "zoning_step": {
+    "text": "Zoning Clearance required for all permanent structures (primary, accessory, agricultural, signs, fences, pools, retaining walls over 3 ft); must be granted before a building permit can be requested.",
+    "src": "https://www.northlogancity.gov/building"
+   },
+   "docs": {
+    "list": [
+     "Zoning clearance approval letter",
+     "Applicable building plans",
+     "Owner/Builder Certification Form (if owner is own contractor)"
+    ],
+    "src": "https://www.northlogancity.gov/building"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.northlogancity.gov/building"
+   },
+   "review": {
+    "text": "Review time not stated. unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.northlogancity.gov/building"
+   },
+   "inspections": {
+    "text": "Building inspections (435) 563-6507 ext 25. Concrete inspection required on curb, gutter and sidewalk for all permits: call Ryan Vanweerd (435) 752-1310 with at least 24 hours' notice before pouring. Other required inspections: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.northlogancity.gov/building"
+   }
+  }
+ },
+ {
+  "key": "ut-cache-providence",
+  "city": "Providence",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "PROVIDENCE"
+  ],
+  "dept": {
+   "name": "Providence City (zoning clearance) + Cache County Building Division (permit)",
+   "phone": "Providence (435) 752-9441; Cache County Building (435) 755-1650 press 1",
+   "email": "cachecountyplanreview@gmail.com",
+   "address": "164 N Gateway Dr, Providence, UT 84332",
+   "url": "https://providence.municipalcodeonline.com/"
+  },
+  "permit": {
+   "text": "Zoning clearance and building permit required for accessory buildings that need a permit; permit threshold per Cache County is over 200 sq ft. City code 10-12-2 also treats small accessory buildings separately (definition not read).",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://providence.municipalcodeonline.com/book/print?name=10-12-2_Accessory_Buildings_And_Structures&type=ordinances"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 5,
+   "house_ft": 5,
+   "neighbor_ft": null,
+   "text": "PCC 10-8-1 space chart (R-1-xx zones): detached accessory building side yard 5 ft, rear yard 5 ft, front 30 ft (R-1-8/R-1-6: 25 ft), street side 20 ft; AGR zone: side 10, rear 10, front 25. PCC 10-12-2: an accessory building that needs a building permit must be at least 5 ft from the principal structure. 'Small' accessory buildings: roof runoff must not spill onto the neighbor and no fixed side/rear distance (footnote refs to 10-8-3 not read). Distance from a neighbor's house: unverified – confirm with the building dept.",
+   "src": "https://providence.municipalcodeonline.com/book/print?name=10-8-1_Area_Regulations&type=ordinances"
+  },
+  "height": {
+   "max_ft": 35,
+   "text": "PCC 10-8-1 chart: accessory use max height 35 ft; 'Accessory Building (Small)' max 15 ft.",
+   "src": "https://providence.municipalcodeonline.com/book/print?name=10-8-1_Area_Regulations&type=ordinances"
+  },
+  "size": {
+   "text": "PCC 10-12-2: all accessory buildings combined may not occupy more than 25% of the lot area not covered by the primary dwelling. No other size cap read.",
+   "src": "https://providence.municipalcodeonline.com/book/print?name=10-12-2_Accessory_Buildings_And_Structures&type=ordinances"
+  },
+  "engineering": {
+   "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://cachecounty.gov/building/building-permit-applications.html"
+  },
+  "climate": {
+   "snow": "roof snow load at least 35 psf in valley areas (100 psf canyons/mountains); check utahsnowload.usu.edu",
+   "wind": "90 mph (IRC) / 115 mph ultimate (IBC); seismic D",
+   "frost_in": 30,
+   "src": "https://www.cachecounty.gov/building/building-inspectors.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Two steps. (1) Zoning clearance from Providence City. (2) Building permit from Cache County Building Division: email one PDF packet to cachecountyplanreview@gmail.com (no paper or partial applications).",
+    "url": "https://cachecounty.gov/building/electronic-plan-submission.html",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "zoning_step": {
+    "text": "Zoning clearance from Providence City first (PCC 10-12-2 requires a zoning clearance and building permit for permitted accessory structures); approval letter goes with the county application.",
+    "src": "https://providence.municipalcodeonline.com/book/print?name=10-12-2_Accessory_Buildings_And_Structures&type=ordinances"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application (parcel number, contractor license numbers, signed)",
+     "Approved city zoning clearance and site plan",
+     "Building plans (floor plan with dimensions, elevations, electrical/plumbing/heating plans as applicable) with engineering calculations and an engineer's stamp (Electronic Plan Submission page)",
+     "Owner/Builder Certification if the owner does the work"
+    ],
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "fees": {
+    "text": "Permit cost depends on square footage and value, set after plan review; see the Building Fee Schedule adopted Nov 6, 2024 on the county FAQ page (amounts not read).",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/faq.html"
+   },
+   "review": {
+    "text": "Review time not stated on the pages read.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "inspections": {
+    "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM. Required inspection list for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
