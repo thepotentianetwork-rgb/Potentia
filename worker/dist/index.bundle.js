@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "17e8e6c";
-const WORKER_BUILT_AT = "2026-12-05T21:11:11.647Z";
+const WORKER_BUILD = "a859a6b-dirty";
+const WORKER_BUILT_AT = "2026-12-12T21:09:33.629Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -337,12 +337,14 @@ function insulationSell(W, D, wallHft){
    optionPrices.flooring and nothing else, the same treatment SELL.siding and
    SELL.wallHeight get.
 
-   Rates are from the supplier price sheet of 5 Dec 2026 ("LVP Flooring —
-   Pricing & Colors"), which are ALREADY the customer price: material plus
-   install labour, then the agreed markup. So there is no margin, uplift or
-   job minimum applied on top here — adding one would double-charge. Better is
-   the sheet's Level 1 line ($7.96) and Best is the Noir line ($9.09).
-   Integer cents, so a float cent can't land a hair under a whole dollar.
+   Rates start from the supplier price sheet of 5 Dec 2026 ("LVP Flooring —
+   Pricing & Colors"): Better was the Level 1 line ($7.96) and Best the Noir
+   line ($9.09). Those figures were already the customer price (material plus
+   install labour, then the agreed markup). On 6 Dec 2026 Nando asked for a
+   further 30% on those customer rates. Stored in whole cents, rounded the
+   same way flooringPrice rounds a job to the dollar: Math.round(sheetCents
+   * 1.30), so Better is 1035 ($10.35) and Best is 1182 ($11.82). There is
+   still no job minimum and no extra SELL.upliftPct.flooring on top.
 
    Baseboard, trim and door transitions are NOT on the sheet ("quoted
    separately"). The tier copy in the designer still calls them included; this
@@ -356,8 +358,8 @@ let FLOORING = {
        nothing stopping a customer buying both and being billed $590 to seal
        one slab. Flooring is the thing the Foundation step does NOT cover:
        plank over whatever the shed stands on. */
-    better: { sellSqftCents: 796 },
-    best:   { sellSqftCents: 909 }
+    better: { sellSqftCents: 1035 },
+    best:   { sellSqftCents: 1182 }
   }
 };
 /* What the customer reads. The install spec (coats, plank thickness, wear
@@ -374,7 +376,7 @@ function upliftPct(k){
   var u = SELL && SELL.upliftPct, v = u ? Number(u[k]) : 0;
   return (isFinite(v) && v > 0) ? Math.min(100, v) : 0;
 }
-/* Sell rate per square foot, in whole cents. Better 796, Best 909. A tier we
+/* Sell rate per square foot, in whole cents. Better 1035, Best 1182. A tier we
    don't sell (including the old "good") is 0. SELL.upliftPct.flooring is no
    longer read: the rate is already the final customer price. */
 function flooringSellRateCents(tier){
@@ -384,7 +386,7 @@ function flooringSellRateCents(tier){
 /* Whole dollars for THIS shed. Area is the ENCLOSED floor — a porch deck is
    not floored and a loft is not a second floor to price, so neither counts.
    The same price on plywood and on concrete. No job minimum: it is area x
-   rate, rounded to the dollar (120 sq ft Best = $1,090.80 -> $1,091). */
+   rate, rounded to the dollar (120 sq ft Best = $1,418.40 -> $1,418). */
 function flooringPrice(tier, areaSqft){
   var rate = flooringSellRateCents(tier); if(!rate) return 0;
   return Math.round((areaSqft||0) * rate / 100);
@@ -4876,7 +4878,13 @@ function nameList(redline, which) {
    on conditions of the site"), or any other line on the quote. Returns
    name -> {was, amt, delta, note}; delta (was - amt) comes off the phase the
    line belongs to, exactly where a comp would. A line that is comped is free,
-   and a comp wins over an override. */
+   and a comp wins over an override.
+   A re-priced line just reads at its new price, UP OR DOWN (Nando, 7 Dec
+   2026: "Change line item price should change it without it being a
+   discount"). No "was" price and no discount line for it; discounts appear
+   only when one is added explicitly (a comp, a staff discount, the pad
+   promo). This replaces the 9 Oct 2026 rule that showed a lowered price as
+   the old price plus a discount line with the staff's note. */
 /* THE CONCRETE PROMO SURVIVES A RE-PRICED PAD (Nando, 9 Oct 2026: "Make the
    promo come off whatever pad price I type"). When the quote carries the pad
    promo (redline.foundPromo — quotes priced before the promo have none), the
@@ -4900,14 +4908,10 @@ function overrideMap(redline, adjustments) {
     if (!a || a.kind !== 'override' || prices[a.item] == null || comped[a.item] != null) return;
     const amt = Math.max(0, Math.round(Number(a.amount) * 100) / 100);
     if (!isFinite(amt)) return;
-    /* up: the price was RAISED. Nando, 9 Oct 2026: "If I edit line pricing
-       and up the price, don't show the original price just change it. Only
-       when I lower it should it explain why." A raise is just the line's
-       price; a cut is a discount line with the staff's note as its reason. */
     /* typed: what staff entered; regular: the line's regular price (the pad
        before its promo); amt: what the customer pays for it; promo: what the
        pad promo takes off the typed price; cut: how far staff LOWERED it
-       below regular (a discount line with their reason), 0 when raised. */
+       below regular (kept for callers; no longer shown as a discount). */
     const promo = Math.min(padPromoOf(redline, a.item), amt);
     const regular = prices[a.item] + padPromoOf(redline, a.item);
     const pays = overridePays(amt, promo);
@@ -5013,6 +5017,79 @@ function quoteLines(redline, adjustments, opts) {
   if (rl.discountsAtSheet && cardUpliftOf(rl)) return sheetDiscountLines(rl, adjustments, opts);
   return withCardPrice(rl, quoteLinesCore(rl, adjustments, opts));
 }
+/* SP-67 AUTO PHASE LAYOUT FOR ADD-ON QUOTES (Nando, 11 Dec 2026, about #119:
+   "All future quotes should look like that").
+
+   An add-on quote with no hand-set redline.addonPhaseTitle / redline.phaseDetails
+   (those still win, untouched) reads one phase per item in build order
+   (SP-69): Electrical, Loft, Insulation, interior finishing (drywall, mud &
+   paint), then Flooring last, each with a clear
+   title, small unpriced bullets, and its price shown once.
+
+   ADDON_COPY is the ONE place the bullet wording lives, and every line in it is
+   confirmed copy, never invented:
+     - flooring tiers: the designer's own customer-facing option text
+       (Shed-Pro-Website designer.html FLOOR_TIERS: "Includes baseboard and door
+       transition" etc.), plus the label's own spec (tier name, sq ft) and the
+       colour name from the build spec (worker/buildspec.js SPEC_FLOOR_COLOR);
+     - "Installation labor included" for flooring and for insulation: Nando,
+       10 Dec 2026 ("yes both prices include labor already");
+     - insulation is "R-19 insulation with vapor barrier": Nando, 10 Dec 2026
+       ("r19 insulation");
+     - electrical: the package's own includes list already on the quote.
+   An item with no confirmed copy (loft, drywall & paint, spray foam, ...) gets
+   its title and no bullets. */
+const ADDON_FLOOR_TIERS = {
+  'premium luxury vinyl plank': ['Thicker planks with a heavy-duty wear layer and a quieter, more solid feel underfoot', 'Includes baseboard and door transition'],
+  'luxury vinyl plank': ['Waterproof rigid-core planks with a real wood look, built for hot summers and freezing winters', 'Includes baseboard and door transition']
+};
+/* Same names the designer's picker shows (worker/buildspec.js SPEC_FLOOR_COLOR);
+   a test keeps the two in step. */
+const ADDON_FLOOR_COLORS = { natural: 'Natural Oak', blonde: 'Light Oak', greige: 'Warm Greige', brown: 'Deep Brown' };
+const ADDON_LABOR = 'Installation labor included';
+const ADDON_INSULATION = ['R-19 insulation with vapor barrier', ADDON_LABOR];
+
+/* The items an add-on quote splits out into their own phases, in the order
+   they read. Pure: names and amounts straight off the redline. */
+function addonAutoItems(redline) {
+  const items = [];
+  const nm = function (v) { return typeof v === 'string' ? v.trim() : ''; };
+  if (num(redline.elecSell) > 0 && nm(redline.elecSellName)) {
+    items.push({ key: 'elec', kind: 'addon_elec', name: redline.elecSellName, amt: num(redline.elecSell), fallback: redline.elecSellName,
+      details: Array.isArray(redline.elecIncludes) ? redline.elecIncludes.filter(function (t) { return typeof t === 'string' && t.trim(); }) : [] });
+  }
+  if (num(redline.loftSell) > 0 && nm(redline.loftSellName)) {
+    items.push({ key: 'loft', kind: 'addon_loft', name: redline.loftSellName, amt: num(redline.loftSell), fallback: redline.loftSellName, details: [] });
+  }
+  (redline.addonLines || []).forEach(function (l) {
+    if (l && /^insulation$/i.test(nm(l.name)) && num(l.amt) > 0) {
+      items.push({ key: 'insulationLine', kind: 'addon_insulation', name: l.name, amt: num(l.amt), fallback: 'Insulation', details: ADDON_INSULATION.slice() });
+    }
+  });
+  if (num(redline.floorSell) > 0 && nm(redline.floorSellName)) {
+    const m = /^Flooring\s*\u2014\s*(.+?)\s*\(([\d,.]+)\s*sq ft\)\s*$/i.exec(redline.floorSellName);
+    const details = [];
+    if (m) {
+      details.push(m[1] + ', ' + m[2] + ' sq ft');
+      const col = redline.addonSpec && ADDON_FLOOR_COLORS[redline.addonSpec.floorColor];
+      if (col) details.push('Color: ' + col);
+      (ADDON_FLOOR_TIERS[m[1].toLowerCase()] || []).forEach(function (t) { details.push(t); });
+      details.push(ADDON_LABOR);
+    }
+    items.push({ key: 'floor', kind: 'addon_floor', name: redline.floorSellName, amt: num(redline.floorSell), fallback: 'Flooring', details: details });
+  }
+  return items;
+}
+/* Bullets for the interior-finishing phase. Insulation is confirmed (R-19 with
+   vapor barrier); "installation labor included" is confirmed for insulation
+   only, so a phase that also carries drywall, mud or paint says R-19 and
+   nothing about labor. Spray foam and drywall/paint wording are gaps. */
+function addonInteriorDetails(name) {
+  const n = String(name || '');
+  if (!/insulation/i.test(n) || /spray\s*foam/i.test(n)) return [];
+  return /drywall|mud|paint/i.test(n) ? [ADDON_INSULATION[0]] : ADDON_INSULATION.slice();
+}
+
 function quoteLinesCore(redline, adjustments, opts) {
   const COMPED = compedMap(redline, adjustments);
   const OVR = overrideMap(redline, adjustments);
@@ -5038,24 +5115,21 @@ function quoteLinesCore(redline, adjustments, opts) {
     });
     return t;
   }
-  /* The comps, and any line price staff LOWERED, named, for the Discounts
-     section. A lowered price is a discount that says why (the staff note); a
-     RAISED price is not here at all: it is simply the line's price, with no
-     trace of what it was (Nando, 9 Oct 2026). */
+  /* The comps, named, for the Discounts section. A line price staff changed
+     (up or down) is not a discount: it is simply the line's price, with no
+     trace of what it was (Nando, 7 Dec 2026). */
   function compsIn(names) {
     const out = [];
     names.forEach(function (n) {
       if (n && COMPED[n] != null && COMPED[n] > 0) out.push({ label: shownName(n, n) + ' \u2014 included free', amt: COMPED[n], kind: 'comp', item: n });
-      else if (n && OVR[n] && OVR[n].cut > 0) out.push({ label: shownName(n, n) + ' \u2014 ' + (OVR[n].note ? String(OVR[n].note).trim() : 'price adjusted'), amt: OVR[n].cut, kind: 'override', item: n });
     });
     return out;
   }
-  /* What a line shows at its "regular" price: its own price, or the raised
-     price when staff raised it (never the old one), or the old price when
-     staff lowered it (the cut is then its own discount line). */
+  /* What a line shows at its "regular" price: its own price, or the price
+     staff set for it, up or down (never the old one). */
   function regularOf(name, amt) {
     const o = name && OVR[name];
-    return o && o.up ? o.typed : num(amt);
+    return o ? o.typed : num(amt);
   }
   /* Rows a comp wiped out entirely (a free concrete pad): no phase, no
      money, but the item is still shown at its regular price with the comp
@@ -5165,7 +5239,7 @@ function quoteLinesCore(redline, adjustments, opts) {
     const finNet = hasFinish ? num(redline.finishSell) - (COMPED[redline.finishSellName] || 0) - (OVR[redline.finishSellName] ? OVR[redline.finishSellName].delta : 0) : 0;
     const upLine = hasUp ? [{ label: PADUP.label, amt: PADUP.amt, includes: null }] : [];
     /* Regular: the pad before its promo (the promo is a discount line). */
-    const padReg = padOvr ? (padOvr.up ? padOvr.typed : padOvr.regular) : num(redline.foundSell) + num(redline.foundPromo);
+    const padReg = padOvr ? padOvr.typed : num(redline.foundSell) + num(redline.foundPromo);
     /* Stripe's memo is 500 characters; this row reads as one line there. */
     foundRow.memoCompact = true;
     const stainNet = hasFinish ? [{ label: shownName(redline.finishSellName, redline.finishSellName), amt: finNet, includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }] : [];
@@ -5179,9 +5253,8 @@ function quoteLinesCore(redline, adjustments, opts) {
   /* Concrete is an estimate (site conditions); the quote says so beside it. */
   const foundOvr = OVR[redline.foundName];
   if (foundRow && /^Concrete/i.test(foundLabel) && !foundOvr && !coatOnly) foundRow.estimate = true;
-  /* Overridden: the staff figure is the price, so the promo arithmetic no
-     longer describes it. Raised: the row is just its new price. Lowered: the
-     cut is a discount line (compsIn) with the staff's reason. */
+  /* Overridden: the staff figure is the price, up or down, so the row is
+     just its new price (Nando, 7 Dec 2026). */
   /* Re-priced, the promo still comes off the typed price (padPromoOf). */
   const padPromo = foundOvr ? foundOvr.promo : num(redline.foundPromo);
   const promoDisc = (COMPED[redline.foundName] == null && padPromo > 0)
@@ -5199,11 +5272,44 @@ function quoteLinesCore(redline, adjustments, opts) {
   });
   /* SP-44: an upsell add-on's redline holds only the added items, so its
      shed row is the add-ons, not the shed. */
-  const shedRow = add(redline.addonOf ? 'Add-ons to your shed' : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
+  /* SP-62: a per-quote title for the add-on's shed phase
+     (redline.addonPhaseTitle, e.g. "Interior Finishing"), so one add-on quote
+     can name what it charges for without renaming every add-on quote. Blank
+     or absent: "Add-ons to your shed", exactly as before. */
+  const addonTitleSet = !!(redline.addonOf && typeof redline.addonPhaseTitle === 'string' && redline.addonPhaseTitle.trim());
+  const addonTitle = addonTitleSet ? redline.addonPhaseTitle.trim() : 'Add-ons to your shed';
+  /* SP-67: no hand-set title or bullets on an add-on quote: one phase per
+     item (see ADDON_COPY above). Anything hand-set, any non-add-on quote, and
+     any quote with travel or a coat-only slab keeps the layout it always had. */
+  const hasPhaseDetails = !!(redline.phaseDetails && typeof redline.phaseDetails === 'object' && !Array.isArray(redline.phaseDetails) && Object.keys(redline.phaseDetails).length);
+  const autoOn = !!(redline.addonOf && !addonTitleSet && !hasPhaseDetails && travelTotal === 0 && !coatOnly);
+  const autoItems = autoOn ? addonAutoItems(redline) : [];
+  const autoNames = {};
+  let autoNet = 0;
+  autoItems.forEach(function (it) {
+    it.net = it.amt - compedIn([it.name]);
+    autoNames[it.name] = true;
+    autoNet += it.net;
+  });
+  const shedRow = add(redline.addonOf ? addonTitle : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal - autoNet + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
+  function addAutoItem(it) {
+    it.row = add(shownName(it.name, it.fallback), it.net);
+    if (it.row) {
+      it.row.kind = it.kind;
+      if (it.details.length) it.row.details = it.details.slice();
+    }
+    discountsFor(it.row, [it.name], shownName(it.name, it.fallback), it.kind);
+  }
+  /* SP-69 (Nando, 11 Dec 2026: "insulation should come before drywall flooring
+     etc"): build sequence. Electrical, loft, insulation, then the interior
+     finishing row (drywall, mud & paint), then flooring last. */
+  autoItems.filter(function (it) { return it.kind !== 'addon_floor'; }).forEach(addAutoItem);
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
   if (intRow) intRow.kind = 'interior';
-  discountsFor(shedRow, nameList(redline, 'shed').concat(coatOnly ? nameList(redline, 'foundation') : []), 'Shed', 'shed');
+  autoItems.filter(function (it) { return it.kind === 'addon_floor'; }).forEach(addAutoItem);
+  if (intRow && autoOn) { const d = addonInteriorDetails(shownName(redline.intSellName, redline.intSellName)); if (d.length) intRow.details = d; }
+  discountsFor(shedRow, nameList(redline, 'shed').filter(function (n) { return !autoNames[n]; }).concat(coatOnly ? nameList(redline, 'foundation') : []), 'Shed', 'shed');
   discountsFor(intRow, nameList(redline, 'interior'), shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), 'interior');
 
   /* Electrical and flooring are still billed and deposited as part of the Shed
@@ -5242,6 +5348,7 @@ function quoteLinesCore(redline, adjustments, opts) {
   function shedItemsFrom(lines, nameKey, amtKey) {
     (lines || []).forEach(function (l) {
       if (!l || isSitePrep(l[nameKey])) return;   // its own phase
+      if (autoNames[l[nameKey]]) return;          // SP-67: split into its own phase
       shedItem(l[nameKey], l[amtKey], leadTimeIncludes(l));
     });
   }
@@ -5260,14 +5367,46 @@ function quoteLinesCore(redline, adjustments, opts) {
   shedItemsFrom(redline.doorUpLines, 'label', 'up');
   shedItemsFrom(redline.windowSellLines, 'label', 'price');
   shedItemsFrom(redline.dormerSellLines, 'label', 'price');
-  shedItem(redline.loftSellName, redline.loftSell);
+  if (!autoNames[redline.loftSellName]) shedItem(redline.loftSellName, redline.loftSell);
   shedItemsFrom(redline.shelfSellLines, 'label', 'price');
   shedItemsFrom(redline.addonLines, 'name', 'amt');
 
   if (coatOnly) shedItem(redline.finishSellName, redline.finishSell);
-  shedSubLine(redline.elecSell, shownName(redline.elecSellName, redline.elecSellName || 'Electrical'), redline.elecIncludes);
-  shedSubLine(redline.floorSell, shownName(redline.floorSellName, redline.floorSellName || 'Flooring'));
+  if (!autoNames[redline.elecSellName]) shedSubLine(redline.elecSell, shownName(redline.elecSellName, redline.elecSellName || 'Electrical'), redline.elecIncludes);
+  if (!autoNames[redline.floorSellName]) shedSubLine(redline.floorSell, shownName(redline.floorSellName, redline.floorSellName || 'Flooring'));
   travelLines.forEach(function (t) { shedSubLine(t.amt, t.label); });
+
+  /* SP-62: an add-on quote that names its phase (redline.addonPhaseTitle) and
+     has exactly one line in it would print the same price twice, once on the
+     phase and again on the indented line under it. The phase title already
+     says what it is, so that lone line is dropped; the phase keeps its price,
+     deposit and invoice line. Only quotes that set addonPhaseTitle, and only
+     when the line IS the whole phase, so no other quote changes. */
+  if (shedRow && (addonTitleSet || autoOn) && shedRow.subLines && shedRow.subLines.length === 1) {
+    const only = (shedRow.regularSubLines && shedRow.regularSubLines[0]) || shedRow.subLines[0];
+    if (!(only.includes && only.includes.length) && Math.abs(num(only.amt) - shedRow.amt) < 0.005) {
+      /* SP-67: with no hand-set title the phase is named after its one item. */
+      if (autoOn && only.label) shedRow.label = only.label;
+      delete shedRow.subLines;
+      delete shedRow.regularSubLines;
+    }
+  }
+
+  /* SP-62: optional per-phase description bullets (Nando, 10 Dec 2026: "Include
+     more details though about what they're getting"). redline.phaseDetails is
+     { shed: [...], interior: [...], foundation: [...], clearance: [...] }; each
+     list is shown as small unpriced text under that phase on the quote, the
+     PDF and the invoice memo. Display only: no amount changes. Absent: nothing
+     is added, so every other quote renders exactly as before. */
+  const PD = redline.phaseDetails;
+  if (PD && typeof PD === 'object' && !Array.isArray(PD)) {
+    rows.forEach(function (r) {
+      const list = PD[r.kind];
+      if (!Array.isArray(list)) return;
+      const clean = list.filter(function (t) { return typeof t === 'string' && t.trim(); }).map(function (t) { return t.trim(); });
+      if (clean.length) r.details = clean;
+    });
+  }
 
   if (!rows.length) return null;
   rows.forEach(function (r, i) {
@@ -5316,6 +5455,39 @@ function quoteLinesCore(redline, adjustments, opts) {
     });
   }
 
+  /* SP-68D: A CHARGE PINNED TO ONE PHASE (Nando, 11 Dec 2026: "The 4000 needs
+     to be under phase 1 since it's part of the concrete work"). A taxable
+     amount charge carrying `phase: N` is taken back out of the spread above
+     and added, with its tax, to phase N only, so that phase's total and
+     deposit carry all of it and the other phases are what they would be
+     without it. The job total, tax and deposit total do not change. A charge
+     naming a phase this quote does not have stays spread, as before. Only
+     quotes with such a charge are affected. */
+  const pinnedCharges = [];
+  ADJUSTMENTS.forEach(function (a) {
+    if (!a || a.kind !== 'amount' || a.phase == null || a.taxable === false) return;
+    const v = Number(a.value), ph = Number(a.phase);
+    if (!(v > 0) || !isFinite(ph)) return;
+    const row = rows.find(function (r) { return Number(r.phase) === ph; });
+    if (!row) return;
+    pinnedCharges.push({ row: row, amt: v, label: a.note || 'Adjustment' });
+  });
+  if (pinnedCharges.length) {
+    const pinnedTotal = pinnedCharges.reduce(function (t, p) { return t + p.amt; }, 0);
+    const spreadSubtotal = adjustedSubtotal - pinnedTotal;
+    const spreadRatio = subtotal > 0 ? (spreadSubtotal / subtotal) : 1;
+    rows.forEach(function (r) {
+      const extra = pinnedCharges.filter(function (p) { return p.row === r; }).reduce(function (t, p) { return t + p.amt; }, 0);
+      const base = r.amt * spreadRatio + extra;
+      r.tax = base * TAX_RATE;
+      r.total = base + r.tax;
+      r.depositRate = depositRateForPhase(r.phase, opts);
+      r.deposit = r.total * r.depositRate;
+      if (extra) r.phaseCharges = pinnedCharges.filter(function (p) { return p.row === r; })
+        .map(function (p) { return { label: p.label, amt: p.amt }; });
+    });
+  }
+
   const tax = adjustedSubtotal * TAX_RATE;
   /* Untaxed additions are not a phase, but they still follow the job's
      deposit rate so remaining-balance maths stay honest. Absent on every
@@ -5359,7 +5531,14 @@ function quoteLinesCore(redline, adjustments, opts) {
     } else return;
     if (amt < 0) adjDiscounts.push({ label: label, amt: -amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
     else if (amt > 0 && !String(a.note || '').trim() && a.taxable !== false) foldTotal += amt;
-    else if (amt > 0) charges.push({ label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
+    else if (amt > 0) {
+      const c = { label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true };
+      /* SP-68D: a charge pinned to a phase is listed under that phase. */
+      if (a.kind === 'amount' && pinnedCharges.some(function (p) { return p.label === c.label && Math.abs(p.amt - amt) < 1e-9; })) {
+        c.phase = pinnedCharges.find(function (p) { return p.label === c.label && Math.abs(p.amt - amt) < 1e-9; }).row.phase;
+      }
+      charges.push(c);
+    }
   });
   /* The folded rise spread over the phases in cents, by the share of
      each phase in what a percentage is worked out on (travel excluded), so
@@ -5572,8 +5751,11 @@ function markUpAdjustments(redline, adjustments, k) {
       const regular = prices[a.item] + padPromoOf(redline, a.item);
       const t = Number(a.amount);
       if (!isFinite(t)) return a;
-      /* Raised: the new price is a regular price, marked up. Lowered: the cut
-         is a discount at what was taken off. */
+      /* The typed price is the line's price, up or down. On a quote stamped
+         discountsAtSheet it is marked up like a sheet price when raised; when
+         lowered, the amount taken off is kept at its typed (sheet) value, so
+         totals stay exactly what they were. Either way the line reads at this
+         price and nothing is listed as a discount (Nando, 7 Dec 2026). */
       return Object.assign({}, a, { amount: t >= regular ? t * k : Math.max(0, regular * k - (regular - t)) });
     }
     return a;
@@ -6045,13 +6227,21 @@ function jobLines(bd, adjustments) {
   bd.rows.forEach((r) => {
     const rowCents = toCents(r.amt) + toCents(r.foldAmt || 0) - rowDisc.filter((d) => d.phase === r.phase).reduce((t, d) => t + d.amountCents, 0);
     const subs = (r.regularSubLines || r.subLines || []).filter((x) => x && x.label);
-    if (!subs.length) { if (rowCents) lines.push({ label: phaseLabel(r), amountCents: rowCents }); return; }
+    const details = Array.isArray(r.details) ? r.details : [];
+    if (!subs.length) {
+      if (rowCents) lines.push({ label: phaseLabel(r), amountCents: rowCents });
+      /* SP-62: phase description bullets (redline.phaseDetails), $0 notes. */
+      details.forEach((n) => lines.push({ label: '\u2014 ' + n, amountCents: 0, fixed: true, note: true }));
+      return;
+    }
     const items = subs.map((x) => ({ label: r.label + ': ' + x.label, amountCents: toCents(x.amt) }));
     /* A rise folded into the phase, and any penny of rounding, go on the
        phase's largest item — the base shed, nearly always. */
     const drift = rowCents - items.reduce((t, l) => t + l.amountCents, 0);
     if (drift) items.reduce((a, b) => (Math.abs(b.amountCents) > Math.abs(a.amountCents) ? b : a)).amountCents += drift;
     if (r.estimate) lines.push({ label: r.label + ': Estimate. Final price may vary based on site conditions.', amountCents: 0, fixed: true, note: true });
+    /* SP-62: phase description bullets (redline.phaseDetails), $0 notes. */
+    details.forEach((n) => lines.push({ label: '\u2014 ' + n, amountCents: 0, fixed: true, note: true }));
     items.forEach((it, i) => {
       lines.push(it);
       const inc = subs[i].includes;
@@ -6310,6 +6500,7 @@ function buildMemo(bd, opts = {}) {
     if (heading) out.push(heading, '');
     bd.rows.forEach((r) => {
       out.push(r.label + ' \u2014 ' + usd(r.regularAmt != null ? r.regularAmt : r.amt));
+      if (withIncludes && Array.isArray(r.details)) r.details.forEach((t) => out.push('       \u2014 ' + t));
       if (!withSubLines || r.memoCompact) return;
       (r.regularSubLines || r.subLines || []).forEach((s) => {
         /* memoLabel: a shorter name where the full one would push the
@@ -15890,6 +16081,89 @@ async function customerSchedulingView(env, customerId, deps) {
   };
 }
 
+/* SP-61 — CONSULTATION SCHEDULE (read-only).
+ *
+ * Every booked consultation across all customers, for the separate
+ * "Consultations" page in admin. Bookings are made from the Schedule control
+ * on the customer record (createConsult above) and stored in `consultations`
+ * with a date and a time. The website "talk to a designer" / contact forms
+ * write a lead (submissions.details.consult) with no appointment date, so
+ * they are NOT listed here.
+ *
+ * This only reads. If the consultations table does not exist yet it returns
+ * an empty list instead of creating it, so a page view never writes to D1.
+ */
+/* scope.team (optional): a partner sales team key. When given, only consults
+ * whose customer is shared with that team (customers.shared_team = team) are
+ * returned — the same rule the partner leads list uses. Admin passes nothing
+ * and sees every booking. The partner response leaves out booked_by and the
+ * submission status, which are internal. */
+async function listAllConsults(env, scope) {
+  const team = scope && scope.team ? String(scope.team) : null;
+  const forPartner = !!team;
+  const teamWhere = team ? " WHERE cu.shared_team = ? AND cu.shared_team IS NOT NULL" : "";
+  const teamArgs = team ? [team] : [];
+  let results = [];
+  try {
+    ({ results } = await env.DB.prepare(
+      "SELECT c.id, c.customer_id, c.submission_id, c.scheduled_date, c.scheduled_time, c.duration_minutes, " +
+      "c.notes, c.status, c.created_at, c.created_by, " +
+      "cu.name AS customer_name, cu.phone AS customer_phone, cu.address, cu.city, cu.state, cu.zip, " +
+      "s.status AS customer_status, s.closer, s.closer_name " +
+      "FROM consultations c " +
+      "LEFT JOIN customers cu ON cu.id = c.customer_id " +
+      "LEFT JOIN submissions s ON s.id = c.submission_id" + teamWhere +
+      " ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
+    ).bind(...teamArgs).all());
+  } catch (e) {
+    if (/no such (table|column)/i.test(String(e && e.message))) {
+      /* Older databases may lack the closer columns: retry without them. */
+      if (/column/i.test(String(e.message)) && !/shared_team/i.test(String(e.message))) {
+        try {
+          ({ results } = await env.DB.prepare(
+            "SELECT c.id, c.customer_id, c.submission_id, c.scheduled_date, c.scheduled_time, c.duration_minutes, " +
+            "c.notes, c.status, c.created_at, c.created_by, " +
+            "cu.name AS customer_name, cu.phone AS customer_phone, cu.address, cu.city, cu.state, cu.zip, " +
+            "s.status AS customer_status " +
+            "FROM consultations c " +
+            "LEFT JOIN customers cu ON cu.id = c.customer_id " +
+            "LEFT JOIN submissions s ON s.id = c.submission_id" + teamWhere +
+            " ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
+          ).bind(...teamArgs).all());
+        } catch (e2) { results = []; }
+      } else {
+        results = [];
+      }
+    } else {
+      throw e;
+    }
+  }
+  const consults = (results || []).map((r) => {
+    const closer = r.closer_name || ((closerById(r.closer) || {}).name) || null;
+    const out = {
+      id: r.id,
+      customer_id: r.customer_id,
+      submission_id: r.submission_id,
+      customer_name: r.customer_name || null,
+      customer_phone: r.customer_phone || null,
+      address: fullAddress(r) || null,
+      scheduled_date: r.scheduled_date,
+      scheduled_time: r.scheduled_time,
+      duration_minutes: r.duration_minutes,
+      notes: r.notes || null,
+      status: r.status || "scheduled",
+      rep: closer,
+      created_at: r.created_at
+    };
+    if (!forPartner) {
+      out.customer_status = r.customer_status || null;
+      out.booked_by = r.created_by || null;
+    }
+    return out;
+  });
+  return { consults, count: consults.length, timezone: "America/Denver" };
+}
+
 // ---- end inlined scheduling.js ----
 
 // ---- inlined from worker/portals.js by build-bundle.mjs — do not edit below by hand ----
@@ -16053,7 +16327,7 @@ const SALES_ALLOW = [
   ["GET", `^/admin/customers$`], ["GET", `^/admin/customers/${N}$`], ["GET", `^/admin/customers/${N}/note-edits$`],
   ["GET", `^/admin/submissions/${N}$`], ["GET", `^/admin/submissions/${N}/design-status$`],
   ["GET", `^/admin/submissions/${N}/closer$`], ["POST", `^/admin/submissions/${N}/closer$`],
-  ["GET", `^/admin/schedule$`], ["GET", `^/admin/production$`], ["GET", `^/admin/activity$`],
+  ["GET", `^/admin/schedule$`], ["GET", `^/admin/consultations$`], ["GET", `^/admin/production$`], ["GET", `^/admin/activity$`],
   ["POST", `^/admin/customers/${N}/(notes|followup|calls)$`], ["POST", `^/admin/notes/${N}$`],
   ["POST", `^/admin/submissions/${N}/(customer-notes|design|colors|choose|track-link|installs|plan|schedule-message)$`],
   ["POST", `^/admin/submissions/(status|lost-reason)$`], ["POST", `^/admin/installs/${N}/(done|edit)$`],
@@ -16537,6 +16811,13 @@ async function handlePortal(request, env, origin, path, deps) {
         temp_override: c.temp_override || null, follow_up_at: c.follow_up_at || null
       };
       return json({ team: SALES_TEAMS[team].label, customer, submissions, notes, calls, installs }, 200, origin);
+    }
+    /* SP-61: consultation schedule for a partner — only consults for customers
+       shared with this partner's team. Other teams' and unshared (admin-only)
+       customers' bookings are never returned. Read-only. */
+    if (path === "/portal/partner/consultations" && method === "GET") {
+      const out = await listAllConsults(env, { team });
+      return json(Object.assign({ team: SALES_TEAMS[team].label }, out), 200, origin);
     }
     if (path === "/portal/partner/schedule" && method === "GET") {
       /* Same won-order filter as /admin/schedule: an install row can outlive
@@ -17261,6 +17542,383 @@ function commissionView(row) {
 }
 
 // ---- end inlined upsell.js ----
+
+// ---- inlined from worker/duediligence-data.js by build-bundle.mjs — do not edit below by hand ----
+/* DUE DILIGENCE SEED: accessory-structure rules for the cities ShedPro's
+ * leads actually come from (ranked from potentia-shed submissions, 12 Dec 2026).
+ *
+ * EVERY fact carries the URL it came from. A fact with unverified: true was
+ * not confirmed on an official page and must read "unverified – confirm with
+ * the building dept" in the UI. Never fill a number in from memory: leave it
+ * null and say so in text. This file is only the starting point; once the
+ * dd_jurisdictions table exists the worker reads the table first and falls
+ * back to this list, so what the team learns on each job outranks the seed.
+ */
+const DD_VERIFIED = "2026-12-12";
+const UNVERIFIED = "unverified – confirm with the building dept";
+
+/* Applies to every Utah city unless the city says otherwise. */
+const UTAH_DEFAULTS = {
+  state: "UT",
+  permit: { text: "Utah cities generally exempt one-story detached accessory buildings of 200 sq ft or less from a building permit (IRC R105.2 as adopted in Utah). Zoning setbacks still apply.", unverified: true },
+  snow: { text: "Site-specific 50-year ground snow load from the Utah Snow Load tool (Utah statewide IRC amendment R301.2(5)).", src: "https://utahsnowload.usu.edu/" },
+  hoa: { text: "HOA/CC&R rules are separate from city code and are often stricter (size, siding, color, placement). Ask the homeowner for HOA approval before plans." },
+};
+
+const DD_JURISDICTIONS = [
+  {
+    key: "ut-salt-lake-salt-lake-city", city: "Salt Lake City", county: "Salt Lake", state: "UT",
+    aliases: ["SLC", "SALT LAKE", "SALT LAKE CITY"],
+    dept: { name: "SLC Building Services / Planning Division", phone: "(801) 535-7700 (Planning)", url: "https://www.slc.gov/buildingservices/building-permits/faqs/" },
+    permit: { text: "A building permit is often required; see Building Services. All zoning standards apply even without a permit.", exempt_max_sqft: null, src: "http://www.slcdocs.com/Planning/Guides/accessory-buildings-residential-zoning.pdf" },
+    setbacks: { side_ft: 1, rear_ft: 1, house_ft: 4, text: "Rear and side: at least 1 ft from the lot line and behind the house. Corner: 20 ft from the public sidewalk. At least 4 ft from any part of the house (eaves included) and 10 ft from a house on an adjacent lot. Not allowed in the required front yard.", src: "http://www.slcdocs.com/Planning/Guides/accessory-buildings-residential-zoning.pdf" },
+    height: { max_ft: 17, text: "FR, R-1, R-2, SR zones: 17 ft pitched roof / 12 ft flat. SR-1A: 14 ft / 9 ft. Yalecrest overlay: 15 ft / 12 ft. Measured from existing grade to the highest point.", src: "http://www.slcdocs.com/Planning/Guides/accessory-buildings-residential-zoning.pdf" },
+    size: { text: "No more than 50% of the area between the rear of the house and the rear lot line. FR/R-1/R-2/SR: footprint up to 50% of the house footprint or 480 sq ft, whichever is more. SR-1A: 480 sq ft plus 120 sq ft for a second structure.", src: "http://www.slcdocs.com/Planning/Guides/accessory-buildings-residential-zoning.pdf" },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: "Rocky Mountain Power approval is required when the structure is within 10 ft of a power source or under a power line.", src: "http://www.slcdocs.com/Planning/Guides/accessory-buildings-residential-zoning.pdf" },
+    special: [{ text: "Local Historic District: a Certificate of Appropriateness is always required.", src: "http://www.slcdocs.com/Planning/Guides/accessory-buildings-residential-zoning.pdf" }],
+  },
+  {
+    key: "ut-salt-lake-sandy", city: "Sandy", county: "Salt Lake", state: "UT", aliases: ["SANDY"],
+    dept: { name: "Sandy City Building & Safety", url: "https://www.municode.com/webcontent/15564/Sandy_City_UT_Title_21.pdf" },
+    permit: { text: "Under 200 sq ft: no building permit, but setbacks must be met (Sandy building-permits page, as quoted in search results).", exempt_max_sqft: 200, exempt_rule: "lt", unverified: true, src: "https://content.civicplus.com/api/assets/7ee22fda-3993-4ba5-af2f-235216570fda" },
+    setbacks: { side_ft: null, rear_ft: null, house_ft: null, text: "Minimum setback distances are set in Title 21 (numbers " + UNVERIFIED + "). Eaves may encroach no more than 4 in into the setback. A building 3 ft or less from a property line needs concrete, asphalt or another approved surface between it and the line. Roof runoff may not go onto the neighbor's lot.", src: "https://www.municode.com/webcontent/15564/Sandy_City_UT_Title_21.pdf" },
+    height: { max_ft: null, text: "Ag (\"A\") zones of 40,000+ sq ft: front/side-yard animal or storage buildings up to 20 ft and 2,000 sq ft, 30 ft from neighboring homes. Other zones: " + UNVERIFIED + ".", src: "https://www.municode.com/webcontent/15564/Sandy_City_UT_Title_21.pdf" },
+    size: { text: UNVERIFIED, unverified: true },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: UNVERIFIED, unverified: true },
+    special: [],
+  },
+  {
+    key: "ut-salt-lake-south-jordan", city: "South Jordan", county: "Salt Lake", state: "UT", aliases: ["SOUTH JORDAN", "S JORDAN"],
+    dept: { name: "South Jordan Building Department", email: "SJCbuildingdepartment@sjc.utah.gov", url: "https://www.sjc.utah.gov/266/Building-Department" },
+    permit: { text: "Building permit required for a shed larger than 200 sq ft. Under 200 sq ft: no building permit, but a \"minor accessory building permit\" (planning) is required.", exempt_max_sqft: 200, exempt_rule: "lte", src: "https://sjc.utah.gov/m/faq?cat=37" },
+    setbacks: { side_ft: null, rear_ft: null, house_ft: null, text: "Side yard: no closer than the main building's minimum side yard, except buildings under 10 ft tall with no habitable space may be 5 ft from the side line. Rear and house separation: " + UNVERIFIED + ". (Quoted from city code in a planning staff report.)", src: "https://mccmeetingspublic.blob.core.usgovcloudapi.net/sojordanut-meet-11c21e870794461089261d96e9b8c000/ITEM-Attachment-001-37e0a75e09fd4a35a9483c86885659ab.pdf" },
+    height: { max_ft: 25, text: "Not higher than the main building without a conditional use permit, and never over 25 ft.", src: "https://mccmeetingspublic.blob.core.usgovcloudapi.net/sojordanut-meet-11c21e870794461089261d96e9b8c000/ITEM-Attachment-001-37e0a75e09fd4a35a9483c86885659ab.pdf" },
+    size: { text: "R-1.8 zone: footprint may not exceed the main building's footprint without a CUP. Other zones: " + UNVERIFIED + ".", src: "https://mccmeetingspublic.blob.core.usgovcloudapi.net/sojordanut-meet-11c21e870794461089261d96e9b8c000/ITEM-Attachment-001-37e0a75e09fd4a35a9483c86885659ab.pdf" },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: UNVERIFIED, unverified: true },
+    special: [],
+  },
+  {
+    key: "ut-davis-bountiful", city: "Bountiful", county: "Davis", state: "UT", aliases: ["BOUNTIFUL"],
+    dept: { name: "Bountiful City Building", url: "https://www.bountiful.gov/177/Building" },
+    permit: { text: UNVERIFIED, unverified: true },
+    setbacks: { side_ft: 3, rear_ft: 3, house_ft: null, text: "Default: same setbacks as the house. Reduced: if at least 10 ft behind the front building line of the house, rear and side 3 ft and street side 20 ft (corner lots). Must have a primary structure on the lot first.", src: "https://www.bountiful.gov/DocumentCenter/View/637/Chapter-4-R---Single-Family-Residential-PDF" },
+    height: { max_ft: 20, text: "Max 20 ft. Eave line max 15 ft, measured from the average slope of the ground.", src: "https://www.bountiful.gov/DocumentCenter/View/637/Chapter-4-R---Single-Family-Residential-PDF" },
+    size: { text: UNVERIFIED, unverified: true },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: UNVERIFIED, unverified: true },
+    special: [],
+  },
+  {
+    key: "ut-cache-logan", city: "Logan", county: "Cache", state: "UT", aliases: ["LOGAN"],
+    dept: { name: "Logan City Building Department", email: "loganplanreview@loganutah.gov", url: "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf" },
+    permit: { text: "Building permit required over 200 sq ft. Electrical, mechanical or plumbing in the shed requires a permit at any size. Detached buildings for non-shed uses (home business etc.) need a permit regardless of size.", exempt_max_sqft: 200, exempt_rule: "lte", src: "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf" },
+    setbacks: { side_ft: 8, rear_ft: 10, house_ft: 6, small: { max_sqft: 120, max_peak_ft: 10, side_ft: 1, rear_ft: 1 }, text: "Over 120 sq ft: 8 ft from the side line and 10 ft from the rear line (residential), 6 ft from the house. Under 120 sq ft and under 10 ft to the peak: 1 ft side and rear (must be removable). Street-side yard 20 ft, street-rear 10 ft, and at least 10 ft behind the front wall plane of the house.", src: "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf" },
+    height: { max_ft: 20, text: "Over 120 sq ft: max 20 ft measured to mid-gable. Under 120 sq ft: max 10 ft to the peak.", src: "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf" },
+    size: { text: UNVERIFIED, unverified: true },
+    engineering: { text: "Permit submittal needs application, proof of ownership and plat (Cache County Recorder), and a plot plan; full list in the guide. Stamped-plan trigger " + UNVERIFIED + ".", src: "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf" },
+    utilities: { text: "Electrical, mechanical or plumbing work needs a building permit at any size.", src: "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf" },
+    special: [],
+  },
+  {
+    key: "ut-salt-lake-riverton", city: "Riverton", county: "Salt Lake", state: "UT", aliases: ["RIVERTON"],
+    dept: { name: "Riverton City Building Inspections", url: "https://www.rivertonutah.gov/building/" },
+    permit: { text: "Building permit required except one-story sheds 200 sq ft or less and not over 16 ft tall. Any plumbing, electrical or gas line needs a permit.", exempt_max_sqft: 200, exempt_rule: "lte", exempt_max_height_ft: 16, src: "https://www.rivertonutah.gov/building/accessory-structure-requirements.php" },
+    setbacks: { side_ft: 5, rear_ft: 5, house_ft: 10, text: "Generally 5 ft from side and rear lines and 10 ft from the house. Sheds under 200 sq ft and under 16 ft may sit within 1 ft of the line.", src: "https://www.rivertonutah.gov/planning/faq.php" },
+    height: { max_ft: 20, text: "Max 20 ft (finish grade to peak). Lots of 10,000+ sq ft: up to 25 ft if 15 ft from lot lines.", src: "https://www.rivertonutah.gov/building/accessory-structure-requirements.php" },
+    size: { text: "Architecture tiers: 0-200, 201-1,200 and over 1,200 sq ft (18.225.040).", src: "https://www.rivertonutah.gov/building/accessory-structure-requirements.php" },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: "Plumbing, electrical or gas line installation requires a building permit.", src: "https://www.rivertonutah.gov/building/accessory-structure-requirements.php" },
+    special: [
+      { level: "warn", text: "201-1,200 sq ft: exterior materials must be ones present on the main house. Wood or wood-product siding, exposed plywood/particle board and corrugated metal are prohibited (fiber cement or metal may substitute for vinyl if similar). Check siding choice before quoting.", src: "https://www.rivertonutah.gov/building/accessory-structure-requirements.php" },
+      { text: "0-200 sq ft: appearance and color consistent with the house; exposed plywood, particle board and corrugated metal prohibited.", src: "https://www.rivertonutah.gov/building/accessory-structure-requirements.php" },
+    ],
+  },
+  {
+    key: "ut-weber-ogden", city: "Ogden", county: "Weber", state: "UT", aliases: ["OGDEN"],
+    dept: { name: "Ogden City Building Services", url: "https://www.ogdencity.gov/183/Building-Permits-Inspections" },
+    permit: { text: "Residential: under 200 sq ft needs a Land Use Permit + site plan; 200 sq ft and over needs a building permit with plans (onestop.ogdencity.com).", exempt_max_sqft: 200, exempt_rule: "lt", src: "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218" },
+    setbacks: { side_ft: null, rear_ft: null, house_ft: null, text: "Zone-specific table (side/rear typically 1 ft or 6 ft depending on zone; street side 10-20 ft). Look up the lot's zone in the FAQ table.", src: "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218" },
+    height: { max_ft: 25, text: "25 ft or 80% of the main building (per zone table).", src: "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218" },
+    size: { text: "Max 3 accessory buildings, combined area within zone lot coverage; single-family zones cap rear-yard coverage at 25%. Metal buildings: rear yard only, max 400 sq ft. Doors max 80% of the front face.", src: "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218" },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: UNVERIFIED, unverified: true },
+    climate: { snow: "43-50 psf ground snow", wind: "115 or 120 mph (3-sec gust), exposure B or C", frost_in: 30, src: "https://www.ogdencity.gov/184/Design-Criteria" },
+    special: [{ text: "No galvanized, bare or wet-painted metal surfaces; metal siding must be baked-enamel or vinyl coated.", src: "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218" }],
+  },
+  {
+    key: "ut-box-elder-tremonton", city: "Tremonton", county: "Box Elder", state: "UT", aliases: ["TREMONTON"],
+    dept: { name: "Tremonton City", url: "https://library.municode.com/ut/tremonton/codes/zoning_ordinance?nodeId=ZOORTRUT" },
+    permit: { text: UNVERIFIED, unverified: true },
+    setbacks: { side_ft: null, rear_ft: null, house_ft: null, text: "Ordinance 2610 (adopted late 2026) created a \"small accessory structure\" class under 200 sq ft with a 3 ft rear setback in specified residential zones (news summary, " + UNVERIFIED + ").", unverified: true, src: "https://citizenportal.ai/articles/12750852/utah/box-elder-county/tremonton/tremonton-adopts-code-changes-for-accessory-structures-and-residential-zones" },
+    height: { max_ft: null, text: UNVERIFIED, unverified: true },
+    size: { text: UNVERIFIED, unverified: true },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: UNVERIFIED, unverified: true },
+    special: [{ text: "A detached ADU is treated as an accessory structure for setback and size.", src: "https://library.municode.com/ut/tremonton/codes/zoning_ordinance?nodeId=TITIZOOR_CH1.21ACDWUN_1.21.035APST" }],
+  },
+  {
+    key: "ut-salt-lake-murray", city: "Murray", county: "Salt Lake", state: "UT", aliases: ["MURRAY"],
+    dept: { name: "Murray City Building Division", url: "https://murray.utah.gov/167/Building-Division" },
+    permit: { text: UNVERIFIED, unverified: true },
+    setbacks: { side_ft: 1, rear_ft: 1, house_ft: 6, text: "Rear yard: 6 ft or more behind the house, 10 ft from a house on an adjacent lot, at least 1 ft from all property lines, not on a utility easement. Side-yard buildings follow the house setbacks. Prohibited in the front yard.", src: "https://codelibrary.amlegal.com/codes/murrayut/latest/murray_ut/0-0-0-12124" },
+    height: { max_ft: 20, text: "One story only, max 20 ft to the peak. Corner side yard: height tied to distance from the 6 ft fence line (8-12 ft).", src: "https://codelibrary.amlegal.com/codes/murrayut/latest/murray_ut/0-0-0-12124" },
+    size: { text: "Max 30% of the rear yard area (plus the general lot coverage limit).", src: "https://codelibrary.amlegal.com/codes/murrayut/latest/murray_ut/0-0-0-12124" },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: UNVERIFIED, unverified: true },
+    special: [{ text: "Colors/materials compatible with the house or earth tones. Roof drainage must stay on the lot.", src: "https://codelibrary.amlegal.com/codes/murrayut/latest/murray_ut/0-0-0-12124" }],
+  },
+  {
+    key: "ut-salt-lake-millcreek", city: "Millcreek", county: "Salt Lake", state: "UT", aliases: ["MILLCREEK", "MILL CREEK"],
+    dept: { name: "Millcreek Building Department", url: "https://www.millcreekut.gov/165/Building-Department" },
+    permit: { text: "Sheds not over 200 sq ft do not require a permit.", exempt_max_sqft: 200, exempt_rule: "lte", src: "https://www.millcreekut.gov/m/faq?cat=20" },
+    setbacks: { side_ft: null, rear_ft: null, house_ft: null, text: "Rear yard only, or within the house's side/rear setbacks with the separation in MKZ 19.14.070(A)(2). Numbers " + UNVERIFIED + ".", src: "https://www.millcreekut.gov/m/faq?cat=20" },
+    height: { max_ft: null, text: UNVERIFIED, unverified: true },
+    size: { text: UNVERIFIED, unverified: true },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: UNVERIFIED, unverified: true },
+    special: [{ text: "Grade changes over 10 in need a land disturbance permit.", src: "https://www.millcreekut.gov/m/faq?cat=20" }],
+  },
+  {
+    key: "ut-salt-lake-holladay", city: "Holladay", county: "Salt Lake", state: "UT", aliases: ["HOLLADAY"],
+    dept: { name: "Holladay Building Division", phone: "801-527-3890", url: "https://www.cityofholladay.com/departments/community_development/building_division/faqs.php" },
+    permit: { text: "Detached accessory structures over 200 sq ft need a building permit plus the city's accessory-building worksheet (completed by the designer).", exempt_max_sqft: 200, exempt_rule: "lte", src: "https://cms3.revize.com/revize/cityofholladay/Document%20Center/How%20Do%20I/Applications%20and%20Forms/Zoning/Holladay-Building-Permit-Submittal-worksheet_accessory-buildings.pdf" },
+    setbacks: { side_ft: null, rear_ft: null, house_ft: null, text: "Not in the front setback or a street-side setback (20 ft). Rear/side setbacks and max footprint scale with lot size (chart 13.14.101).", src: "https://cms3.revize.com/revize/cityofholladay/Document%20Center/How%20Do%20I/Applications%20and%20Forms/Zoning/Holladay-Building-Permit-Submittal-worksheet_accessory-buildings.pdf" },
+    height: { max_ft: null, text: "Set by lot area and dimensions (worksheet).", src: "https://cms3.revize.com/revize/cityofholladay/Document%20Center/How%20Do%20I/Applications%20and%20Forms/Zoning/Holladay-Building-Permit-Submittal-worksheet_accessory-buildings.pdf" },
+    size: { text: "Max footprint by lot size, e.g. 54,201-60,800 sq ft lot: 1,200 sq ft; over 80,600: 1,400 sq ft. Smaller lots: see chart.", src: "https://cms3.revize.com/revize/cityofholladay/Document%20Center/How%20Do%20I/Applications%20and%20Forms/Zoning/Holladay-Building-Permit-Submittal-worksheet_accessory-buildings.pdf" },
+    engineering: { text: "Worksheet must be completed by the architect/designer submitting plans.", src: "https://cms3.revize.com/revize/cityofholladay/Document%20Center/How%20Do%20I/Applications%20and%20Forms/Zoning/Holladay-Building-Permit-Submittal-worksheet_accessory-buildings.pdf" },
+    utilities: { text: "No building in a public utility easement without consent of the easement holders.", src: "https://cms3.revize.com/revize/cityofholladay/Document%20Center/How%20Do%20I/Applications%20and%20Forms/Zoning/Holladay-Building-Permit-Submittal-worksheet_accessory-buildings.pdf" },
+    special: [],
+  },
+  {
+    key: "ut-davis-kaysville", city: "Kaysville", county: "Davis", state: "UT", aliases: ["KAYSVILLE"],
+    dept: { name: "Kaysville Building", url: "https://www.kaysville.gov/207/Accessory-Buildings" },
+    permit: { text: "Under 200 sq ft: no permit (zoning still applies). Electrical/plumbing needs a permit for that portion.", exempt_max_sqft: 200, exempt_rule: "lt", src: "https://www.kaysville.gov/207/Accessory-Buildings" },
+    setbacks: { side_ft: 1, rear_ft: 1, house_ft: null, text: "200 sq ft or larger: not closer than 1 ft to the property line, no stormwater onto the neighbor.", src: "https://www.kaysville.gov/207/Accessory-Buildings" },
+    height: { max_ft: null, text: "Must stay under a 45-degree plane starting 12 ft above grade at the property line, up to the zone max.", src: "https://www.kaysville.gov/207/Accessory-Buildings" },
+    size: { text: "Max 10% of lot area or 3,000 sq ft, whichever is less (more by conditional use where allowed).", src: "https://www.kaysville.gov/207/Accessory-Buildings" },
+    engineering: { text: "Permit plans must show the building inside the allowed envelope and height.", src: "https://kaysville.gov/DocumentCenter/View/5227/Accessory-BuildingAdditionCarport-Checklist" },
+    utilities: { text: "Electrical and/or plumbing needs a permit.", src: "https://www.kaysville.gov/207/Accessory-Buildings" },
+    special: [],
+  },
+  {
+    key: "ut-rich-garden-city", city: "Garden City", county: "Rich", state: "UT", aliases: ["GARDEN CITY"],
+    dept: { name: "Garden City (iWorQ permit portal)", url: "https://gardencityut.portal.iworq.net/portalhome/gardencityut" },
+    permit: { text: "Online application for all building permits. Threshold " + UNVERIFIED + ".", unverified: true, src: "https://www.gardencityutah.gov/code" },
+    setbacks: { side_ft: null, rear_ft: null, house_ft: null, text: UNVERIFIED, unverified: true },
+    height: { max_ft: null, text: "R-1: no building over 35 ft (11C-1108, via third-party summary; " + UNVERIFIED + ").", unverified: true, src: "https://buildability.us/zoning/garden-city-ut/r-1" },
+    size: { text: UNVERIFIED, unverified: true },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: UNVERIFIED, unverified: true },
+    special: [{ text: "Bear Lake elevation: check the site snow load before framing.", src: "https://utahsnowload.usu.edu/" }],
+  },
+  {
+    key: "ut-utah-highland", city: "Highland", county: "Utah", state: "UT", aliases: ["HIGHLAND"],
+    dept: { name: "Highland City Building (My City Inspect)", url: "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit" },
+    permit: { text: "Any accessory building larger than 200 sq ft requires a building permit.", exempt_max_sqft: 200, exempt_rule: "lte", src: "https://highlandut.gov/DocumentCenter/View/9823/Accessory-Structure-Help-Sheet" },
+    setbacks: { side_ft: 10, rear_ft: 10, house_ft: 6, text: "Front 30 ft (or existing), rear 10 ft, side 10 ft, street side 20 ft, measured from the property line. At least 6 ft from the house (from the roof overhang). 3,000+ sq ft: rear 60 ft, side 20 ft.", src: "https://highlandut.gov/DocumentCenter/View/9823/Accessory-Structure-Help-Sheet" },
+    height: { max_ft: 25, text: "Max 25 ft (35 ft on 2+ acres with larger setbacks).", src: "https://highlandut.gov/DocumentCenter/View/9823/Accessory-Structure-Help-Sheet" },
+    size: { text: "R-1-20 and R-1-30: total accessory area max 7% of lot. R-1-40: 5% (2+ acres up to 7%, max 8,000 sq ft).", src: "https://highlandut.gov/DocumentCenter/View/9823/Accessory-Structure-Help-Sheet" },
+    engineering: { text: "Plans prepared by an architect or engineer must be stamped and signed.", src: "https://highlandut.gov/DocumentCenter/View/9823/Accessory-Structure-Help-Sheet" },
+    utilities: { text: UNVERIFIED, unverified: true },
+    special: [],
+  },
+  {
+    key: "ut-davis-west-point", city: "West Point", county: "Davis", state: "UT", aliases: ["WEST POINT"],
+    dept: { name: "West Point City Building (City Inspect)", url: "https://www.westpointutah.gov/departments/building" },
+    permit: { text: "City has an \"Accessory Building Permit (under 200 sq ft)\" application, so even small sheds file with the city; larger ones need a building permit.", exempt_max_sqft: null, src: "https://www.westpointutah.gov/how-do-i/applications-and-forms" },
+    setbacks: { side_ft: 5, rear_ft: 3, house_ft: 5, text: "Rear setback by wall height: 0-10 ft wall = 3 ft, 10-18 ft = 5 ft, 18-25 ft = 10 ft. Side (rear-yard buildings): 5 ft. 5 ft from the house; 15 ft from a house on an adjacent lot.", src: "https://westpoint.municipal.codes/WPCC/17.70.030" },
+    height: { max_ft: 18, text: "Lots under 1/2 acre: 18 ft or lower than the house, whichever is less. 1/2 acre+: 25 ft.", src: "https://westpoint.municipal.codes/WPCC/17.70.030" },
+    size: { text: "Max 10% of lot area. Over 1,500 sq ft needs a conditional use permit.", src: "https://westpoint.municipal.codes/WPCC/17.70.030" },
+    engineering: { text: UNVERIFIED, unverified: true },
+    utilities: { text: "Separate electrical permit application.", src: "https://www.westpointutah.gov/how-do-i/applications-and-forms" },
+    special: [],
+  },
+  {
+    key: "ut-cache-smithfield", city: "Smithfield", county: "Cache", state: "UT", aliases: ["SMITHFIELD"],
+    dept: { name: "Smithfield City zoning clearance, then Cache County Building Dept", url: "https://smithfieldutah.gov/228/Building-Inspection-Resources" },
+    permit: { text: "City zoning clearance first, then a Cache County building permit. Cache County requires a permit for sheds over 200 sq ft.", exempt_max_sqft: 200, exempt_rule: "lte", src: "https://cachecounty.gov/building/faq.html" },
+    setbacks: { side_ft: null, rear_ft: null, house_ft: null, text: UNVERIFIED, unverified: true },
+    height: { max_ft: null, text: UNVERIFIED, unverified: true },
+    size: { text: UNVERIFIED, unverified: true },
+    engineering: { text: "Cache County: retaining walls over 4 ft need engineered, stamped plans. Shed trigger " + UNVERIFIED + ".", src: "https://cachecounty.gov/building/faq.html" },
+    utilities: { text: "Utility permit from Cache County for panel work.", src: "https://cachecounty.gov/building/faq.html" },
+    special: [{ text: "Parcel and zoning lookup: Cache County GIS viewer.", src: "https://gis.cachecounty.gov/Websites/Parcel%20and%20Zoning%20Viewer/" }],
+  },
+];
+
+/* ZIP -> city for the leads' ZIPs, so a blank or misspelled city still
+   lands. ZIPs cross city lines, so a ZIP match is always reported as a guess. */
+const DD_ZIPS = {
+  "84321": "Logan", "84065": "Riverton", "84092": "Sandy", "84070": "Sandy", "84095": "South Jordan", "84009": "South Jordan",
+  "84010": "Bountiful", "84037": "Kaysville", "84003": "Highland", "84404": "Ogden", "84414": "Ogden", "84337": "Tremonton",
+  "84015": "West Point", "84335": "Smithfield", "84115": "Salt Lake City", "84104": "Salt Lake City",
+};
+
+// ---- end inlined duediligence-data.js ----
+
+// ---- inlined from worker/duediligence.js by build-bundle.mjs — do not edit below by hand ----
+/* DUE DILIGENCE: what a lead's city will ask for before a shed goes up.
+ *
+ * GET  /admin/submissions/:id/due-diligence        rules + flags for one lead
+ * POST /admin/submissions/:id/due-diligence/notes  { note, field?, promote? }
+ *
+ * Rules come from the dd_jurisdictions table when it exists (migration 0014),
+ * else from the sourced seed in duediligence-data.js, so this works before
+ * and after the migration. The flags are computed from the quote's own size
+ * (config.w x config.l) and roof, never from a guess.
+ */
+
+/* ShedPro's own rule (Nando, 12 Dec 2026): over 200 sq ft gets engineer-
+   stamped structural plans, and the engineer is baked into the price. */
+const ENGINEER_SQFT = 200;
+
+function norm(s) { return String(s == null ? "" : s).toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+
+/* City first (aliases included), then ZIP. A ZIP hit is a guess because ZIPs
+   cross city lines: mailing city is not always the city that issues permits. */
+function matchJurisdiction(addr, list) {
+  list = list || DD_JURISDICTIONS;
+  addr = addr || {};
+  const st = norm(addr.state || "UT");
+  const city = norm(addr.city);
+  if (city) {
+    const hit = list.find(j => norm(j.state) === st && (norm(j.city) === city || (j.aliases || []).some(a => norm(a) === city)));
+    if (hit) return { jurisdiction: hit, matchedBy: "city" };
+  }
+  const zip = String(addr.zip || "").slice(0, 5);
+  if (zip && DD_ZIPS[zip]) {
+    const hit = list.find(j => norm(j.city) === norm(DD_ZIPS[zip]));
+    if (hit) return { jurisdiction: hit, matchedBy: "zip" };
+  }
+  return { jurisdiction: null, matchedBy: null };
+}
+
+/* The building as quoted. Peak is wall height plus the gable rise; it is an
+   estimate (no floor framing or foundation height) and labelled as one. */
+function buildSize(details) {
+  const c = (details && details.config) || {};
+  const w = Number(c.w) || 0, l = Number(c.l) || 0, h = Number(c.h) || 0, pitch = Number(c.pitch) || 0;
+  if (!w || !l) return null;
+  const style = String(c.style || "gable");
+  const rise = style === "gable" ? (w / 2) * (pitch / 12) : style === "lean-to" || style === "leanto" ? w * (pitch / 12) : (w / 2) * (pitch / 12);
+  const porch = Number(c.porchDepth) > 0 && c.porchLoc && c.porchLoc !== "none" ? Number(c.porchDepth) : 0;
+  return {
+    w, l, sqft: w * l, wall_ft: h || null,
+    peak_est_ft: h ? Math.round((h + rise) * 10) / 10 : null,
+    porch_depth_ft: porch || 0,
+    electrical: c.elec && c.elec !== "none" ? String(c.elec) : null,
+    plumbing: !!(c.addons && c.addons.plumbing),
+  };
+}
+
+function src(f) { return f && f.src ? f.src : null; }
+
+function buildFlags(size, j) {
+  const flags = [];
+  const add = (level, code, text, source) => flags.push({ level, code, text, src: source || null });
+  if (!j) add("warn", "no_rules", "No rules on file for this city yet. Look it up and add it so the next lead here is instant.");
+  if (!size) { add("info", "no_size", "No size on the quote yet; flags will fill in once the design is saved."); }
+  if (size) {
+    const sq = size.sqft;
+    if (sq > ENGINEER_SQFT) add("alert", "engineer", sq + " sq ft is over " + ENGINEER_SQFT + " sq ft, so engineer-stamped structural plans are required (ShedPro rule; engineer is in the price).");
+    const p = j && j.permit;
+    if (p && p.exempt_max_sqft) {
+      const exempt = p.exempt_rule === "lt" ? sq < p.exempt_max_sqft : sq <= p.exempt_max_sqft;
+      const tooTall = p.exempt_max_height_ft && size.peak_est_ft && size.peak_est_ft > p.exempt_max_height_ft;
+      if (!exempt || tooTall) add("alert", "permit", "Building permit likely required (" + j.city + ": " + (p.exempt_rule === "lt" ? "under " : "up to ") + p.exempt_max_sqft + " sq ft" + (p.exempt_max_height_ft ? " and " + p.exempt_max_height_ft + " ft tall" : "") + " is exempt)." + (p.unverified ? " Threshold " + UNVERIFIED + "." : ""), src(p));
+      else add("ok", "permit", "Under " + j.city + "'s building-permit size threshold. Zoning setbacks still apply." + (p.unverified ? " Threshold " + UNVERIFIED + "." : ""), src(p));
+      if (sq === p.exempt_max_sqft) add("warn", "threshold_edge", "Exactly " + sq + " sq ft sits on the permit line; confirm how the city measures (walls vs. roof overhang).", src(p));
+    } else {
+      add(sq > 200 ? "alert" : "warn", "permit", "Permit threshold " + UNVERIFIED + (sq > 200 ? ". Over 200 sq ft almost always needs a building permit in Utah." : "."), src(p));
+    }
+    if (size.porch_depth_ft) add("info", "porch", "Quote has a " + size.porch_depth_ft + " ft porch; ask the city whether a covered porch counts toward the footprint.");
+    if (size.electrical) add("warn", "electrical", "Electrical package (" + size.electrical + "): electrical permit required regardless of size" + (j && j.utilities && !j.utilities.unverified ? "." : " (" + UNVERIFIED + ")."), j && j.utilities && !j.utilities.unverified ? src(j.utilities) : null);
+    if (j && j.height && j.height.max_ft && size.peak_est_ft) {
+      if (size.peak_est_ft > j.height.max_ft) add("alert", "height", "Estimated peak " + size.peak_est_ft + " ft is over " + j.city + "'s " + j.height.max_ft + " ft max. Check how height is measured.", src(j.height));
+      else if (size.peak_est_ft > j.height.max_ft - 2) add("warn", "height", "Estimated peak " + size.peak_est_ft + " ft is within 2 ft of the " + j.height.max_ft + " ft max.", src(j.height));
+    }
+    const sb = j && j.setbacks;
+    if (sb && sb.small && sq <= sb.small.max_sqft && (!size.peak_est_ft || size.peak_est_ft <= sb.small.max_peak_ft)) {
+      add("warn", "setback", "Setback check: small-shed rule applies (" + sb.small.side_ft + " ft side / " + sb.small.rear_ft + " ft rear" + (sb.house_ft ? ", " + sb.house_ft + " ft from house" : "") + ").", src(sb));
+    } else if (sb && (sb.side_ft || sb.rear_ft || sb.house_ft)) {
+      const bits = [];
+      if (sb.side_ft) bits.push(sb.side_ft + " ft side"); if (sb.rear_ft) bits.push(sb.rear_ft + " ft rear"); if (sb.house_ft) bits.push(sb.house_ft + " ft from house");
+      add("warn", "setback", "Setback check needed: " + bits.join(" / ") + " minimum. Confirm placement on the site plan.", src(sb));
+    } else add("warn", "setback", "Setback check needed: numbers " + UNVERIFIED + ".", src(sb));
+  }
+  if (j) for (const s of j.special || []) if (s.level === "warn") add("warn", "special", s.text, s.src);
+  add("info", "hoa", UTAH_DEFAULTS.hoa.text);
+  return flags;
+}
+
+/* Load rules: table rows (JSON in rules_json) override seed by key. */
+async function loadJurisdictions(env) {
+  const list = DD_JURISDICTIONS.map(j => Object.assign({ source: "seed", last_verified: DD_VERIFIED }, j));
+  try {
+    const rows = (await env.DB.prepare("SELECT key, state, county, city, aliases_json, rules_json, last_verified, verified_by FROM dd_jurisdictions").all()).results || [];
+    for (const r of rows) {
+      let rules = {}; try { rules = JSON.parse(r.rules_json || "{}"); } catch (e) {}
+      let aliases = []; try { aliases = JSON.parse(r.aliases_json || "[]"); } catch (e) {}
+      const j = Object.assign({}, rules, { key: r.key, state: r.state, county: r.county, city: r.city, aliases, last_verified: r.last_verified, verified_by: r.verified_by, source: "table" });
+      const i = list.findIndex(x => x.key === r.key);
+      if (i >= 0) list[i] = j; else list.push(j);
+    }
+  } catch (e) { /* table not migrated yet: seed only */ }
+  return list;
+}
+
+async function loadNotes(env, sid, jkey) {
+  try {
+    const lead = (await env.DB.prepare("SELECT id, submission_id, jurisdiction_key, field, note, promote, author, created_at FROM dd_lead_notes WHERE submission_id = ? ORDER BY id DESC").bind(sid).all()).results || [];
+    const learned = jkey ? (await env.DB.prepare("SELECT id, submission_id, jurisdiction_key, field, note, promote, author, created_at FROM dd_lead_notes WHERE jurisdiction_key = ? AND promote = 1 AND submission_id <> ? ORDER BY id DESC LIMIT 20").bind(jkey, sid).all()).results || [] : [];
+    return { lead, learned, enabled: true };
+  } catch (e) { return { lead: [], learned: [], enabled: false }; }
+}
+
+function dueDiligenceFor(submission, customer, list) {
+  let details = {}; try { details = JSON.parse(submission.details || "{}"); } catch (e) {}
+  customer = customer || {};
+  const addr = {
+    address: details.address || customer.address || "",
+    city: details.city || customer.city || "",
+    state: details.state || customer.state || "UT",
+    zip: details.zip || customer.zip || "",
+  };
+  const m = matchJurisdiction(addr, list);
+  const size = buildSize(details);
+  return {
+    submission_id: submission.id, address: addr, matched_by: m.matchedBy,
+    jurisdiction: m.jurisdiction, size, flags: buildFlags(size, m.jurisdiction),
+    defaults: UTAH_DEFAULTS, engineer_sqft: ENGINEER_SQFT,
+    caveat: m.matchedBy === "zip" ? "Matched by ZIP only; confirm the parcel's city on the county parcel viewer." : "Mailing city is not always the permitting city (unincorporated areas). Confirm on the county parcel viewer.",
+  };
+}
+
+async function handleDueDiligence(env, id) {
+  const s = await env.DB.prepare("SELECT id, customer_id, details, status FROM submissions WHERE id = ?").bind(id).first();
+  if (!s) return { status: 404, body: { error: "Not found" } };
+  const c = await env.DB.prepare("SELECT id, address, city, state, zip FROM customers WHERE id = ?").bind(s.customer_id).first();
+  const out = dueDiligenceFor(s, c, await loadJurisdictions(env));
+  out.notes = await loadNotes(env, id, out.jurisdiction && out.jurisdiction.key);
+  return { status: 200, body: out };
+}
+
+async function addDueDiligenceNote(env, id, body, author) {
+  const note = String((body && body.note) || "").trim().slice(0, 2000);
+  if (!note) return { status: 400, body: { error: "Note is required" } };
+  const r = await handleDueDiligence(env, id);
+  if (r.status !== 200) return r;
+  if (!r.body.notes.enabled) return { status: 409, body: { error: "Due diligence notes need migration 0014 first" } };
+  const jkey = r.body.jurisdiction ? r.body.jurisdiction.key : null;
+  await env.DB.prepare("INSERT INTO dd_lead_notes (submission_id, jurisdiction_key, field, note, promote, author, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, jkey, String((body && body.field) || "general").slice(0, 40), note, body && body.promote ? 1 : 0, String(author || "admin").slice(0, 80), new Date().toISOString()).run();
+  return { status: 200, body: { ok: true } };
+}
+
+// ---- end inlined duediligence.js ----
 
 // Potentia backend Worker — serves three things from one place:
 //  1. /chat            — the AI assistant widget (assistant.js)
@@ -20377,6 +21035,10 @@ function validateAdjustments(raw) {
       if (kind === "amount" && a.line_item_id != null && Number.isFinite(Number(a.line_item_id))) {
         rest.line_item_id = Number(a.line_item_id);
       }
+      /* SP-68D: a charge pinned to one phase keeps its phase when saved. */
+      if (kind === "amount" && a.phase != null && Number.isInteger(Number(a.phase)) && Number(a.phase) > 0) {
+        rest.phase = Number(a.phase);
+      }
       if (kind === "percent" && a.local_job) rest.local_job = true;
       if (kind === "percent" && a.reason) rest.reason = String(a.reason).trim().slice(0, 200);
       out.push(rest);
@@ -20818,6 +21480,12 @@ async function handleAddonQuote(request, env, origin, id, actor) {
     return json({ error: "Could not price that design" }, 400, origin);
   }
   const delta = deltaRedline(before.redline, after.redline);
+  /* SP-67: the add-on quote's phase bullets name the floor colour, which
+     lives in the saved design rather than in the redline. Stamped here, once,
+     when the add-on is created; absent on older add-ons, which just skip it. */
+  if (delta.redline && Number(delta.redline.floorSell) > 0 && body.config.floorColor) {
+    delta.redline.addonSpec = { floorColor: String(body.config.floorColor).slice(0, 24) };
+  }
   if (delta.negatives.length) {
     return json({ error: "An add-on can't lower an existing item (" + delta.negatives.map((l) => l.name).join(", ") + "). Change the original order instead.", code: "negative_line", negatives: delta.negatives }, 400, origin);
   }
@@ -24378,6 +25046,22 @@ export default {
         const r = request.method === "POST" ? await editCrmNote(env, id, body) : await deleteCrmNote(env, id, body);
         return json(r.body, r.status, origin);
       }
+      /* DUE DILIGENCE (prototype): permit / setback / engineering flags for a lead's city. */
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/due-diligence") && request.method === "GET") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/due-diligence".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        const r = await handleDueDiligence(env, id);
+        return json(r.body, r.status, origin);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/due-diligence/notes") && request.method === "POST") {
+        const actor = await requireAuth(request, env);
+        if (!actor) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/due-diligence/notes".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        const r = await addDueDiligenceNote(env, id, await request.json().catch(() => ({})), actor.name || actor.role || "admin");
+        return json(r.body, r.status, origin);
+      }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/customer-notes") && request.method === "POST") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         const id = Number(path.slice("/admin/submissions/".length, -"/customer-notes".length));
@@ -24485,6 +25169,11 @@ export default {
           }
           if (out) return json(out, out.error ? (out.status || 400) : 200, origin);
         }
+      }
+      /* SP-61: consultation schedule — every booked consult, read-only. */
+      if (path === "/admin/consultations" && request.method === "GET") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return json(await listAllConsults(env), 200, origin);
       }
       if (path === "/admin/schedule" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

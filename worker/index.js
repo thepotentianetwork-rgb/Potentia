@@ -58,6 +58,7 @@ import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS
 import { partnerAllowsCashCheck, handleAdminIncentiveRoutes } from "./partnerincentives.js";
 import { padUpgradeStatus, padUpgradeEntry, withPadUpgrade, refreshPadUpgrade } from "./padupgrade.js";
 import { scheduleSubmissionAlert } from "./submissionalert.js";
+import { handleDueDiligence, addDueDiligenceNote } from "./duediligence.js";
 import { markCustomerScheduled, createConsult, cancelConsult, customerSchedulingView, listAllConsults } from "./scheduling.js";
 import { ensureCrewTables, crewMap, annotateSchedule, warningsForStages, assignmentOf, isSaturdayOnlyCrew, planPartnerBuild, partnerTakenDays, openSaturdaySlots } from "./crews.js";
 import { ensureJobLineItemTables, attachLineItems, listLineItemsForSubs, parseLineItemFields, createLineItem, updateLineItem, cancelLineItem, applyLineItem, eventsForItem, totalsWith, adjustmentFromItem } from "./lineitems.js";
@@ -7165,6 +7166,22 @@ export default {
         if (!id) return json({ error: "Invalid id" }, 400, origin);
         const body = await request.json().catch(() => ({}));
         const r = request.method === "POST" ? await editCrmNote(env, id, body) : await deleteCrmNote(env, id, body);
+        return json(r.body, r.status, origin);
+      }
+      /* DUE DILIGENCE (prototype): permit / setback / engineering flags for a lead's city. */
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/due-diligence") && request.method === "GET") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/due-diligence".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        const r = await handleDueDiligence(env, id);
+        return json(r.body, r.status, origin);
+      }
+      if (path.startsWith("/admin/submissions/") && path.endsWith("/due-diligence/notes") && request.method === "POST") {
+        const actor = await requireAuth(request, env);
+        if (!actor) return json({ error: "Unauthorized" }, 401, origin);
+        const id = Number(path.slice("/admin/submissions/".length, -"/due-diligence/notes".length));
+        if (!id) return json({ error: "Invalid id" }, 400, origin);
+        const r = await addDueDiligenceNote(env, id, await request.json().catch(() => ({})), actor.name || actor.role || "admin");
         return json(r.body, r.status, origin);
       }
       if (path.startsWith("/admin/submissions/") && path.endsWith("/customer-notes") && request.method === "POST") {

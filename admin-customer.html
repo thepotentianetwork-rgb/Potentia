@@ -55,6 +55,30 @@ section{margin-bottom:56px}
 .fold-head::-webkit-details-marker{display:none}
 .fold-head::before{content:'\25B8';margin-right:10px;color:var(--sp-blue);transition:transform .15s}
 .fold[open]>.fold-head::before{transform:rotate(90deg)}
+.dd-block{font-family:'DM Mono',monospace;font-size:12px;line-height:1.5;color:var(--chrome)}
+.dd-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:8px 0 12px}
+.dd-k{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:var(--silver);text-transform:uppercase;margin-bottom:4px}
+.dd-v{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--bright)}
+.dd-v.dd-sm{font-family:'DM Mono',monospace;font-size:11px}
+.dd-v a,.dd-src{color:var(--sp-blue);text-decoration:none}
+.dd-src{font-size:10px;letter-spacing:0.08em;margin-left:4px;text-transform:uppercase}
+.dd-flags{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.dd-flag{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--dim)}
+.dd-dot{flex:0 0 8px;height:8px;border-radius:50%;margin-top:5px;background:var(--silver)}
+.dd-alert{border-color:rgba(224,104,79,0.55)}.dd-alert .dd-dot{background:#e0684f}
+.dd-warn{border-color:rgba(245,165,36,0.45)}.dd-warn .dd-dot{background:#f5a524}
+.dd-ok{border-color:rgba(44,192,253,0.4)}.dd-ok .dd-dot{background:var(--sp-blue)}
+.dd-rules{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px}
+.dd-rule{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:6px 0;border-top:1px solid var(--dim)}
+.dd-rule.dd-unv .dd-t{color:var(--silver);font-style:italic}
+.dd-meta{font-size:10px;color:var(--silver);margin:4px 0 12px}
+.dd-notes{border-top:1px solid var(--dim);padding-top:10px}
+.dd-note{padding:4px 0}.dd-muted{color:var(--silver)}.dd-from{font-size:10px;color:var(--sp-orange);margin-left:6px}
+.dd-form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.dd-form textarea{min-height:56px;background:var(--deep);color:var(--bright);border:1px solid var(--dim);padding:8px;font-family:'DM Mono',monospace;font-size:12px}
+.dd-form label{font-size:11px;color:var(--silver)}
+.dd-form button{align-self:flex-start;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--bright);background:transparent;border:1px solid var(--sp-blue);padding:8px 14px;cursor:pointer}
+@media(max-width:640px){.dd-rule{grid-template-columns:1fr}}
 .fold>.adj-block,.fold>.install-block{margin-top:0;padding:4px 16px 16px;border-top:none}
 .est-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:6px;scrollbar-width:thin}
 .est-track>.order-card{flex:0 0 88%;max-width:88%;scroll-snap-align:start;margin-bottom:0;min-width:0;box-sizing:border-box}
@@ -1134,6 +1158,81 @@ function collapsibleBlock(block, key, summaryText) {
   d.appendChild(block);
   d.addEventListener('toggle', function () { OPEN_BLOCKS[key] = d.open; });
   return d;
+}
+/* DUE DILIGENCE (prototype). What this lead's city will ask for: permit
+   threshold, setbacks, height, engineering, plus flags computed from the
+   quote's size. Every rule shows its source link; anything not confirmed on
+   an official page says so. Notes the team adds here can be promoted to the
+   whole city so the next lead there starts with what this job taught us. */
+function ddEsc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+function ddSrc(u) { return u ? ' <a class="dd-src" href="' + ddEsc(u) + '" target="_blank" rel="noopener">source</a>' : ''; }
+function renderDueDiligenceBody(block, s, data) {
+  block.innerHTML = '';
+  var j = data.jurisdiction, z = data.size;
+  var head = document.createElement('div'); head.className = 'dd-head';
+  head.innerHTML = '<div><div class="dd-k">Jurisdiction</div><div class="dd-v">' + (j ? ddEsc(j.city + ', ' + j.county + ' County, ' + j.state) : 'Not on file: ' + ddEsc((data.address.city || '?') + ', ' + (data.address.state || ''))) + '</div></div>' +
+    '<div><div class="dd-k">Building (as quoted)</div><div class="dd-v">' + (z ? ddEsc(z.w + "' x " + z.l + "' = " + z.sqft + ' sq ft' + (z.peak_est_ft ? ' \u00b7 ~' + z.peak_est_ft + ' ft peak' : '')) : 'No size yet') + '</div></div>' +
+    '<div><div class="dd-k">Building dept</div><div class="dd-v dd-sm">' + (j && j.dept ? ('<a href="' + ddEsc(j.dept.url) + '" target="_blank" rel="noopener">' + ddEsc(j.dept.name) + '</a>' + (j.dept.phone ? '<br>' + ddEsc(j.dept.phone) : '') + (j.dept.email ? '<br>' + ddEsc(j.dept.email) : '')) : '\u2014') + '</div></div>';
+  block.appendChild(head);
+  var fl = document.createElement('div'); fl.className = 'dd-flags';
+  (data.flags || []).forEach(function (f) {
+    var row = document.createElement('div'); row.className = 'dd-flag dd-' + f.level;
+    row.innerHTML = '<span class="dd-dot"></span><span>' + ddEsc(f.text) + ddSrc(f.src) + '</span>';
+    fl.appendChild(row);
+  });
+  block.appendChild(fl);
+  if (j) {
+    var rules = document.createElement('div'); rules.className = 'dd-rules';
+    [['Permit', j.permit], ['Setbacks', j.setbacks], ['Max height', j.height], ['Size / coverage', j.size], ['Engineering / plans', j.engineering], ['Utilities', j.utilities]].forEach(function (p) {
+      if (!p[1]) return;
+      var r = document.createElement('div'); r.className = 'dd-rule' + (p[1].unverified ? ' dd-unv' : '');
+      r.innerHTML = '<div class="dd-k">' + p[0] + '</div><div class="dd-t">' + ddEsc(p[1].text) + ddSrc(p[1].src) + '</div>';
+      rules.appendChild(r);
+    });
+    if (j.climate) { var c = document.createElement('div'); c.className = 'dd-rule'; c.innerHTML = '<div class="dd-k">Design loads</div><div class="dd-t">' + ddEsc([j.climate.snow, j.climate.wind ? 'wind ' + j.climate.wind : '', j.climate.frost_in ? 'frost ' + j.climate.frost_in + '"' : ''].filter(Boolean).join(' \u00b7 ')) + ddSrc(j.climate.src) + '</div>'; rules.appendChild(c); }
+    else if (data.defaults && data.defaults.snow) { var c2 = document.createElement('div'); c2.className = 'dd-rule'; c2.innerHTML = '<div class="dd-k">Snow load</div><div class="dd-t">' + ddEsc(data.defaults.snow.text) + ddSrc(data.defaults.snow.src) + '</div>'; rules.appendChild(c2); }
+    (j.special || []).filter(function (x) { return x.level !== 'warn'; }).forEach(function (x) { var r2 = document.createElement('div'); r2.className = 'dd-rule'; r2.innerHTML = '<div class="dd-k">Note</div><div class="dd-t">' + ddEsc(x.text) + ddSrc(x.src) + '</div>'; rules.appendChild(r2); });
+    block.appendChild(rules);
+    var meta = document.createElement('div'); meta.className = 'dd-meta';
+    meta.textContent = 'Last verified ' + (j.last_verified || '\u2014') + ' \u00b7 ' + (data.caveat || '');
+    block.appendChild(meta);
+  }
+  var notes = (data.notes && data.notes.lead) || [], learned = (data.notes && data.notes.learned) || [];
+  var nb = document.createElement('div'); nb.className = 'dd-notes';
+  nb.innerHTML = '<div class="dd-k">Learned in ' + ddEsc(j ? j.city : 'this area') + '</div>' +
+    (learned.length ? learned.map(function (n) { return '<div class="dd-note">' + ddEsc(n.note) + ' <span class="dd-from">learned from #' + n.submission_id + '</span></div>'; }).join('') : '<div class="dd-note dd-muted">Nothing yet. Add what the city told us on this job.</div>') +
+    (notes.length ? '<div class="dd-k" style="margin-top:10px">This lead</div>' + notes.map(function (n) { return '<div class="dd-note">' + ddEsc(n.note) + (n.promote ? ' <span class="dd-from">shared with ' + ddEsc(j ? j.city : 'area') + '</span>' : '') + '</div>'; }).join('') : '');
+  block.appendChild(nb);
+  var form = document.createElement('form'); form.className = 'dd-form';
+  form.innerHTML = '<textarea placeholder="What the city/inspector said (e.g. covered porch counts toward footprint)"></textarea><label><input type="checkbox"> True for every job in ' + ddEsc(j ? j.city : 'this area') + '</label><button type="submit">Save note</button>';
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var ta = form.querySelector('textarea'), cb = form.querySelector('input'), btn = form.querySelector('button');
+    if (!ta.value.trim()) return; btn.disabled = true;
+    authFetch('/admin/submissions/' + s.id + '/due-diligence/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note: ta.value, promote: cb.checked }) })
+      .then(function (r) { btn.disabled = false; if (r && r.ok) loadDueDiligence(block, s); else alert((r && r.data && r.data.error) || 'Could not save'); });
+  });
+  if (data.notes && !data.notes.enabled) { form.querySelector('button').disabled = true; form.querySelector('button').textContent = 'Notes after migration'; }
+  block.appendChild(form);
+}
+function loadDueDiligence(block, s) {
+  return authFetch('/admin/submissions/' + s.id + '/due-diligence').then(function (r) {
+    if (!r || !r.ok || !r.data) { block.textContent = 'Due diligence unavailable.'; return; }
+    renderDueDiligenceBody(block, s, r.data);
+    var sum = block.parentNode && block.parentNode.querySelector('.fold-head');
+    if (sum) {
+      var alerts = (r.data.flags || []).filter(function (f) { return f.level === 'alert'; }).length;
+      sum.textContent = 'Due diligence' + (r.data.jurisdiction ? ' \u00b7 ' + r.data.jurisdiction.city : '') + (alerts ? ' \u00b7 ' + alerts + ' to check' : '');
+    }
+  });
+}
+function renderDueDiligenceBlock(card, s, details) {
+  if (s.status === 'superseded') return;
+  var block = document.createElement('div');
+  block.className = 'adj-block dd-block';
+  block.textContent = 'Loading\u2026';
+  card.appendChild(collapsibleBlock(block, 'dd-' + s.id, 'Due diligence'));
+  loadDueDiligence(block, s);
 }
 function adjustSummary(list, quoted, effective) {
   var n = (list || []).length;
@@ -4204,6 +4303,7 @@ function renderOrders(submissions, installs) {
     renderAdjustBlock(card, s, details);
     renderLineItemBlock(card, s, details);
     renderConcreteScopeBlock(card, s, details);
+    renderDueDiligenceBlock(card, s, details);
     /* Invoicing needs a priced build — a consult request has nothing to bill —
        and there is no point offering it on a job that was lost or replaced.
        Shown from 'new' onward rather than only on 'won' because the deposit
