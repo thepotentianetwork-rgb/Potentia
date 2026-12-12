@@ -2516,7 +2516,7 @@ const DD_PATCHES = [
    "phone": "Wellsville: unverified – confirm with the building dept; Cache County Building (435) 755-1650 press 1",
    "email": "cachecountyplanreview@gmail.com",
    "address": "unverified – confirm with the building dept",
-   "url": "https://www.wellsvillecity.org/"
+   "url": "https://codelibrary.amlegal.com/codes/wellsvilleut/latest/wellsville_ut/0-0-0-8191"
   },
   "permit": {
    "text": "Cache County: building permit for sheds over 200 sq ft; Wellsville city zoning clearance first. City-specific permit exemption text: unverified – confirm with the building dept",
@@ -2589,6 +2589,543 @@ const DD_PATCHES = [
     "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM. Required inspection list for sheds: unverified – confirm with the building dept.",
     "unverified": true,
     "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-farr-west",
+  "city": "Farr West",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "FARR WEST"
+  ],
+  "dept": {
+   "name": "Farr West City Building Department",
+   "phone": "(801) 731-4187",
+   "email": "info@farrwestcity.gov",
+   "address": "1896 North 1800 West, Farr West, UT 84404",
+   "url": "https://farrwestcity.gov/departments/building-department"
+  },
+  "permit": {
+   "text": "Building permit required for accessory buildings over 200 sq ft; over 2,000 sq ft also needs a conditional use permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://farrwestcity.gov/building-permit-required"
+  },
+  "setbacks": {
+   "side_ft": 4,
+   "rear_ft": 4,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "Code 17.44 (accessory buildings, all residential zones): side and rear 4 ft for structures 14 ft or less at peak; over 14 ft peak add 1 ft per foot (or portion) over 14 ft. Front/street side 30 ft (city road), 40 ft (state road). Accessory buildings forward of the rear build line must match the house's style/materials. Distance from the house and neighbor: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/farrwestcityut/latest/farrwest_ut/0-0-0-3738"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "Peak max 20 ft (walls 15 ft) on lots under 1 acre; 25 ft peak (18 ft walls) on 1 acre+; minimum peak 8 ft.",
+   "src": "https://codelibrary.amlegal.com/codes/farrwestcityut/latest/farrwest_ut/0-0-0-3738"
+  },
+  "size": {
+   "text": "Accessory buildings together may cover at most 20% of the rear yard; footprint over 2,000 sq ft needs a conditional use permit and may get added setback/height limits. Construction may not start before the primary home is 25% complete.",
+   "src": "https://codelibrary.amlegal.com/codes/farrwestcityut/latest/farrwest_ut/0-0-0-3738"
+  },
+  "engineering": {
+   "text": "No stamped-plan trigger for sheds found on the city pages. unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://farrwestcity.gov/building-permit-required"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://farrwestcity.gov/building-permit-required"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://farrwestcity.gov/building-permit-required"
+  },
+  "process": {
+   "apply": {
+    "text": "Online building permit submittal linked from the city's 'Building permit required' page.",
+    "url": "https://farrwestcity.gov/building-permit-required",
+    "src": "https://farrwestcity.gov/building-permit-required"
+   },
+   "zoning_step": {
+    "text": "Accessory buildings over 2,000 sq ft need a conditional use permit before the building permit. Smaller: unverified – confirm with the building dept",
+    "src": "https://farrwestcity.gov/building-permit-required"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://farrwestcity.gov/building-permit-required"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://farrwestcity.gov/building-permit-required"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://farrwestcity.gov/building-permit-required"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://farrwestcity.gov/building-permit-required"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-north-ogden",
+  "city": "North Ogden",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "NORTH OGDEN"
+  ],
+  "dept": {
+   "name": "North Ogden City Building Department",
+   "phone": "(801) 737-9837 or (801) 737-2218",
+   "email": "building@northogdencity.gov",
+   "address": "505 E 2600 North, North Ogden, UT 84414",
+   "url": "https://www.northogdencity.gov/departments/building/building_codes.php"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+  },
+  "engineering": {
+   "text": "Commercial plans need a state-licensed professional's stamp (page text). Shed rule: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+  },
+  "climate": {
+   "snow": "calculated with the State-adopted snow load site (utahsnowload.usu.edu)",
+   "wind": "115 mph, Exposure C; seismic D or E; weathering severe",
+   "frost_in": 30,
+   "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.northogdencity.gov/departments/building/building_codes.php"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-roy",
+  "city": "Roy",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "ROY"
+  ],
+  "dept": {
+   "name": "Roy City Building Permits & Inspections",
+   "phone": "Building Official Gaile Supp 801-774-1031; City Planner 801-774-1027; Office 801-774-1040",
+   "email": "gaile.supp@royutah.gov",
+   "address": "Roy City Hall, Roy, UT",
+   "url": "https://www.royutah.gov/departments/building_permits___inspections/index.php"
+  },
+  "permit": {
+   "text": "Residential building permit required for detached accessory structures greater than 200 sq ft (garages, sheds); apply online. Sheds 200 sq ft or less: unverified – confirm with the building dept for zoning/other rules.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 5,
+   "house_ft": 10,
+   "neighbor_ft": null,
+   "text": "Packet (rev. May 2024): 5 ft minimum from any property line to the wall of the structure (no fire wall needed); less than 5 ft requires a one-hour fire-rated wall; 10 ft minimum from accessory structure to the house; corner lots have different setbacks. Distance from a neighbor's house: unverified – confirm with the building dept",
+   "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "Packet elevation sketch is labeled '25 feet max' and '18 feet max' (one story only); which applies to roof peak vs wall plate is not clear in the text read. unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept (zone-specific rear yard coverage and max sq ft).",
+   "unverified": true,
+   "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+  },
+  "engineering": {
+   "text": "Buildings over 600 sq ft must have engineered footings and foundations per the Utah State amendment (packet note on the 2015 IRC). Under 400 sq ft may sit on a 3-1/2 in. slab; 400-600 sq ft monolithic slab. Whole-building stamped plans trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+  },
+  "utilities": {
+   "text": "All electrical wiring in garages and sheds must be protected by sheetrock/OSB over wiring or run in conduit. Plumbing and electrical shown on plans if applicable.",
+   "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "Online: create an account at the My City Inspector portal and submit the permit application and plans electronically.",
+    "url": "https://roycity.cityinspect.com/login",
+    "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+   },
+   "docs": {
+    "list": [
+     "Permit application with contact numbers, contractor license numbers, use of building",
+     "Site/plot plan (8.5x11 or larger) showing setbacks, existing structures, address, north arrow",
+     "Footing and foundation plan",
+     "Floor plan",
+     "Elevations (front, side, rear)",
+     "Section view",
+     "Wall cross sections and details",
+     "Plumbing and electrical if applicable"
+    ],
+    "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+   },
+   "review": {
+    "text": "Initial plan review completed within 14 business days after plans are accepted for review.",
+    "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+   },
+   "inspections": {
+    "text": "Required inspection list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-south-ogden",
+  "city": "South Ogden",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "SOUTH OGDEN"
+  ],
+  "dept": {
+   "name": "South Ogden Building & Inspections / Planning & Zoning",
+   "phone": "Zoning 622-2709 (per FAQ; handout lists 622-2711)",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+  },
+  "permit": {
+   "text": "Permit required for sheds larger than 200 sq ft. Sheds 200 sq ft or less need no permit but must follow the accessory building guidelines; non-compliant sheds may have to be removed.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+  },
+  "setbacks": {
+   "side_ft": 8,
+   "rear_ft": 1,
+   "house_ft": 6,
+   "neighbor_ft": 10,
+   "text": "FAQ and Oct 2024 handout (City Code 10-14-22): no accessory buildings in the front yard; rear yard: at least 6 ft from the main building (eave to eave), at least 1 ft from property line (measured from eave), at least 10 ft from any building on an adjacent lot (eave to eave). Side yard allowed: 6 ft from main building, 10 ft from buildings on adjacent lot, plus the zone's side yard setback (8-10 ft on the FAQ; 8-20 ft on the handout depending on zone/corner lot). Utility easements need written permission.",
+   "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+  },
+  "height": {
+   "max_ft": 19,
+   "text": "No accessory building may exceed 19 ft measured from finished floor to midway of the roof; no wall over 10 ft.",
+   "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept (lot coverage/max sq ft; guideline sheet is for 200 sq ft or less).",
+   "unverified": true,
+   "src": "https://cms7files.revize.com/southogdennew/document_center/Planning%20&%20Zoning/Accessory%20Buildings%2010_24.pdf"
+  },
+  "engineering": {
+   "text": "City FAQ: structural calculations must be stamped by an engineer; architectural plans by architect or engineer (applies to plans submitted for permit). Shed-specific trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+   },
+   "docs": {
+    "list": [
+     "Plans stamped as required: structural calculations by an engineer (FAQ 'Who may stamp plans?')",
+     "Written utility permission if building over an easement"
+    ],
+    "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-washington-terrace",
+  "city": "Washington Terrace",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "WASHINGTON TERRACE"
+  ],
+  "dept": {
+   "name": "Washington Terrace Building, Planning & Inspection",
+   "phone": "Chief Building Official Tyler Seaman 801-395-8288; inspections 801-395-8288 or 801-393-8681 (24 hr notice)",
+   "email": "Tylers@washingtonterracecity.org",
+   "address": "5249 South 400 East, Washington Terrace, UT 84405",
+   "url": "https://washingtonterrace.gov/building"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://washingtonterrace.gov/building"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "The city's Shed information sheet posted as a scanned PDF is garbled in text extraction (also contains another city's ordinance text); it appears to say 10 ft behind the main building, 6 ft from dwellings on adjacent lots and 1 ft from property lines, but this is not reliable. unverified – confirm with the building dept",
+   "src": "https://washingtonterrace.gov/vertical/sites/%7B9D63E994-3168-4A6B-BFBB-6BA2F03103EB%7D/uploads/6A1D9D47-5247-4C5D-89D5-59C21CE7940D_(1).PDF"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://washingtonterrace.gov/building"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://washingtonterrace.gov/building"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://washingtonterrace.gov/building"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://washingtonterrace.gov/building"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://washingtonterrace.gov/building"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://washingtonterrace.gov/building"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://washingtonterrace.gov/building"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://washingtonterrace.gov/building"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://washingtonterrace.gov/building"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://washingtonterrace.gov/building"
+   },
+   "inspections": {
+    "text": "Call 801-395-8288 or 801-393-8681 between 9am and 4pm to schedule; allow 24 hours' notice.",
+    "src": "https://washingtonterrace.gov/building"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-west-haven",
+  "city": "West Haven",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "WEST HAVEN"
+  ],
+  "dept": {
+   "name": "West Haven Community Development / Building Department",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+  },
+  "permit": {
+   "text": "Handout: no building permit for sheds under 200 sq ft unless electrical, mechanical or plumbing is added; a permit is required for sheds/garages over 200 sq ft. Detached structures for other uses (home business etc.) need permits at any size. (The handout also uses a 120 sq ft split for setbacks.)",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+  },
+  "setbacks": {
+   "side_ft": 8,
+   "rear_ft": 10,
+   "house_ft": 6,
+   "neighbor_ft": null,
+   "text": "Handout: sheds under 120 sq ft: 5 ft from the property line and 6 ft from the main dwelling; larger sheds/garages in residential zones: 8 ft side and 10 ft rear; must be behind the front wall plane of the house. Planned-housing (PH) zone code 157.415: accessory buildings behind the home, 5 ft side and 5 ft rear, max 200 sq ft, max height 15 ft (157.416). Distance from a neighbor's house: unverified – confirm with the building dept",
+   "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "PH zone: 15 ft accessory buildings (157.416). Other residential zones: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/westhavenut/latest/westhaven_ut/0-0-0-14191"
+  },
+  "size": {
+   "text": "PH zone: accessory building max 200 sq ft (157.415(B)(4)). Other zones: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/westhavenut/latest/westhaven_ut/0-0-0-14191"
+  },
+  "engineering": {
+   "text": "Handout asks for 'Engineering, if required by code'. No specific stamp trigger found. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+  },
+  "utilities": {
+   "text": "Building permit required if electrical, mechanical or plumbing is added to the shed/garage (any size).",
+   "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+   },
+   "docs": {
+    "list": [
+     "Plot plan (property lines, house, shed/garage location, easements, rights-of-way, measurements)",
+     "Plans: footings and foundations (size, depth, width, steel, hold-downs), floor plan with dimensions, bracing details",
+     "Electrical breaker panels/outlets/switches if any",
+     "Framing materials and details, roof framing, anchoring, cross sections, elevations",
+     "Engineering if required by code",
+     "Heating and plumbing details if applicable",
+     "Easement releases from all public utilities if on an easement"
+    ],
+    "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
    }
   }
  }
