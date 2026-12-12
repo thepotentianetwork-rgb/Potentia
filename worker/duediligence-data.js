@@ -3474,6 +3474,702 @@ const DD_PATCHES = [
     "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf"
    }
   }
+ },
+ {
+  "key": "ut-davis-centerville",
+  "city": "Centerville",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "CENTERVILLE"
+  ],
+  "dept": {
+   "name": "Centerville City Building Division (contracted Building Official: Sunrise Engineering)",
+   "phone": "Inspections 1-800-560-6151 (24 hr notice)",
+   "email": "donna.wilkinson@centervilleutah.gov",
+   "address": "655 N 1250 W, Centerville, UT",
+   "url": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+  },
+  "permit": {
+   "text": "Building permits needed for accessory buildings, decks, garages etc. (page lists accessory buildings; no size exemption stated). Size exemption: unverified – confirm with the building dept",
+   "exempt_max_sqft": null,
+   "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+  },
+  "process": {
+   "apply": {
+    "text": "All building permit applications and documents are submitted electronically by email to Donna Wilkinson (donna.wilkinson@centervilleutah.gov) using the building permit form on the Building & Renovating page.",
+    "url": "https://www.centervilleutah.gov/living-here/building-and-renovating/",
+    "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+   },
+   "inspections": {
+    "text": "Call 1-800-560-6151, 24-hour advance notice; inspections by Sunrise Engineering. Required list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-clearfield",
+  "city": "Clearfield",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "CLEARFIELD"
+  ],
+  "dept": {
+   "name": "Clearfield City Community Development",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://clearfield.city/wp-content/uploads/2021/03/When-Do-I-Need-a-Building-Permit.pdf"
+  },
+  "permit": {
+   "text": "11-13-38(G): accessory buildings over 200 sq ft need site plan approval and a building permit; 200 sq ft or less need site plan approval but no building permit if no utilities. (I) 120 sq ft or less, no utilities and 12 ft or lower: no design standards, site plan approval or building permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+  },
+  "setbacks": {
+   "side_ft": 2,
+   "rear_ft": 2,
+   "house_ft": 6,
+   "neighbor_ft": 12,
+   "text": "Table 38.1 (11-13-38): interior side 2 ft, rear 2 ft, 20 ft corner side on arterial, front 25-30 ft; 6 ft between accessory and principal building on the same lot; 12 ft between accessory building and principal buildings on an adjacent lot. 11-13-38(L): setback increases 1 ft for each foot above the height allowed at 2 ft. No accessory building in the required front yard; eaves may not cross the line; runoff stays on the lot.",
+   "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+  },
+  "height": {
+   "max_ft": 25,
+   "text": "Table 38.1 max height at the 2 ft setback: 25 ft lots 15,000 sq ft+; 20 ft for 9,000-14,999 sq ft; 18 ft for 8,999 sq ft or less. Never over 30 ft or the principal building's height, whichever is less.",
+   "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+  },
+  "size": {
+   "text": "Total parcel coverage (all buildings): 20% for 43,560 sq ft+; 30% for 15,000-43,559; 40% for under 15,000. Detached garage minimum 400 sq ft (2-car).",
+   "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+  },
+  "engineering": {
+   "text": "No stamped-plan trigger for sheds in the code section read. unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+  },
+  "utilities": {
+   "text": "Utilities to a 200 sq ft or smaller accessory building remove the building-permit exemption (11-13-38(G)).",
+   "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-clinton",
+  "city": "Clinton",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "CLINTON"
+  ],
+  "dept": {
+   "name": "Clinton City Community Development",
+   "phone": "(801) 614-0740",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.clintoncity.net/DocumentCenter/View/103/Do-I-Need-a-Permit-PDF-"
+  },
+  "permit": {
+   "text": "Small yard sheds under 200 sq ft, no taller than 16 ft and one story are permitted in all zones without a building permit (handout rev. 2019); no electric, gas or plumbing. Larger or with utilities: building permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+  },
+  "setbacks": {
+   "side_ft": 3,
+   "rear_ft": 3,
+   "house_ft": 6,
+   "neighbor_ft": null,
+   "text": "Handout: shed in the backyard only; 6 ft from the home; 3 ft from rear and side lines (eaves may encroach up to 1 ft); cannot be taller than the home; roof runoff must drain onto the same lot. Rules for sheds over 200 sq ft: unverified – confirm with the building dept",
+   "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+  },
+  "height": {
+   "max_ft": 16,
+   "text": "No taller than 16 ft (one story) and no taller than the home for the no-permit shed.",
+   "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+  },
+  "utilities": {
+   "text": "Electrical, gas or plumbing to the shed requires a building permit.",
+   "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-farmington",
+  "city": "Farmington",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "FARMINGTON"
+  ],
+  "dept": {
+   "name": "Farmington City Permits & Inspections",
+   "phone": "unverified – confirm with the building dept",
+   "address": "160 S Main, Farmington, UT",
+   "url": "https://www.farmington.utah.gov/193/Permits-Inspections"
+  },
+  "permit": {
+   "text": "Permits required for new construction, additions, decks, garages, renovations, accessory structures, etc. (no size exemption stated on the page). City ordinance 2026-41 changed accessory building setbacks (dropped a 15-ft rule per local news); text not read.",
+   "exempt_max_sqft": null,
+   "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Ordinance 2026-41 amended accessory building setbacks: https://codelibrary.amlegal.com/codes/farmingtonut/latest/farmington_ut/0-0-0-36074 - not read).",
+   "src": "https://codelibrary.amlegal.com/codes/farmingtonut/latest/farmington_ut/0-0-0-36074"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+  },
+  "engineering": {
+   "text": "Permit packet requires two sets of plans and engineering calculations wet-stamped by an engineer (page describes the general permit packet; applies to submitted building plans). ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+  },
+  "process": {
+   "apply": {
+    "text": "Building Permit Packet from City Hall (160 S Main) or downloadable from the city site.",
+    "url": "https://www.farmington.utah.gov/193/Permits-Inspections",
+    "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+   },
+   "docs": {
+    "list": [
+     "Two sets of plans to scale and engineering calculations wet-stamped by an engineer",
+     "Three copies of a site plan including grading and drainage",
+     "Completed application with contractor information"
+    ],
+    "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+   },
+   "fees": {
+    "text": "Plan review fee $75 single family residence, $25 for smaller projects (basements, additions, remodels), $250 commercial; permit fees for sheds: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+   },
+   "review": {
+    "text": "Plan check takes approximately 3 to 4 weeks.",
+    "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-layton",
+  "city": "Layton",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "LAYTON"
+  ],
+  "dept": {
+   "name": "Layton City Community Development - Building Division (Permits & Inspections)",
+   "phone": "(801) 336-3760",
+   "address": "437 N Wasatch Dr, Layton, UT 84041",
+   "url": "https://www.laytoncityutah.gov/LC/CD/BuildingDivision"
+  },
+  "permit": {
+   "text": "Building permits required for all sheds larger than 200 sq ft; all sheds must meet required setbacks (contact Community Development).",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.laytoncityutah.gov/LC/City/FAQ"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Layton zoning code not read; the Building Division has a 'Detached Garage / Shed' handout).",
+   "src": "https://www.laytoncityutah.gov/LC/CD/BuildingDivision"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.laytoncityutah.gov/LC/City/FAQ"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.laytoncityutah.gov/LC/City/FAQ"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.laytoncityutah.gov/LC/City/FAQ"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.laytoncityutah.gov/LC/City/FAQ"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.laytoncityutah.gov/LC/City/FAQ"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.laytoncityutah.gov/LC/CD/BuildingDivision"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.laytoncityutah.gov/LC/CD/BuildingDivision"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.laytoncityutah.gov/LC/CD/BuildingDivision"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.laytoncityutah.gov/LC/CD/BuildingDivision"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.laytoncityutah.gov/LC/CD/BuildingDivision"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.laytoncityutah.gov/LC/CD/BuildingDivision"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-north-salt-lake",
+  "city": "North Salt Lake",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "NORTH SALT LAKE"
+  ],
+  "dept": {
+   "name": "North Salt Lake Community & Economic Development / Building",
+   "phone": "(801) 335-8700",
+   "address": "10 East Center Street, North Salt Lake, UT 84054",
+   "url": "https://www.nslcity.gov/97/Building"
+  },
+  "permit": {
+   "text": "Accessory structures 200 sq ft and larger need a building permit; any with power, plumbing or heating need a building permit. Under 200 sq ft need a no-fee land use permit (zoning review only).",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.nslcity.gov/97/Building"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "Land use permit form requires a site plan with distances to property lines, other structures and neighbors' homes; the required distances are zone-specific and not printed on the form. unverified – confirm with the building dept",
+   "src": "https://www.nslcity.org/DocumentCenter/View/882/Accessory-Structure-Land-Use-Permit-Application?bidId="
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "Land use permit form (under 200 sq ft): max footprint 199 sq ft; max height 14 ft to wall plate and 20 ft to roof peak.",
+   "src": "https://www.nslcity.org/DocumentCenter/View/882/Accessory-Structure-Land-Use-Permit-Application?bidId="
+  },
+  "size": {
+   "text": "Under-200 sq ft land use permit: footprint max 199 sq ft. Larger: unverified – confirm with the building dept",
+   "src": "https://www.nslcity.org/DocumentCenter/View/882/Accessory-Structure-Land-Use-Permit-Application?bidId="
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.nslcity.gov/97/Building"
+  },
+  "utilities": {
+   "text": "Power, plumbing or heating makes it a building-permit structure (Building page).",
+   "src": "https://www.nslcity.gov/97/Building"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.nslcity.gov/97/Building"
+  },
+  "process": {
+   "apply": {
+    "text": "Building permits through the city's online account portal (login on the Building page). Under 200 sq ft: Residential Accessory Structure Land Use Permit application with a stamped/approved site plan.",
+    "url": "https://www.nslcity.gov/97/Building",
+    "src": "https://www.nslcity.gov/97/Building"
+   },
+   "zoning_step": {
+    "text": "Land use permit = zoning compliance review only (no fee, no inspections) for accessory structures under 200 sq ft; building permit needed if you add plumbing, electrical or mechanical or grow to 200 sq ft+.",
+    "src": "https://www.nslcity.org/DocumentCenter/View/882/Accessory-Structure-Land-Use-Permit-Application?bidId="
+   },
+   "docs": {
+    "list": [
+     "Land use permit application (under 200 sq ft)",
+     "Site plan with property boundaries, existing and proposed structures, distances to property lines, other structures, and neighboring homes"
+    ],
+    "src": "https://www.nslcity.org/DocumentCenter/View/882/Accessory-Structure-Land-Use-Permit-Application?bidId="
+   },
+   "fees": {
+    "text": "Land use permit: no fee. Building permit fee schedule: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.nslcity.org/DocumentCenter/View/882/Accessory-Structure-Land-Use-Permit-Application?bidId="
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.nslcity.gov/97/Building"
+   },
+   "inspections": {
+    "text": "Land-use-permit sheds: no site inspections. Building permit inspections: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.nslcity.org/DocumentCenter/View/882/Accessory-Structure-Land-Use-Permit-Application?bidId="
+   }
+  }
+ },
+ {
+  "key": "ut-davis-syracuse",
+  "city": "Syracuse",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "SYRACUSE"
+  ],
+  "dept": {
+   "name": "Syracuse City Building Department",
+   "phone": "801-825-1477 option 4 (inspections); Building Official Brian Lemmons 801-614-9676",
+   "email": "blemmons@syracuseut.gov",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.syracuseut.gov/160/Building"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.syracuseut.gov/160/Building"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.syracuseut.gov/160/Building"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.syracuseut.gov/160/Building"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.syracuseut.gov/160/Building"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.syracuseut.gov/160/Building"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.syracuseut.gov/160/Building"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.syracuseut.gov/160/Building"
+  },
+  "process": {
+   "apply": {
+    "text": "Submit residential building permit applications and plans digitally via the online form on the Building page; review the application portal checklist first (Do I Need a Building Permit; Residential Plan Submittal; Residential Required Inspection Checklist).",
+    "url": "https://www.syracuseut.gov/160/Building",
+    "src": "https://www.syracuseut.gov/160/Building"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.syracuseut.gov/160/Building"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.syracuseut.gov/160/Building"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.syracuseut.gov/160/Building"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.syracuseut.gov/160/Building"
+   },
+   "inspections": {
+    "text": "All permits require inspections; schedule at 801-825-1477 option 4 or email blemmons@syracuseut.gov. Required list for sheds: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.syracuseut.gov/160/Building"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-woods-cross",
+  "city": "Woods Cross",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "WOODS CROSS"
+  ],
+  "dept": {
+   "name": "Woods Cross City Building Division",
+   "phone": "801-292-4421",
+   "address": "1555 South 800 West, Woods Cross, UT 84087 (Mon-Thu 7:30-5:30)",
+   "url": "https://www.woodscross.gov/194/Building-Services"
+  },
+  "permit": {
+   "text": "Building permit and all inspections required for a detached garage, shed or pole barn larger than 200 sq ft. 200 sq ft or less: no building permit, but electrical/mechanical/plumbing added needs its own permit and inspections.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+  },
+  "setbacks": {
+   "side_ft": 3,
+   "rear_ft": 3,
+   "house_ft": 6,
+   "neighbor_ft": 15,
+   "text": "12-6-102(g): accessory structures at least 6 ft from the primary dwelling, 3 ft from side and rear property lines, 20 ft on corner-lot street side (3 ft allowed in limited cases: max 14 ft peak, 6 ft site-obscuring fence, behind the dwelling, etc.). At least 15 ft from dwellings on adjacent lots. Not over utility easements. If not behind the rear line of the dwelling it must meet the dwelling's setbacks.",
+   "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+  },
+  "height": {
+   "max_ft": 14,
+   "text": "12-6-103(b): 14 ft to the roof peak when 3 ft from a side/rear line; over 14 ft adds 1 ft of setback per foot to a max of 20 ft; never higher than the roofline of the dwelling.",
+   "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+  },
+  "size": {
+   "text": "Accessory structures may not cover more than 25% of the rear yard nor have a larger footprint than the primary dwelling.",
+   "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+  },
+  "engineering": {
+   "text": "Proposed structure larger than 800 sq ft: stamped engineering from a Utah-licensed Structural Engineer is required as part of the plans. Between 200 and 800 sq ft: no stamp required by this sheet. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+  },
+  "utilities": {
+   "text": "Electrical, mechanical or plumbing added to a shed 200 sq ft or less requires its own permit and inspections.",
+   "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+  },
+  "process": {
+   "apply": {
+    "text": "Submit signed application and drawings through the Woods Cross City Inspect portal (link on the Building Services page).",
+    "url": "https://www.woodscross.gov/194/Building-Services",
+    "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+   },
+   "zoning_step": {
+    "text": "Must comply with Zoning Department setbacks/height/size/easements; questions to Community Development 801-292-4421.",
+    "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+   },
+   "docs": {
+    "list": [
+     "Site plan",
+     "Construction plans: floor plan with outlets/lights/switches and dimensions, elevations with height from lowest grade to peak, section drawings (roof, trusses, walls, footings)",
+     "Stamped engineering from a Utah licensed Structural Engineer if over 800 sq ft",
+     "Signed application"
+    ],
+    "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+   },
+   "fees": {
+    "text": "Permit fees are based on square footage being finished and are charged after plan review; amounts not on the sheet. Fees under $1,500 payable through the portal; more by e-check or paper check.",
+    "unverified": true,
+    "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+   },
+   "review": {
+    "text": "Plan review takes approximately 14-21 working days from a complete submittal.",
+    "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+   },
+   "inspections": {
+    "text": "All required inspections apply to detached structures over 200 sq ft; the list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
