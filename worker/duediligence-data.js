@@ -3476,6 +3476,702 @@ const DD_PATCHES = [
   }
  },
  {
+  "key": "ut-weber-harrisville",
+  "city": "Harrisville",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "HARRISVILLE"
+  ],
+  "dept": {
+   "name": "Harrisville City Building Department",
+   "phone": "(801) 782-4100",
+   "email": "building@harrisvillecity.gov",
+   "address": "363 W Independence Blvd, Harrisville, UT 84404 (Mon-Thu 8-5, Fri 8-12)",
+   "url": "https://harrisvillecity.gov/building/"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://harrisvillecity.gov/building/"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://harrisvillecity.gov/building/"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://harrisvillecity.gov/building/"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://harrisvillecity.gov/building/"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://harrisvillecity.gov/building/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://harrisvillecity.gov/building/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://harrisvillecity.gov/building/"
+  },
+  "process": {
+   "apply": {
+    "text": "Fill out the General Building Permit application (online; needs an email to register). Pay by credit card via the Building Department (801-782-4100) or by cash/check at City Offices.",
+    "url": "https://harrisvillecity.gov/building/",
+    "src": "https://harrisvillecity.gov/building/"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://harrisvillecity.gov/building/"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://harrisvillecity.gov/building/"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://harrisvillecity.gov/building/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://harrisvillecity.gov/building/"
+   },
+   "inspections": {
+    "text": "Schedule via the inspection link; 48 hours' notice. Required list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://harrisvillecity.gov/building/"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-hooper",
+  "city": "Hooper",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "HOOPER"
+  ],
+  "dept": {
+   "name": "Hooper City Community & Building Development",
+   "phone": "801-732-1064",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.hoopercity.gov/building-permits-and-forms"
+  },
+  "permit": {
+   "text": "Building permit required for any detached accessory building larger than 200 sq ft or over 1 story, regardless of construction type; structures under 200 sq ft require site plan approval.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.hoopercity.gov/building-permits-and-forms"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (see the city's 'Garages & Accessory Building Over 200 Sq Ft' form on the permit page).",
+   "src": "https://www.hoopercity.gov/building-permits-and-forms"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.hoopercity.gov/building-permits-and-forms"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.hoopercity.gov/building-permits-and-forms"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.hoopercity.gov/building-permits-and-forms"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.hoopercity.gov/building-permits-and-forms"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.hoopercity.gov/building-permits-and-forms"
+  },
+  "process": {
+   "apply": {
+    "text": "Online: create an account and submit plans through the city's online permit portal (links on the Building Permits and Forms page).",
+    "url": "https://www.hoopercity.gov/building-permits-and-forms",
+    "src": "https://www.hoopercity.gov/building-permits-and-forms"
+   },
+   "zoning_step": {
+    "text": "Structures under 200 sq ft need site plan approval; larger ones need a building permit.",
+    "src": "https://www.hoopercity.gov/building-permits-and-forms"
+   },
+   "docs": {
+    "list": [
+     "Garages & Accessory Building Over 200 Sq Ft form/packet",
+     "Residential Plan Requirements",
+     "Design Criteria sheet (on the permit page)"
+    ],
+    "src": "https://www.hoopercity.gov/building-permits-and-forms"
+   },
+   "fees": {
+    "text": "Fees assessed per the Hooper City Consolidated Fee Schedule based on project value; shed fee: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.hoopercity.gov/building-permits-and-forms"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.hoopercity.gov/building-permits-and-forms"
+   },
+   "inspections": {
+    "text": "Schedule on the online portal (or contact the city) with 24 hours' notice. Required list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.hoopercity.gov/building-permits-and-forms"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-huntsville",
+  "city": "Huntsville",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "HUNTSVILLE"
+  ],
+  "dept": {
+   "name": "Huntsville Town (Planning Commission + contracted Building Official, Sunrise Engineering)",
+   "phone": "801-745-3420 (clerk, planning agenda)",
+   "email": "clerk@huntsvilleutah.gov",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+  },
+  "permit": {
+   "text": "Footprint under 200 sq ft with no electrical/gas/mechanical/plumbing: no land use permit and no building permit. With any of those utilities: Land Use Permit plus Building Permit. Footprint 200 sq ft or greater: Land Use Permit from the Planning Commission first, then a Building Permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (R-1 zone PDF read only in part: https://huntsvilleutah.gov/documents/270/15.6_Residential_Zone_R-1_reformatted__5-1-2024_.pdf).",
+   "src": "https://huntsvilleutah.gov/documents/270/15.6_Residential_Zone_R-1_reformatted__5-1-2024_.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+  },
+  "engineering": {
+   "text": "Land Use Permit step requires a site plan and engineered plans; the building permit application is submitted with a set of electronic engineered plans (for structures 200 sq ft or larger). Same as ShedPro policy.",
+   "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+  },
+  "utilities": {
+   "text": "Under-200 sq ft structure with electrical, gas, mechanical or plumbing needs a Land Use Permit and Building Permit.",
+   "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+  },
+  "process": {
+   "apply": {
+    "text": "Email the Building Permit Application and electronic engineered plans to the town clerk (clerk@huntsvilleutah.gov).",
+    "url": "https://huntsvilleutah.gov/building-permits-and-land-use-forms",
+    "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+   },
+   "zoning_step": {
+    "text": "Land Use Permit ($150, valid 12 months) from the Planning Commission before the building permit: needs a site plan and engineered plans; Commission meets the 4th Thursday monthly; sign up with Shannon Smith 801-745-3420 at least 10 days ahead.",
+    "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+   },
+   "docs": {
+    "list": [
+     "Land Use Permit application with site plan and engineered plans",
+     "Building Permit Application",
+     "Electronic engineered plans",
+     "Building Permit Checklist"
+    ],
+    "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+   },
+   "fees": {
+    "text": "Land Use Permit $150. Building permit cost set after plan review by Sunrise Engineering based on IRC-recommended fees.",
+    "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+   },
+   "review": {
+    "text": "Plan review by Sunrise Engineering after submission; duration: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-marriott-slaterville",
+  "city": "Marriott-Slaterville",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "MARRIOTT-SLATERVILLE"
+  ],
+  "dept": {
+   "name": "Marriott-Slaterville City Community Development",
+   "phone": "801.627.1919",
+   "address": "1570 West 400 North, Marriott-Slaterville, UT 84404",
+   "url": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+  },
+  "process": {
+   "apply": {
+    "text": "Building Permit Portal linked on the Building Permit Application page; supporting forms there: Inspection Checklist, Residential Building Permit Plan Submittal Requirements, Owner Builder Form, Storm Water Acknowledgment Letter, How to Draw a Site Plan.",
+    "url": "https://www.marriott-slaterville.org/community-development/page/building-permit-application",
+    "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-plain-city",
+  "city": "Plain City",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "PLAIN CITY"
+  ],
+  "dept": {
+   "name": "Plain City Planning & Zoning / Building",
+   "phone": "(801) 731-4908",
+   "email": "tammyf@plaincityutah.gov",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.plaincityutah.gov/departments/planning-zoning/building"
+  },
+  "permit": {
+   "text": "9-1-3: a building permit is secured from the city recorder with plans in duplicate; building inspector reviews within 10 days. Size exemption for sheds: unverified – confirm with the building dept",
+   "exempt_max_sqft": null,
+   "src": "https://codelibrary.amlegal.com/codes/plaincityut/latest/plaincity_ut/0-0-0-3371"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (zone-specific; RE-30/RE-40 zones are at https://codelibrary.amlegal.com/codes/plaincityut/latest/plaincity_ut/0-0-0-3922 - not read).",
+   "src": "https://www.plaincityutah.gov/departments/planning-zoning/building"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.plaincityutah.gov/departments/planning-zoning/building"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.plaincityutah.gov/departments/planning-zoning/building"
+  },
+  "engineering": {
+   "text": "9-1-3(A)(3): the building inspector may issue a certificate of exception in lieu of an engineer's statement, implying an engineer's statement is normally part of the permit file. Shed-specific trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/plaincityut/latest/plaincity_ut/0-0-0-3371"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.plaincityutah.gov/departments/planning-zoning/building"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.plaincityutah.gov/departments/planning-zoning/building"
+  },
+  "process": {
+   "apply": {
+    "text": "Written application with plans and specifications in duplicate to the city recorder.",
+    "src": "https://codelibrary.amlegal.com/codes/plaincityut/latest/plaincity_ut/0-0-0-3371"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.plaincityutah.gov/departments/planning-zoning/building"
+   },
+   "docs": {
+    "list": [
+     "Written application",
+     "Plans and specifications in duplicate conforming to the building code",
+     "Final subdivision plat recorded and public improvements completed if in a subdivision"
+    ],
+    "src": "https://codelibrary.amlegal.com/codes/plaincityut/latest/plaincity_ut/0-0-0-3371"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/plaincityut/latest/plaincity_ut/0-0-0-3371"
+   },
+   "review": {
+    "text": "Building inspector returns plans to the recorder within 10 days with approved/disapproved.",
+    "src": "https://codelibrary.amlegal.com/codes/plaincityut/latest/plaincity_ut/0-0-0-3371"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.plaincityutah.gov/departments/planning-zoning/building"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-pleasant-view",
+  "city": "Pleasant View",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "PLEASANT VIEW"
+  ],
+  "dept": {
+   "name": "Pleasant View City Planning, Zoning & Building",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept (building permit threshold). Apply via CityInspect; zoning applications via the GovWell portal.",
+   "exempt_max_sqft": null,
+   "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+  },
+  "setbacks": {
+   "side_ft": 10,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": 10,
+   "text": "Ord. 2025-8 (RE-15 and RE-20 zones only; text read from a poor scan): accessory buildings other than garages sit at least 6 ft behind the main building; side setback 10 ft, or 1 ft from the eave drip if at least 6 ft behind the main building, and never closer than 10 ft to a dwelling on an adjacent lot. Other zones and rear setback: unverified – confirm with the building dept",
+   "src": "https://cdnsm5-hosted.civiclive.com/UserFiles/Servers/Server_3898810/File/Municipal%20Code/2025-8-setback%20requirement%20for%20accessory%20%20buildings-RE-15%20&%20RE-20.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://cdnsm5-hosted.civiclive.com/UserFiles/Servers/Server_3898810/File/Municipal%20Code/2025-8-setback%20requirement%20for%20accessory%20%20buildings-RE-15%20&%20RE-20.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://cdnsm5-hosted.civiclive.com/UserFiles/Servers/Server_3898810/File/Municipal%20Code/2025-8-setback%20requirement%20for%20accessory%20%20buildings-RE-15%20&%20RE-20.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+  },
+  "process": {
+   "apply": {
+    "text": "Building permits: CityInspect (link on Planning, Zoning & Building page). Planning/zoning applications: GovWell portal.",
+    "url": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building",
+    "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-riverdale",
+  "city": "Riverdale",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "RIVERDALE"
+  ],
+  "dept": {
+   "name": "Riverdale City Community Development",
+   "phone": "801-394-5541 ext. 1216",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.riverdaleutah.gov/department/community_development/index.php"
+  },
+  "permit": {
+   "text": "A shed of 200 sq ft or less typically needs no building permit unless electrical or plumbing is added; over 200 sq ft needs a building permit (fee by valuation).",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+  },
+  "setbacks": {
+   "side_ft": 8,
+   "rear_ft": 1,
+   "house_ft": 6,
+   "neighbor_ft": null,
+   "text": "City FAQ: if the accessory building is at least 6 ft behind the main building, the setback may be as little as 1 ft from the property line (unless a utility easement applies); otherwise it must meet the zone's minimum side yard, typically 8 ft. No permanent structure in utility easements (5-10 ft typical).",
+   "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "Accessory building max 20 ft in a residential zone.",
+   "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+  },
+  "size": {
+   "text": "Max 1,000 sq ft per accessory building; all accessory buildings together max 25% of the rear yard.",
+   "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+  },
+  "utilities": {
+   "text": "A shed of 200 sq ft or less needs a permit if electrical or plumbing work is added.",
+   "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.riverdaleutah.gov/department/community_development/index.php"
+   }
+  }
+ },
+ {
+  "key": "ut-weber-weber-county-unincorporated",
+  "city": "Weber County (unincorporated, Ogden Valley excluded)",
+  "county": "Weber",
+  "state": "UT",
+  "aliases": [
+   "WEBER COUNTY (UNINCORPORATED, OGDEN VALLEY EXCLUDED)"
+  ],
+  "dept": {
+   "name": "Weber County Building Inspection",
+   "phone": "801-399-8770",
+   "address": "2380 Washington Blvd, Suite 270, Ogden, UT 84401",
+   "url": "https://www.webercountyutah.gov/inspection/"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.webercountyutah.gov/inspection/"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Weber County Land Use Code not read; note Ogden Valley City is newly incorporated and has its own permits at ogdenvalley.gov/planning).",
+   "src": "https://www.webercountyutah.gov/inspection/"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.webercountyutah.gov/inspection/"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.webercountyutah.gov/inspection/"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.webercountyutah.gov/inspection/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.webercountyutah.gov/inspection/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.webercountyutah.gov/inspection/"
+  },
+  "process": {
+   "apply": {
+    "text": "All building permit applications online at countyofweberut.portal.opengov.com (since March 30, 2026).",
+    "url": "https://countyofweberut.portal.opengov.com",
+    "src": "https://www.webercountyutah.gov/inspection/"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.webercountyutah.gov/inspection/"
+   },
+   "docs": {
+    "list": [
+     "Complete application items per the Weber County checklist (page says all items must be complete before review)"
+    ],
+    "unverified": true,
+    "src": "https://www.webercountyutah.gov/inspection/"
+   },
+   "fees": {
+    "text": "Plans reviewed to establish the permit fees; schedule: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.webercountyutah.gov/inspection/"
+   },
+   "review": {
+    "text": "Allow fourteen working days for plan review; plans reviewed in the order received.",
+    "src": "https://www.webercountyutah.gov/inspection/"
+   },
+   "inspections": {
+    "text": "Inspections scheduled within 3 business days of request (AM 8:30-12:00 / PM 12:00-4:00); approved plans must be on site. Required Inspections List PDF on the page (not read).",
+    "src": "https://www.webercountyutah.gov/inspection/"
+   }
+  }
+ },
+ {
   "key": "ut-davis-centerville",
   "city": "Centerville",
   "county": "Davis",
