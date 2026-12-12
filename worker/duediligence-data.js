@@ -7236,6 +7236,185 @@ const DD_PATCHES = [
     "src": "https://www.vineyardutah.gov/government/community_development.php"
    }
   }
+ },
+ {
+  "key": "ut-cache-cache-county-unincorporated",
+  "city": "Cache County (unincorporated)",
+  "county": "Cache",
+  "state": "UT",
+  "aliases": [
+   "CACHE COUNTY (UNINCORPORATED)"
+  ],
+  "dept": {
+   "name": "Cache County Development Services - Building / Planning & Zoning",
+   "phone": "unverified – confirm with the building dept",
+   "address": "179 N Main & 199 N Main, Logan, UT 84321",
+   "email": "cachecountyplanreview@gmail.com (building permit submittals, per county page)",
+   "url": "https://www.cachecounty.gov/devserv/build.html"
+  },
+  "permit": {
+   "text": "Every structure in the unincorporated county needs a Zoning Clearance first, then a building permit. County says all structures require a building permit; for exemptions it points to IRC R105 (work exempt from permit). Agricultural buildings meeting State Code 15A-1-202 need no building permit unless electrical, plumbing or mechanical is added.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.cachecounty.gov/devserv/build.html"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Title 17.10.040 site development standards table by zone: not readable in a clean form).",
+   "src": "https://www.cachecounty.gov/assets/department/zoning/code%20amendment/Title17/DefinitionsUsechart/AmendmentsUseChartDefinitionsSB.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.cachecounty.gov/assets/department/zoning/code%20amendment/Title17/DefinitionsUsechart/AmendmentsUseChartDefinitionsSB.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.cachecounty.gov/assets/department/zoning/code%20amendment/Title17/DefinitionsUsechart/AmendmentsUseChartDefinitionsSB.pdf"
+  },
+  "engineering": {
+   "text": "County requires engineering calculations and an engineer's stamp on plans (county electronic plan submission page). ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "Adding electrical, plumbing or mechanical to an agricultural building requires a building permit.",
+   "src": "https://www.cachecounty.gov/devserv/build.html"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.cachecounty.gov/devserv/build.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Step 1 verify the parcel is unincorporated on the county GIS parcel/zoning viewer. Step 2 apply for Zoning Clearance. Step 3 email the full building permit package as one email to cachecountyplanreview@gmail.com (no photos of documents).",
+    "url": "https://www.cachecounty.gov/devserv/build.html",
+    "src": "https://www.cachecounty.gov/devserv/build.html"
+   },
+   "zoning_step": {
+    "text": "Zoning Clearance required for ANY structure before the building permit. Notarized, recordable form depending on ownership (Trust, Corporate, General). Agricultural buildings also need the Agricultural Exemption Acknowledgement and Non-Conversion form.",
+    "src": "https://www.cachecounty.gov/devserv/build.html"
+   },
+   "docs": {
+    "list": [
+     "Zoning Clearance application",
+     "Site plan",
+     "Floor plans",
+     "Elevations",
+     "Proof of culinary water right",
+     "Septic system documents",
+     "Agent letter or trust documents if not the owner",
+     "Owner Builder form if habitable structure",
+     "Public Works/Fire District Pre-Occupancy Checklist at final for residential and some accessory structures",
+     "Engineer-stamped plans with calcs (county rule)"
+    ],
+    "src": "https://www.cachecounty.gov/devserv/build.html"
+   },
+   "fees": {
+    "text": "Zoning Clearance application fee: primary $195, accessory/agricultural $30 (non-refundable). Building permit fee schedule: unverified – confirm with the building dept",
+    "src": "https://www.cachecounty.gov/assets/department/devserv/ZC_App_CURRENT%20Editable2026.pdf"
+   },
+   "review": {
+    "text": "Building plan review may take 1-14 days (emailed back by inspectors).",
+    "src": "https://www.cachecounty.gov/devserv/build.html"
+   },
+   "inspections": {
+    "text": "Final inspection for Certificate of Occupancy/Completion needs the signed Public Works/Fire District Pre-Occupancy Checklist. Full inspection list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.cachecounty.gov/devserv/build.html"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-alta",
+  "city": "Alta",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "ALTA"
+  ],
+  "dept": {
+   "name": "Town of Alta Building Department (inspections by Sunrise Engineering)",
+   "phone": "(801) 742-3522",
+   "email": "buildingpermits@townofalta.utah.gov",
+   "address": "PO Box 8016, Alta, UT 84092",
+   "url": "https://townofalta.utah.gov/building-department/"
+  },
+  "permit": {
+   "text": "Town code 10-1-7: a written permit from the building official is required for construction, alteration, repair or removal of any building or structure. Size exemption threshold: unverified – confirm with the building dept (town's 'When Do I Need a Building Permit' page not read).",
+   "exempt_max_sqft": null,
+   "src": "https://codelibrary.amlegal.com/codes/altaut/latest/alta_ut/0-0-0-2897"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Alta zoning chapters not read).",
+   "src": "https://codelibrary.amlegal.com/codes/altaut/latest/alta_ut/0-0-0-2897"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/altaut/latest/alta_ut/0-0-0-2897"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/altaut/latest/alta_ut/0-0-0-2897"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://townofalta.utah.gov/building-department/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://townofalta.utah.gov/building-department/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://townofalta.utah.gov/building-department/"
+  },
+  "process": {
+   "apply": {
+    "text": "Submit completed building permit application at the Town Office (9 AM-5 PM), by email to buildingpermits@townofalta.utah.gov, or by mail.",
+    "url": "https://townofalta.utah.gov/building-department/",
+    "src": "https://townofalta.utah.gov/building-department/"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://townofalta.utah.gov/building-department/"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://townofalta.utah.gov/building-department/"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://townofalta.utah.gov/building-department/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://townofalta.utah.gov/building-department/"
+   },
+   "inspections": {
+    "text": "Town contracts Sunrise Engineering for inspections; call 435-743-6151 to schedule.",
+    "src": "https://townofalta.utah.gov/building-department/"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
