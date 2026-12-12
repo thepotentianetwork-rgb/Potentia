@@ -230,6 +230,18 @@ tr.is-hot td:first-child{box-shadow:inset 3px 0 0 #e0503c}
 .intl-h3{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--silver);margin:28px 0 10px}
 .intl-duprow{border:1px solid var(--dim);padding:12px 14px;margin-bottom:8px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px}
 @media (max-width:760px){.intl-stats{grid-template-columns:repeat(2,1fr)}}
+.txo-link{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--dim);padding:12px 14px;margin-bottom:8px;font-size:14px}
+.txo-link b{color:var(--bright);min-width:190px}
+.txo-link code{font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);word-break:break-all;flex:1 1 260px}
+.txo-detail td{background:var(--deep);font-size:13px;line-height:1.7;white-space:normal}
+.txo-detail dl{display:grid;grid-template-columns:170px 1fr;gap:4px 16px;margin-bottom:12px}
+.txo-detail dt{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--silver)}
+.txo-detail dd{color:var(--bright);word-break:break-word}
+.txo-flag{font-family:'DM Mono',monospace;font-size:9px;color:var(--warm);border:1px solid var(--warm);padding:1px 5px;margin-left:6px;text-transform:uppercase}
+.txo-name{cursor:pointer;color:var(--bright);text-decoration:underline dotted}
+#txo-view select{background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);font-family:'DM Mono',monospace;font-size:11px;padding:6px 8px}
+#txo-view select option{background:#0a0a12;color:var(--bright)}
+@media (max-width:760px){.txo-detail dl{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -379,6 +391,32 @@ tr.is-hot td:first-child{box-shadow:inset 3px 0 0 #e0503c}
         <tr><td class="empty" colspan="8">Loading…</td></tr>
       </tbody>
     </table>
+    </div>
+  </section>
+  <!-- Texting onboarding: the intake links Nando sends to business owners and what
+       they send back, for Twilio sole-proprietor registration. Own section, own
+       endpoints (/crm/texting*); nothing else on the page reads or writes it. -->
+  <section id="txo-view">
+    <p class="sec-label">Texting</p>
+    <div class="intl-head">
+      <h2>Texting onboarding</h2>
+      <button class="chip" id="txo-toggle" type="button">Show</button>
+      <span class="panel-msg" id="txo-count"></span>
+    </div>
+    <div id="txo-body" hidden>
+      <h3 class="intl-h3" style="margin-top:0">Links to send</h3>
+      <div id="txo-links"><p class="empty">Not loaded.</p></div>
+      <h3 class="intl-h3">Submissions</h3>
+      <div class="toolbar">
+        <button class="btn ghost" id="txo-refresh" type="button">Refresh</button>
+        <span class="panel-msg" id="txo-msg"></span>
+      </div>
+      <div class="table-wrap">
+      <table class="intl-table" id="txo-table">
+        <thead><tr><th>Received</th><th>Business</th><th>Owner</th><th>Type</th><th>Mobile (code)</th><th>Email</th><th>Status</th></tr></thead>
+        <tbody id="txo-rows"><tr><td class="empty" colspan="7">Not loaded.</td></tr></tbody>
+      </table>
+      </div>
     </div>
   </section>
   <!-- Intl Phase 3: International view. Its own section, own table and own
@@ -1865,6 +1903,124 @@ if (token) loadClients();
     t.disabled = true;
     authFetch('/crm/intl/duplicates/' + t.dataset.id, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: t.dataset.act }) }).then(load);
+  });
+})();
+</script>
+<script>
+/* Texting onboarding view. Self-contained: only reads API_BASE, token and
+   authFetch from the page, and only calls /crm/texting*. Every value from a
+   submission is escaped before it is put in the page. */
+(function () {
+  var rows = [], loaded = false, openId = null;
+  var SITE = 'https://potentianetwork.com';
+  var TYPE_LABELS = { confirmations: 'Confirmations', reminders: 'Reminders', followups: 'Quote follow-ups', status: 'Status updates', reviews: 'Review requests', marketing: 'Marketing' };
+  var STATUS_LABELS = { 'new': 'New', needs_info: 'Needs info', in_progress: 'In progress', submitted: 'Submitted to Twilio', done: 'Done' };
+  function $(id) { return document.getElementById(id); }
+  function e(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtPhone(p) { var d = String(p || '').replace(/^\+1/, ''); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : p; }
+  function when(iso) {
+    if (!iso) return '';
+    var d = new Date(iso); if (isNaN(d)) return e(iso);
+    return d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+  function typesOf(r) {
+    var t = []; try { t = JSON.parse(r.message_types || '[]'); } catch (x) {}
+    var out = t.map(function (k) { return TYPE_LABELS[k] || k; });
+    if (r.message_types_other) out.push(r.message_types_other);
+    return out.join(', ');
+  }
+  function statusSelect(r) {
+    return '<select class="txo-status" data-id="' + r.id + '">' + Object.keys(STATUS_LABELS).map(function (k) {
+      return '<option value="' + k + '"' + (r.status === k ? ' selected' : '') + '>' + e(STATUS_LABELS[k]) + '</option>';
+    }).join('') + '</select>';
+  }
+  function detail(r) {
+    function dl(k, v) { return '<dt>' + e(k) + '</dt><dd>' + (v === '' || v == null ? '—' : e(v)) + '</dd>'; }
+    var ein = r.entity_type === 'ein_llc';
+    return '<tr class="txo-detail"><td colspan="7"><dl>' +
+      dl('Business (from link)', r.business_name) +
+      dl('Route', ein ? 'Has EIN / LLC → Low-Volume Standard' : 'Sole proprietor (no EIN, not an LLC)') +
+      (ein ? dl('Legal name', r.legal_name) + dl('EIN', r.ein) : '') +
+      dl('Owner legal name', r.owner_first + ' ' + r.owner_last) +
+      dl('Address', r.address_street + ', ' + r.address_city + ', ' + r.address_state + ' ' + r.address_zip) +
+      dl('Email', r.email) + dl('Business phone', fmtPhone(r.contact_phone)) +
+      dl('Mobile for Twilio code', fmtPhone(r.mobile_phone)) + dl('Website', r.website) +
+      dl('How customers opt in', r.opt_in_note) + dl('Message types', typesOf(r)) +
+      dl('Billing contact', r.billing_name + ' <' + r.billing_email + '>') +
+      dl('Authorized', r.authorized ? 'Yes, ' + when(r.authorized_at) : 'No') +
+      '</dl>' +
+      '<div class="toolbar"><input class="txo-notes" data-id="' + r.id + '" type="text" maxlength="2000" placeholder="Staff notes" value="' + e(r.staff_notes || '') + '" style="flex:1;min-width:220px;background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);padding:8px 10px;font-size:13px">' +
+      '<button class="btn ghost txo-save" data-id="' + r.id + '" type="button">Save note</button></div></td></tr>';
+  }
+  function render() {
+    var body = $('txo-rows');
+    if (!rows.length) { body.innerHTML = '<tr><td class="empty" colspan="7">No submissions yet.</td></tr>'; return; }
+    body.innerHTML = rows.map(function (r) {
+      return '<tr data-id="' + r.id + '"><td>' + when(r.created_at) + '</td>' +
+        '<td><span class="txo-name" data-id="' + r.id + '">' + e(r.business_name) + '</span>' +
+          (r.entity_type === 'ein_llc' ? '<span class="txo-flag">EIN/LLC</span>' : '') + '</td>' +
+        '<td>' + e(r.owner_first + ' ' + r.owner_last) + '</td>' +
+        '<td>' + (r.entity_type === 'ein_llc' ? 'EIN / LLC' : 'Sole prop') + '</td>' +
+        '<td>' + e(fmtPhone(r.mobile_phone)) + '</td>' +
+        '<td><a href="mailto:' + e(r.email) + '">' + e(r.email) + '</a></td>' +
+        '<td>' + statusSelect(r) + '</td></tr>' + (openId === r.id ? detail(r) : '');
+    }).join('');
+  }
+  function paintLinks(links) {
+    var el = $('txo-links');
+    if (!links.length) { el.innerHTML = '<p class="empty">No links yet.</p>'; return; }
+    el.innerHTML = links.map(function (l) {
+      var url = SITE + '/texting-setup?b=' + encodeURIComponent(l.token);
+      return '<div class="txo-link"><b>' + e(l.business_name) + '</b><code>' + e(url) + '</code>' +
+        '<span class="intl-sel">' + e(l.submissions) + ' submitted' + (l.revoked_at ? ' · turned off' : '') + '</span>' +
+        '<button class="btn ghost txo-copy" data-url="' + e(url) + '" type="button">Copy link</button></div>';
+    }).join('');
+  }
+  function load() {
+    $('txo-msg').textContent = 'Loading…';
+    return authFetch('/crm/texting').then(function (r) {
+      if (!r.ok) { $('txo-msg').textContent = (r.data && r.data.error) || 'Could not load.'; return; }
+      rows = r.data.submissions || []; loaded = true;
+      paintLinks(r.data.links || []); render();
+      $('txo-msg').textContent = '';
+      var n = rows.filter(function (x) { return x.status === 'new'; }).length;
+      $('txo-count').textContent = rows.length + ' submitted' + (n ? ' · ' + n + ' new' : '');
+    }).catch(function () { $('txo-msg').textContent = 'Could not reach the server.'; });
+  }
+  $('txo-toggle').addEventListener('click', function () {
+    var b = $('txo-body'); b.hidden = !b.hidden;
+    this.textContent = b.hidden ? 'Show' : 'Hide';
+    if (!b.hidden && !loaded) load();
+  });
+  $('txo-refresh').addEventListener('click', load);
+  $('txo-body').addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t.classList.contains('txo-name')) { var id = Number(t.dataset.id); openId = openId === id ? null : id; render(); }
+    if (t.classList.contains('txo-copy')) {
+      var url = t.dataset.url;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { t.textContent = 'Copied'; }, function () { window.prompt('Copy this link', url); });
+      setTimeout(function () { t.textContent = 'Copy link'; }, 1500);
+    }
+    if (t.classList.contains('txo-save')) {
+      var inp = document.querySelector('.txo-notes[data-id="' + t.dataset.id + '"]');
+      authFetch('/crm/texting/status', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: Number(t.dataset.id), staff_notes: inp ? inp.value : '' }) }).then(function (r) {
+        $('txo-msg').textContent = r.ok ? 'Note saved.' : ((r.data && r.data.error) || 'Could not save.');
+        if (r.ok) { rows.forEach(function (x) { if (String(x.id) === t.dataset.id) x.staff_notes = inp.value; }); }
+      });
+    }
+  });
+  $('txo-body').addEventListener('change', function (ev) {
+    var t = ev.target; if (!t.classList.contains('txo-status')) return;
+    authFetch('/crm/texting/status', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: Number(t.dataset.id), status: t.value }) }).then(function (r) {
+      $('txo-msg').textContent = r.ok ? 'Status saved.' : ((r.data && r.data.error) || 'Could not save.');
+      if (r.ok) rows.forEach(function (x) { if (String(x.id) === t.dataset.id) x.status = t.value; });
+    });
   });
 })();
 </script>
