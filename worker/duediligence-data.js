@@ -735,7 +735,7 @@ const DD_PATCHES = [
   "dept": {
    "name": "Tremonton City Building Department",
    "address": "102 S Tremont St, Tremonton, UT 84337",
-   "url": "https://www.tremontoncity.com/"
+   "url": "https://siterepository.s3.amazonaws.com/00063200904290412019941.pdf"
   },
   "permit": {
    "text": "No shed size threshold found on a Tremonton page. Chapter 1.28 'Building Permits' requires permits for structures covered by the adopted state codes. unverified – confirm with the building dept.",
@@ -810,6 +810,457 @@ const DD_PATCHES = [
     "text": "Required inspections not read. unverified – confirm with the building dept.",
     "unverified": true,
     "src": "https://siterepository.s3.amazonaws.com/00063200904290412019941.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-west-valley-city",
+  "city": "West Valley City",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "WEST VALLEY CITY",
+   "WEST VALLEY",
+   "WVC"
+  ],
+  "dept": {
+   "name": "West Valley City Building Inspection Division",
+   "phone": "801-963-3283 (Planning & Zoning 801-963-3312)",
+   "address": "3600 S Constitution Blvd, West Valley City, UT 84119 (Mon-Thu 7-6)",
+   "url": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/index.php"
+  },
+  "permit": {
+   "text": "Building permit required for a detached structure over 200 sq ft of floor area. One-story detached accessory structure of 200 sq ft or less: no building permit, but Planning & Zoning (801-963-3312) must approve the location. Any fixed electrical, gas or plumbing work needs a permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/repairs_not_requiring_permits.php"
+  },
+  "setbacks": {
+   "side_ft": 1,
+   "rear_ft": 1,
+   "house_ft": 3,
+   "neighbor_ft": null,
+   "text": "Code 7-6-204(2): in the rear yard, within 1 ft of side and rear lines if: 3 ft from the rear of the dwelling, not on an easement, max 25% of the rear yard; on corner/double-frontage lots not within 20 ft of a street unless a sound wall separates it. Height-based: 14 ft tall at the minimum setback, plus 1 ft of setback per extra foot of height. Side yard (7-6-204(3)): normal side setback from 7-6-202 (8-10 ft typical), except one building per lot under 120 sq ft may be 1 ft from the side line and the dwelling (not street side; no metal exterior). Distance to a neighbor's house: unverified – confirm with the building dept.",
+   "src": "https://westvalleycity.municipal.codes/Code/7-6-204"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "7-6-202 table: accessory buildings max 20 ft and one story (12 ft in the RMH zone). 7-6-204(2)(e): 14 ft at minimum setback, +1 ft setback for each foot above, max 20 ft.",
+   "src": "https://westvalleycity.municipal.codes/Code/7-6-202"
+  },
+  "size": {
+   "text": "7-6-204(2)(c): accessory buildings may cover at most 25% of the rear yard (in the 1-ft-setback option). Other caps: unverified – confirm with the building dept.",
+   "src": "https://westvalleycity.municipal.codes/Code/7-6-204"
+  },
+  "engineering": {
+   "text": "City plan-review pages do not state a stamped-plan trigger for sheds. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/index.php"
+  },
+  "utilities": {
+   "text": "Adding electrical circuits, outlets, gas or plumbing requires a permit with inspection even for a shed otherwise exempt.",
+   "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/permit_requirements/index.php"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/index.php"
+  },
+  "special": [
+   {
+    "text": "Approval from utility companies is required for any accessory building that encroaches on a utility easement.",
+    "src": "https://www.wvc-ut.gov/government/department_list/community_development/planning_zoning/planning_zoning_faqs.php"
+   }
+  ],
+  "process": {
+   "apply": {
+    "text": "Permit purchased from the Building Inspection Division at City Hall (online option unverified – confirm with the building dept).",
+    "unverified": true,
+    "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/permit_requirements/index.php"
+   },
+   "zoning_step": {
+    "text": "Planning & Zoning (801-963-3312) approves the location even when no building permit is needed; zoning is looked up on the city's interactive map; setbacks/heights in Zoning Ordinance 7-6-202 to 7-6-204.",
+    "src": "https://www.wvc-ut.gov/government/department_list/community_development/planning_zoning/planning_zoning_faqs.php"
+   },
+   "docs": {
+    "text": "Shed submittal checklist not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/index.php"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/index.php"
+   },
+   "review": {
+    "text": "Plan review time for residential remodel, garage and shed plans: 3 to 5 days.",
+    "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/index.php"
+   },
+   "inspections": {
+    "text": "Inspection requests can usually be accommodated within 24 hours. Field inspections Mon-Thu, first 8 AM, last 4:30 PM. Required shed inspections: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/index.php"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-taylorsville",
+  "city": "Taylorsville",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "TAYLORSVILLE"
+  ],
+  "dept": {
+   "name": "Taylorsville Building Department",
+   "phone": "801-955-2030 (Building Official line per city handout); coordinator 801-918-6414",
+   "url": "https://www.taylorsvilleut.gov/government/building-department"
+  },
+  "permit": {
+   "text": "Building permit required for a residential accessory structure with more than 200 sq ft of floor area or more than one story (City Code 13.11.020(B)). 200 sq ft or less and one story: no building permit; zoning rules still apply. Any electrical, gas, mechanical or plumbing work needs a permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://codelibrary.amlegal.com/codes/taylorsvilleut/latest/taylorsville_ut/0-0-0-5935"
+  },
+  "setbacks": {
+   "side_ft": 3,
+   "rear_ft": 3,
+   "house_ft": 6,
+   "neighbor_ft": 6,
+   "text": "Code 13.11.020, lots under 15,000 sq ft: 3 ft from side and rear lines (fire-rated walls needed under 5 ft); at least 6 ft from the main building and from any other building on the same or adjacent property; side-yard structures must be 10 ft behind the front of the house. Larger lots: unverified – confirm with the building dept. Eaves may not encroach more than 4 in into the setback.",
+   "src": "https://codelibrary.amlegal.com/codes/taylorsvilleut/latest/taylorsville_ut/0-0-0-5935"
+  },
+  "height": {
+   "max_ft": 16,
+   "text": "Lots under 15,000 sq ft: permitted use max 16 ft in the rear yard and 12 ft in a side yard; up to 20 ft (rear) / 16 ft (side) as an administrative conditional use with design review. Measured to the roof peak.",
+   "src": "https://codelibrary.amlegal.com/codes/taylorsvilleut/latest/taylorsville_ut/0-0-0-5935"
+  },
+  "size": {
+   "text": "Lots under 15,000 sq ft: all accessory structures combined max 25% of the rear (or side) yard area; one rear-yard structure max 576 sq ft and one side-yard structure max 200 sq ft as permitted uses (larger by administrative conditional use). No separate utility meters for accessory structures.",
+   "src": "https://codelibrary.amlegal.com/codes/taylorsvilleut/latest/taylorsville_ut/0-0-0-5935"
+  },
+  "engineering": {
+   "text": "City says anyone competent may prepare plans for most residential projects up to 3,000 sq ft, but 'some designs, sizes or types of buildings will require a design professional'; shed trigger not stated. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.taylorsvilleut.gov/government/building-department"
+  },
+  "utilities": {
+   "text": "Separate utility meters (electric, water, sewer, gas) are not permitted for accessory structures (13.11.020(D)(10)). Electrical work needs a building permit.",
+   "src": "https://codelibrary.amlegal.com/codes/taylorsvilleut/latest/taylorsville_ut/0-0-0-5935"
+  },
+  "climate": {
+   "snow": "28 psf ground snow load",
+   "wind": "115 mph, Exposure B; seismic D2",
+   "frost_in": 30,
+   "src": "https://www.taylorsvilleut.gov/government/building-department"
+  },
+  "special": [
+   {
+    "text": "Exterior materials: at minimum aluminum or vinyl siding/fascia/soffit; brick, stone, stucco, fiber cement, exterior-grade wood are also acceptable; colors compatible with the house. Easement encroachment needs written release from utilities.",
+    "src": "https://codelibrary.amlegal.com/codes/taylorsvilleut/latest/taylorsville_ut/0-0-0-5935"
+   }
+  ],
+  "process": {
+   "apply": {
+    "text": "Submit a building permit application to the Taylorsville Building Department (online portal unverified – confirm with the building dept).",
+    "unverified": true,
+    "src": "https://www.taylorsvilleut.gov/government/building-department"
+   },
+   "zoning_step": {
+    "text": "Community Development Department answers allowable size, location and height questions; an administrative conditional use (design review) applies to taller/larger sheds.",
+    "src": "https://codelibrary.amlegal.com/codes/taylorsvilleut/latest/taylorsville_ut/0-0-0-5935"
+   },
+   "docs": {
+    "list": [
+     "Plans showing structural details, floor plan, plumbing/electrical devices (examples on the city's standard details page)",
+     "Written easement release from utility holders if the structure encroaches an easement"
+    ],
+    "src": "https://www.taylorsvilleut.gov/government/building-department"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.taylorsvilleut.gov/government/building-department"
+   },
+   "review": {
+    "text": "Expect at most 10 business days for plan review; resubmitting plans resets the clock.",
+    "src": "https://www.taylorsvilleut.gov/government/building-department"
+   },
+   "inspections": {
+    "text": "Inspections run 9 a.m. to 4 p.m. Mon-Fri. Required shed inspections: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.taylorsvilleut.gov/government/building-department"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-west-jordan",
+  "city": "West Jordan",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "WEST JORDAN"
+  ],
+  "dept": {
+   "name": "West Jordan Building & Safety Division",
+   "phone": "801-569-5050 (Planning & Zoning 801-569-5060)",
+   "address": "8000 S Redwood Rd, West Jordan, UT 84088 (Mon-Fri 8-5)",
+   "url": "https://www.westjordan.utah.gov/community-development/building-and-safety/"
+  },
+  "permit": {
+   "text": "Building permit required if the accessory structure has more than 200 sq ft of floor area, OR is 17 ft tall or taller, OR has utilities (water, power, gas) hooked up. Smaller, shorter, no-utility sheds need no permit but must still meet the placement rules.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "exempt_max_height_ft": 17,
+   "src": "https://www.westjordan.utah.gov/accessory-structure-brochure/"
+  },
+  "setbacks": {
+   "side_ft": 8,
+   "rear_ft": 3,
+   "house_ft": 6,
+   "neighbor_ft": null,
+   "text": "Structures needing a permit: 6 ft from the house; rear yard 3 ft from side and rear lines; interior side yard 8 ft from the side line; corner side yard 20 ft (and 3 ft rear). Add 1 ft of setback per foot of height over 17 ft. No structure in a front yard. Structures NOT needing a permit: no setback from rear/interior side lines or the house, 8 ft from a corner side line, and 3 ft clear path from front to rear yard in side yards. No building over a platted easement without a recorded release. Distance to a neighbor's house: unverified – confirm with the building dept (only animal shelters, 40 ft).",
+   "src": "https://www.westjordan.utah.gov/accessory-structure-brochure/"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "Accessory structures may not be taller than 20 ft, measured from the underside of the highest point under the soffit to finished grade.",
+   "src": "https://www.westjordan.utah.gov/accessory-structure-brochure/"
+  },
+  "size": {
+   "text": "An accessory structure may not occupy more than 20% of the yard it is in (interior side-yard-only structures excepted). House + garage + decks + accessory buildings combined: no more than 35-40% of the lot (see zoning map). Accessory structure must be smaller than the house footprint (non-agricultural zones). A house must exist first.",
+   "src": "https://www.westjordan.utah.gov/accessory-structure-brochure/"
+  },
+  "engineering": {
+   "text": "Application needs a site plan and construction drawings; a stamped-plan size trigger is not stated in the brochure. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.westjordan.utah.gov/accessory-structure-brochure/"
+  },
+  "utilities": {
+   "text": "Any structure with utility services (water, power, gas) hooked up needs a building permit regardless of size.",
+   "src": "https://www.westjordan.utah.gov/accessory-structure-brochure/"
+  },
+  "climate": {
+   "snow": "site-specific ground snow load from utahsnowload.usu.edu (residential)",
+   "wind": "105 mph (3-sec gust), residential; exposure assumed C",
+   "frost_in": 30,
+   "src": "https://www.westjordan.utah.gov/community-development/building-and-safety/design-criteria/"
+  },
+  "process": {
+   "apply": {
+    "text": "City permit portal: create an account, '+ New Application', choose Building & Safety, attach plans and submit. Also available at the Development office at City Hall.",
+    "url": "https://www.westjordan.utah.gov/permit-portal-guide/",
+    "src": "https://www.westjordan.utah.gov/permit-portal-guide/"
+   },
+   "zoning_step": {
+    "text": "Planning & Zoning (801-569-5060) reviews placement together with the building permit (Building and Planning reviews run in the same initial review).",
+    "src": "https://www.westjordan.utah.gov/permit-portal-guide/"
+   },
+   "docs": {
+    "list": [
+     "Building permit application",
+     "Site plan",
+     "Construction drawings for the structure",
+     "Recorded easement release if building over a platted easement"
+    ],
+    "src": "https://www.westjordan.utah.gov/accessory-structure-brochure/"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.westjordan.utah.gov/permit-portal-guide/"
+   },
+   "review": {
+    "text": "Residential projects: allow up to 10 business days for the initial review by Building and Planning; corrections come back by email through the portal.",
+    "src": "https://www.westjordan.utah.gov/permit-portal-guide/"
+   },
+   "inspections": {
+    "text": "Inspection scheduling and required shed inspections not read; call 801-569-5050. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.westjordan.utah.gov/permit-portal-guide/"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-draper",
+  "city": "Draper",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "DRAPER"
+  ],
+  "dept": {
+   "name": "Draper City Building Division",
+   "phone": "(801) 576-6399",
+   "email": "building@draperutah.gov",
+   "address": "1020 E Pioneer Rd, Draper, UT 84020 (Mon-Fri 8-5)",
+   "url": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/"
+  },
+  "permit": {
+   "text": "Building permit threshold for sheds not stated on the city's permit page. City Code 9-10-040(A)(2) sorts accessory buildings at 200 sq ft of floor area (stricter zoning rules over 200), which matches the state 200 sq ft exemption, but the permit rule itself is unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/draperut/latest/draper_ut/0-0-0-31324"
+  },
+  "setbacks": {
+   "side_ft": 10,
+   "rear_ft": 10,
+   "house_ft": 6,
+   "neighbor_ft": 10,
+   "text": "City Code 9-10-040(A) (residential zones): accessory buildings at least 6 ft from the main building and at least 10 ft from any dwelling or building on an adjoining lot; never in the required front yard; not forward of the main building's front wall plane. Over 200 sq ft: at least 10 ft from all property lines. 200 sq ft or under: no property-line setback is stated in this section (unverified – confirm with the building dept for any zone-specific rule). Corner lots use the main building's front yard setbacks.",
+   "src": "https://codelibrary.amlegal.com/codes/draperut/latest/draper_ut/0-0-0-31324"
+  },
+  "height": {
+   "max_ft": 12,
+   "text": "9-10-040(A)(2): 200 sq ft or under: max 12 ft to the peak. Over 200 sq ft: walls max 15 ft, roof pitch max 12:12, max 25 ft to the peak from average finished grade.",
+   "src": "https://codelibrary.amlegal.com/codes/draperut/latest/draper_ut/0-0-0-31324"
+  },
+  "size": {
+   "text": "9-10-040(A)(1)(b): combined square footage of all detached accessory buildings max 8% of the total lot area. No separate water, sewer or gas meters for accessory buildings.",
+   "src": "https://codelibrary.amlegal.com/codes/draperut/latest/draper_ut/0-0-0-31324"
+  },
+  "engineering": {
+   "text": "No stamped-plan trigger for sheds found; the Building Division reviews plans submitted digitally. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/"
+  },
+  "utilities": {
+   "text": "Electrical permit rule for sheds not found (separate utility meters are prohibited). unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/draperut/latest/draper_ut/0-0-0-31324"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/"
+  },
+  "process": {
+   "apply": {
+    "text": "Online through the city Building Services Portal (create an account; follow the checklist that appears when starting an application).",
+    "url": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/",
+    "src": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/"
+   },
+   "zoning_step": {
+    "text": "Planning Office (801-576-6399, planning@draperutah.gov) confirms zoning; approvals from outside agencies and city departments are required at application.",
+    "src": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/"
+   },
+   "docs": {
+    "list": [
+     "Digital plans unlocked for commenting (locked files are returned unreviewed)",
+     "All required approvals from outside agencies and Draper departments",
+     "Checklist items shown in the portal at application"
+    ],
+    "src": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/"
+   },
+   "review": {
+    "text": "Review time not stated. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/"
+   },
+   "inspections": {
+    "text": "Look up and request inspections in the online portal. Required shed inspections: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-herriman",
+  "city": "Herriman",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "HERRIMAN"
+  ],
+  "dept": {
+   "name": "Herriman City Building Department",
+   "phone": "801-446-5327 (Planning 801-446-5323 / 801-727-0914)",
+   "email": "planning@herriman.gov",
+   "address": "5355 W Herriman Main St, Herriman, UT 84096 (Mon-Fri 7:30-5:30)",
+   "url": "https://www.herriman.gov/building"
+  },
+  "permit": {
+   "text": "No building permit for a one-story detached garage, shed, playhouse or pergola of 200 sq ft or less (electrical, heating or plumbing added still needs its own permit). Over 200 sq ft: building permit and inspections required. Contact Planning for a conceptual plan review before buying plans or materials.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.herriman.gov/detached-structures"
+  },
+  "setbacks": {
+   "side_ft": 1,
+   "rear_ft": 1,
+   "house_ft": 0,
+   "neighbor_ft": 2,
+   "text": "Code 10-34 chart: up to 200 sq ft: 1 ft min from side/rear lines in the rear yard, 0 ft from the house, 0 ft from another accessory building, 2 ft from a neighbor's building over 200 sq ft if under 8 ft tall (4 ft if taller). 201-400 sq ft: 3 ft side/rear if 16 ft or lower, 5 ft from the house, 6 ft from other buildings. Add 1 ft of side/rear setback per foot of height over 16 ft. Street side yard: 1 ft if 8 ft or lower, else match the house. In front, at least 5 ft behind the house's front. CONFLICT: the city Building page says no structure of any size may be closer than 3 ft to a property line or 6 ft to another structure including the house; confirm which applies to a shed of 200 sq ft or less.",
+   "src": "https://herriman.municipalcodeonline.com/book/print?name=CHAPTER_10-34_ACCESSORY_BUILDINGS_AND_STRUCTURES&type=ordinances"
+  },
+  "height": {
+   "max_ft": 16,
+   "text": "Code 10-34 chart: 16 ft max on lots up to 10,000 sq ft (and for sheds up to 200 sq ft on all lots); 401+ sq ft buildings on lots 10,001-21,780 sq ft: 25 ft or the house height, whichever is less; lots 21,781+ sq ft: up to 30 ft.",
+   "src": "https://herriman.municipalcodeonline.com/book/print?name=CHAPTER_10-34_ACCESSORY_BUILDINGS_AND_STRUCTURES&type=ordinances"
+  },
+  "size": {
+   "text": "Max total accessory coverage by lot size: up to 6,000 sq ft lot: 15% of rear yard or 75% of house footprint (lesser); 6,001-11,000: 25% / 75%; 11,001-21,780: 25% / 80%; 21,781-43,560: 40% / 125%; over 43,560: 40% of side and rear yards. Rear yard is measured from the rear wall plane of the house.",
+   "src": "https://herriman.municipalcodeonline.com/book/print?name=CHAPTER_10-34_ACCESSORY_BUILDINGS_AND_STRUCTURES&type=ordinances"
+  },
+  "engineering": {
+   "text": "If the structure is larger than 800 sq ft, stamped engineering from a Utah licensed Structural Engineer is required with the plans. 800 sq ft or smaller: no stamp stated by the city. ShedPro policy is stricter: over 200 sq ft needs engineer-stamped plans.",
+   "src": "https://www.herriman.gov/detached-structures"
+  },
+  "utilities": {
+   "text": "A shed of 200 sq ft or less that gets electrical, heating or plumbing needs an Electrical/Mechanical/Plumbing permit.",
+   "src": "https://www.herriman.gov/detached-structures"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.herriman.gov/detached-structures"
+  },
+  "special": [
+   {
+    "text": "Appearance (10-34-4): structures 200 sq ft or larger need street-facing facades to match the house or use stucco, fiber cement siding, brick, cedar shake or stone; other sides may be prefinished painted metal. Galvanized/reflective roofing, exposed plywood or particle board and canvas are prohibited. At least one window, door or skylight on each street-visible elevation.",
+    "src": "https://herriman.municipalcodeonline.com/book/print?name=CHAPTER_10-34_ACCESSORY_BUILDINGS_AND_STRUCTURES&type=ordinances"
+   }
+  ],
+  "process": {
+   "apply": {
+    "text": "Fill out the online Permit Application Form and attach site plan and construction plans (Building Department 801-446-5327).",
+    "url": "https://www.herriman.gov/detached-structures",
+    "src": "https://www.herriman.gov/detached-structures"
+   },
+   "zoning_step": {
+    "text": "Contact Planning (planning@herriman.gov, 801-727-0914) for conceptual plan review before purchasing plans; comply with zoning on setbacks, height, size and utility easements.",
+    "src": "https://www.herriman.gov/detached-structures"
+   },
+   "docs": {
+    "list": [
+     "Online permit application",
+     "Site plan",
+     "Floor plan with outlets, lights, switches, dimensions",
+     "Elevations of each side with height from lowest ground to the peak, plus a picture of the house and the colors/materials planned",
+     "Section drawings of roof, trusses, walls, footings (fire-resistive wall detail if closer than 5 ft to a line)",
+     "Stamped Utah structural engineer plans if over 800 sq ft"
+    ],
+    "src": "https://www.herriman.gov/detached-structures"
+   },
+   "fees": {
+    "text": "Permit fees are based on the square footage (Detached Structures calculation form); call 801-446-5327 for an estimate. New Master Fee Schedule effective July 1, 2026. Dollar amount: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.herriman.gov/detached-structures"
+   },
+   "review": {
+    "text": "Plan review takes approximately 10-15 working days, then corrections if needed; permit issues after approval and payment.",
+    "src": "https://www.herriman.gov/detached-structures"
+   },
+   "inspections": {
+    "text": "Call 801-446-5327 at least one business day ahead (before 4:00 p.m.); the city has a Required Inspections list for detached structures (not read here).",
+    "src": "https://www.herriman.gov/detached-structures"
    }
   }
  }
