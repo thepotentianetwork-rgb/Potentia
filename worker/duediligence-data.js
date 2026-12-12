@@ -5215,6 +5215,531 @@ const DD_PATCHES = [
     "src": "https://wbcityut.gov/building-permits/"
    }
   }
+ },
+ {
+  "key": "ut-box-elder-box-elder-county-unincorporated",
+  "city": "Box Elder County (unincorporated)",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "BOX ELDER COUNTY (UNINCORPORATED)"
+  ],
+  "dept": {
+   "name": "Box Elder County Building Permits / Inspections",
+   "phone": "435-734-2634; Chief Building Official Codey Illum 435-734-3303",
+   "email": "cillum@boxeldercountyut.gov",
+   "address": "1 S Main St, Room 19, Brigham City, UT 84302 (Mon-Fri 8-5)",
+   "url": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "permit": {
+   "text": "County has a separate 'Residential Accessory Structures Less Than 600 Sq Ft Requirements' sheet (PDF, not read). Permit threshold: unverified – confirm with the building dept",
+   "exempt_max_sqft": null,
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "5-1-150: accessory buildings must meet the setback distances for the zone the lot is in (zone chapters not read). unverified – confirm with the building dept",
+   "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/423/Chapter-5-1-Regulation-Applicable-to-All-Zones-PDF"
+  },
+  "height": {
+   "max_ft": 35,
+   "text": "5-1-150: accessory building to a 1-4 family dwelling max 35 ft (agricultural buildings excepted).",
+   "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/423/Chapter-5-1-Regulation-Applicable-to-All-Zones-PDF"
+  },
+  "size": {
+   "text": "5-1-160: accessory buildings together in a residential district cover at most 25% of the lot or parcel.",
+   "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/423/Chapter-5-1-Regulation-Applicable-to-All-Zones-PDF"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "process": {
+   "apply": {
+    "text": "Online submission through the county permits portal on the Building Permits page; send complete documents.",
+    "url": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection",
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "docs": {
+    "list": [
+     "Residential Building Permit Submittal Required Documents (PDF)",
+     "Residential Accessory Structures Less Than 600 Sq Ft Requirements (PDF)",
+     "Design Criteria (PDF)",
+     "Owner Builder Form if applicable"
+    ],
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "review": {
+    "text": "Standard processing time for all permits is 7 to 10 business days once all documents are received.",
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "inspections": {
+    "text": "Required Inspections PDF on the Building Permits page (not read).",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-brigham-city",
+  "city": "Brigham City",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "BRIGHAM CITY"
+  ],
+  "dept": {
+   "name": "Brigham City Community & Economic Development",
+   "phone": "(435) 734-6604",
+   "address": "20 North Main, 2nd floor, Brigham City Hall, Brigham City, UT 84302",
+   "url": "https://www.bcutah.gov/o/brighamcity/page/building-permits-and-inspections"
+  },
+  "permit": {
+   "text": "Information sheet (updated 3/30/2016): building permit required for accessory buildings over 200 sq ft; 200 sq ft or less needs no building permit but must get zoning clearance for location and still meet building code. Sheet is old; confirm.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+  },
+  "setbacks": {
+   "side_ft": 1,
+   "rear_ft": 1,
+   "house_ft": null,
+   "neighbor_ft": 10,
+   "text": "2016 info sheet (old code section 29.12): accessory 200 sq ft or less: 1 ft side and rear; over 200 sq ft: 5 ft side (when 60 ft or more from the front line) and 5 ft rear; not closer than 10 ft to a dwelling on an adjacent lot in R-1-8 to R-M zones (15 ft in R-1-40); corner street side 20 ft; no accessory buildings in front yards. Table is a poor scan; the city code is now numbered 156 (e.g. 156.118 side yards, https://codelibrary.amlegal.com/codes/brighamcityut/latest/brighamcity_ut/0-0-0-20640) - confirm current numbers. Distance from own house: unverified – confirm with the building dept",
+   "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "2016 info sheet: max 20 ft, interior wall height max 8 ft if within 5 ft of the property line.",
+   "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+  },
+  "size": {
+   "text": "2016 info sheet: accessory buildings limited to 25% of the rear yard (text partly garbled); lot coverage by zone 20-50%.",
+   "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "Submit to Community & Economic Development, 2nd floor Brigham City Hall.",
+    "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+   },
+   "zoning_step": {
+    "text": "Zoning clearance needs a site plan (all accessory buildings, even under 200 sq ft).",
+    "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+   },
+   "docs": {
+    "list": [
+     "Site plan",
+     "Building permit application",
+     "Complete blueprint drawings of the accessory building (over 200 sq ft)"
+    ],
+    "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+   },
+   "review": {
+    "text": "Allow a minimum of two weeks.",
+    "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-elwood",
+  "city": "Elwood",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "ELWOOD"
+  ],
+  "dept": {
+   "name": "Elwood Town Building Permits & Inspections",
+   "phone": "Building Official Stuart Murry 801-940-6478; Town (435) 257-5518",
+   "address": "5235 W 8800 N, Elwood, UT 84337",
+   "url": "https://elwoodtown.gov/building-permits-and-inspections"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://elwoodtown.gov/building-permits-and-inspections"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (zone standards in Elwood code 155.187 not read).",
+   "src": "https://codelibrary.amlegal.com/codes/elwoodut/latest/elwood_ut/0-0-0-5149"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://elwoodtown.gov/building-permits-and-inspections"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://elwoodtown.gov/building-permits-and-inspections"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://elwoodtown.gov/building-permits-and-inspections"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://elwoodtown.gov/building-permits-and-inspections"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://elwoodtown.gov/building-permits-and-inspections"
+  },
+  "process": {
+   "apply": {
+    "text": "Download the forms on the Building Permits page or call the Building Official; Call Blue Stakes (800-662-4111) before digging.",
+    "url": "https://elwoodtown.gov/building-permits-and-inspections",
+    "src": "https://elwoodtown.gov/building-permits-and-inspections"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://elwoodtown.gov/building-permits-and-inspections"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://elwoodtown.gov/building-permits-and-inspections"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://elwoodtown.gov/building-permits-and-inspections"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://elwoodtown.gov/building-permits-and-inspections"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://elwoodtown.gov/building-permits-and-inspections"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-garland",
+  "city": "Garland",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "GARLAND"
+  ],
+  "dept": {
+   "name": "Garland City (permits via Beacon Code Consultants)",
+   "phone": "(435) 257-3118",
+   "email": "office@garlandutah.gov",
+   "address": "72 North Main Street, Garland, UT 84312",
+   "url": "https://www.garlandutah.gov/building-permits/"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.garlandutah.gov/building-permits/"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": 50,
+   "neighbor_ft": null,
+   "text": "9-11-3(B): no detached accessory building closer than 50 ft to any main building, except a detached private garage which may be adjacent to the dwelling. Side/rear setbacks are zone-specific: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/garlandut/latest/garland_ut/0-0-0-2922"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "9-11-11 (maximum height of accessory building) not read. unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/garlandut/latest/garland_ut/0-0-0-2927"
+  },
+  "size": {
+   "text": "9-11-5: accessory buildings together in a residential zone may cover at most 25% of the rear yard.",
+   "src": "https://codelibrary.amlegal.com/codes/garlandut/latest/garland_ut/0-0-0-2927"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.garlandutah.gov/building-permits/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.garlandutah.gov/building-permits/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.garlandutah.gov/building-permits/"
+  },
+  "process": {
+   "apply": {
+    "text": "Online building permit application through Beacon Code Consultants (register/login via the button on the city's Building Permits page); contact Tyler Seaman with questions.",
+    "url": "https://www.garlandutah.gov/building-permits/",
+    "src": "https://www.garlandutah.gov/building-permits/"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.garlandutah.gov/building-permits/"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.garlandutah.gov/building-permits/"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.garlandutah.gov/building-permits/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.garlandutah.gov/building-permits/"
+   },
+   "inspections": {
+    "text": "Schedule by email to beaconcodeconsultants@gmail.com. Required list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.garlandutah.gov/building-permits/"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-perry",
+  "city": "Perry",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "PERRY"
+  ],
+  "dept": {
+   "name": "Perry City Building / Planning & Zoning",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.perrycityut.gov/index.htm"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.perrycityut.gov/index.htm"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Perry code not found in readable form; do not use the Elk Ridge accessory text that appears in some search results).",
+   "src": "https://www.perrycityut.gov/index.htm"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.perrycityut.gov/index.htm"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.perrycityut.gov/index.htm"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.perrycityut.gov/index.htm"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.perrycityut.gov/index.htm"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.perrycityut.gov/index.htm"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.perrycityut.gov/index.htm"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.perrycityut.gov/index.htm"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.perrycityut.gov/index.htm"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.perrycityut.gov/index.htm"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.perrycityut.gov/index.htm"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.perrycityut.gov/index.htm"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-willard",
+  "city": "Willard",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "WILLARD"
+  ],
+  "dept": {
+   "name": "Willard City Planning and Zoning",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.willardcityut.gov/planning-and-zoning.html"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Willard Ord. 2026-02 revised accessory building area coverage, setbacks and height; local news reports a 25 ft accessory height; official text not read).",
+   "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+   },
+   "docs": {
+    "list": [
+     "Building Permit Submittal Requirements and Building Permit Application (both linked on the city Planning and Zoning page; contents not read)"
+    ],
+    "unverified": true,
+    "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.willardcityut.gov/planning-and-zoning.html"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
