@@ -1263,6 +1263,452 @@ const DD_PATCHES = [
     "src": "https://www.herriman.gov/detached-structures"
    }
   }
+ },
+ {
+  "key": "ut-salt-lake-cottonwood-heights",
+  "city": "Cottonwood Heights",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "COTTONWOOD HEIGHTS"
+  ],
+  "dept": {
+   "name": "Cottonwood Heights Community & Economic Development (Building)",
+   "phone": "(801) 944-7000 (permit costs 801-944-7062)",
+   "address": "2277 Bengal Blvd, Cottonwood Heights, UT 84121 (Mon-Thu 7-5)",
+   "url": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+  },
+  "permit": {
+   "text": "Building permit required for all construction except one-story detached accessory buildings LESS than 200 sq ft that meet setback and height requirements (note: 'less than', not 'up to'). Zoning review applies to all.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+  },
+  "setbacks": {
+   "side_ft": 3,
+   "rear_ft": 3,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "Code 19.76.030: accessory buildings only in the rear yard (not in front, side or corner-side yards unless the zone allows). Setback from property lines by height: up to 14 ft = 3 ft; 15 ft = 4; 16 ft = 5; 17 ft = 6; 18 ft = 7; 19 ft = 8; 20 ft = 9. Distance from the house and from a neighbor's house: unverified – confirm with the building dept (6 ft is required only for a detached ADU).",
+   "src": "https://cottonwoodheights.municipalcodeonline.com/book/print?name=19.76_Supplementary_And_Qualifying_Rules_And_Regulations&type=ordinances"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "19.76.030: no accessory building over 20 ft; each foot over 14 ft adds 1 ft of setback.",
+   "src": "https://cottonwoodheights.municipalcodeonline.com/book/print?name=19.76_Supplementary_And_Qualifying_Rules_And_Regulations&type=ordinances"
+  },
+  "size": {
+   "text": "19.76.030: all accessory buildings combined max 25% of the rear yard; each accessory building's floor area max 70% of the primary structure's floor area (non-rural residential zones). Accessory building may not be built before the main building.",
+   "src": "https://cottonwoodheights.municipalcodeonline.com/book/print?name=19.76_Supplementary_And_Qualifying_Rules_And_Regulations&type=ordinances"
+  },
+  "engineering": {
+   "text": "City plan pages for accessory buildings not read; stamped-plan trigger for sheds not found. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+  },
+  "utilities": {
+   "text": "Separate electrical permit rule not found. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+  },
+  "climate": {
+   "snow": "USU snow load study values; 43-57 psf ground snow cited for drifting",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": 30,
+   "src": "https://www.cottonwoodheights.utah.gov/city-services/building/codes-and-standards"
+  },
+  "process": {
+   "apply": {
+    "text": "Online applications only (Building Permit Application on the city's permit page). Plans must be uploaded with the application; oversized plans can be emailed to the permits team.",
+    "url": "https://www.cottonwoodheights.utah.gov/city-services/building-permits",
+    "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+   },
+   "zoning_step": {
+    "text": "Zoning review is part of the permit; zoning review fees and impact fees may apply. Check the zone's setbacks in the zoning ordinance.",
+    "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+   },
+   "docs": {
+    "list": [
+     "Online building permit application with plans uploaded",
+     "Plans per the city's 'Accessory buildings' plan requirement sheet (not read)",
+     "Owner-Builder Certification if the owner builds",
+     "Storm water review checklist and construction mitigation plan (listed for most permits)"
+    ],
+    "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+   },
+   "fees": {
+    "text": "Permit fee is set by construction cost valuation (call 801-944-7062 for an estimate); extra zoning review and impact fees per the fee schedule. Initial fees are paid online by emailed link, phone or in person.",
+    "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+   },
+   "review": {
+    "text": "After payment, 5 to 7 business days to process and distribute; first plan review targeted within 7 business days (state code allows 14 business days per review).",
+    "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+   },
+   "inspections": {
+    "text": "Inspection requests Mon-Thu only; Monday requests due by 3 p.m. the preceding Thursday. Details on the city's Inspection Requests page.",
+    "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-midvale",
+  "city": "Midvale",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "MIDVALE"
+  ],
+  "dept": {
+   "name": "Midvale City Building & Safety",
+   "phone": "801-567-7200 ext. 1016",
+   "address": "7505 S Holden St, Midvale, UT (Mon-Thu 8-6)",
+   "url": "https://midvale.utah.gov/government/departments/community_development/building___safety.php"
+  },
+  "permit": {
+   "text": "Permit required to construct any structure except accessory structures of 200 sq ft or less that have no utilities. A shed with utilities needs a permit at any size.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://midvale.utah.gov/government/departments/community_development/building_and_safety_-_frequently_asked_questions.php"
+  },
+  "setbacks": {
+   "side_ft": 2,
+   "rear_ft": 2,
+   "house_ft": 6,
+   "neighbor_ft": null,
+   "text": "Code 17-7-1.8: at least 6 ft from the main building; rear or side yard only (corner-lot exception exists); 2 ft from rear and side lot lines including eaves. No minimum setback if: no openings on the side facing the line, roof drainage stays on the lot, 1-hour fire-rated walls, and not on a utility easement. Distance from a neighbor's house: unverified – confirm with the building dept.",
+   "src": "https://midvale.municipal.codes/Code/17-7-1.8"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "17-7-1.8(D)-(E): max 20 ft for a pitched roof, 16 ft for a flat roof; one to one and one-half stories.",
+   "src": "https://midvale.municipal.codes/Code/17-7-1.8"
+  },
+  "size": {
+   "text": "17-7-1.8(F): cumulative area of all unoccupied accessory structures (and any external ADU) max is the larger of 900 sq ft or 13% of the lot area.",
+   "src": "https://midvale.municipal.codes/Code/17-7-1.8"
+  },
+  "engineering": {
+   "text": "No stamped-plan trigger for sheds found; all construction must meet the building code. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://midvale.municipal.codes/Code/17-7-1.8"
+  },
+  "utilities": {
+   "text": "A separate electrical, gas, sewer or water service is not allowed for an unoccupied accessory structure (17-7-1.8(G)). A shed with utilities is not exempt from a building permit.",
+   "src": "https://midvale.municipal.codes/Code/17-7-1.8"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://midvale.utah.gov/government/departments/community_development/building___safety.php"
+  },
+  "process": {
+   "apply": {
+    "text": "All building permit requests must be submitted online (one universal building permit application). Note: the city's page says the online application system was temporarily unavailable when checked; call 801-567-7200 ext. 1016.",
+    "url": "https://midvale.utah.gov/government/departments/community_development/building___safety.php",
+    "src": "https://midvale.utah.gov/government/departments/community_development/building___safety.php"
+   },
+   "zoning_step": {
+    "text": "Size, location and height rules are in the zoning code (17-7-1.8); questions to the department at 801-567-7200 ext. 1016.",
+    "src": "https://midvale.utah.gov/government/departments/community_development/building_and_safety_-_frequently_asked_questions.php"
+   },
+   "docs": {
+    "text": "Document checklist not read (there is a 'Building Permit Helpful Information' sheet on the city page). unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://midvale.utah.gov/government/departments/community_development/building___safety.php"
+   },
+   "fees": {
+    "text": "Fees vary with project type and scope; see the city's fee schedule. Shed amount: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://midvale.utah.gov/government/departments/community_development/building_and_safety_-_frequently_asked_questions.php"
+   },
+   "review": {
+    "text": "Review time not stated. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://midvale.utah.gov/government/departments/community_development/building___safety.php"
+   },
+   "inspections": {
+    "text": "Inspection requests online, Mon-Thu 8 a.m.-3 p.m., at least 24 hours ahead; inspections occur between 8:00 a.m. and 3:00 p.m. Required shed inspections: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://midvale.utah.gov/government/departments/community_development/building___safety.php"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-south-salt-lake",
+  "city": "South Salt Lake",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "SOUTH SALT LAKE",
+   "S SALT LAKE"
+  ],
+  "dept": {
+   "name": "South Salt Lake Community Development (Building Permits)",
+   "phone": "801-483-6032 (inspections)",
+   "address": "220 E Morris Ave, South Salt Lake, UT",
+   "url": "https://sslc.gov/640/Apply-for-a-Building-Permit"
+  },
+  "permit": {
+   "text": "City says 'All construction projects require a building permit' and most projects, including new construction and electrical/plumbing/mechanical work. No shed exemption stated on the pages read; the state IRC exempts one-story sheds of 200 sq ft or less, but unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://sslc.gov/640/Apply-for-a-Building-Permit"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (zoning code is on Municode, Title 17; not readable by our tools).",
+   "unverified": true,
+   "src": "https://library.municode.com/ut/south_salt_lake"
+  },
+  "height": {
+   "text": "Zoning height cap for accessory buildings not read. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://library.municode.com/ut/south_salt_lake"
+  },
+  "size": {
+   "text": "Accessory size/lot coverage not read. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://library.municode.com/ut/south_salt_lake"
+  },
+  "engineering": {
+   "text": "City may ask for plans printed 12x36 for wet stamps during permit review; stamp trigger for sheds not stated. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://sslc.gov/640/Apply-for-a-Building-Permit"
+  },
+  "utilities": {
+   "text": "Electrical permit rule for sheds not read. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.sslc.gov/m/faq?cat=25"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://sslc.gov/640/Apply-for-a-Building-Permit"
+  },
+  "process": {
+   "apply": {
+    "text": "Online Building Permit Portal (account required); gather documents first.",
+    "url": "https://sslc.gov/640/Apply-for-a-Building-Permit",
+    "src": "https://sslc.gov/640/Apply-for-a-Building-Permit"
+   },
+   "zoning_step": {
+    "text": "Planning & Zoning reviews land-use compliance; the city starts larger entitlements with a pre-development consultation. Shed-specific zoning step: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.sslc.gov/216/Planning-Zoning"
+   },
+   "docs": {
+    "list": [
+     "Property Owner Affidavit, signed and notarized (required)",
+     "Digital design drawings (required)",
+     "Site plans (required)",
+     "Civil plans, DOPL contractor license, other related documents (recommended)",
+     "Owner Builder form if needed"
+    ],
+    "src": "https://sslc.gov/640/Apply-for-a-Building-Permit"
+   },
+   "fees": {
+    "text": "Plan check fee invoice paid after intake acceptance; remaining permit fees invoiced after reviews and paid before issuance. Amounts: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://sslc.gov/640/Apply-for-a-Building-Permit"
+   },
+   "review": {
+    "text": "Complete applications are reviewed with comments within 15 business days; applications are valid for 180 days.",
+    "src": "https://www.sslc.gov/m/faq?cat=25"
+   },
+   "inspections": {
+    "text": "All building permits require an inspection; call 801-483-6032 to schedule.",
+    "src": "https://www.sslc.gov/m/faq?cat=25"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-bluffdale",
+  "city": "Bluffdale",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "BLUFFDALE"
+  ],
+  "dept": {
+   "name": "Bluffdale City Building Department",
+   "phone": "801-849-9425 / 801-849-9414 / 801-849-9424 (inspections: call by 3:30 pm the business day before)",
+   "email": "buildingpermitsubmittal@bluffdale.com",
+   "address": "2222 W 14400 S, Bluffdale, UT 84065",
+   "url": "https://www.bluffdale.gov/526/Building-Permits"
+  },
+  "permit": {
+   "text": "The city's page on what is exempt was not readable; the state IRC exempts one-story detached accessory structures of 200 sq ft or less, but a Bluffdale source for it was not found. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.bluffdale.gov/526/Building-Permits"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Bluffdale City Code Title 11, chapter 11.160 and the zone chapters; not readable by our tools).",
+   "unverified": true,
+   "src": "https://bluffdale.gov/271/Land-Use-Ordinances"
+  },
+  "height": {
+   "text": "unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://bluffdale.gov/271/Land-Use-Ordinances"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://bluffdale.gov/271/Land-Use-Ordinances"
+  },
+  "engineering": {
+   "text": "City's residential plan review list requires structural calculations and plans stamped by a structural engineer for dwellings; for a shed it is not stated. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.bluffdale.gov/526/Building-Permits"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.bluffdale.gov/526/Building-Permits"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.bluffdale.gov/526/Building-Permits"
+  },
+  "process": {
+   "apply": {
+    "text": "Electronic only: email the application, plans and documents as separate PDFs, all in one email, to buildingpermitsubmittal@bluffdale.com.",
+    "url": "https://www.bluffdale.gov/526/Building-Permits",
+    "src": "https://www.bluffdale.gov/526/Building-Permits"
+   },
+   "zoning_step": {
+    "text": "Architectural Review Committee letter if applicable; zoning check by Planning. Shed-specific: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.bluffdale.gov/526/Building-Permits"
+   },
+   "docs": {
+    "list": [
+     "Permit application",
+     "Architectural Review Committee letter (if applicable)",
+     "Utility Billing Service Agreement",
+     "Public Improvement Bond / Landscape Agreement / Driveway Approach Standards",
+     "Grading and Drainage Plan stamped by a civil engineer (residential plan review list)",
+     "Construction plans including structural engineer's stamped plans, and stamped structural calculations (residential list; shed-specific list unverified – confirm with the building dept)",
+     "SWPPP and Land Disturbance Permit before issuance"
+    ],
+    "src": "https://www.bluffdale.gov/526/Building-Permits"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.bluffdale.gov/526/Building-Permits"
+   },
+   "review": {
+    "text": "The page says a series of emails follows submission; time not stated. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.bluffdale.gov/526/Building-Permits"
+   },
+   "inspections": {
+    "text": "Call 801-849-9425, 801-849-9414 or 801-849-9424 no later than 3:30 pm the business day before, with name, phone, inspection type, date, permit number and address.",
+    "src": "https://www.bluffdale.gov/152/Building"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-msd-unincorporated",
+  "city": "Salt Lake County (MSD: Magna, Kearns, White City, Copperton, Emigration Canyon, unincorporated)",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "MAGNA",
+   "KEARNS",
+   "WHITE CITY",
+   "COPPERTON",
+   "EMIGRATION CANYON",
+   "BRIGHTON",
+   "UNINCORPORATED SALT LAKE COUNTY"
+  ],
+  "dept": {
+   "name": "Greater Salt Lake Municipal Services District (MSD) Building Services",
+   "phone": "(801) 927-0914; inspection hotline (385) 910-5830; Planning/Zoning 385-468-6700",
+   "email": "inspections@msd.utah.gov (inspections)",
+   "url": "https://www.msd.utah.gov/205/Building-Services"
+  },
+  "permit": {
+   "text": "No building permit for a detached accessory structure LESS than 200 sq ft of floor area (120 sq ft commercial), one story, with no plumbing, mechanical or electrical; the location still needs Planning/Zoning approval. Permit required if over 200 sq ft, or any size if plumbing, mechanical or electrical is added.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.msd.utah.gov/373/Do-I-Need-a-Building-Permit"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (each community has its own zoning ordinance, linked from the MSD Zoning Ordinances page; Salt Lake County Title 19 is on Municode, not readable by our tools). Ask Planning/Zoning at 385-468-6700.",
+   "unverified": true,
+   "src": "https://www.msd.utah.gov/284/Zoning-Ordinances"
+  },
+  "height": {
+   "text": "unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.msd.utah.gov/284/Zoning-Ordinances"
+  },
+  "size": {
+   "text": "Salt Lake County R-1 zones cap the total square footage of accessory buildings (limit text cut off in our source). unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.msd.utah.gov/284/Zoning-Ordinances"
+  },
+  "engineering": {
+   "text": "MSD requires stamped plans to be on site, printed full size, for inspections; the stamp trigger for sheds is not stated. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.msd.utah.gov/205/Building-Services"
+  },
+  "utilities": {
+   "text": "Adding or modifying plumbing, mechanical or electrical on any structure, regardless of size, requires a permit.",
+   "src": "https://www.msd.utah.gov/373/Do-I-Need-a-Building-Permit"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.msd.utah.gov/205/Building-Services"
+  },
+  "process": {
+   "apply": {
+    "text": "Apply through the MSD 'Apply for a Permit' link on the Building Services page.",
+    "url": "https://www.msd.utah.gov/205/Building-Services",
+    "src": "https://www.msd.utah.gov/205/Building-Services"
+   },
+   "zoning_step": {
+    "text": "Planning/Zoning (385-468-6700) must approve the location even for exempt structures; zoning is found on the MSD interactive map.",
+    "src": "https://www.msd.utah.gov/373/Do-I-Need-a-Building-Permit"
+   },
+   "docs": {
+    "text": "Document checklist not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.msd.utah.gov/205/Building-Services"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.msd.utah.gov/205/Building-Services"
+   },
+   "review": {
+    "text": "Review time not stated. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.msd.utah.gov/205/Building-Services"
+   },
+   "inspections": {
+    "text": "Call the Building Inspection Hotline (385) 910-5830 or email inspections@msd.utah.gov before 3:00 pm for next-business-day inspection; footing/foundation inspections can request a time between 8:30 and 3:00. Stamped plans must be on site printed full size.",
+    "src": "https://www.msd.utah.gov/205/Building-Services"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
