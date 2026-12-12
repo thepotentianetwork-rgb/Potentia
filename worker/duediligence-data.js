@@ -7259,21 +7259,21 @@ const DD_PATCHES = [
    "src": "https://www.cachecounty.gov/devserv/build.html"
   },
   "setbacks": {
-   "side_ft": null,
-   "rear_ft": null,
-   "house_ft": null,
+   "side_ft": 5,
+   "rear_ft": 5,
+   "house_ft": 10,
    "neighbor_ft": null,
-   "text": "unverified – confirm with the building dept (Title 17.10.040 site development standards table by zone: not readable in a clean form).",
-   "src": "https://www.cachecounty.gov/assets/department/zoning/code%20amendment/Title17/DefinitionsUsechart/AmendmentsUseChartDefinitionsSB.pdf"
+   "text": "Table 17.10.040 (Ord. 2013-06 exhibits), Accessory Use: side yard 5 ft and rear yard 5 ft in RU2, RU5, A10 and FR40; 30 ft in Commercial and Industrial (may be reduced to 15 ft with a conditional use permit if adjoining parcel is commercial/industrial). Front yard 30 ft (FR40: 50 ft). Distance between two structures on the same lot 10 ft. Source is a 2013 exhibit; a Zoneomics mirror shows the same accessory values with later amendment history. Confirm current code.",
+   "src": "https://www.cachecounty.gov/assets/department/zoning/code%20amendment/Title17/ZoningDistricts/Ord%202013-06%20Exhibits.pdf"
   },
   "height": {
-   "max_ft": null,
-   "text": "unverified – confirm with the building dept",
-   "src": "https://www.cachecounty.gov/assets/department/zoning/code%20amendment/Title17/DefinitionsUsechart/AmendmentsUseChartDefinitionsSB.pdf"
+   "max_ft": 35,
+   "text": "Table 17.10.040: accessory use max height 35 ft in all listed zones (agricultural structures 45 ft).",
+   "src": "https://www.cachecounty.gov/assets/department/zoning/code%20amendment/Title17/ZoningDistricts/Ord%202013-06%20Exhibits.pdf"
   },
   "size": {
-   "text": "unverified – confirm with the building dept",
-   "src": "https://www.cachecounty.gov/assets/department/zoning/code%20amendment/Title17/DefinitionsUsechart/AmendmentsUseChartDefinitionsSB.pdf"
+   "text": "Table 17.10.040 maximum lot coverage: RU2/RU5/A10 60%, FR40 25%; confirm whether accessory buildings count.",
+   "src": "https://www.cachecounty.gov/assets/department/zoning/code%20amendment/Title17/ZoningDistricts/Ord%202013-06%20Exhibits.pdf"
   },
   "engineering": {
    "text": "County requires engineering calculations and an engineer's stamp on plans (county electronic plan submission page). ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
