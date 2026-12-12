@@ -583,6 +583,235 @@ const DD_PATCHES = [
     "src": "https://www.sjc.utah.gov/266/Building-Department"
    }
   }
+ },
+ {
+  "key": "ut-davis-bountiful",
+  "dept": {
+   "name": "Bountiful City Building Department",
+   "phone": "801-298-6125",
+   "address": "795 S Main St, Bountiful, UT 84010 (Mon-Thu 7-6)",
+   "url": "https://www.bountiful.gov/177/Building"
+  },
+  "permit": {
+   "text": "City Code 4-2-101 adopts the Utah State Construction Code (Title 15A), whose IRC exempts one-story detached sheds of 200 sq ft or less from a building permit. The city's building page does not restate the shed threshold, so confirm. Zoning rules below apply regardless. unverified – confirm with the building dept.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "unverified": true,
+   "src": "https://www.bountiful.gov/DocumentCenter/View/849/City-Code-2026-2026-22-06"
+  },
+  "setbacks": {
+   "side_ft": 3,
+   "rear_ft": 3,
+   "house_ft": 5,
+   "neighbor_ft": 12,
+   "text": "City Code 14-4-105(J)(1): standard = same setbacks as the house. Reduced: if the structure sits at least 10 ft behind the house's front building line, 3 ft rear and side (20 ft street side on corner lots). No accessory structure in a required side-yard setback unless the reduced option is used. At least 5 ft from the house (eaves, bay windows, chimneys included); no closer than 12 ft to a neighbor's house (eaves excepted); eaves at least 1 ft from any property line; no easement encroachment.",
+   "src": "https://www.bountiful.gov/DocumentCenter/View/637/Chapter-4-R---Single-Family-Residential-PDF"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "14-4-105(J)(1)(b)(i)(A): max 20 ft overall and 15 ft to the eave line (measured from average ground slope). Flat roof: sidewall measured to the highest point.",
+   "src": "https://www.bountiful.gov/DocumentCenter/View/637/Chapter-4-R---Single-Family-Residential-PDF"
+  },
+  "size": {
+   "text": "14-4-105(J)(1)(a): total footprint of all accessory structures may not exceed 10% of the lot area. Accessory structures in the R zone are permitted or conditional uses; an accessory structure needs a primary structure on the lot first (14-4-105(J)).",
+   "src": "https://www.bountiful.gov/DocumentCenter/View/637/Chapter-4-R---Single-Family-Residential-PDF"
+  },
+  "engineering": {
+   "text": "Plan-stamp trigger for sheds not stated on the city's building page; code 14-4-105(J)(1)(i) requires the structure to meet the IBC. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.bountiful.gov/DocumentCenter/View/637/Chapter-4-R---Single-Family-Residential-PDF"
+  },
+  "utilities": {
+   "text": "Separate electrical permit rule for sheds not found; electrical and solar permit policies are on the Building page. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.bountiful.gov/177/Building"
+  },
+  "climate": {
+   "snow": "site-specific; city points to the USU Utah Snow Load site",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": 30,
+   "src": "https://www.bountifulutah.gov/file/50226337-bf26-4dec-a9a1-d5aefecb28d5"
+  },
+  "process": {
+   "apply": {
+    "text": "All permits through CityInspect, the city's online portal (create an account and apply online).",
+    "url": "https://www.bountiful.gov/177/Building",
+    "src": "https://www.bountiful.gov/177/Building"
+   },
+   "zoning_step": {
+    "text": "Zoning compliance per 14-4-105(J) is checked with the permit; some accessory structures are conditional uses reviewed by Planning. Planning Dept handles land use questions.",
+    "src": "https://www.bountiful.gov/DocumentCenter/View/637/Chapter-4-R---Single-Family-Residential-PDF"
+   },
+   "docs": {
+    "list": [
+     "Owner Builder form if the owner does the work",
+     "Project-specific requirements are posted on the Building page; a shed-specific checklist was not found"
+    ],
+    "src": "https://www.bountiful.gov/177/Building",
+    "unverified": true
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.bountiful.gov/177/Building"
+   },
+   "review": {
+    "text": "Plan review time not stated. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.bountiful.gov/177/Building"
+   },
+   "inspections": {
+    "text": "Inspections are scheduled via the city's 'Schedule Building Inspections' sheet; required shed inspections not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.bountiful.gov/177/Building"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-murray",
+  "dept": {
+   "name": "Murray City Building Division",
+   "phone": "(801) 270-2431",
+   "email": "permits@murray.utah.gov",
+   "address": "10 E 4800 S, Suite 260, Murray, UT 84107",
+   "url": "https://murray.utah.gov/167/Building-Division"
+  },
+  "permit": {
+   "text": "Murray enforces the state-adopted codes (2021 IRC for residential), which exempt a one-story detached shed of 200 sq ft or less, but no Murray page stating the shed threshold was found. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.murray.utah.gov/168/Design-Criteria"
+  },
+  "engineering": {
+   "text": "No stamped-plan rule for sheds found; the city requires a paper copy of approved stamped plans on site for inspections of permits issued in eProcess 360. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://murray.utah.gov/167/Building-Division"
+  },
+  "utilities": {
+   "text": "Electrical permit rule for sheds not found (2023 NEC adopted). unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.murray.utah.gov/168/Design-Criteria"
+  },
+  "climate": {
+   "snow": "28 psf ground snow load",
+   "wind": "per IBC 1609 (no mph value on the page: unverified – confirm with the building dept); seismic design category D2",
+   "frost_in": 30,
+   "src": "https://www.murray.utah.gov/168/Design-Criteria"
+  },
+  "process": {
+   "apply": {
+    "text": "Online through eProcess 360 (link on the Building Division page). Permits from the older system are handled by phone or in person.",
+    "url": "https://murray.utah.gov/167/Building-Division",
+    "src": "https://murray.utah.gov/167/Building-Division"
+   },
+   "zoning_step": {
+    "text": "Zoning standards (setbacks, size, height) are in Title 17 of City Code (accessory buildings, e.g. 17.92.130 for A-1); a separate zoning clearance step is unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/murrayut/latest/murray_ut/0-0-0-12124"
+   },
+   "docs": {
+    "text": "A shed document checklist was not found. Approved stamped plans must be kept on site for inspections. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://murray.utah.gov/167/Building-Division"
+   },
+   "fees": {
+    "text": "Fees are in the 'Building Permit Fees (Eff. July 1, 2026)' document on the city's Fees page. Credit cards accepted up to $5,000. Shed amount: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.murray.utah.gov/169/Building-Permit-Fees"
+   },
+   "review": {
+    "text": "Review time not stated. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://murray.utah.gov/167/Building-Division"
+   },
+   "inspections": {
+    "text": "Inspections can be scheduled online for permits issued in eProcess 360; older-system permits require a phone message. Required shed inspections: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://murray.utah.gov/167/Building-Division"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-tremonton",
+  "dept": {
+   "name": "Tremonton City Building Department",
+   "address": "102 S Tremont St, Tremonton, UT 84337",
+   "url": "https://www.tremontoncity.com/"
+  },
+  "permit": {
+   "text": "No shed size threshold found on a Tremonton page. Chapter 1.28 'Building Permits' requires permits for structures covered by the adopted state codes. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://siterepository.s3.amazonaws.com/63/chapter_128.pdf"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 5,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "Zoning Ordinance 1.07.015 as amended by Ordinance 26-25 (adopted Nov 17, 2026): accessory structures and garages with no openings on the side facing the line: rear 5 ft and side 5 ft in R1-12, R1-10, R1-8 and RM zones; 10 ft in RR-1 and R1-20. 'Small accessory structures' have smaller setbacks (about 1-3 ft by zone; the size that counts as 'small' and the per-zone numbers are unverified – confirm with the building dept). Corner lot side yards are a combined total. Accessory structures forward of the main structure's rear need the house's front yard setback, else 8-10 ft behind the rear of the house. Distance to house and neighbor's house: unverified – confirm with the building dept.",
+   "src": "https://www.utah.gov/pmn/files/1520173.pdf"
+  },
+  "height": {
+   "text": "Accessory building height cap not read. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.utah.gov/pmn/files/1520173.pdf"
+  },
+  "size": {
+   "text": "Lot coverage / accessory size cap not read. unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://www.utah.gov/pmn/files/1520173.pdf"
+  },
+  "engineering": {
+   "text": "CONFLICT: the city's Building Design Criteria sheet says all plans submitted must be stamped by a Utah structural engineer or architect, but the plan-submittal sheet says residential plans need not be professionally drawn (only legible, to scale, minimum 11x17). Both documents appear dated (the criteria sheet lists 2012 I-Codes). Shed trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://siterepository.s3.amazonaws.com/63/building_design_criteria.pdf"
+  },
+  "utilities": {
+   "text": "Electrical permit rule for sheds not found (plans for electrical, plumbing, mechanical are all submitted to the Building Dept). unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://siterepository.s3.amazonaws.com/00063200904290412019941.pdf"
+  },
+  "climate": {
+   "snow": "43 psf ground, 30 psf roof",
+   "wind": "90 mph, Exposure C (criteria sheet appears dated: lists 2012 I-Codes)",
+   "frost_in": 30,
+   "src": "https://siterepository.s3.amazonaws.com/63/building_design_criteria.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "Submit plans to the Building Department at 102 S Tremont St. Online option unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://siterepository.s3.amazonaws.com/00063200904290412019941.pdf"
+   },
+   "zoning_step": {
+    "text": "Zoning Administrator/Planning Commission handle zoning; whether a separate zoning clearance is required for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1520173.pdf"
+   },
+   "docs": {
+    "list": [
+     "Two sets of plans, legible, to scale, minimum 11x17 (residential)",
+     "Floor plans, elevations, dimensions, room uses, beam and lumber sizes",
+     "Site plan",
+     "Structural calculations wet stamped by a Utah structural engineer when engineered (see conflict above)"
+    ],
+    "src": "https://siterepository.s3.amazonaws.com/00063200904290412019941.pdf"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://siterepository.s3.amazonaws.com/00063200904290412019941.pdf"
+   },
+   "review": {
+    "text": "Review time not stated. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://siterepository.s3.amazonaws.com/00063200904290412019941.pdf"
+   },
+   "inspections": {
+    "text": "Required inspections not read. unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://siterepository.s3.amazonaws.com/00063200904290412019941.pdf"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
