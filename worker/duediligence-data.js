@@ -8127,6 +8127,1054 @@ const DD_PATCHES = [
     "src": "https://www.woodlandhills-ut.gov/pages/building-department"
    }
   }
+ },
+ {
+  "key": "ut-salt-lake-brighton",
+  "city": "Brighton",
+  "county": "Salt Lake",
+  "state": "UT",
+  "aliases": [
+   "BRIGHTON"
+  ],
+  "dept": {
+   "name": "Town of Brighton - building permits via Greater Salt Lake Municipal Services District (MSD)",
+   "phone": "Town 801-870-4497; MSD Building 385-910-7138; MSD Planning 385-910-5320",
+   "address": "Town: 7688 S. Big Cottonwood Canyon Rd., Brighton, UT 84121; MSD: 860 Levoy Drive, Suite 300, Taylorsville, UT 84123",
+   "url": "https://www.brighton.utah.gov/170/Licenses-and-Permits"
+  },
+  "permit": {
+   "text": "Brighton permits page lists MSD for Building & Grading Permits and Inspections. MSD rule: no building permit for a detached accessory structure less than 200 sq ft of floor area, one story, no plumbing, mechanical or electrical; location still needs Planning/Zoning approval.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.msd.utah.gov/373/Do-I-Need-a-Building-Permit"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Brighton code 19.12.120 sends FR-zone buildings and accessory structures to the foothills and canyons overlay standards 19.72.030, not readable).",
+   "src": "https://brighton.municipalcodeonline.com/book/print?name=19.12.120_Building_Location%2C_Construction%2C_And_Design&type=ordinances"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://brighton.municipalcodeonline.com/book/print?name=19.12.120_Building_Location%2C_Construction%2C_And_Design&type=ordinances"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://brighton.municipalcodeonline.com/book/print?name=19.12.120_Building_Location%2C_Construction%2C_And_Design&type=ordinances"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.brighton.utah.gov/170/Licenses-and-Permits"
+  },
+  "utilities": {
+   "text": "MSD: adding plumbing, mechanical or electrical to any structure, regardless of size, requires a permit.",
+   "src": "https://www.msd.utah.gov/373/Do-I-Need-a-Building-Permit"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.brighton.utah.gov/170/Licenses-and-Permits"
+  },
+  "process": {
+   "apply": {
+    "text": "Building permits through the MSD (see MSD Building Services).",
+    "url": "https://www.msd.utah.gov/205/Building-Services",
+    "src": "https://www.brighton.utah.gov/170/Licenses-and-Permits"
+   },
+   "zoning_step": {
+    "text": "MSD Planning/Zoning must approve location even for exempt structures.",
+    "src": "https://www.msd.utah.gov/373/Do-I-Need-a-Building-Permit"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.brighton.utah.gov/170/Licenses-and-Permits"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.brighton.utah.gov/170/Licenses-and-Permits"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.brighton.utah.gov/170/Licenses-and-Permits"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.brighton.utah.gov/170/Licenses-and-Permits"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-bear-river-city",
+  "city": "Bear River City",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "BEAR RIVER CITY"
+  ],
+  "dept": {
+   "name": "Bear River City",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.bearrivercityutah.gov/city-ordinances/"
+  },
+  "permit": {
+   "text": "Code 6.2: construction of any building or structure may not begin without town staff clearance for code compliance and issuance of a building permit. Size exemption: unverified – confirm with the building dept",
+   "exempt_max_sqft": null,
+   "src": "https://www.bearrivercityutah.gov/wp-content/uploads/2025/02/Chapter-6-Zoning-Administration-and-Enforcement.pdf"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "3.12/3.13: detached garage may be in a side yard if it meets zone garage requirements; garages and accessory buildings in rear yard may not cover over 50% of rear yard. Zone setback values: unverified – confirm with the building dept",
+   "src": "https://www.bearrivercityutah.gov/wp-content/uploads/2025/02/Chapter-3-Supplementary-Regulations.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.bearrivercityutah.gov/wp-content/uploads/2025/02/Chapter-3-Supplementary-Regulations.pdf"
+  },
+  "size": {
+   "text": "Garages and other accessory buildings in rear yard: not over 50% of rear yard area.",
+   "src": "https://www.bearrivercityutah.gov/wp-content/uploads/2025/02/Chapter-3-Supplementary-Regulations.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.bearrivercityutah.gov/city-ordinances/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.bearrivercityutah.gov/city-ordinances/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.bearrivercityutah.gov/city-ordinances/"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.bearrivercityutah.gov/city-ordinances/"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.bearrivercityutah.gov/city-ordinances/"
+   },
+   "docs": {
+    "list": [
+     "Detailed site plan drawn to scale filed with Zoning Administrator (scale, north arrow, lot lines, adjacent streets/easements, existing structures, utilities, proposed construction)"
+    ],
+    "src": "https://www.bearrivercityutah.gov/wp-content/uploads/2025/02/Chapter-6-Zoning-Administration-and-Enforcement.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.bearrivercityutah.gov/city-ordinances/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.bearrivercityutah.gov/city-ordinances/"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.bearrivercityutah.gov/city-ordinances/"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-corinne",
+  "city": "Corinne",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "CORINNE"
+  ],
+  "dept": {
+   "name": "City of Corinne - building permits through Box Elder County",
+   "phone": "435-734-2634",
+   "email": "unverified – confirm with the building dept",
+   "address": "1 S Main St, Room 19, Brigham City, UT 84302",
+   "url": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "permit": {
+   "text": "Corinne code 9-7B-10(F): no building permit needed if accessory building footprint is 300 sq ft or less, no power, water, gas or septic, and height 15 ft or less. City page: building permits are available through Box Elder County.",
+   "exempt_max_sqft": 300,
+   "exempt_rule": "lte",
+   "src": "https://codelibrary.amlegal.com/codes/corinneut/latest/corinne_ut/0-0-0-3405"
+  },
+  "setbacks": {
+   "side_ft": 8,
+   "rear_ft": 3,
+   "house_ft": 6,
+   "neighbor_ft": null,
+   "text": "9-7B-10: side yard accessory building at least 8 ft from side line and 6 ft from the dwelling; not within 30 ft of the street-side property line. Rear yard: at least 6 ft from dwelling, at least 3 ft from side/rear lines; may be at or near side/rear lines if IBC met and roof drainage stays on the lot. Over 10 ft tall: distance to property line at least 30% of height.",
+   "src": "https://codelibrary.amlegal.com/codes/corinneut/latest/corinne_ut/0-0-0-3405"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "Permit exemption limited to 15 ft or less. Max height: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/corinneut/latest/corinne_ut/0-0-0-3405"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/corinneut/latest/corinne_ut/0-0-0-3405"
+  },
+  "engineering": {
+   "text": "County submittal list includes engineering package and stamped structural pages; trigger for sheds: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/180/Residential-Building-Permit-Submittal-Required-Documents-PDF"
+  },
+  "utilities": {
+   "text": "Permit exemption requires no power, water, gas or septic.",
+   "src": "https://codelibrary.amlegal.com/codes/corinneut/latest/corinne_ut/0-0-0-3405"
+  },
+  "climate": {
+   "snow": "43 psf base ground snow load (calculate per Utah amended 1608.1.2)",
+   "wind": "90 mph (3-second gust); typical Exposure C",
+   "frost_in": 30,
+   "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/175/Design-Criteria-PDF"
+  },
+  "process": {
+   "apply": {
+    "text": "Box Elder County Building Permits / Inspections online submission (county permits portal). City of Corinne says building permits are available through Box Elder County.",
+    "url": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection",
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "docs": {
+    "list": [
+     "Site plan with zoning approval (orientation must match building plans)",
+     "Floor plan",
+     "Footing/foundation plan",
+     "Floor framing",
+     "Roof framing",
+     "Elevations",
+     "Wall section",
+     "Electrical plan",
+     "Engineering package and stamped structural pages",
+     "Fire flow report may be required"
+    ],
+    "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/180/Residential-Building-Permit-Submittal-Required-Documents-PDF"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "review": {
+    "text": "Standard processing time for all permits is 7 to 10 business days once all required documents are received.",
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "inspections": {
+    "text": "Schedule inspections at 435-734-2634, 24-hour notice. County residential list: footing, foundation, foundation insulation, sub-rough plumbing/mechanical/electrical, rough 4-way, insulation, temporary power, power to panel, final 4-way (as applicable).",
+    "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/178/Required-Inspections-PDF"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-deweyville",
+  "city": "Deweyville",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "DEWEYVILLE"
+  ],
+  "dept": {
+   "name": "Town of Deweyville",
+   "phone": "(435) 239-7312",
+   "address": "10870 N Highway 38, Deweyville, UT 84309",
+   "url": "https://www.deweyvilleut.gov/"
+  },
+  "permit": {
+   "text": "Code: buildings and structures that do not require a building permit under the International Building Code must still meet zoning requirements and be approved by the Planning Commission. Size threshold: unverified – confirm with the building dept",
+   "exempt_max_sqft": null,
+   "src": "https://www.deweyvilleut.gov/wp-content/uploads/2025/08/Approved-Code-Book-6-12-2025.docx.pdf"
+  },
+  "setbacks": {
+   "side_ft": 15,
+   "rear_ft": 3,
+   "house_ft": 10,
+   "neighbor_ft": null,
+   "text": "5.10 (RR-35) and 6.10 (RR-5): side yard accessory building at least 15 ft from side line and 10 ft from dwelling; not in street side yard of corner lot. Rear yard: at least 10 ft from dwelling, at least 3 ft from side/rear lines. Over 10 ft tall: distance to property line at least 30% of height. Animal buildings 50 ft from neighboring dwelling and 4 ft from property line.",
+   "src": "https://www.deweyvilleut.gov/wp-content/uploads/2025/08/Approved-Code-Book-6-12-2025.docx.pdf"
+  },
+  "height": {
+   "max_ft": 35,
+   "text": "RR-35 and RR-5: no building over 35 ft.",
+   "src": "https://www.deweyvilleut.gov/wp-content/uploads/2025/08/Approved-Code-Book-6-12-2025.docx.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.deweyvilleut.gov/wp-content/uploads/2025/08/Approved-Code-Book-6-12-2025.docx.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.deweyvilleut.gov/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.deweyvilleut.gov/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.deweyvilleut.gov/"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.deweyvilleut.gov/"
+   },
+   "zoning_step": {
+    "text": "Site plans required for all building permit applications; plans must be approved by the Planning Commission before the building permit (1.11.1).",
+    "src": "https://www.deweyvilleut.gov/wp-content/uploads/2025/08/Approved-Code-Book-6-12-2025.docx.pdf"
+   },
+   "docs": {
+    "list": [
+     "Site plan / plot plan signed and dated, drawn to scale, showing lot dimensions, existing buildings, proposed building, driveways (4.6)"
+    ],
+    "src": "https://www.deweyvilleut.gov/wp-content/uploads/2025/08/Approved-Code-Book-6-12-2025.docx.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.deweyvilleut.gov/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.deweyvilleut.gov/"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.deweyvilleut.gov/"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-fielding",
+  "city": "Fielding",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "FIELDING"
+  ],
+  "dept": {
+   "name": "Fielding Town",
+   "phone": "435-458-3682",
+   "email": "zoning questions: zoning@fieldingtown.org",
+   "address": "150 South 100 West, Fielding, UT",
+   "url": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fieldingtown.org/agendas-minutes-and-notices"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-honeyville",
+  "city": "Honeyville",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "HONEYVILLE"
+  ],
+  "dept": {
+   "name": "City of Honeyville",
+   "phone": "(435) 279-8425",
+   "email": "honeyvillecity@gmail.com",
+   "address": "2635 West 6980 North, Honeyville, UT 84314",
+   "url": "https://honeyvillecity.gov/forms-permits/"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://honeyvillecity.gov/forms-permits/"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "10-22-5: no accessory building in a front yard unless authorized. Side/rear setbacks: unverified – confirm with the building dept (zone chapters not read; text read from a Zoneomics mirror of the code).",
+   "src": "https://www.zoneomics.com/code/honeyville-UT/chapter_22"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.zoneomics.com/code/honeyville-UT/chapter_22"
+  },
+  "size": {
+   "text": "10-22-5(B): accessory buildings in any residential zone cover at most 25% of the rear yard.",
+   "src": "https://www.zoneomics.com/code/honeyville-UT/chapter_22"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://honeyvillecity.gov/forms-permits/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://honeyvillecity.gov/forms-permits/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://honeyvillecity.gov/forms-permits/"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://honeyvillecity.gov/forms-permits/"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://honeyvillecity.gov/forms-permits/"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://honeyvillecity.gov/forms-permits/"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://honeyvillecity.gov/forms-permits/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://honeyvillecity.gov/forms-permits/"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://honeyvillecity.gov/forms-permits/"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-howell",
+  "city": "Howell",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "HOWELL"
+  ],
+  "dept": {
+   "name": "Howell Town Clerk (building inspection agreement with Box Elder County)",
+   "phone": "435-241-6935",
+   "address": "16020 N 17400 W, Suite A, Howell, UT 84316",
+   "url": "https://howelltown.utah.gov/building-permits-and-inspections"
+  },
+  "permit": {
+   "text": "Chapter 9: building permit required to construct or alter any habitable building; agricultural buildings need no building permit (electrical meter hookup needs electrical permit). Non-agricultural shed threshold: unverified – confirm with the building dept",
+   "exempt_max_sqft": null,
+   "src": "https://howelltown.utah.gov/documents/540/CHAPTER_9_-_Building_Regulations.pdf"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "Chapter 9-7: front setback and corner-lot side setback at least 63 ft from road centerline or 30 ft from right-of-way, whichever is greater. Side/rear accessory setbacks: unverified – confirm with the building dept",
+   "src": "https://howelltown.utah.gov/documents/540/CHAPTER_9_-_Building_Regulations.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://howelltown.utah.gov/documents/540/CHAPTER_9_-_Building_Regulations.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://howelltown.utah.gov/documents/540/CHAPTER_9_-_Building_Regulations.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://howelltown.utah.gov/building-permits-and-inspections"
+  },
+  "utilities": {
+   "text": "Agricultural building with electrical meter hookup requires an electrical permit and inspection.",
+   "src": "https://howelltown.utah.gov/documents/540/CHAPTER_9_-_Building_Regulations.pdf"
+  },
+  "climate": {
+   "snow": "43 psf base ground snow load (calculate per Utah amended 1608.1.2)",
+   "wind": "90 mph (3-second gust); typical Exposure C",
+   "frost_in": 30,
+   "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/175/Design-Criteria-PDF"
+  },
+  "process": {
+   "apply": {
+    "text": "Building permit application secured from the town clerk; leave detailed message, allow 1-2 business days for response.",
+    "src": "https://howelltown.utah.gov/documents/540/CHAPTER_9_-_Building_Regulations.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://howelltown.utah.gov/building-permits-and-inspections"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://howelltown.utah.gov/building-permits-and-inspections"
+   },
+   "fees": {
+    "text": "Permit fees per current Box Elder County Building and Inspection Dept fee schedule.",
+    "src": "https://howelltown.utah.gov/documents/540/CHAPTER_9_-_Building_Regulations.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://howelltown.utah.gov/building-permits-and-inspections"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://howelltown.utah.gov/building-permits-and-inspections"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-mantua",
+  "city": "Mantua",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "MANTUA"
+  ],
+  "dept": {
+   "name": "Town of Mantua (Zoning Administrator) - permits processed by Box Elder County",
+   "phone": "Zoning Administrator 435-279-7445; Public Works 435-730-0878",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.mantuautah.gov/forms-and-applications"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept (town reminds residents to check with Town Hall before building, placing or moving a shed or accessory structure; size threshold not stated).",
+   "exempt_max_sqft": null,
+   "src": "https://www.mantuautah.gov/forms-and-applications"
+  },
+  "setbacks": {
+   "side_ft": 15,
+   "rear_ft": 3,
+   "house_ft": 10,
+   "neighbor_ft": null,
+   "text": "11.7.1.10 (residential zones): side yard accessory building at least 15 ft from side line and 10 ft from dwelling; not in street side yard of corner lot. Rear yard: at least 10 ft from dwelling, at least 3 ft from side/rear lines (may be at/near line if IBC met and drainage on lot). Over 10 ft tall: distance to property line at least 30% of height. Animal buildings 40 ft from any dwelling.",
+   "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx"
+  },
+  "height": {
+   "max_ft": 30,
+   "text": "Building packet: max height of house or structure 30 ft.",
+   "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx"
+  },
+  "engineering": {
+   "text": "Packet: submit the application with an electronic copy of your Engineer Stamped Plans to Box Elder County (civicreview.com or email). Whether required for every shed: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.mantuautah.gov/forms-and-applications"
+  },
+  "climate": {
+   "snow": "43 psf base ground snow load (calculate per Utah amended 1608.1.2)",
+   "wind": "90 mph (3-second gust); typical Exposure C",
+   "frost_in": 30,
+   "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/175/Design-Criteria-PDF"
+  },
+  "process": {
+   "apply": {
+    "text": "Submit the Building Permit Application with engineer-stamped plans electronically to Box Elder County (civicreview.com) or by email; county emails them to Mantua for approval. Permit must be approved by both county and town.",
+    "url": "https://www.mantuautah.gov/forms-and-applications",
+    "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx"
+   },
+   "zoning_step": {
+    "text": "Town zoning approval required; check with Town Hall before starting.",
+    "src": "https://www.mantuautah.gov/forms-and-applications"
+   },
+   "docs": {
+    "list": [
+     "Building permit application",
+     "Engineer-stamped plans",
+     "Plot plan with setbacks, street names, address and compass directions (also required for outbuilding permits)"
+    ],
+    "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx"
+   },
+   "fees": {
+    "text": "Town setback inspection $40; town admin fee $25 (packet, home-oriented). Shed permit fee: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx"
+   },
+   "review": {
+    "text": "Entire process may take up to 10 business days (possibly longer if held up at the county).",
+    "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx"
+   },
+   "inspections": {
+    "text": "Setback inspections required before foundation is poured; call zoning administrator.",
+    "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-plymouth",
+  "city": "Plymouth",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "PLYMOUTH"
+  ],
+  "dept": {
+   "name": "Plymouth Town",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.utah.gov/pmn/files/1464001.pdf"
+  },
+  "permit": {
+   "text": "Fee schedule FY2026-27 lists shed/outbuilding fees starting at 'shed 20 square feet or under (no electricity)' $25, so sheds appear to need a town permit/fee at small sizes; exact permit threshold: unverified – confirm with the building dept",
+   "exempt_max_sqft": null,
+   "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+  },
+  "utilities": {
+   "text": "Fee schedule charges more for sheds with electricity.",
+   "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+   },
+   "fees": {
+    "text": "Sheds/outbuildings: 20 sq ft or under (no electricity) $25; 20-50 sq ft (or smaller with electricity) $50; 50-100 sq ft (no electricity) $75; over 100 sq ft (or over 50 sq ft with electricity) $100.",
+    "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1464001.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-portage",
+  "city": "Portage",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "PORTAGE"
+  ],
+  "dept": {
+   "name": "Town of Portage Planning & Zoning - building permits through Box Elder County",
+   "phone": "Town (435) 866-2108; Planning Chair 435-279-3258",
+   "email": "tbell@portagetown.com",
+   "address": "25880 N 9000 W, Portage, UT 84331",
+   "url": "https://portageutah.com/building-permits-and-inspections"
+  },
+  "permit": {
+   "text": "Land use ordinance fee section: for any building less than 200 sq ft, no building permit required unless electricity is installed (then inspection fees, no permit fee). Town page describes permit route through Box Elder County.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://portageutah.com/documents/388/Portage_Land_Use_Ordinances_May_2025.pdf"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 3,
+   "house_ft": 10,
+   "neighbor_ft": null,
+   "text": "115.x setback table, accessory building: front 30 ft; interior side 10 ft if less than 10 ft behind the principal building, 5 ft if 10 ft or more behind; street side 30 ft; rear 3 ft (Rural Residential and Residential), 10 ft in commercial zones.",
+   "src": "https://portageutah.com/documents/388/Portage_Land_Use_Ordinances_May_2025.pdf"
+  },
+  "height": {
+   "max_ft": 35,
+   "text": "Residential zones max height 35 ft.",
+   "src": "https://portageutah.com/documents/388/Portage_Land_Use_Ordinances_May_2025.pdf"
+  },
+  "size": {
+   "text": "104.8: accessory buildings in any residential zone cover at most 25% of the rear yard.",
+   "src": "https://portageutah.com/documents/388/Portage_Land_Use_Ordinances_May_2025.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://portageutah.com/building-permits-and-inspections"
+  },
+  "utilities": {
+   "text": "Under 200 sq ft: electricity installation brings inspection fees.",
+   "src": "https://portageutah.com/documents/388/Portage_Land_Use_Ordinances_May_2025.pdf"
+  },
+  "climate": {
+   "snow": "43 psf base ground snow load (calculate per Utah amended 1608.1.2)",
+   "wind": "90 mph (3-second gust); typical Exposure C",
+   "frost_in": 30,
+   "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/175/Design-Criteria-PDF"
+  },
+  "process": {
+   "apply": {
+    "text": "Box Elder County Building Permits / Inspections online submission (county permits portal). Portage: submit building permit application through Box Elder County; county forwards to the town to check lot size, setbacks, heights; after town approval county reviews (average 7-10 days), sends back to Portage Town Clerk; pay fees and permit issued.",
+    "url": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection",
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "docs": {
+    "list": [
+     "Site plan with zoning approval (orientation must match building plans)",
+     "Floor plan",
+     "Footing/foundation plan",
+     "Floor framing",
+     "Roof framing",
+     "Elevations",
+     "Wall section",
+     "Electrical plan",
+     "Engineering package and stamped structural pages",
+     "Fire flow report may be required"
+    ],
+    "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/180/Residential-Building-Permit-Submittal-Required-Documents-PDF"
+   },
+   "fees": {
+    "text": "Town fee: non-habitable buildings over 200 to 500 sq ft $25 plus inspection fees; over 500 to 1000 sq ft $50; over 1000 sq ft $100 (fee schedule changed 2006/2012; confirm current).",
+    "src": "https://portageutah.com/documents/388/Portage_Land_Use_Ordinances_May_2025.pdf"
+   },
+   "review": {
+    "text": "Standard processing time for all permits is 7 to 10 business days once all required documents are received.",
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "inspections": {
+    "text": "Schedule inspections at 435-734-2634, 24-hour notice. County residential list: footing, foundation, foundation insulation, sub-rough plumbing/mechanical/electrical, rough 4-way, insulation, temporary power, power to panel, final 4-way (as applicable).",
+    "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/178/Required-Inspections-PDF"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-riverside",
+  "city": "Riverside",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "RIVERSIDE"
+  ],
+  "dept": {
+   "name": "unverified – confirm with the building dept",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-snowville",
+  "city": "Snowville",
+  "county": "Box Elder",
+  "state": "UT",
+  "aliases": [
+   "SNOWVILLE"
+  ],
+  "dept": {
+   "name": "Snowville Town Hall",
+   "phone": "(435) 872-8501",
+   "address": "20 West Main Street, PO Box 734, Snowville, UT 84336",
+   "url": "https://snowvilletown.gov/"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept (a 2026 meeting report says the town routes building permits through the county process; not an official source, confirm).",
+   "exempt_max_sqft": null,
+   "src": "https://snowvilletown.gov/"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://snowvilletown.gov/"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://snowvilletown.gov/"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://snowvilletown.gov/"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://snowvilletown.gov/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://snowvilletown.gov/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://snowvilletown.gov/"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://snowvilletown.gov/"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://snowvilletown.gov/"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://snowvilletown.gov/"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://snowvilletown.gov/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://snowvilletown.gov/"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://snowvilletown.gov/"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
