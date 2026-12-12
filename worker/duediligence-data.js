@@ -1709,6 +1709,89 @@ const DD_PATCHES = [
     "src": "https://www.msd.utah.gov/205/Building-Services"
    }
   }
+ },
+ {
+  "key": "ut-cache-smithfield",
+  "dept": {
+   "name": "Smithfield City (zoning clearance) + Cache County Building Division (permit)",
+   "phone": "Smithfield (435) 563-6226; Cache County Building (435) 755-1650 press 1",
+   "email": "info@smithfieldutah.gov; cachecountyplanreview@gmail.com",
+   "address": "Smithfield City, 96 S Main; Cache County Building, 179 N Main St Suite 305, Logan, UT 84321",
+   "url": "https://smithfieldutah.gov/228/Building-Inspection-Resources"
+  },
+  "permit": {
+   "text": "Smithfield Code 17.12.245: zoning clearance and building permit required for detached accessory structures, but neither is required for a detached accessory structure of LESS than 200 sq ft unless utilities are added (setbacks and other codes still apply). Cache County: shed over 200 sq ft needs a building permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://smithfield.municipalcodeonline.com/book/print?name=17.12_SUPPLEMENTARY_AND_QUALIFYING_REGULATIONS&type=ordinances"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 5,
+   "house_ft": 10,
+   "neighbor_ft": null,
+   "text": "Code 17.56.050 (R-1): an accessory building located at least 10 ft behind the main building may have a 5 ft side yard and 5 ft rear yard; otherwise the normal side yard is 10 ft (R-1-10/12/20) and rear 30 ft. Corner lot street side 20 ft; corner lot rearing on the side yard of another lot: 10 ft rear. Accessory buildings may be in the rear yard. Distance from a neighbor's house: unverified – confirm with the building dept. Other zones (R-2, RM etc.) have their own rules.",
+   "src": "https://smithfield.municipalcodeonline.com/book/print?name=17.56_R-1_SINGLE-FAMILY_RESIDENTIAL_ZONE&type=ordinances"
+  },
+  "height": {
+   "max_ft": 20,
+   "text": "17.56.040: accessory buildings may not be taller than the dwelling and never over 20 ft (R-1 zone).",
+   "src": "https://smithfield.municipalcodeonline.com/book/print?name=17.56_R-1_SINGLE-FAMILY_RESIDENTIAL_ZONE&type=ordinances"
+  },
+  "size": {
+   "text": "17.12.090: all accessory buildings in a residential zone combined may cover at most 25% of the rear yard. 17.12.150: a building with its accessory buildings may not cover more than 60% of the lot.",
+   "src": "https://smithfield.municipalcodeonline.com/book/print?name=17.12_SUPPLEMENTARY_AND_QUALIFYING_REGULATIONS&type=ordinances"
+  },
+  "engineering": {
+   "text": "Cache County (which issues Smithfield's building permits): building plans must include engineering calculations and an engineer's stamp (Electronic Plan Submission page). Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+   "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+  },
+  "utilities": {
+   "text": "Adding utilities removes the under-200 sq ft exemption from zoning clearance and permit (17.12.245). Cache County issues utility permits for panel work.",
+   "src": "https://smithfield.municipalcodeonline.com/book/print?name=17.12_SUPPLEMENTARY_AND_QUALIFYING_REGULATIONS&type=ordinances"
+  },
+  "climate": {
+   "snow": "roof snow load at least 35 psf in valley areas (100 psf canyons/mountains); check utahsnowload.usu.edu",
+   "wind": "90 mph; seismic D",
+   "frost_in": 30,
+   "src": "https://www.cachecounty.gov/building/building-inspectors.html"
+  },
+  "process": {
+   "apply": {
+    "text": "Two steps. (1) Zoning clearance from Smithfield Planning. (2) Building permit from Cache County Building Division: email one PDF packet to cachecountyplanreview@gmail.com (no paper or partial applications).",
+    "url": "https://cachecounty.gov/building/electronic-plan-submission.html",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "zoning_step": {
+    "text": "Zoning clearance approved by Smithfield first; the approval letter goes with the county building permit application.",
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application (parcel number, contractor license numbers, signed)",
+     "Approved city zoning clearance and site plan",
+     "Building plans (floor plan with dimensions, elevations of all four sides, electrical/plumbing/heating plans as applicable) - plans must include engineering calculations and an engineer's stamp (Electronic Plan Submission page)",
+     "Owner/Builder Certification if the owner does the work",
+     "Manual J&D only for dwellings with a furnace"
+    ],
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "fees": {
+    "text": "Permit cost depends on square footage and value, set after plan review; see the Building Fee Schedule adopted Nov 6, 2024 on the county FAQ page (amounts not read).",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/faq.html"
+   },
+   "review": {
+    "text": "Review time not stated on the pages read.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-permit-applications.html"
+   },
+   "inspections": {
+    "text": "Schedule at (435) 755-1650 press 1 at least 24 hours ahead (cut-off 4:00 PM prior business day; no same-day); project ready by 8:00 AM; concrete inspections must be flagged. Inspections only after the permit is paid. Required inspection list for sheds: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://cachecounty.gov/building/building-inspections.html"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
