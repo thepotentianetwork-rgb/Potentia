@@ -814,6 +814,352 @@ const DD_PATCHES = [
   }
  },
  {
+  "key": "ut-weber-ogden",
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "text": "Ogden FAQ zone table (OMC 15-13-33, 15-15-4 etc.): no accessory building between the front of the main building and the street. R-1-10: side 10 ft, rear 10 ft; R-1-8 and R-1-6: side 8 ft, rear 8 ft; R-1-5: side 5 ft, rear 6 ft. Exception (footnote 1) in R-1-10/R-1-8/R-1-6: 1 ft side and rear if the building is at least 6 ft behind the rear of the main building and 60 ft from the front lot line, but not closer than 10 ft (R-1-10) or 8 ft (R-1-8, R-1-6) to a dwelling on the adjacent lot (R-1-5 has its own footnote). Corner lot street side 20 ft (R-1 zones). Other zones (R-2, R-3, etc.): read the zone column in the FAQ.",
+   "src": "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218",
+   "neighbor_ft": null
+  },
+  "height": {
+   "max_ft": 25,
+   "text": "25 ft or 80% of the main building (per zone table).",
+   "src": "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218"
+  },
+  "process": {
+   "apply": {
+    "text": "Online at onestop.ogdencity.com (create an account; pick 'residential accessory building permit') or at the Ogden Municipal Building 2nd floor counter.",
+    "url": "https://onestop.ogdencity.com",
+    "src": "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218"
+   },
+   "zoning_step": {
+    "text": "Under 200 sq ft (residential): Land Use Permit application plus site plan, reviewed by Planning and Building. 200 sq ft and over: building permit with building plans and site plan. (Commercial zones: under 120 sq ft land use permit; 120 and over commercial new build permit.)",
+    "src": "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218"
+   },
+   "docs": {
+    "list": [
+     "Land Use Permit application + site plan (under 200 sq ft)",
+     "Building plans + site plan (200 sq ft and over)",
+     "Account on onestop.ogdencity.com"
+    ],
+    "src": "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218"
+   },
+   "review": {
+    "text": "Review time not stated. unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218"
+   },
+   "inspections": {
+    "text": "Required inspection list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.ogdencity.gov/DocumentCenter/View/27506/Accessory-Building-FAQs-2023-1218"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-millcreek",
+  "permit": {
+   "text": "Building permit required for all construction except one-story detached accessory structures with floor area not over 200 sq ft (residential) or 120 sq ft (commercial). ALL accessory structures need Planning & Zoning approval.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.millcreekut.gov/165/Building-Department"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.millcreekut.gov/165/Building-Department"
+  },
+  "process": {
+   "apply": {
+    "text": "Online: documents submitted as PDFs through the city's online permit link on the Building Department page.",
+    "url": "https://www.millcreekut.gov/165/Building-Department",
+    "src": "https://www.millcreekut.gov/165/Building-Department"
+   },
+   "zoning_step": {
+    "text": "Prior Planning & Zoning approval is needed for all accessory structures (Planner@millcreekut.gov).",
+    "src": "https://www.millcreekut.gov/165/Building-Department"
+   },
+   "docs": {
+    "list": [
+     "Existing & proposed plans (PDF)",
+     "Owner/Builder Form (if owner pulls permit) or Contractor Information Sheet",
+     "Accessory Structure Requirements checklist (PDF)"
+    ],
+    "src": "https://www.millcreekut.gov/165/Building-Department"
+   },
+   "fees": {
+    "text": "Fee schedule not read. unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.millcreekut.gov/165/Building-Department"
+   },
+   "review": {
+    "text": "It may take 14 business days before an initial plan review can be completed.",
+    "src": "https://www.millcreekut.gov/165/Building-Department"
+   },
+   "inspections": {
+    "text": "Request inspections online by 4:00 PM the business day before; none same-day, Fridays, weekends or holidays; concrete inspections need a specific time. Required list for sheds: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.millcreekut.gov/165/Building-Department"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-holladay",
+  "climate": {
+   "snow": "site specific by elevation: min roof snow load 30 psf; ground 43 psf at 4,500 ft (46 at 4,750 ft; 54 at 5,000 ft)",
+   "wind": "90 mph (3-sec); mostly Exposure B; Seismic Design Category D (E on some sites); (FAQ cites older IBC 2009 / ASCE 7-02 text - confirm current)",
+   "frost_in": null,
+   "src": "https://www.cityofholladay.com/departments/community_development/building_division/faqs.php"
+  },
+  "process": {
+   "apply": {
+    "text": "Submit plans through the Building Department permit technician (801-527-3890); plans are logged in and out through the technician.",
+    "url": "https://www.cityofholladay.com/departments/community_development/building_division/faqs.php",
+    "src": "https://www.cityofholladay.com/departments/community_development/building_division/faqs.php"
+   },
+   "zoning_step": {
+    "text": "Plans are reviewed in order by Zoning, Engineering/Public Works, Building, then Fire.",
+    "src": "https://www.cityofholladay.com/departments/community_development/building_division/faqs.php"
+   },
+   "docs": {
+    "list": [
+     "Plans per the Holladay Building Permit Submittal worksheet for accessory buildings"
+    ],
+    "src": "https://cms3.revize.com/revize/cityofholladay/Document%20Center/How%20Do%20I/Applications%20and%20Forms/Zoning/Holladay-Building-Permit-Submittal-worksheet_accessory-buildings.pdf"
+   },
+   "fees": {
+    "text": "Based on project valuation (1997 Uniform Administrative Code Table 3-A); call the building department for fees.",
+    "unverified": true,
+    "src": "https://www.cityofholladay.com/departments/community_development/building_division/faqs.php"
+   },
+   "review": {
+    "text": "First review takes a day or two up to ten working days.",
+    "src": "https://www.cityofholladay.com/departments/community_development/building_division/faqs.php"
+   },
+   "inspections": {
+    "text": "Required inspection list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.cityofholladay.com/departments/community_development/building_division/faqs.php"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-kaysville",
+  "setbacks": {
+   "side_ft": 1,
+   "rear_ft": 1,
+   "house_ft": null,
+   "text": "17-31-2: no accessory building in any front yard or required side yard (so rear yard / outside required side yard). One-story detached under 200 sq ft: runoff may not drain to the neighbor. 200 sq ft or larger: permits required and at least 1 ft from the adjacent property line. Distance from the house and from a neighbor's house: unverified – confirm with the building dept",
+   "src": "https://www.kaysville.gov/207/Accessory-Buildings",
+   "neighbor_ft": null
+  },
+  "size": {
+   "text": "17-31-2: accessory buildings together max 20% of lot area less the main building footprint; and no single accessory building over 10% of lot area or 3,000 sq ft, whichever is more restrictive; over 3,000 sq ft only by conditional use where allowed.",
+   "src": "https://www.kaysville.gov/207/Accessory-Buildings"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.kaysville.gov/207/Accessory-Buildings"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.kaysville.gov/207/Accessory-Buildings"
+   },
+   "zoning_step": {
+    "text": "Under 200 sq ft: no permit but zoning regulations (17-31-2) still apply. 200 sq ft and over: permit plus zoning compliance.",
+    "src": "https://www.kaysville.gov/207/Accessory-Buildings"
+   },
+   "docs": {
+    "list": [
+     "Accessory Building/Addition/Carport checklist (see https://kaysville.gov/DocumentCenter/View/5227/Accessory-BuildingAdditionCarport-Checklist - contents not read)"
+    ],
+    "unverified": true,
+    "src": "https://kaysville.gov/DocumentCenter/View/5227/Accessory-BuildingAdditionCarport-Checklist"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.kaysville.gov/207/Accessory-Buildings"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.kaysville.gov/207/Accessory-Buildings"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.kaysville.gov/207/Accessory-Buildings"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-highland",
+  "permit": {
+   "text": "Permit required for storage sheds over 200 sq ft and for sheds under 200 sq ft with more than one story. No permit: one-story detached storage-type shed 200 sq ft or smaller, not attached to a foundation and with no electrical, gas or plumbing running to it. Page dated 4/30/2026.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit"
+  },
+  "setbacks": {
+   "side_ft": 10,
+   "rear_ft": 10,
+   "house_ft": 6,
+   "text": "Front 30 ft (or existing), rear 10 ft, side 10 ft, street side 20 ft, measured from the property line. At least 6 ft from the house (from the roof overhang). 3,000+ sq ft: rear 60 ft, side 20 ft.",
+   "src": "https://highlandut.gov/DocumentCenter/View/9823/Accessory-Structure-Help-Sheet",
+   "neighbor_ft": null
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit"
+  },
+  "utilities": {
+   "text": "Electrical, plumbing and mechanical work requires a permit; a shed with utilities is not exempt.",
+   "src": "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit"
+  },
+  "process": {
+   "apply": {
+    "text": "Online through My City Inspect (per Highland building page).",
+    "url": "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit",
+    "src": "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit"
+   },
+   "docs": {
+    "list": [
+     "Accessory Structure Help Sheet requirements (plans stamped and signed if prepared by architect/engineer)"
+    ],
+    "src": "https://highlandut.gov/DocumentCenter/View/9823/Accessory-Structure-Help-Sheet"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://highlandut.gov/DocumentCenter/View/9819/When-Do-I-Need-a-Building-Permit"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-west-point",
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 3,
+   "house_ft": 5,
+   "text": "Rear setback by wall height: 0-10 ft wall = 3 ft, 10-18 ft = 5 ft, 18-25 ft = 10 ft. Side (rear-yard buildings): 5 ft. 5 ft from the house; 15 ft from a house on an adjacent lot.",
+   "src": "https://westpoint.municipal.codes/WPCC/17.70.030",
+   "neighbor_ft": 15
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.westpointutah.gov/departments/building"
+  },
+  "process": {
+   "apply": {
+    "text": "Online through City Inspect: create an account, then use the online permit application; instructions in the Building Portal Process PDF. Questions: 801-776-0970. Accessory buildings under 200 sq ft use a separate (smaller) application.",
+    "url": "https://www.westpointutah.gov/departments/building",
+    "src": "https://www.westpointutah.gov/departments/building"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.westpointutah.gov/departments/building"
+   },
+   "docs": {
+    "list": [
+     "City Inspect account and online permit application",
+     "Plans: unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.westpointutah.gov/departments/building"
+   },
+   "fees": {
+    "text": "Permit fees vary (valuation, square footage, size or number of inspections); call 801-776-0970 for an estimate. Pay on the online portal after invoice (card incurs a 3% service charge; e-check allowed). North Davis Fire District impact fees are paid directly to NDFD before submitting.",
+    "src": "https://www.westpointutah.gov/departments/building"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.westpointutah.gov/departments/building"
+   },
+   "inspections": {
+    "text": "Request inspections through City Inspect (Inspection Request link). Required list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.westpointutah.gov/departments/building"
+   }
+  }
+ },
+ {
+  "key": "ut-rich-garden-city",
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.gardencityutah.gov/code"
+  },
+  "process": {
+   "apply": {
+    "text": "Garden City permit portal (iWorQ): https://gardencityut.portal.iworq.net/portalhome/gardencityut. Town office (435) 946-2901, 69 N Paradise Parkway.",
+    "url": "https://gardencityut.portal.iworq.net/portalhome/gardencityut",
+    "src": "https://gardencityut.portal.iworq.net/portalhome/gardencityut"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.gardencityutah.gov/code"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.gardencityutah.gov/code"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://gardencityut.portal.iworq.net/portalhome/gardencityut"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://gardencityut.portal.iworq.net/portalhome/gardencityut"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://gardencityut.portal.iworq.net/portalhome/gardencityut"
+   }
+  }
+ },
+ {
   "key": "ut-salt-lake-west-valley-city",
   "city": "West Valley City",
   "county": "Salt Lake",
