@@ -4170,6 +4170,355 @@ const DD_PATCHES = [
     "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
    }
   }
+ },
+ {
+  "key": "ut-davis-fruit-heights",
+  "city": "Fruit Heights",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "FRUIT HEIGHTS"
+  ],
+  "dept": {
+   "name": "Fruit Heights City Building Permits",
+   "phone": "unverified – confirm with the building dept",
+   "email": "ckunkel@fruitheights.gov",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.fruitheights.gov/251/Building-Permits"
+  },
+  "permit": {
+   "text": "Building permit required for an accessory structure over 200 sq ft.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.fruitheights.gov/251/Building-Permits"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Fruit Heights municipal code not read).",
+   "src": "https://www.fruitheights.gov/201/Municipal-Code"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.fruitheights.gov/251/Building-Permits"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.fruitheights.gov/251/Building-Permits"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.fruitheights.gov/251/Building-Permits"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.fruitheights.gov/251/Building-Permits"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.fruitheights.gov/251/Building-Permits"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fruitheights.gov/251/Building-Permits"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fruitheights.gov/251/Building-Permits"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.fruitheights.gov/251/Building-Permits"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fruitheights.gov/251/Building-Permits"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fruitheights.gov/251/Building-Permits"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.fruitheights.gov/251/Building-Permits"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-south-weber",
+  "city": "South Weber",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "SOUTH WEBER"
+  ],
+  "dept": {
+   "name": "South Weber City Building",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+  },
+  "permit": {
+   "text": "No permit for one-story detached storage sheds 200 sq ft and smaller on one- and two-family lots (site plan approval still needed per the sheet's note for commercial/multi-family). Sheds exceeding 200 sq ft need a permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "Accessory building setbacks are set in each zone's regulations (Title 10); zone sections not read. 10-11-3 (D) covers agricultural buildings only. unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/southweberut/latest/southweber_ut/0-0-0-5401"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/southweberut/latest/southweber_ut/0-0-0-5401"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/southweberut/latest/southweber_ut/0-0-0-5401"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+  },
+  "utilities": {
+   "text": "Electrical, plumbing and mechanical work require permits (Do I need a permit sheet).",
+   "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-sunset",
+  "city": "Sunset",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "SUNSET"
+  ],
+  "dept": {
+   "name": "Sunset City Offices / Building Official",
+   "phone": "801-614-9102 or 801-614-9155; inspections 801-614-9103 (24 hr notice)",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.sunsetut.gov/173/Building-Permits"
+  },
+  "permit": {
+   "text": "Permit needed for sheds over 200 square feet and for garages/carports.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.sunsetut.gov/173/Building-Permits"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.sunsetut.gov/173/Building-Permits"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.sunsetut.gov/173/Building-Permits"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.sunsetut.gov/173/Building-Permits"
+  },
+  "engineering": {
+   "text": "Commercial plans must be stamped by a Utah State engineer. Residential/shed stamp rule: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.sunsetut.gov/173/Building-Permits"
+  },
+  "utilities": {
+   "text": "Electrical and plumbing work needs a permit.",
+   "src": "https://www.sunsetut.gov/173/Building-Permits"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.sunsetut.gov/173/Building-Permits"
+  },
+  "process": {
+   "apply": {
+    "text": "Online: log in or create an account via the link on the Building Permits page, or in person at the City Offices with 2 sets of building plans and a site plan.",
+    "url": "https://www.sunsetut.gov/173/Building-Permits",
+    "src": "https://www.sunsetut.gov/173/Building-Permits"
+   },
+   "zoning_step": {
+    "text": "Some uses may need a conditional use permit through Planning Commission and City Council.",
+    "src": "https://www.sunsetut.gov/173/Building-Permits"
+   },
+   "docs": {
+    "list": [
+     "2 sets of building plans and a site plan (residential)",
+     "Permit application"
+    ],
+    "src": "https://www.sunsetut.gov/173/Building-Permits"
+   },
+   "fees": {
+    "text": "Permit fee per Appendix L of the IRC fee schedule ($24 permits include one inspection; $47/hr for each additional); plan check for residential remodel and accessory building is 40% of the permit fee; re-plan check $50; 1% state surcharge.",
+    "src": "https://www.sunsetut.gov/173/Building-Permits"
+   },
+   "review": {
+    "text": "Plans go to the Building Official (and possibly Fire Chief) for review; time: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.sunsetut.gov/173/Building-Permits"
+   },
+   "inspections": {
+    "text": "Call 801-614-9103 24 hours in advance to schedule. Required list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.sunsetut.gov/173/Building-Permits"
+   }
+  }
+ },
+ {
+  "key": "ut-davis-west-bountiful",
+  "city": "West Bountiful",
+  "county": "Davis",
+  "state": "UT",
+  "aliases": [
+   "WEST BOUNTIFUL"
+  ],
+  "dept": {
+   "name": "West Bountiful City Permits",
+   "phone": "(801) 292-4486",
+   "email": "Permits@WBcityut.gov",
+   "address": "550 North 800 West, West Bountiful, UT 84087 (Mon-Thu 7:30-5:00, Fri 7:30-3:00)",
+   "url": "https://wbcityut.gov/building-permits/"
+  },
+  "permit": {
+   "text": "Accessory structures and single-level sheds under 200 sq ft need no building permit but must follow zoning; electrical/plumbing needs its own permit. Accessory structures and sheds 200 sq ft and larger need a permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://wbcityut.gov/building-permits/"
+  },
+  "setbacks": {
+   "side_ft": 6,
+   "rear_ft": 6,
+   "house_ft": 8,
+   "neighbor_ft": null,
+   "text": "Accessory buildings: not in any required front, side or street side yard setback; under 20 ft tall: side and rear 6 ft (3 ft if adjacent walls are fire-rated); 8 ft from the main structure; nothing over a recorded easement. Corner lot street side only if behind the main structure, 3 ft from street side line, 200 sq ft or less and 9 ft tall max. Buildings over 20 ft: use the zone's setbacks (R-1-10, R-1-22, A-1).",
+   "src": "https://wbcityut.gov/accessory-buildings/"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "Under 20 ft: 6 ft setbacks; over 20 ft per zone (not read). Cap: unverified – confirm with the building dept",
+   "src": "https://wbcityut.gov/accessory-buildings/"
+  },
+  "size": {
+   "text": "Accessory structures together may cover at most 35% of the rear yard (or rear plus street side yard behind the main structure on a corner lot).",
+   "src": "https://wbcityut.gov/accessory-buildings/"
+  },
+  "engineering": {
+   "text": "Building permit plans are required to be wet-stamped/signed by a licensed engineer (permit submittal requirements), with structural calculations for structural work. Applies to permit-required buildings (200 sq ft+); same as ShedPro policy.",
+   "src": "https://wbcityut.gov/building-permits/"
+  },
+  "utilities": {
+   "text": "Electrical/plumbing added to a shed under 200 sq ft requires a permit for that portion.",
+   "src": "https://wbcityut.gov/building-permits/"
+  },
+  "climate": {
+   "snow": "34 psf ground snow load",
+   "wind": "120 mph (3-sec gust); seismic D-2 or E depending on site",
+   "frost_in": 30,
+   "src": "https://wbcityut.gov/building-permits/"
+  },
+  "process": {
+   "apply": {
+    "text": "Email the permit package to Permits@WBCityut.gov (or deliver to city hall); questions 801-292-4486.",
+    "url": "https://wbcityut.gov/building-permits/",
+    "src": "https://wbcityut.gov/building-permits/"
+   },
+   "zoning_step": {
+    "text": "Zoning compliance reviewed with the permit (Title 17 accessory building rules).",
+    "src": "https://wbcityut.gov/accessory-buildings/"
+   },
+   "docs": {
+    "list": [
+     "Building Permit Application (signed)",
+     "Owner/Builder Certification if not a general contractor",
+     "Two copies of: 11x17 site plan (setbacks, easements, distance to main structure, drainage) and 11x17 building plans wet-stamped by a licensed engineer with height to peak and square footage",
+     "Structural calculations"
+    ],
+    "src": "https://wbcityut.gov/building-permits/"
+   },
+   "fees": {
+    "text": "Deposit for accessory structures $100 due with a complete package before plan review begins; full fee schedule not read.",
+    "unverified": true,
+    "src": "https://wbcityut.gov/building-permits/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://wbcityut.gov/building-permits/"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://wbcityut.gov/building-permits/"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
