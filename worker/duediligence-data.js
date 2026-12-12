@@ -5740,6 +5740,798 @@ const DD_PATCHES = [
     "src": "https://www.willardcityut.gov/planning-and-zoning.html"
    }
   }
+ },
+ {
+  "key": "ut-utah-american-fork",
+  "city": "American Fork",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "AMERICAN FORK"
+  ],
+  "dept": {
+   "name": "American Fork City Building Department",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.americanfork.gov/FAQ.aspx?QID=155"
+  },
+  "permit": {
+   "text": "Detached garages and sheds over 200 sq ft need a permit; buildings less than 200 sq ft do not but must meet setbacks and municipal code for the zone (exactly 200 sq ft not addressed).",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.americanfork.gov/FAQ.aspx?QID=155"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (zone-specific; e.g. American Fork code 17.4 sections not read).",
+   "src": "https://americanfork.gov/1318/Residential-Accessory-Structure-Site-Pla"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.americanfork.gov/FAQ.aspx?QID=155"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.americanfork.gov/FAQ.aspx?QID=155"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.americanfork.gov/FAQ.aspx?QID=155"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.americanfork.gov/FAQ.aspx?QID=155"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.americanfork.gov/FAQ.aspx?QID=155"
+  },
+  "process": {
+   "apply": {
+    "text": "Residential Accessory Structure Site Plan application with a Concept Plan Review Meeting first (Tuesdays 9:00-11:30, 30-min slots); applications accepted Mondays 7:00-4:00 (Tuesday after a holiday).",
+    "url": "https://americanfork.gov/1318/Residential-Accessory-Structure-Site-Pla",
+    "src": "https://americanfork.gov/1318/Residential-Accessory-Structure-Site-Pla"
+   },
+   "zoning_step": {
+    "text": "Concept Plan Review with the Development Review Committee, then the site plan application.",
+    "src": "https://americanfork.gov/1318/Residential-Accessory-Structure-Site-Pla"
+   },
+   "docs": {
+    "list": [
+     "Concept Plan Review Meeting application",
+     "Professionally drafted, to-scale plans using the required file naming convention [FileName]_[ProjectName]_[YYYYMMDD]_[VersionNumber]"
+    ],
+    "src": "https://americanfork.gov/1318/Residential-Accessory-Structure-Site-Pla"
+   },
+   "fees": {
+    "text": "Review and inspection fees billed hourly per the General Fee Schedule (amounts not read).",
+    "unverified": true,
+    "src": "https://americanfork.gov/1318/Residential-Accessory-Structure-Site-Pla"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://americanfork.gov/1318/Residential-Accessory-Structure-Site-Pla"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://americanfork.gov/1318/Residential-Accessory-Structure-Site-Pla"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-eagle-mountain",
+  "city": "Eagle Mountain",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "EAGLE MOUNTAIN"
+  ],
+  "dept": {
+   "name": "Eagle Mountain City Building Department",
+   "phone": "unverified – confirm with the building dept",
+   "email": "buildinginspections@eaglemountain.gov",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://eaglemountain.gov/government/building/"
+  },
+  "permit": {
+   "text": "Permit required for sheds over 200 sq ft and for sheds with electric or plumbing of any size; carports and garages also.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Eagle Mountain Title 17 not read).",
+   "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+  },
+  "engineering": {
+   "text": "Handout says a permit ensures the structure is engineered to minimum safety requirements; stamp trigger for sheds: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+  },
+  "utilities": {
+   "text": "Sheds with electric or plumbing (any size) need a permit.",
+   "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-elk-ridge",
+  "city": "Elk Ridge",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "ELK RIDGE"
+  ],
+  "dept": {
+   "name": "Elk Ridge City",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.utah.gov/pmn/files/1523238.pdf"
+  },
+  "permit": {
+   "text": "10-12-5(G): every accessory building that is not a 'portable accessory building' needs a building permit before work. Portable = 200 sq ft or less, on skids/no concrete footings or floor, 12 ft or lower. Even portable ones need a permit and inspection if solar, 120V+ electrical or any utility is connected.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+  },
+  "setbacks": {
+   "side_ft": 8,
+   "rear_ft": 8,
+   "house_ft": 6,
+   "neighbor_ft": null,
+   "text": "10-12-5(E) (text from a public-notice copy of the Elk Ridge ordinance; confirm it is the adopted version): side and rear 8 ft from interior property lines and not on a public utility easement (portable buildings may sit on a PUE at owner's risk); behind the front setback; a building 6 ft or less from the principal building is treated as part of it. No roof drainage onto neighbors.",
+   "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+  },
+  "height": {
+   "max_ft": 30,
+   "text": "10-12-5(F): max 30 ft; portable accessory buildings max 12 ft.",
+   "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+  },
+  "size": {
+   "text": "10-12-5(D): accessory buildings may cover at most 15% of the combined rear and side yard area and at most 8% of the total lot area, whichever is less.",
+   "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+  },
+  "utilities": {
+   "text": "Portable accessory building needs permit and inspection when solar, 120V+ electric or any utility connection is added (10-12-5(G)(2)).",
+   "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.utah.gov/pmn/files/1523238.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-lehi",
+  "city": "Lehi",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "LEHI"
+  ],
+  "dept": {
+   "name": "Lehi City Building Division / Planning",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+  },
+  "permit": {
+   "text": "Residential detached garage/shed over 200 sq ft: building permit via the Building Permit Submittal Portal.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+  },
+  "setbacks": {
+   "side_ft": 2,
+   "rear_ft": 2,
+   "house_ft": null,
+   "neighbor_ft": 12,
+   "text": "Ch. 26 (Sec 26.050/26.070, amended 10/2024): not within required utility easements; at least 12 ft from a dwelling on an adjacent lot; no accessory buildings in required front yard; setbacks include eaves. Side/rear by building height (if 6 ft to the rear of the principal building, or 10 ft side-yard clearance for side): under 16 ft: 2 ft; 16-24 ft: 5 ft; over 24 ft: 8 ft (light-frame 600 sq ft or less, eave 10 ft or less: 2 ft). Otherwise the principal building's yard applies. Corner lots: street side as principal building.",
+   "src": "https://www.lehi-ut.gov/media/2sdn1koc/ch26accessoryuses-91526.pdf"
+  },
+  "height": {
+   "max_ft": 24,
+   "text": "Sec 26.070: one story (unless lot over 22,000 sq ft); no taller than the principal structure; max 24 ft in most R/MU zones, 35 ft in R-1-22, A and larger RA-1 lots.",
+   "src": "https://www.lehi-ut.gov/media/2sdn1koc/ch26accessoryuses-91526.pdf"
+  },
+  "size": {
+   "text": "Sec 26.060: accessory buildings may cover at most 30% of the rear yard.",
+   "src": "https://www.lehi-ut.gov/media/2sdn1koc/ch26accessoryuses-91526.pdf"
+  },
+  "engineering": {
+   "text": "Permit packet: 'Engineering packet [if necessary]'. unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "Building Permit Submittal Portal (link on the Residential Detached Garage/Shed handout).",
+    "url": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf",
+    "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+   },
+   "zoning_step": {
+    "text": "Accessory building approved by the Zoning Administrator under Chapter 26.",
+    "src": "https://www.lehi-ut.gov/media/2sdn1koc/ch26accessoryuses-91526.pdf"
+   },
+   "docs": {
+    "list": [
+     "One complete set of plans",
+     "Floor plan",
+     "Electrical/plumbing/mechanical plans if applicable",
+     "Plot plan with dimensions from house and property lines to the proposed building",
+     "Engineering packet if necessary",
+     "Complete building permit application",
+     "Contractor license # and signature"
+    ],
+    "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-orem",
+  "city": "Orem",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "OREM"
+  ],
+  "dept": {
+   "name": "Orem City Building / Planning",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://orem.gov/planning/"
+  },
+  "permit": {
+   "text": "Permit required for storage sheds exceeding 200 sq ft (120 sq ft commercial/multifamily 4+ units); one-story detached storage-type sheds 200 sq ft and smaller are not on the permit-required list.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Orem code via encodeplus not read).",
+   "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+  },
+  "utilities": {
+   "text": "Electrical, plumbing and mechanical work require permits.",
+   "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-pleasant-grove",
+  "city": "Pleasant Grove",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "PLEASANT GROVE"
+  ],
+  "dept": {
+   "name": "Pleasant Grove Community Development",
+   "phone": "(801) 785-5045; shed questions 801-785-6057",
+   "address": "70 S 100 East, Pleasant Grove, UT 84062 (Mon-Thu 7:30-5:30, Fri 8-12)",
+   "url": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+  },
+  "permit": {
+   "text": "Permit needed for any new shed or structure 200 sq ft or larger; smaller ones need no permit. Fee for larger structures is calculated by size. All accessory structures must meet property-line setbacks.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (code 10-9B not read beyond the section index).",
+   "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+  },
+  "process": {
+   "apply": {
+    "text": "Accessory building permit application (PDF form on the city site) to Community Development.",
+    "url": "https://cms2.revize.com/revize/pleasantgroveut/Documents/Departments/Community%20Development/Permits/accessory-building-application.pdf",
+    "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+   },
+   "fees": {
+    "text": "Building permit fee for structures 200 sq ft+ is calculated based on size; schedule: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-provo",
+  "city": "Provo",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "PROVO"
+  ],
+  "dept": {
+   "name": "Provo City Building Inspection / Community Development",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.provo.gov/200/Building"
+  },
+  "permit": {
+   "text": "Info sheet: a building permit may be required for detached accessory buildings; the size threshold is not stated there (a 'How to Build a Shed' PDF is on the Building page, not read). unverified – confirm with the building dept",
+   "exempt_max_sqft": null,
+   "src": "https://www.provo.gov/DocumentCenter/View/830/Accessory-Building-Information-PDF"
+  },
+  "setbacks": {
+   "side_ft": 3,
+   "rear_ft": 3,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "14.10.080(6): an accessory building outside the buildable area (not meeting the main dwelling's setbacks) must be no closer to the front line than the main building, at least 3 ft from any property line, not in a recorded public utility easement unless released, not in a front or street side yard, no part over 12 ft tall within 10 ft of a property line, and comply with distance-between-buildings rules. Inside the buildable area it follows the main building's zone setbacks.",
+   "src": "https://provo.municipal.codes/Code/14.10.080"
+  },
+  "height": {
+   "max_ft": 15,
+   "text": "Info sheet figures: peak 15 ft; 12 ft max within 10 ft of a property line (14.10.080(6)(e)). Building height section 14.10.100 not read.",
+   "src": "https://www.provo.gov/DocumentCenter/View/830/Accessory-Building-Information-PDF"
+  },
+  "size": {
+   "text": "14.10.080(5)-(6): accessory building footprint and height must be less than the main dwelling; outside the buildable area max 10% of the lot area; must meet lot coverage rules.",
+   "src": "https://provo.municipal.codes/Code/14.10.080"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.provo.gov/200/Building"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.provo.gov/200/Building"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.provo.gov/200/Building"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.provo.gov/200/Building"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.provo.gov/200/Building"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.provo.gov/200/Building"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.provo.gov/200/Building"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.provo.gov/200/Building"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.provo.gov/200/Building"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-saratoga-springs",
+  "city": "Saratoga Springs",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "SARATOGA SPRINGS"
+  ],
+  "dept": {
+   "name": "Saratoga Springs Building Department",
+   "phone": "801-766-6507",
+   "email": "buildingapps@saratogasprings-ut.gov",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+  },
+  "permit": {
+   "text": "No building permit for one-story detached tool/storage sheds and similar if floor area does not exceed 200 sq ft; permit required over 200 sq ft with all required inspections.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "19.05.11: buildings needing a permit meet the zone's accessory setbacks (table 19.04.07, not read). Buildings NOT needing a permit have no interior side/rear setback, but if inside a required setback: max 10 ft tall, no openings facing the neighbor, 1-hour fire-rated wall facing the neighbor, no animals, at owner's risk. Not over a PUE if a permit is needed. Distance from the house/neighbor: unverified – confirm with the building dept",
+   "src": "https://www.saratogasprings-ut.gov/DocumentCenter/View/697/1905-Supplementary-Regulations"
+  },
+  "height": {
+   "max_ft": 25,
+   "text": "19.05.11(1)(a): over 200 sq ft: 25 ft or the primary structure height, whichever is more restrictive; 200 sq ft or less: 15 ft.",
+   "src": "https://www.saratogasprings-ut.gov/DocumentCenter/View/697/1905-Supplementary-Regulations"
+  },
+  "size": {
+   "text": "19.05.11(2)(b): accessory buildings needing a permit may not occupy more than 30% of any side or rear yard. Over 200 sq ft: durable materials (no metal exterior walls) with wainscot/siding on at least 30% of each side matching the house (19.05.11(1)(b)).",
+   "src": "https://www.saratogasprings-ut.gov/DocumentCenter/View/697/1905-Supplementary-Regulations"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-spanish-fork",
+  "city": "Spanish Fork",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "SPANISH FORK"
+  ],
+  "dept": {
+   "name": "Spanish Fork City Building Department",
+   "phone": "801-804-4540",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+  },
+  "permit": {
+   "text": "Permits commonly required for new buildings and accessory structures; no size exemption stated on the page. unverified – confirm with the building dept",
+   "exempt_max_sqft": null,
+   "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Title 15 PDF not read).",
+   "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+  },
+  "process": {
+   "apply": {
+    "text": "Online through CitizenServe: Apply for a Permit, log in or create an account, select the permit type, complete the application and upload documents.",
+    "url": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/",
+    "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
