@@ -6532,6 +6532,710 @@ const DD_PATCHES = [
     "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/"
    }
   }
+ },
+ {
+  "key": "ut-utah-alpine",
+  "city": "Alpine",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "ALPINE"
+  ],
+  "dept": {
+   "name": "Alpine City Building Department",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://alpineut.gov/157/Building-Department"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://alpineut.gov/157/Building-Department"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://alpineut.gov/157/Building-Department"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://alpineut.gov/157/Building-Department"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://alpineut.gov/157/Building-Department"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://alpineut.gov/157/Building-Department"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://alpineut.gov/157/Building-Department"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://alpineut.gov/157/Building-Department"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://alpineut.gov/157/Building-Department"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://alpineut.gov/157/Building-Department"
+   },
+   "docs": {
+    "list": [
+     "Building Permit - Remodel/Addition/Accessory Structures form (https://www.alpineut.gov/DocumentCenter/View/963/Building-Permit-Remodel-Addition-Accessory-Structures-etc - not read)"
+    ],
+    "unverified": true,
+    "src": "https://alpineut.gov/157/Building-Department"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://alpineut.gov/157/Building-Department"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://alpineut.gov/157/Building-Department"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://alpineut.gov/157/Building-Department"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-cedar-hills",
+  "city": "Cedar Hills",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "CEDAR HILLS"
+  ],
+  "dept": {
+   "name": "Cedar Hills City Building / Planning",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (code 10-5-30 'Portable utility sheds and utility sheds' exists but was not readable).",
+   "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-lindon",
+  "city": "Lindon",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "LINDON"
+  ],
+  "dept": {
+   "name": "Lindon City Planning / Building",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://lindon.municipal.codes/Code/17.44.140"
+  },
+  "permit": {
+   "text": "17.44.140(4): accessory buildings larger than 200 sq ft must obtain a building permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://lindon.municipal.codes/Code/17.44.140"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 5,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "17.44.140: inside the buildable area (main-dwelling setbacks met, R1: front 30, rear 30, side 10 per 17.44.080) any height up to 35 ft. Outside the buildable area: 30 ft from front line, 5 ft from other property lines, 10 ft from the side line when between the dwelling and side property line; not in a recorded PUE; average height max 20 ft; distance-between-buildings rules apply. Corner-lot exception (3): buildings 200 sq ft or less, 12 ft or lower, behind the dwelling can get a setback exception permit.",
+   "src": "https://lindon.municipal.codes/Code/17.44.140"
+  },
+  "height": {
+   "max_ft": 35,
+   "text": "Inside the buildable area 35 ft; outside the buildable area average height 20 ft (measured at four corners).",
+   "src": "https://lindon.municipal.codes/Code/17.44.140"
+  },
+  "size": {
+   "text": "17.44.140(6): accessory buildings together may cover at most 25% of the rear yard in a residential district; also must meet lot coverage.",
+   "src": "https://lindon.municipal.codes/Code/17.44.140"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://lindon.municipal.codes/Code/17.44.140"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://lindon.municipal.codes/Code/17.44.140"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://lindon.municipal.codes/Code/17.44.140"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://lindon.municipal.codes/Code/17.44.140"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://lindon.municipal.codes/Code/17.44.140"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://lindon.municipal.codes/Code/17.44.140"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://lindon.municipal.codes/Code/17.44.140"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://lindon.municipal.codes/Code/17.44.140"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://lindon.municipal.codes/Code/17.44.140"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-mapleton",
+  "city": "Mapleton",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "MAPLETON"
+  ],
+  "dept": {
+   "name": "Mapleton City Building / Planning",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept (building permit threshold)",
+   "exempt_max_sqft": null,
+   "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+  },
+  "setbacks": {
+   "side_ft": 3,
+   "rear_ft": 3,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "18.84.230: accessory buildings must meet the zone's front and corner-side setbacks. Under 15 ft tall: side and rear at least 3 ft. 15 ft or taller: zone side yard; and 15-24 ft tall: rear at least 10 ft (plus 2 ft extra per foot over 24 ft, or the zone rear setback if less restrictive). Drainage must stay on site. Distance from house/neighbor: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+  },
+  "height": {
+   "max_ft": 30,
+   "text": "18.84.230(B)(6): unless the zone says otherwise: 30 ft for lots 21,779 sq ft or smaller; 35 ft for 21,780-87,119 sq ft; 40 ft for 87,120 sq ft+.",
+   "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+  },
+  "size": {
+   "text": "Accessory buildings together cover at most 20% of the rear yard. Reflective roofs (unpainted metal) prohibited; metal siding only if 30% of walls are other materials for buildings 500 sq ft+ (amended Ord. 2025-09).",
+   "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-payson",
+  "city": "Payson",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "PAYSON"
+  ],
+  "dept": {
+   "name": "Payson City Building",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Payson 'Sheds' handout could not be read).",
+   "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-salem",
+  "city": "Salem",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "SALEM"
+  ],
+  "dept": {
+   "name": "Salem City Building / Planning",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+  },
+  "permit": {
+   "text": "14-1-060: structures over 200 sq ft need a building permit (open-sided over 200 sq ft explicitly); sheds 200 sq ft or less may be built to the property line.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 5,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "14-1-060: all detached buildings behind the front wall plane. 200 sq ft or less: may be built to the property line, max 12 ft to peak, no stormwater onto neighbors, owner liable if on a PUE. Over 200 sq ft up to 16 ft tall: 5 ft side and rear; 16-20 ft: 10 ft; over 20 ft: 10 ft plus 1 ft per ft over 20, max height 25 ft. Corner lot street sides count as front yards. Open-sided over 200 sq ft: 2 ft, max 16 ft tall. (Source file dated; Title 14 updated 8/05/2026 - confirm current text.)",
+   "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+  },
+  "height": {
+   "max_ft": 25,
+   "text": "Over 200 sq ft: max 25 ft to peak; 200 sq ft or less max 12 ft.",
+   "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+  },
+  "size": {
+   "text": "Combined detached accessory buildings may not exceed 500 sq ft or 10% of the lot area, whichever is greater.",
+   "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-springville",
+  "city": "Springville",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "SPRINGVILLE"
+  ],
+  "dept": {
+   "name": "Springville Community Development - Building Division",
+   "phone": "801.489.2704",
+   "email": "buildingpermits@springvilleutah.gov",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.springvilleutah.gov/community-development/building-division/"
+  },
+  "permit": {
+   "text": "Permit required for a detached accessory structure that is 200 sq ft or more (residential), multilevel, or has electrical, plumbing, heating or cooling. Under 200 sq ft with none of those: no permit but Development Code setbacks apply.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/Accessory-Structure-Permit-Process-2026.pdf"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (Springville Development Code, Article 4 residential standards, not read).",
+   "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/accessory-pamphlet.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/accessory-pamphlet.pdf"
+  },
+  "size": {
+   "text": "Pamphlet design sketch limited to 600 sq ft and eave height 10 ft or less for the prescriptive slab detail; larger needs the over-600 sq ft detail. Zoning size cap: unverified – confirm with the building dept",
+   "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/accessory-pamphlet.pdf"
+  },
+  "engineering": {
+   "text": "Submittal list includes 'Engineering if needed (calcs and endorsement)' and truss information. Exact trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/Accessory-Structure-Permit-Process-2026.pdf"
+  },
+  "utilities": {
+   "text": "Any electrical, plumbing, heating or cooling makes the structure permit-required at any size.",
+   "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/Accessory-Structure-Permit-Process-2026.pdf"
+  },
+  "climate": {
+   "snow": "ground snow load location specific",
+   "wind": "115 mph, Exposure C; seismic D1",
+   "frost_in": 30,
+   "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/accessory-pamphlet.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "Register and submit through City Inspect (link on the Building Division page); permits are not accepted as incomplete submissions.",
+    "url": "https://www.springvilleutah.gov/community-development/building-division/",
+    "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/Accessory-Structure-Permit-Process-2026.pdf"
+   },
+   "zoning_step": {
+    "text": "Springville Development Code setbacks must be met even for under-200 sq ft structures.",
+    "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/accessory-pamphlet.pdf"
+   },
+   "docs": {
+    "list": [
+     "Completed and signed building permit application (owner, contractor, valuation, scope)",
+     "Site plan",
+     "Construction drawings and elevations",
+     "Engineering (calcs and endorsement) if needed",
+     "Truss information",
+     "Electrical/plumbing/mechanical info as needed",
+     "Footing and foundation information",
+     "Framing plan to the design criteria",
+     "Fire-resistive wall details if close to a line"
+    ],
+    "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/Accessory-Structure-Permit-Process-2026.pdf"
+   },
+   "fees": {
+    "text": "Plan check fee due in full at submission (contact office staff for the amount); impact fees and bonds paid by cash/check at pickup. Permit fee schedule: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/Accessory-Structure-Permit-Process-2026.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/Accessory-Structure-Permit-Process-2026.pdf"
+   },
+   "inspections": {
+    "text": "Springville lists inspections for footings, foundation, temporary power, underground plumbing, sewer lateral, power trench, four-way, gas line, insulation, drywall, flashing, lath, permanent power, drive approach and final (as applicable to the project); 24-hour notice through City Inspect; permit expires 180 days after issue or last inspection.",
+    "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/Accessory-Structure-Permit-Process-2026.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-vineyard",
+  "city": "Vineyard",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "VINEYARD"
+  ],
+  "dept": {
+   "name": "Vineyard Community Development",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://www.vineyardutah.gov/government/community_development.php"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.vineyardutah.gov/government/community_development.php"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.vineyardutah.gov/government/community_development.php"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.vineyardutah.gov/government/community_development.php"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.vineyardutah.gov/government/community_development.php"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.vineyardutah.gov/government/community_development.php"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://www.vineyardutah.gov/government/community_development.php"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.vineyardutah.gov/government/community_development.php"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.vineyardutah.gov/government/community_development.php"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.vineyardutah.gov/government/community_development.php"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://www.vineyardutah.gov/government/community_development.php"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.vineyardutah.gov/government/community_development.php"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.vineyardutah.gov/government/community_development.php"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.vineyardutah.gov/government/community_development.php"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
