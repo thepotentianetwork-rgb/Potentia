@@ -7415,6 +7415,718 @@ const DD_PATCHES = [
     "src": "https://townofalta.utah.gov/building-department/"
    }
   }
+ },
+ {
+  "key": "ut-utah-cedar-fort",
+  "city": "Cedar Fort",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "CEDAR FORT"
+  ],
+  "dept": {
+   "name": "Town of Cedar Fort Building",
+   "phone": "801-768-2147 ext. 5 (2020 checklist)",
+   "email": "building@cedarfort.town (2020 checklist)",
+   "address": "PO Box 389, Cedar Fort, UT 84013",
+   "url": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+  },
+  "permit": {
+   "text": "Fee schedule (Apr 15, 2025): accessory building 244 sq ft and over requires site plan approval and building permit. Smaller accessory building (max height 16 ft, less than 244 sq ft, no permanent foundation): no building permit but must meet setbacks.",
+   "exempt_max_sqft": 244,
+   "exempt_rule": "lt",
+   "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept (zoning ordinance CFO-200-PZ-2019 not readable; town ordinance page did not load).",
+   "src": "https://media.rainpos.com/6686/applicant_building_checklist_residential_20200618.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "Permit exemption limited to accessory buildings with max height 16 ft. Zoning max height: unverified – confirm with the building dept",
+   "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+   },
+   "fees": {
+    "text": "Accessory building 244 sq ft and over: down payment $250 (applied to total due), application fee $50, inspection fees computed when plans submitted.",
+    "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-elberta",
+  "city": "Elberta (unincorporated Utah County)",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "ELBERTA (UNINCORPORATED UTAH COUNTY)"
+  ],
+  "dept": {
+   "name": "Utah County Community Development - Building (Elberta is unincorporated)",
+   "phone": "801-851-8343",
+   "email": "comdev@utahcounty.gov",
+   "address": "unverified – confirm with the building dept",
+   "url": "https://codev.utahcounty.gov/building"
+  },
+  "permit": {
+   "text": "Elberta is an unincorporated community, so Utah County rules apply (see Utah County unincorporated row). unverified – confirm with the building dept for anything specific.",
+   "exempt_max_sqft": null,
+   "src": "https://codev.utahcounty.gov/building"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://utahcounty.municipalcodeonline.com/book/print?name=12.12_RR-5_Rural_Residential_Zone&type=landordinances"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://utahcounty.municipalcodeonline.com/book/print?name=12.12_RR-5_Rural_Residential_Zone&type=landordinances"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://utahcounty.municipalcodeonline.com/book/print?name=12.12_RR-5_Rural_Residential_Zone&type=landordinances"
+  },
+  "engineering": {
+   "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://codev.utahcounty.gov/codev/forms/submittal-requirements-garage-2018.pdf"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://codev.utahcounty.gov/building"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://codev.utahcounty.gov/building"
+  },
+  "process": {
+   "apply": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codev.utahcounty.gov/building"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codev.utahcounty.gov/building"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "https://codev.utahcounty.gov/building"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codev.utahcounty.gov/building"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codev.utahcounty.gov/building"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codev.utahcounty.gov/building"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-fairfield",
+  "city": "Fairfield",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "FAIRFIELD"
+  ],
+  "dept": {
+   "name": "Town of Fairfield Building (inspections by Sunrise Engineering)",
+   "phone": "1-801-766-3509",
+   "email": "Recorder@fairfieldtown-ut.gov",
+   "address": "121 West Main Street, Fairfield, Utah",
+   "url": "https://fairfieldtown-ut.gov/departments/building/"
+  },
+  "permit": {
+   "text": "154.084(E): accessory building max 16 ft high, less than 200 sq ft, no permanent foundation: exempt from building permit and zoning compliance certificate if setbacks met. Otherwise accessory buildings need a building permit; exempt ones need a zoning compliance certificate (154.084(D)). Site plan approval for any structure over 244 sq ft (154.084(B)(6)). All accessory structures need a zoning compliance certificate (B)(10) - confirm how this fits the (E) exemption.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-5754"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "Accessory structures must meet the standards of the zone; zone setback values: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-5754"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "No accessory building higher than two stories (residential zones). Feet: unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-5754"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-5754"
+  },
+  "engineering": {
+   "text": "151.25: documents required include 'Stamped digital building plans'; plans go to a contracted engineer for plan review. Whether every accessory building: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-4115"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-5754"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-5754"
+  },
+  "process": {
+   "apply": {
+    "text": "Submit building permit application to the town (fairfieldtown-ut.gov); applications listed on the Building page.",
+    "url": "https://fairfieldtown-ut.gov/departments/building/",
+    "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-4115"
+   },
+   "zoning_step": {
+    "text": "Planning Commission approves the site plan; zoning compliance certificate from the town for accessory structures.",
+    "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-4115"
+   },
+   "docs": {
+    "list": [
+     "Stamped digital building plans",
+     "Proof of culinary water transfer or well permit",
+     "Septic plan approved by county",
+     "Signed approval from Cedar Valley Fire Department",
+     "Contractor hold harmless agreement",
+     "Arsenic report",
+     "Site plan signed and approved by Planning Department"
+    ],
+    "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-4115"
+   },
+   "fees": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-4115"
+   },
+   "review": {
+    "text": "Plans reviewed by a contracted engineer; review time unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-4115"
+   },
+   "inspections": {
+    "text": "Inspections by contracted engineer, then town final review and inspection. List: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-4115"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-genola",
+  "city": "Genola",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "GENOLA"
+  ],
+  "dept": {
+   "name": "Town of Genola",
+   "phone": "(801) 754-5300",
+   "email": "depclerk@townofgenola.org (on accessory application)",
+   "address": "74 W 800 S, Genola, UT 84655",
+   "url": "https://genolaut.gov/forms-permits/"
+  },
+  "permit": {
+   "text": "Accessory packet: no building permit for a one-story detached accessory building whose roof area does not exceed 200 sq ft. Any structure whose roof area is 200 sq ft or larger needs a building permit. Exempt structures still need separate plumbing, electrical and mechanical permits unless otherwise exempted, and must meet town ordinances.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+  },
+  "setbacks": {
+   "side_ft": 1,
+   "rear_ft": 6,
+   "house_ft": 6,
+   "neighbor_ft": 10,
+   "text": "Packet: accessory buildings incidental to R-1 zone uses placed at least 6 ft to the rear of the main building: 1 ft from easements/property line if no public utility easements; none closer than 10 ft to a dwelling on an adjacent lot; none in the street side yard of a corner lot; all front yard requirements apply. R-1 dwelling setbacks: front 60 ft from center of ROW or 35 ft from property line, side 20, rear 30.",
+   "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+  },
+  "engineering": {
+   "text": "Permit procedure: building plans (two 24x36 and one 11x17) must be wet stamped engineered, plus structural engineering books. Whether this applies to accessory buildings: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+  },
+  "utilities": {
+   "text": "Separate plumbing, electrical and mechanical permits required for permit-exempt structures unless otherwise exempted.",
+   "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "Get the application from the Town Office or town website; submit the package to the Town Office.",
+    "url": "https://genolaut.gov/forms-permits/",
+    "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+   },
+   "zoning_step": {
+    "text": "Planning Commission reviews the site plan for General Plan and zoning compliance; site plans must be submitted at least 1 week before the Planning Commission meeting. Planning Commission minutes show accessory building site plans being reviewed.",
+    "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+   },
+   "docs": {
+    "list": [
+     "Completed accessory building permit application",
+     "Permit application review fee",
+     "Two 24x36 and one 11x17 building plans, wet-stamped engineered, with footing/foundation, floor, framing, elevations, sections, electrical layouts, structural books",
+     "Deed to the property",
+     "Three copies of site plan (1 in = 10 ft or larger, at least 11x17) with north arrow, utilities, dimensions to property lines, setbacks, existing buildings and neighboring buildings within 200 ft, aerial view",
+     "Septic approval from County Health Department if applicable"
+    ],
+    "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+   },
+   "fees": {
+    "text": "Plan check deposit: residential $100 (accessory application form). Application/deposit $100 shown in office-use box. Permit fee based on square footage per UBC: unverified – confirm with the building dept",
+    "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+   },
+   "review": {
+    "text": "Plan review typically takes approximately 1-3 weeks.",
+    "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-goshen",
+  "city": "Goshen",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "GOSHEN"
+  ],
+  "dept": {
+   "name": "Town of Goshen",
+   "phone": "unverified – confirm with the building dept",
+   "address": "unverified – confirm with the building dept",
+   "url": "http://www.goshenutah.gov/building-permit.htm"
+  },
+  "permit": {
+   "text": "unverified – confirm with the building dept (permit application lists 'Outbuilding' as a permit type; size threshold not stated).",
+   "exempt_max_sqft": null,
+   "src": "https://media.rainpos.com/10801/Town_of_Goshen_Permit_Application_New_2025.pdf"
+  },
+  "setbacks": {
+   "side_ft": 1,
+   "rear_ft": 1,
+   "house_ft": 6,
+   "neighbor_ft": 10,
+   "text": "Zone R: accessory buildings at least 6 ft to the rear of the main building may be 3 ft from side/rear line, none closer than 10 ft to a dwelling on an adjacent lot. Zones R-1, R-2.5, R-5: same rule but 1 ft from side/rear line. Corner lots: no accessory building in the street side yard.",
+   "src": "https://codelibrary.amlegal.com/codes/goshenut/latest/goshen_ut/0-0-0-2024"
+  },
+  "height": {
+   "max_ft": 35,
+   "text": "No building over 35 ft (R-1, R-2.5).",
+   "src": "https://codelibrary.amlegal.com/codes/goshenut/latest/goshen_ut/0-0-0-2024"
+  },
+  "size": {
+   "text": "All buildings including accessory: max 30% of lot (zone R), 35% (R-1, R-2.5, R-5); accessory buildings max 30% of rear yard (R-1, R-2.5, R-5).",
+   "src": "https://codelibrary.amlegal.com/codes/goshenut/latest/goshen_ut/0-0-0-2024"
+  },
+  "engineering": {
+   "text": "Permit application has an 'Eng. Approval Required' checkbox; trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://media.rainpos.com/10801/Town_of_Goshen_Permit_Application_New_2025.pdf"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "http://www.goshenutah.gov/building-permit.htm"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "http://www.goshenutah.gov/building-permit.htm"
+  },
+  "process": {
+   "apply": {
+    "text": "Town permit application (2025 form) lists Building, Power, Outbuilding and other permit types; online building permit form on goshenutah.gov.",
+    "url": "http://www.goshenutah.gov/building-permit.htm",
+    "src": "https://media.rainpos.com/10801/Town_of_Goshen_Permit_Application_New_2025.pdf"
+   },
+   "zoning_step": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "http://www.goshenutah.gov/building-permit.htm"
+   },
+   "docs": {
+    "list": [
+     "unverified – confirm with the building dept"
+    ],
+    "unverified": true,
+    "src": "http://www.goshenutah.gov/building-permit.htm"
+   },
+   "fees": {
+    "text": "Application fee $100 listed on the 2025 permit application.",
+    "src": "https://media.rainpos.com/10801/Town_of_Goshen_Permit_Application_New_2025.pdf"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "http://www.goshenutah.gov/building-permit.htm"
+   },
+   "inspections": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "http://www.goshenutah.gov/building-permit.htm"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-santaquin",
+  "city": "Santaquin",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "SANTAQUIN"
+  ],
+  "dept": {
+   "name": "Santaquin City Community Development - Building",
+   "phone": "801-754-1011",
+   "address": "110 S. Center Street, 2nd Floor, Santaquin, UT 84655",
+   "url": "https://www.santaquin.gov/1479/Building-Permits"
+  },
+  "permit": {
+   "text": "City 'Do You Need a Permit' sheet: accessory buildings under 200 sq ft, detached, one story, without electric or plumbing: no permit. Over 200 sq ft: permit. Any size with electric or plumbing, or over one story: permit. Even without a permit the building must meet location rules.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lt",
+   "src": "https://www.santaquin.gov/1487/Do-I-need-a-building-Permit"
+  },
+  "setbacks": {
+   "side_ft": 10,
+   "rear_ft": 10,
+   "house_ft": 12,
+   "neighbor_ft": null,
+   "text": "Sheet: accessory buildings minimum 10 ft from side and back property lines unless they meet a 1-hour fire-wall rating (all metal, cinder block, brick, or 2 layers of 5/8 in sheetrock), then 3 ft from the side and 2 ft from the rear; at least 12 ft from any other building on the lot. Jan 2025 setback-table packet (adoption status not confirmed) shows zone tables, e.g. R-8 accessory: street side 20, side 8, rear 10, 12 ft from dwelling; confirm zone values with the city.",
+   "src": "https://www.santaquin.gov/1487/Do-I-need-a-building-Permit"
+  },
+  "height": {
+   "max_ft": null,
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.santaquin.gov/1487/Do-I-need-a-building-Permit"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.santaquin.gov/1487/Do-I-need-a-building-Permit"
+  },
+  "engineering": {
+   "text": "Accessory submittal list: 'If your plans have been engineered, upload the signed and stamped plans along with the Engineering Calculations.' When engineering is required: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.santaquin.gov/1480/Accessory-Structure-Building-Permits-Ite"
+  },
+  "utilities": {
+   "text": "Accessory buildings of any size with electric or plumbing need a permit.",
+   "src": "https://www.santaquin.gov/1487/Do-I-need-a-building-Permit"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.santaquin.gov/1479/Building-Permits"
+  },
+  "process": {
+   "apply": {
+    "text": "Apply online through the Citizenserve portal (link on the Building Permits page); create account, fill valuation, upload documents.",
+    "url": "https://www2.citizenserve.com/Portal/PortalController?Action=showHomePage&ctzPagePrefix=Portal_&installationID=196",
+    "src": "https://www.santaquin.gov/1480/Accessory-Structure-Building-Permits-Ite"
+   },
+   "zoning_step": {
+    "text": "Even permit-exempt accessory buildings must comply with city location ordinances. HOA approval is the owner's responsibility.",
+    "src": "https://www.santaquin.gov/1487/Do-I-need-a-building-Permit"
+   },
+   "docs": {
+    "list": [
+     "Online building permit application (valuation filled in)",
+     "Site plan (new and existing buildings, distances to property lines and other buildings)",
+     "Elevation plan (height to roof peak, doors, windows)",
+     "Floor plan",
+     "Roof and framing plan",
+     "Roof plan",
+     "Foundation plan if applicable",
+     "Notes on materials",
+     "Signed and stamped engineered plans and calculations if engineered",
+     "Pre-fab: manufacturer plans"
+    ],
+    "src": "https://www.santaquin.gov/1480/Accessory-Structure-Building-Permits-Ite"
+   },
+   "fees": {
+    "text": "Fee schedule (updated 04-02-2026): accessory building permits based on project valuation (IRC Building Valuation Data); plan review fee 65% of building permit fee; permit tracking fee $70. Checks/cash only.",
+    "src": "https://www.santaquin.gov/DocumentCenter/View/5601/Updated-Building-Permit-Fees-04-02-2026"
+   },
+   "review": {
+    "text": "Reviewed first-come, first-served; allow up to 2 weeks once all documents are uploaded and fees paid.",
+    "src": "https://www.santaquin.gov/1479/Building-Permits"
+   },
+   "inspections": {
+    "text": "Schedule by calling 801-754-1011 at least 24 hours ahead with permit number and address. Inspection list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.santaquin.gov/1479/Building-Permits"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-utah-county-unincorporated",
+  "city": "Utah County (unincorporated)",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "UTAH COUNTY (UNINCORPORATED)"
+  ],
+  "dept": {
+   "name": "Utah County Community Development - Building",
+   "phone": "801-851-8343",
+   "email": "comdev@utahcounty.gov",
+   "address": "51 S. University, Suite 117, Provo, UT 84601 (per 2018 submittal sheet)",
+   "url": "https://codev.utahcounty.gov/building"
+  },
+  "permit": {
+   "text": "County: a building permit is required before any building or construction work; some exemptions may apply, contact the Building Official (exact shed size threshold unverified – confirm with the building dept). Agricultural-use structures not for human occupancy are exempt from building permit requirements (Agricultural Use Exemption form).",
+   "exempt_max_sqft": null,
+   "src": "https://codev.utahcounty.gov/building"
+  },
+  "setbacks": {
+   "side_ft": 15,
+   "rear_ft": 15,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "RR-5 zone: front 30 ft; side and rear 15 ft for all buildings, but a residential accessory structure of 1,500 sq ft floor area or less may have a minimum setback of 10 ft. RA-5 zone: front 30 ft; side and rear 15 ft. Other zones: unverified – confirm with the building dept.",
+   "src": "https://utahcounty.municipalcodeonline.com/book/print?name=12.12_RR-5_Rural_Residential_Zone&type=landordinances"
+  },
+  "height": {
+   "max_ft": 24,
+   "text": "RR-5: detached residential accessory structures max 24 ft (other structures 40 ft). RA-5: max 40 ft for any structure.",
+   "src": "https://utahcounty.municipalcodeonline.com/book/print?name=12.12_RR-5_Rural_Residential_Zone&type=landordinances"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://utahcounty.municipalcodeonline.com/book/print?name=12.12_RR-5_Rural_Residential_Zone&type=landordinances"
+  },
+  "engineering": {
+   "text": "County submittal list for additions, garages, carports, storage sheds or similar includes 'Engineered Plans & Calculations'. Whether required for every shed: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://codev.utahcounty.gov/codev/forms/submittal-requirements-garage-2018.pdf"
+  },
+  "utilities": {
+   "text": "unverified – confirm with the building dept",
+   "unverified": true,
+   "src": "https://codev.utahcounty.gov/building"
+  },
+  "climate": {
+   "snow": "unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://codev.utahcounty.gov/building"
+  },
+  "process": {
+   "apply": {
+    "text": "Complete the Building Permit Application with required plans; submit in person or electronically per the submittal requirements.",
+    "url": "https://codev.utahcounty.gov/building",
+    "src": "https://codev.utahcounty.gov/building"
+   },
+   "zoning_step": {
+    "text": "Zone Compliance Permit / zone clearance is available from Planning & Zoning to confirm zoning requirements for a parcel (written statement typically within 10 business days).",
+    "src": "https://codev.utahcounty.gov/planning-zoning"
+   },
+   "docs": {
+    "list": [
+     "Completed Building Permit Application",
+     "Plot plan (electronic copy and two paper copies)",
+     "Health Department approval (signature on application, if applicable)",
+     "Construction plans (electronic plus two paper copies, 1/4 in per ft, 24x36)",
+     "Engineered plans and calculations (electronic plus two paper copies)"
+    ],
+    "src": "https://codev.utahcounty.gov/codev/forms/submittal-requirements-garage-2018.pdf"
+   },
+   "fees": {
+    "text": "Fee schedule posted on county resources page; accessory-shed amounts: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codev.utahcounty.gov/resources"
+   },
+   "review": {
+    "text": "unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codev.utahcounty.gov/building"
+   },
+   "inspections": {
+    "text": "Inspection scheduling by email to shaunal@utahcounty.gov (county building page). Inspection list: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://codev.utahcounty.gov/building"
+   }
+  }
+ },
+ {
+  "key": "ut-utah-woodland-hills",
+  "city": "Woodland Hills",
+  "county": "Utah",
+  "state": "UT",
+  "aliases": [
+   "WOODLAND HILLS"
+  ],
+  "dept": {
+   "name": "Woodland Hills City Building Department",
+   "phone": "(801) 423-3900",
+   "email": "recorder@woodlandhills-ut.gov",
+   "address": "690 South Woodland Hills Drive, Woodland Hills, UT 84653",
+   "url": "https://www.woodlandhills-ut.gov/pages/building-department"
+  },
+  "permit": {
+   "text": "Building Department page: a permit is required for accessory buildings and sheds (no size exception stated there). City code 10.11.2A: accessory buildings of 200 sq ft or less do not need a building permit but need a city-approved site plan; over 200 sq ft need a building permit. Conflict between the department page and the code: confirm with the city.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.zoneomics.com/code/woodland-hills-UT/chapter_13"
+  },
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": 20,
+   "neighbor_ft": null,
+   "text": "10.11.2C: no detached accessory building closer than 20 ft to any building; accessory buildings shall not be erected in any required setbacks; corner lot side setback equals the front setback (30 or 50 ft). 10.11.2 (Ord. 2024-16): small portable accessory buildings under 100 sq ft with no installed electricity are exempt from setbacks (not height limits) and need only a site plan. Numeric side/rear setbacks by zone: unverified – confirm with the building dept (tables did not extract).",
+   "src": "https://www.zoneomics.com/code/woodland-hills-UT/chapter_13"
+  },
+  "height": {
+   "max_ft": 24,
+   "text": "10.11.2C: no detached accessory building in a residential district over 24 ft (floor to highest part of roof).",
+   "src": "https://www.zoneomics.com/code/woodland-hills-UT/chapter_13"
+  },
+  "size": {
+   "text": "unverified – confirm with the building dept",
+   "src": "https://www.zoneomics.com/code/woodland-hills-UT/chapter_13"
+  },
+  "engineering": {
+   "text": "Permit packet (new homes checklist) lists wet-stamped engineered plans; accessory-specific trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.woodlandhills-ut.gov/uploads/building-permit-packet-11-2026.pdf"
+  },
+  "utilities": {
+   "text": "Under-100 sq ft setback exemption requires no installed electricity.",
+   "src": "https://www.utah.gov/pmn/files/1127941.pdf"
+  },
+  "climate": {
+   "snow": "see utahsnowload.usu.edu (packet)",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.woodlandhills-ut.gov/uploads/building-permit-packet-11-2026.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "Apply online for all city permits (including accessory buildings) through the City Inspect portal.",
+    "url": "https://www.woodlandhills-ut.cityinspect.com",
+    "src": "https://www.woodlandhills-ut.gov/pages/building-department"
+   },
+   "zoning_step": {
+    "text": "Accessory buildings 200 sq ft or less need a site plan approved by the city (site plan shows lot, zone, shed footprint and location). Zoning: City Code Title 10.",
+    "src": "https://www.zoneomics.com/code/woodland-hills-UT/chapter_13"
+   },
+   "docs": {
+    "list": [
+     "Site plan (hand-drawn OK) with north arrow, zone, lot dimensions, shed footprint and location relative to other structures and adjacent lots",
+     "Building plans for over 200 sq ft (permit checklist)"
+    ],
+    "src": "https://www.zoneomics.com/code/woodland-hills-UT/chapter_13"
+   },
+   "fees": {
+    "text": "Review does not begin until the permit deposit is received; initial permit application fee $5,550 is listed for new homes; accessory fee: unverified – confirm with the building dept. 3% credit card fee.",
+    "unverified": true,
+    "src": "https://www.woodlandhills-ut.gov/uploads/building-permit-packet-11-2026.pdf"
+   },
+   "review": {
+    "text": "Plan review can take a couple of weeks; plans reviewed first-come, first-served.",
+    "src": "https://www.woodlandhills-ut.gov/uploads/building-permit-packet-11-2026.pdf"
+   },
+   "inspections": {
+    "text": "Schedule inspections through the City Inspect portal. List: unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.woodlandhills-ut.gov/pages/building-department"
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
