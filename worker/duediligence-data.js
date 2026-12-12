@@ -203,6 +203,391 @@ export const DD_JURISDICTIONS = [
   },
 ];
 
+/* BEGIN RESEARCH PATCHES (generated from due-diligence-research/patches/*.json) */
+/* Entry with an existing key: listed fields replace the seed's. New key: appended as a new jurisdiction.
+   New optional keys: climate{snow,wind,frost_in,src}, setbacks.neighbor_ft, process{apply,zoning_step,docs,fees,review,inspections}. */
+const DD_PATCHES = [
+ {
+  "key": "ut-salt-lake-salt-lake-city",
+  "permit": {
+   "text": "No building permit for an accessory structure of 200 sq ft or less (zoning standards still apply). Over 200 sq ft: construction permit required. Exemption list also covers sheds and similar under 200 sq ft for residential use.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.slcdocs.com/building/Accessory_Bldgs_SingleFamily_Dist_7-16.pdf"
+  },
+  "engineering": {
+   "text": "City says a licensed architect's or structural engineer's stamp is required 'when required by law' and lists structural calculations and framing/foundation detail in the residential submittal; a specific shed size trigger is unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.slc.gov/buildingservices/residential-one-or-two-family-irc-login-checklist/"
+  },
+  "climate": {
+   "snow": "28 psf minimum ground snow load at or below 4,239 ft elevation; above that use the Utah Snow Load Study site value",
+   "wind": "115 mph (3-sec gust), residential; exposure site specific, typically B or C",
+   "frost_in": 30,
+   "src": "https://www.slc.gov/buildingservices/wp-content/uploads/sites/9/2026/07/SLC-Design-Criteria-2024-IBC_IRC.pdf"
+  },
+  "dept": {
+   "name": "SLC Building Services",
+   "phone": "(801) 535-6000 (plan review 801-535-7155, inspections 801-535-7224)",
+   "email": "slcbuildingcode@slc.gov",
+   "address": "451 S State St, Room 215, Salt Lake City, UT 84111",
+   "url": "https://www.slc.gov/buildingservices/building-permits/faqs/"
+  },
+  "process": {
+   "apply": {
+    "text": "All permit applications can be submitted electronically through the Citizen Access Portal (Accela). Instructions on the self-help page.",
+    "url": "https://aca-prod.accela.com/SLCREF/Default.aspx",
+    "src": "https://www.slc.gov/buildingservices/building-permits/faqs/"
+   },
+   "zoning_step": {
+    "text": "Zoning standards apply even with no permit. Local Historic District: a Certificate of Appropriateness from Planning is required before the building permit. Other city reviews (e.g., conditional use) can delay a permit.",
+    "src": "https://www.slc.gov/buildingservices/building-permits/faqs/"
+   },
+   "docs": {
+    "list": [
+     "Site plan to scale (north arrow, lot size, structure dimensions, setbacks and overhang setbacks, easements, property lines, hard surfaces, utilities, street names, nearest hydrant)",
+     "Floor plan with doors, windows, egress",
+     "Foundation, structural and framing detail",
+     "Electrical, mechanical, plumbing design",
+     "Architect/structural engineer stamp when required by law",
+     "Structural calculations (except trusses)",
+     "Energy code compliance documentation",
+     "Owner/Builder Certification if the owner pulls the permit on their own primary residence"
+    ],
+    "src": "https://www.slc.gov/buildingservices/residential-one-or-two-family-irc-login-checklist/"
+   },
+   "fees": {
+    "text": "Permit fees are based on project value (fee and valuation tables are on the Building Services site). Plan review fee is paid at log-in. Other departments' fees may be due before issuance. Dollar amounts: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.slc.gov/buildingservices/building-permits/faqs/"
+   },
+   "review": {
+    "text": "Minor plan reviews (fences, re-roofs, minor repairs) go through the quick-turnaround queue: 1-3 business days. Larger plans are first come, first served. Time for a shed permit specifically: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.slc.gov/buildingservices/building-permits/faqs/"
+   },
+   "inspections": {
+    "text": "Inspections at stages of the project. Schedule by calling 801-535-6000 (permit number and inspection code needed) or through the Citizen Access Portal. Specific shed inspection list: unverified – confirm with the building dept.",
+    "src": "https://www.slc.gov/buildingservices/building-permits/faqs/"
+   }
+  },
+  "setbacks": {
+   "side_ft": 1,
+   "rear_ft": 1,
+   "house_ft": 4,
+   "neighbor_ft": 10,
+   "text": "Rear and side: at least 1 ft from the lot line and behind the house. Corner: 20 ft from the public sidewalk. At least 4 ft from any part of the house (eaves included) and 10 ft from a house on an adjacent lot. Not allowed in the required front yard.",
+   "src": "http://www.slcdocs.com/Planning/Guides/accessory-buildings-residential-zoning.pdf"
+  }
+ },
+ {
+  "key": "ut-salt-lake-sandy",
+  "dept": {
+   "name": "Sandy City Building & Code Compliance",
+   "phone": "(801) 568-7251 (permits/inspections); Planning (801) 568-6058",
+   "email": "swhetman@sandy.utah.gov",
+   "address": "10000 S Centennial Pkwy, Room 210, Sandy, UT 84070",
+   "url": "https://www.sandy.utah.gov/building-permits"
+  },
+  "permit": {
+   "text": "No building permit for a one-story detached shed with floor area 200 sq ft or less. Planning requirements (setbacks etc.) still apply. Over 200 sq ft: Residential Accessory Building permit.",
+   "exempt_max_sqft": 200,
+   "exempt_rule": "lte",
+   "src": "https://www.sandy.utah.gov/building-permits"
+  },
+  "setbacks": {
+   "side_ft": 2,
+   "rear_ft": 2,
+   "house_ft": 6,
+   "neighbor_ft": 10,
+   "text": "Sandy Code 21-11-2(a): 2 ft from side line (rear yard) and 2 ft from rear line (3 ft clear access to the rear yard required; within 5 ft of a line must meet the IRC). 6 ft from the main dwelling, 10 ft from a dwelling on an adjacent lot, 30 ft from the front line. Detached structures 240 sq ft or larger must sit in the rear yard. Corner-lot and multi-frontage rules apply.",
+   "src": "https://www.municode.com/webcontent/15564/Sandy_City_UT_Title_21.pdf"
+  },
+  "height": {
+   "max_ft": 15,
+   "text": "Code 21-11-2(c): in R-1-12 or smaller zones, max 10 ft to peak in the side yard and 15 ft in the rear yard; R-1-15 and larger: 10 ft side yard, 20 ft rear yard. A structure that meets the main dwelling's setbacks may go to the rear-yard height. Taller by conditional use permit.",
+   "src": "https://www.municode.com/webcontent/15564/Sandy_City_UT_Title_21.pdf"
+  },
+  "size": {
+   "text": "Code 21-11-2(b): total of all accessory buildings is the lesser of 25% of the rear yard or 750 sq ft (lot 14,999 sq ft or smaller), 1,000 (15,000-19,999), 1,500 (20,000-39,999), 2,000 (40,000+). No single accessory building over 1,500 sq ft without a conditional use permit. Max two accessory buildings (not in A zones). Conditional use can add up to 25% more.",
+   "src": "https://www.municode.com/webcontent/15564/Sandy_City_UT_Title_21.pdf"
+  },
+  "engineering": {
+   "text": "City permit sheet: structural plans stamped by a Utah-licensed engineer if the structure exceeds 750 sq ft or walls exceed 10 ft, as determined by the Building Official. ShedPro policy is stricter: over 200 sq ft needs engineer-stamped plans.",
+   "src": "https://content.civicplus.com/api/assets/7ee22fda-3993-4ba5-af2f-235216570fda"
+  },
+  "utilities": {
+   "text": "Electrical schematic is part of the accessory building plan set. Separate residential electrical permit type exists. Written release from utility companies is required for any building on an easement (code 21-11-2).",
+   "src": "https://www.sandy.utah.gov/building-permits"
+  },
+  "climate": {
+   "snow": "site-specific (Utah Snow Load Study); city design values unverified – confirm with the building dept",
+   "wind": "unverified – confirm with the building dept",
+   "frost_in": null,
+   "src": "https://www.sandy.utah.gov/building-permits"
+  },
+  "special": [
+   {
+    "text": "Sensitive Area Overlay (30%+ slope): extra grading plan rules. Easement encroachment needs written release from every utility.",
+    "src": "https://content.civicplus.com/api/assets/7ee22fda-3993-4ba5-af2f-235216570fda"
+   }
+  ],
+  "process": {
+   "apply": {
+    "text": "Online only through the Sandy Cityworks portal (building and planning applications submitted online).",
+    "url": "https://www.sandy.utah.gov/building-permits",
+    "src": "https://www.sandy.utah.gov/building-permits"
+   },
+   "zoning_step": {
+    "text": "Planning handles zoning compliance (setbacks, size, height); call Planning (801) 568-6058 before building anything not needing a permit. Conditional use permit (Planning Commission) if over size/height limits.",
+    "src": "https://www.sandy.utah.gov/building-permits"
+   },
+   "docs": {
+    "list": [
+     "Combined plan set (structure details, layout, elevations, electrical schematic)",
+     "Scaled, dimensioned site plan (property lines, house, proposed structure, distances to lines and house)",
+     "Stamped Utah engineer plans if over 750 sq ft or walls over 10 ft",
+     "Sensitive Area Overlay grading plan if slopes 30%+",
+     "Owner Builder form if acting as own contractor",
+     "Utility release for any easement"
+    ],
+    "src": "https://content.civicplus.com/api/assets/7ee22fda-3993-4ba5-af2f-235216570fda"
+   },
+   "fees": {
+    "text": "Planning fee schedule is linked from the applications page; building permit fee amounts not confirmed. unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://sandy.utah.gov/applications-forms"
+   },
+   "review": {
+    "text": "Staff reviews the submission and contacts the applicant about deficiencies and payment due. unverified – confirm with the building dept",
+    "unverified": true,
+    "src": "https://www.sandy.utah.gov/building-permits"
+   },
+   "inspections": {
+    "text": "Schedule in Sandy Cityworks at least 24 hours ahead. State law gives the city 3 business days to perform a requested inspection. Required inspection list for a shed: unverified – confirm with the building dept.",
+    "src": "https://www.sandy.utah.gov/building-inspections"
+   }
+  }
+ },
+ {
+  "key": "ut-cache-logan",
+  "dept": {
+   "name": "Logan City Building Department",
+   "phone": "435-716-9030",
+   "email": "loganplanreview@loganutah.gov",
+   "address": "Logan City Hall, 290 N 100 W, Logan, UT 84321 (Mon-Fri 8-5)",
+   "url": "https://www.loganutah.gov/government/departments/community_development/building_department/formsapps.php"
+  },
+  "setbacks": {
+   "side_ft": 8,
+   "rear_ft": 10,
+   "house_ft": 6,
+   "neighbor_ft": null,
+   "small": {
+    "max_sqft": 200,
+    "max_peak_ft": 10,
+    "side_ft": 1,
+    "rear_ft": 1
+   },
+   "text": "CONFLICT between city documents. Land Development Code 17.09.030(C)(4) (through Oct 2025): 1 ft side and rear setbacks allowed if the structure is 200 sq ft or less AND 10 ft or less high; otherwise standard setbacks. The 2025 Shed & Detached Garage Guide says the 1 ft setback applies under 120 sq ft and under 10 ft. Over that: 8 ft side and 10 ft rear (residential), 6 ft from the house (LDC 17.09.030(C)(2): 6 ft from any other structure; carports 200 sq ft or less excepted). Street-side yard 20 ft, street-rear 10 ft, 10 ft behind the front wall plane (guide). Distance to a neighbor's house: unverified – confirm with the building dept. Confirm the 120 vs 200 sq ft line with the building dept.",
+   "src": "https://cms9files.revize.com/loganut/departments/comdev/Land%20Development%20Code/2026%20LDC%20Document%202.25.26.pdf"
+  },
+  "size": {
+   "text": "LDC 17.09.030(C)(1): no individual garage or other accessory structure may exceed 100% of the primary structure's ground floor area. Number of buildings / lot coverage cap: unverified – confirm with the building dept. Shipping containers and semi-trailers are prohibited on residential lots (17.09.030(D)).",
+   "src": "https://cms9files.revize.com/loganut/departments/comdev/Land%20Development%20Code/2026%20LDC%20Document%202.25.26.pdf"
+  },
+  "engineering": {
+   "text": "Submittal list says plans must include 'Engineering, if required by code'; the size/height trigger for stamped plans is unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf"
+  },
+  "climate": {
+   "snow": "43 psf ground snow load (varies with elevation; check utahsnowload.usu.edu)",
+   "wind": "104 mph, exposure C, 3-second gust; seismic D1",
+   "frost_in": 30,
+   "src": "https://cms9files.revize.com/loganut/departments/comdev/building/Current%20Building%20Codes%202026.pdf"
+  },
+  "process": {
+   "apply": {
+    "text": "Digital submittal: email the application and PDF plans to loganplanreview@loganutah.gov (city says it speeds review). Work in the public right of way (driveway approach, curb) needs a separate permit from Public Works.",
+    "url": "https://www.loganutah.gov/government/departments/community_development/building_department/formsapps.php",
+    "src": "https://www.loganutah.gov/government/departments/community_development/building_department/formsapps.php"
+   },
+   "zoning_step": {
+    "text": "Planning & Zoning staff review the permit alongside the Building Dept (no separate zoning clearance step is described for sheds). Other departments that may review: Fire, GIS, Light & Power, Water/Sewer, Storm Water, Public Works.",
+    "src": "https://www.loganutah.gov/government/departments/community_development/building_department/faqs.php"
+   },
+   "docs": {
+    "list": [
+     "Residential permit application",
+     "Proof of ownership (Cache County Recorder, 179 N Main)",
+     "Plat map (Cache County Recorder)",
+     "Plot plan: property lines, house, shed, easements, rights-of-way, measurements between them",
+     "Plans: footings/foundation with steel and hold-downs, floor plan, electrical layout, framing/roof details, anchoring, cross sections, elevations",
+     "Engineering if required by code",
+     "Heating/plumbing details if any"
+    ],
+    "src": "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf"
+   },
+   "fees": {
+    "text": "Fees are assessed per department and combined; due at permit issuance. Dollar amounts are in the Building Permit Fees and Fee Valuation Table documents on the city's fees page (not read here).",
+    "unverified": true,
+    "src": "https://www.loganutah.gov/government/departments/community_development/building_department/fees.php"
+   },
+   "review": {
+    "text": "Some permits are issued over the counter; permits needing plans take up to two weeks for plan review.",
+    "src": "https://www.loganutah.gov/government/departments/community_development/building_department/faqs.php"
+   },
+   "inspections": {
+    "text": "Applicant or contractor schedules inspections; required inspection list per project type is on the city's Building Inspections page. Shed-specific list: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.loganutah.gov/government/departments/community_development/building_department/faqs.php"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-riverton",
+  "dept": {
+   "name": "Riverton City Building Inspections",
+   "phone": "801-208-3138 (inspections: call before 1 p.m. the day before)",
+   "email": "building@rivertonutah.gov",
+   "address": "Riverton City Hall, Room 105, 12830 S Redwood Rd, Riverton, UT 84065 (Mon-Fri 8-5)",
+   "url": "https://www.rivertonutah.gov/building/"
+  },
+  "engineering": {
+   "text": "No stamped-plan rule for sheds found. City says: a detached garage/shed up to 600 sq ft, wall height 10 ft or less and 30 ft max length/width may use the city's approved monolithic slab drawing; over 600 sq ft or walls over 10 ft must use standard footing and foundation. Whether those need an engineer's stamp is unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://www.rivertonutah.gov/building/accessory-structure-requirements.php"
+  },
+  "climate": {
+   "snow": "site-specific, from the USU Utah Snow Load site",
+   "wind": "105 mph, Exposure C; seismic zone D",
+   "frost_in": 30,
+   "src": "https://www.rivertonutah.gov/building/code.php"
+  },
+  "special": [
+   {
+    "text": "Exterior materials (18.225.040): 0-200 sq ft: consistent in color/design with the house, no exposed plywood/particle board or corrugated metal. 201-1,200 sq ft: only materials present on the house, wood siding not allowed. Over 1,200 sq ft: at least 20% masonry on the front walls. Accessory structures may not sit on easements.",
+    "src": "https://www.rivertonutah.gov/building/accessory-structure-requirements.php"
+   }
+  ],
+  "process": {
+   "apply": {
+    "text": "Permit technician at Building Dept (call 801-208-3138). Whether Riverton takes online applications: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.rivertonutah.gov/building/"
+   },
+   "zoning_step": {
+    "text": "Accessory structures are permitted uses in single-family zones; check Planning & Zoning (801-208-3149) for easements and zone-specific setbacks. Other zones may need Planning Commission site plan review.",
+    "src": "https://www.rivertonutah.gov/building/accessory-structure-requirements.php"
+   },
+   "docs": {
+    "list": [
+     "Site plan showing lot dimensions and existing/proposed structures",
+     "Floor plan with outside dimensions, interior walls, footing/slab/joist/rafter/header sizes and spacing",
+     "Cross sections and/or elevations: footing and foundation depth/type, wall/roof/floor materials, manner of construction"
+    ],
+    "src": "https://www.rivertonutah.gov/building/accessory-structure-requirements.php"
+   },
+   "fees": {
+    "text": "Fee amounts unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.rivertonutah.gov/building/"
+   },
+   "review": {
+    "text": "Review time unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.rivertonutah.gov/building/"
+   },
+   "inspections": {
+    "text": "Call 801-208-3138 before 1 p.m. the day before with the permit number. Required inspections for sheds are listed on the city's inspections page (list not read here).",
+    "unverified": true,
+    "src": "https://www.rivertonutah.gov/building/accessory-structure-requirements.php"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-south-jordan",
+  "dept": {
+   "name": "South Jordan Building Department",
+   "phone": "801-446-4357",
+   "email": "SJCbuildingdepartment@sjc.utah.gov",
+   "address": "1600 W Towne Center Dr, South Jordan, UT 84095",
+   "url": "https://www.sjc.utah.gov/266/Building-Department"
+  },
+  "setbacks": {
+   "side_ft": 5,
+   "rear_ft": 3,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "City Code 17.30.020.F.2 / 17.40.020.F.2 (text quoted in the Sept 15, 2026 council staff report; an amendment was proposed there, but it keeps these setbacks): rear yard 3 ft from side/rear line (5 ft next to a right-of-way); side yard 5 ft if under 10 ft tall with no habitable space, otherwise the main building's side setback. Add 1 ft of setback for each foot of height over 16 ft. Not allowed between the house and the street. Windows/doors on a floor over 4 ft above grade within 20 ft of a line are restricted. Distance from the house and from a neighbor's house: unverified – confirm with the building dept.",
+   "src": "https://mccmeetingspublic.blob.core.usgovcloudapi.net/sojordanut-meet-23a31deb33014f56be1d5bc7be91a005/ITEM-Attachment-001-def25d8188234552bcc6b37196d4abb3.pdf"
+  },
+  "height": {
+   "max_ft": 25,
+   "text": "Current: not taller than the main building, 25 ft absolute max (17.30.020.F.3.a); a Planning Commission conditional use can allow taller than the house, never over 25 ft. Proposed Sept 2026: up to 5 ft taller than the house, max 25 ft. Average wall height within 20 ft of a line: 16 ft max.",
+   "src": "https://mccmeetingspublic.blob.core.usgovcloudapi.net/sojordanut-meet-23a31deb33014f56be1d5bc7be91a005/ITEM-Attachment-001-def25d8188234552bcc6b37196d4abb3.pdf"
+  },
+  "size": {
+   "text": "R-2.5/R-3/R-4/R-5/R-M zones: accessory footprint max 60% of the main building footprint (incl. attached garage), up to 100% by conditional use. Agricultural zones: not more than the house footprint. R-1.8 limit: cut off in the source, unverified – confirm with the building dept. Over 200 sq ft needs at least a 1:12 roof pitch (3:12 in most residential zones other than R-1.8). The Sept 2026 proposal removes footprint limits and pitch rules; whether it was adopted: unverified – confirm with the building dept.",
+   "src": "https://mccmeetingspublic.blob.core.usgovcloudapi.net/sojordanut-meet-23a31deb33014f56be1d5bc7be91a005/ITEM-Attachment-001-def25d8188234552bcc6b37196d4abb3.pdf"
+  },
+  "engineering": {
+   "text": "City's accessory building permit list asks for elevations, wall section and truss details; an engineer's stamp is not mentioned, size trigger unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+   "unverified": true,
+   "src": "https://sjc.utah.gov/DocumentCenter/View/3956/Detached-Accessory-Building-Permit-Application-Requirements"
+  },
+  "utilities": {
+   "text": "Framing, electrical, mechanical and plumbing plans are submitted with the permit if the shed has them. A separate electrical permit rule: unverified – confirm with the building dept.",
+   "unverified": true,
+   "src": "https://sjc.utah.gov/DocumentCenter/View/3956/Detached-Accessory-Building-Permit-Application-Requirements"
+  },
+  "climate": {
+   "snow": "per ASCE 7 Chapter 7 (site-specific; Utah Snow Load Study)",
+   "wind": "per ASCE 7 Chapters 26-30, Exposure C; seismic zone D",
+   "frost_in": 30,
+   "src": "https://www.sjc.utah.gov/266/Building-Department"
+  },
+  "process": {
+   "apply": {
+    "text": "City Online Portal for permits and inspection requests. Sheds under 200 sq ft file a minor accessory building permit (Planning) with a scaled site plan through the portal.",
+    "url": "https://www.sjc.utah.gov/266/Building-Department",
+    "src": "https://www.sjc.utah.gov/266/Building-Department"
+   },
+   "zoning_step": {
+    "text": "Planning & Zoning gives the accessory building requirements for under-200 sq ft structures (flyer 'Accessory Building Requirements' on the Planning page). In Daybreak, HOA architectural committee approval is required with the permit.",
+    "src": "https://sjc.utah.gov/DocumentCenter/View/3956/Detached-Accessory-Building-Permit-Application-Requirements"
+   },
+   "docs": {
+    "list": [
+     "Architectural and structural plans: elevations, wall section, truss details, framing/electrical/mechanical/plumbing plans if applicable, elevations at roof peak and side walls, exterior materials",
+     "HOA architectural committee approval if applicable (required in Daybreak)",
+     "Owner Builder Certification if the owner does the work; contractor's state license if hired",
+     "Scaled site plan: house and garage size, accessory building size, distance to property lines, easements, existing structures, drainage (how water stays on the lot)"
+    ],
+    "src": "https://sjc.utah.gov/DocumentCenter/View/3956/Detached-Accessory-Building-Permit-Application-Requirements"
+   },
+   "fees": {
+    "text": "City FY 2026-27 fee schedule (Building & Engineering Fees section) lists permit fees; double fee if work starts without a permit. Shed-specific amount: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.sjc.utah.gov/DocumentCenter/View/5594/FY-26-27-Fee-Schedule-PDF"
+   },
+   "review": {
+    "text": "Review time unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.sjc.utah.gov/266/Building-Department"
+   },
+   "inspections": {
+    "text": "Request through the Online Portal. Required inspections for a shed: unverified – confirm with the building dept.",
+    "unverified": true,
+    "src": "https://www.sjc.utah.gov/266/Building-Department"
+   }
+  }
+ }
+];
+for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
+/* END RESEARCH PATCHES */
+
 /* ZIP -> city for the leads' ZIPs, so a blank or misspelled city still
    lands. ZIPs cross city lines, so a ZIP match is always reported as a guess. */
 export const DD_ZIPS = {
