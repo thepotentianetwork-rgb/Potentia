@@ -35,6 +35,10 @@
     {
       "source": "/texting-setup",
       "destination": "/texting-setup.html"
+    },
+    {
+      "source": "/promotions",
+      "destination": "/promotions/index.html"
     }
   ],
   "redirects": [
@@ -57,6 +61,35 @@
       "source": "/contact(.html)?",
       "destination": "/",
       "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/promotions/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/promotions/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/promotions/(img|fonts)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
     }
   ]
 }
