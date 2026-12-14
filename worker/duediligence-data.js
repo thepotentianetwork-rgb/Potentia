@@ -9175,9 +9175,2953 @@ const DD_PATCHES = [
     "src": "https://snowvilletown.gov/"
    }
   }
+ },
+ {
+  "key": "ut-box-elder-bear-river-city",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.bearrivercityutah.gov/city-ordinances/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-box-elder-county-unincorporated",
+  "construction": {
+   "trusses": {
+    "text": "Box Elder County 'Residential Accessory Structures Less Than 600 Sq Ft' handout (IRC 2009 version, 50 psf ground snow, last updated 01/09/13): rafters per its Table 1 or manufactured trusses at 24 in o.c.; manufactured trusses must be used instead of rafters if the span is over 20 ft. Handout limited to one story, 600 sq ft or less, no more than 30 ft in either dimension. Note: county design snow load is 43 psf ground snow (design criteria page) and the handout assumes 50 psf. The handout is based on the 2009 IRC; confirm it is still current.",
+    "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/179/Residential-Accessory-Structures-Less-Than-600-Sq-Ft-Requirements-PDF"
+   },
+   "engineered_plans": {
+    "text": "The county handout lets an owner build a 600 sq ft or smaller one-story structure from its prescriptive details; other buildings need engineered plans. Exact trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/179/Residential-Accessory-Structures-Less-Than-600-Sq-Ft-Requirements-PDF",
+    "unverified": true
+   },
+   "slab": {
+    "text": "Same handout: thickened-edge (monolithic) slab shown for structures up to 600 sq ft: 12 in wide x 12 in deep edge, 3-1/2 in minimum slab, concrete 3,000 psi max 5 in slump. County frost depth is 30 in (design criteria); the handout's detail shows a 12 in deep edge, not a 30 in frost-depth footing (IRC R403.1.4.1 exempts buildings this size). Over 600 sq ft: standard foundation.",
+    "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/179/Residential-Accessory-Structures-Less-Than-600-Sq-Ft-Requirements-PDF"
+   },
+   "rebar": {
+    "text": "Same handout: #4 bar top and bottom in the thickened edge; #3 dowels at 24 in o.c.; 1/2 in x 10 in J-bolts embedded 7 in at 32 in o.c., within 12 in of each plate end but not closer than 4 in, minimum 2 bolts per plate piece, 3x3x0.229 plate washers; rebar and anchor bolts must be tied in place before the pour.",
+    "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/179/Residential-Accessory-Structures-Less-Than-600-Sq-Ft-Requirements-PDF"
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-brigham-city",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://media.rainpos.com/1276/residentialaccessorybuildings.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-corinne",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "County submittal list includes engineering package and stamped structural pages; trigger for sheds: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.boxeldercountyut.gov/DocumentCenter/View/180/Residential-Building-Permit-Submittal-Required-Documents-PDF",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.boxeldercountyut.gov/DocumentCenter/View/175/Design-Criteria-PDF). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-deweyville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.deweyvilleut.gov/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-elwood",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://elwoodtown.gov/building-permits-and-inspections",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-fielding",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.fieldingtown.org/agendas-minutes-and-notices",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-garland",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.garlandutah.gov/building-permits/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-honeyville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://honeyvillecity.gov/forms-permits/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-howell",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://howelltown.utah.gov/building-permits-and-inspections",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.boxeldercountyut.gov/DocumentCenter/View/175/Design-Criteria-PDF). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-mantua",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Packet: submit the application with an electronic copy of your Engineer Stamped Plans to Box Elder County (civicreview.com or email). Whether required for every shed: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.mantuautah.gov/s/Building-Packet-with-new-ordinances.docx",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.boxeldercountyut.gov/DocumentCenter/View/175/Design-Criteria-PDF). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-perry",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.perrycityut.gov/index.htm",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-plymouth",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.utah.gov/pmn/files/1464001.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-portage",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://portageutah.com/building-permits-and-inspections",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.boxeldercountyut.gov/DocumentCenter/View/175/Design-Criteria-PDF). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-riverside",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.boxeldercountyut.gov/195/Building-Permits-Inspection",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-snowville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://snowvilletown.gov/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-tremonton",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "CONFLICT: the city's Building Design Criteria sheet says all plans submitted must be stamped by a Utah structural engineer or architect, but the plan-submittal sheet says residential plans need not be professionally drawn (only legible, to scale, minimum 11x17). Both documents appear dated (the criteria sheet lists 2012 I-Codes). Shed trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://siterepository.s3.amazonaws.com/63/building_design_criteria.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://siterepository.s3.amazonaws.com/63/building_design_criteria.pdf). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-box-elder-willard",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.willardcityut.gov/planning-and-zoning.html",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-cache-county-unincorporated",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "County requires engineering calculations and an engineer's stamp on plans (county electronic plan submission page). ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-hyde-park",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cachecounty.gov/building/building-inspectors.html). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-hyrum",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cachecounty.gov/building/building-inspectors.html). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-logan",
+  "construction": {
+   "trusses": {
+    "text": "Logan's Shed & Detached Garage Guide asks for framing materials and roof framing details and anchoring methods on the plans; it does not say trusses are required or banned. Truss rule: unverified – confirm with the building dept.",
+    "src": "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf",
+    "unverified": true
+   },
+   "engineered_plans": {
+    "text": "Logan's guide: plans must include 'Engineering, if required by code'; the size/height trigger is unverified – confirm with the building dept. The guide says a permit is needed over 200 sq ft. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "Logan's guide requires footings and foundations to be shown with size, depth and width; it does not say whether a monolithic slab is accepted. Slab type: unverified – confirm with the building dept. State baseline: IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less, eave 10 ft or less from frost-depth footings.",
+    "src": "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf",
+    "unverified": true
+   },
+   "rebar": {
+    "text": "Logan's guide requires the plans to show steel placement and spacing and hold-down strap locations for footings and foundations; it gives no standard bar sizes. Specifics: unverified – confirm with the building dept.",
+    "src": "https://cms9files.revize.com/loganut/departments/comdev/building/Shed%20&%20Detached%20Garage%20Guide%202025.pdf",
+    "unverified": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-millville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cachecounty.gov/building/building-inspectors.html). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-nibley",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cachecounty.gov/building/building-inspectors.html). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-north-logan",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "No local stamped-plan trigger found on the city page; no local amendments to the state codes. Plans go through the city building department (separate from Cache County). ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.northlogancity.gov/building",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-providence",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cachecounty.gov/building/building-inspectors.html). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-richmond",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cachecounty.gov/building/building-inspectors.html). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-river-heights",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cachecounty.gov/building/building-inspectors.html). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-smithfield",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Cache County (which issues Smithfield's building permits): building plans must include engineering calculations and an engineer's stamp (Electronic Plan Submission page). Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cachecounty.gov/building/building-inspectors.html). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-cache-wellsville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Cache County (issues the building permit): plans must include engineering calculations and an engineer's stamp. Applies to any shed that needs a permit (over 200 sq ft). Same as ShedPro policy.",
+    "src": "https://cachecounty.gov/building/electronic-plan-submission.html"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cachecounty.gov/building/building-inspectors.html). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-bountiful",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Plan-stamp trigger for sheds not stated on the city's building page; code 14-4-105(J)(1)(i) requires the structure to meet the IBC. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://www.bountiful.gov/DocumentCenter/View/637/Chapter-4-R---Single-Family-Residential-PDF",
+    "unverified": true
+   },
+   "slab": {
+    "text": "Bountiful's Design Criteria sheet: frost depth 30 in. State baseline: IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less, eave 10 ft or less from frost-depth footings, so a monolithic slab is allowed by the model code for that size. City amendment or handout on slab type: unverified – confirm with the building dept. Design Criteria sheet also lists wind 140 mph (Vasd 108), Exposure B, snow per the USU Utah snow load site (relevant to truss/rafter design).",
+    "src": "https://www.bountiful.gov/DocumentCenter/View/353/Design-Criteria-PDF",
+    "unverified": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-centerville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.centervilleutah.gov/living-here/building-and-renovating/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-clearfield",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "No stamped-plan trigger for sheds in the code section read. unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://codelibrary.amlegal.com/codes/clearfieldut/latest/clearfield_ut/0-0-0-7398",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-clinton",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.clintoncity.net/DocumentCenter/View/2393/Small-Shed-Handout",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-farmington",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Permit packet requires two sets of plans and engineering calculations wet-stamped by an engineer (page describes the general permit packet; applies to submitted building plans). ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://www.farmington.utah.gov/193/Permits-Inspections"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-fruit-heights",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.fruitheights.gov/251/Building-Permits",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-kaysville",
+  "construction": {
+   "trusses": {
+    "text": "Kaysville's Accessory Building checklist asks for 'rafter or truss size, direction and anchoring' and truss detail in the wall sections, so site-built rafters and trusses are both accepted on the checklist.",
+    "src": "https://kaysville.gov/DocumentCenter/View/5227/Accessory-BuildingAdditionCarport-Checklist"
+   },
+   "engineered_plans": {
+    "text": "Kaysville's checklist says: 'Engineering required on all plans and calculations that are stamped by a licensed structural engineer.' That reads as stamped engineering on every permitted accessory building (over 200 sq ft), but the wording is unclear – unverified – confirm with the building dept. It cites the 2021 IRC. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://kaysville.gov/DocumentCenter/View/5227/Accessory-BuildingAdditionCarport-Checklist",
+    "unverified": true
+   },
+   "slab": {
+    "text": "The checklist wants footing and foundation detail with the size and depth of footings; it does not say whether a monolithic slab is accepted. Slab type: unverified – confirm with the building dept. State baseline: IRC R403.1.4.1 exemption for 600 sq ft or less, eave 10 ft or less.",
+    "src": "https://kaysville.gov/DocumentCenter/View/5227/Accessory-BuildingAdditionCarport-Checklist",
+    "unverified": true
+   },
+   "rebar": {
+    "text": "The checklist requires a rebar schedule, anchor bolt size and spacing, and exterior hold-down strap type and location on the footing/foundation detail; no standard numbers are given. Specifics: unverified – confirm with the building dept.",
+    "src": "https://kaysville.gov/DocumentCenter/View/5227/Accessory-BuildingAdditionCarport-Checklist",
+    "unverified": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-layton",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.laytoncityutah.gov/LC/City/FAQ",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-north-salt-lake",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.nslcity.gov/97/Building",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-south-weber",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://southwebercity.gov/wp-content/uploads/Do-I-NEED-a-Building-Permit.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-sunset",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Commercial plans must be stamped by a Utah State engineer. Residential/shed stamp rule: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.sunsetut.gov/173/Building-Permits",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-syracuse",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.syracuseut.gov/160/Building",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-west-bountiful",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Building permit plans are required to be wet-stamped/signed by a licensed engineer (permit submittal requirements), with structural calculations for structural work. Applies to permit-required buildings (200 sq ft+); same as ShedPro policy.",
+    "src": "https://wbcityut.gov/building-permits/"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://wbcityut.gov/building-permits/). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-west-point",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own. Local size trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-1-scope-and-administration",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-davis-woods-cross",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Proposed structure larger than 800 sq ft: stamped engineering from a Utah-licensed Structural Engineer is required as part of the plans. Between 200 and 800 sq ft: no stamp required by this sheet. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://www.woodscross.gov/DocumentCenter/View/142/ShedsDetached-Structures-PDF"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-rich-garden-city",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own. Local size trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-1-scope-and-administration",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-alta",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://townofalta.utah.gov/building-department/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-bluffdale",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "City's residential plan review list requires structural calculations and plans stamped by a structural engineer for dwellings; for a shed it is not stated. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.bluffdale.gov/526/Building-Permits",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-brighton",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.brighton.utah.gov/170/Licenses-and-Permits",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-cottonwood-heights",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "City plan pages for accessory buildings not read; stamped-plan trigger for sheds not found. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.cottonwoodheights.utah.gov/city-services/building-permits",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.cottonwoodheights.utah.gov/city-services/building/codes-and-standards). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-draper",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "No stamped-plan trigger for sheds found; the Building Division reviews plans submitted digitally. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.draperutah.gov/business-development/building-and-renovating/building-permits/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-herriman",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "If the structure is larger than 800 sq ft, stamped engineering from a Utah licensed Structural Engineer is required with the plans. 800 sq ft or smaller: no stamp stated by the city. ShedPro policy is stricter: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://www.herriman.gov/detached-structures"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-holladay",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Holladay's accessory building worksheet must be completed by 'the architect/designer submitting building plans'; a one-story accessory building under 200 sq ft that meets setback and height needs no permit. A stamp trigger is unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://cms3.revize.com/revize/cityofholladay/Document%20Center/How%20Do%20I/Applications%20and%20Forms/Zoning/Holladay-Building-Permit-Submittal-worksheet_accessory-buildings.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-midvale",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "No stamped-plan trigger for sheds found; all construction must meet the building code. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://midvale.municipal.codes/Code/17-7-1.8",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-millcreek",
+  "construction": {
+   "trusses": {
+    "text": "Millcreek's Accessory Structure Requirements list 'Truss design and calculations' as a deferred submittal: the drawings must be stamped by a design professional and approved by the engineer of record. So trusses, if used, need stamped drawings. Stick-framed rafters: unverified – confirm with the building dept.",
+    "src": "https://www.millcreekut.gov/DocumentCenter/View/2359/Accessory-Structure-Requirements"
+   },
+   "engineered_plans": {
+    "text": "The same sheet requires structural plans (footing, foundation, post/beam sizes and schedules) and structural calculations showing all design loads, and refers to an 'engineer of record'. It does not state a size threshold for a stamp – unverified – confirm with the building dept. It cites the 2021 IRC. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://www.millcreekut.gov/DocumentCenter/View/2359/Accessory-Structure-Requirements",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-msd-unincorporated",
+  "construction": {
+   "trusses": {
+    "text": "The county's (MSD) Accessory Structure Handout drawing details roof trusses: full-height solid blocking between trusses, a connector rated 175 lb uplift or more at each truss-to-top-plate connection, and a (2) 2x12 or LVL header where trusses run parallel to a header. 2x4 walls at 16 in o.c., 10 ft max wall height. Whether site-built rafters are accepted instead is unverified – confirm with the building dept.",
+    "src": "https://msd.utah.gov/DocumentCenter/View/1163/Accessory-Structure-Handout",
+    "unverified": true
+   },
+   "engineered_plans": {
+    "text": "MSD requires stamped plans to be on site, printed full size, for inspections; the stamp trigger for sheds is not stated. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.msd.utah.gov/205/Building-Services",
+    "unverified": true
+   },
+   "slab": {
+    "text": "Monolithic (thickened-edge) slab is allowed by the MSD Accessory Structure Handout (same drawing as SLC's), with limits: no more than 600 sq ft, only where the existing grade varies 6 in or less across the length and width, poured in one continuous pour with thickened footings around the whole perimeter (drawing shows 12 in wide, 12 in below grade); 4 in of concrete on 4–6 in of crushed gravel or undisturbed soil; wall height 10 ft max; concrete next to the slab must slope 1/4 in per ft for 5 ft; a concrete-encased UFER ground is required if electric service is provided. Not stated on the drawing: whether larger buildings need frost-depth footings (IRC R403.1.4.1 applies).",
+    "src": "https://msd.utah.gov/DocumentCenter/View/1163/Accessory-Structure-Handout"
+   },
+   "rebar": {
+    "text": "MSD handout (same drawing as SLC's) drawing: 2 – #4 rebar continuous in the thickened edge; slab steel shown as #3 rebar at 24 in o.c. or 6x6-10 mesh; 1/2 in x 10 in anchor bolts at 32 in o.c., first bolt 4–12 in from the end of the plate, at least 2 per plate, 1/4 x 3 x 3 in plate washers; treated sill plate; 6–12 in of clearance from grade.",
+    "src": "https://msd.utah.gov/DocumentCenter/View/1163/Accessory-Structure-Handout"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-murray",
+  "construction": {
+   "trusses": {
+    "text": "Murray's Detached Garage Permit checklist (updated 10/21/24) asks for 'rafter size and spacing and/or truss details and layout', so site-built rafters are allowed as well as trusses.",
+    "src": "https://murray.utah.gov/DocumentCenter/View/15997/Detached-Garage-Checklist-102124"
+   },
+   "engineered_plans": {
+    "text": "No stamped-plan rule for sheds found; the city requires a paper copy of approved stamped plans on site for inspections of permits issued in eProcess 360. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://murray.utah.gov/167/Building-Division",
+    "unverified": true
+   },
+   "slab": {
+    "text": "The checklist requires footing size, depth and reinforcement and foundation height, thickness and reinforcement to be shown; it does not say whether a monolithic slab is accepted. City frost depth 30 in. Slab type: unverified – confirm with the building dept. State baseline: IRC R403.1.4.1 frost-protection exemption for 600 sq ft or less, eave 10 ft or less.",
+    "src": "https://murray.utah.gov/DocumentCenter/View/15997/Detached-Garage-Checklist-102124",
+    "unverified": true
+   },
+   "rebar": {
+    "text": "The checklist requires the plans to show footing reinforcement, foundation reinforcement, mud sill and anchor bolts; no bar sizes given. Specifics: unverified – confirm with the building dept.",
+    "src": "https://murray.utah.gov/DocumentCenter/View/15997/Detached-Garage-Checklist-102124",
+    "unverified": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-riverton",
+  "construction": {
+   "trusses": {
+    "text": "Riverton's accessory structure page (updated June 18, 2024): manufactured trusses must be used instead of rafters if the roof span is over 20 ft. Its garage example sheet shows manufactured trusses at 24 in o.c. with an H1 or H2.5 clip at each truss end and a solid block at the truss bearing point. Under 20 ft: conventional rafters are allowed by the IRC; the page does not say otherwise.",
+    "src": "https://www.rivertonutah.gov/building/accessory-structure-requirements.php"
+   },
+   "engineered_plans": {
+    "text": "No stamped-plan rule for sheds found. City says: a detached garage/shed up to 600 sq ft, wall height 10 ft or less and 30 ft max length/width may use the city's approved monolithic slab drawing; over 600 sq ft or walls over 10 ft must use standard footing and foundation. Whether those need an engineer's stamp is unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.rivertonutah.gov/building/accessory-structure-requirements.php",
+    "unverified": true
+   },
+   "slab": {
+    "text": "Riverton: a detached garage or shed up to 600 sq ft, wall height 10 ft or less and no more than 30 ft in either direction may use the city-approved monolithic slab drawing (we did not retrieve that drawing). Over 600 sq ft or walls over 10 ft must use a standard footing and foundation. City frost depth is 30 in; the example sheet shows a footing bottom 30 in below grade with a 4 in slab for a standard foundation, and says to provide footing/foundation requirements 'per state Empirical design or per Engineering'.",
+    "src": "https://www.rivertonutah.gov/building/accessory-structure-requirements.php"
+   },
+   "rebar": {
+    "text": "Riverton example sheet (marked 'example only', 'common code requirements'): 10 in x 20 in footing with (2) #4 bars; 8 in foundation wall with #4 rebar at 24 in o.c. both vertical and horizontal; 4 in slab; 1/2 in x 10 in J-bolts at 32 in o.c. with 3x3 plate washers, a bolt within 1 ft of each end/corner. Rebar for the city's monolithic drawing: not retrieved – unverified – confirm with the building dept.",
+    "src": "https://cms8.revize.com/revize/rivertonut/departments/building/documents/garage-examples-and-notes.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-salt-lake-city",
+  "construction": {
+   "trusses": {
+    "text": "SLC's drawing details roof trusses: full-height solid blocking between trusses, a connector rated 175 lb uplift or more at each truss-to-top-plate connection, and a (2) 2x12 or LVL header where trusses run parallel to a header. 2x4 walls at 16 in o.c., 10 ft max wall height. Whether site-built rafters are accepted instead is unverified – confirm with the building dept.",
+    "src": "https://www.slcdocs.com/building/Residential%20Detached%20Garage%20Construction.pdf",
+    "unverified": true
+   },
+   "engineered_plans": {
+    "text": "SLC's garage drawing says return walls narrower than a table (min 32 in for 8 ft walls, 36 in for 9 ft, 40 in for 10 ft) need engineering or a proprietary shearwall. The residential checklist says a licensed architect's or structural engineer's stamp is required 'when required by law'; a shed size trigger is unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://www.slcdocs.com/building/Residential%20Detached%20Garage%20Construction.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "Monolithic (thickened-edge) slab is allowed by SLC's's Residential Garage Construction drawing, with limits: no more than 600 sq ft, only where the existing grade varies 6 in or less across the length and width, poured in one continuous pour with thickened footings around the whole perimeter (drawing shows 12 in wide, 12 in below grade); 4 in of concrete on 4–6 in of crushed gravel or undisturbed soil; wall height 10 ft max; concrete next to the slab must slope 1/4 in per ft for 5 ft; a concrete-encased UFER ground is required if electric service is provided. Not stated on the drawing: whether larger buildings need frost-depth footings (IRC R403.1.4.1 applies).",
+    "src": "https://www.slcdocs.com/building/Residential%20Detached%20Garage%20Construction.pdf"
+   },
+   "rebar": {
+    "text": "SLC's drawing: 2 – #4 rebar continuous in the thickened edge; slab steel shown as #3 rebar at 24 in o.c. or 6x6-10 mesh; 1/2 in x 10 in anchor bolts at 32 in o.c., first bolt 4–12 in from the end of the plate, at least 2 per plate, 1/4 x 3 x 3 in plate washers; treated sill plate; 6–12 in of clearance from grade.",
+    "src": "https://www.slcdocs.com/building/Residential%20Detached%20Garage%20Construction.pdf"
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-sandy",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "City permit sheet: structural plans stamped by a Utah-licensed engineer if the structure exceeds 750 sq ft or walls exceed 10 ft, as determined by the Building Official. ShedPro policy is stricter: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://content.civicplus.com/api/assets/7ee22fda-3993-4ba5-af2f-235216570fda"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-south-jordan",
+  "construction": {
+   "trusses": {
+    "text": "South Jordan's detached accessory building permit requirements list 'Truss Details' with the structural plans (with elevations and a wall section), so truss drawings are expected with the permit set. It does not say stick-built rafters are banned.",
+    "src": "https://sjc.utah.gov/DocumentCenter/View/3956/Detached-Accessory-Building-Permit-Application-Requirements"
+   },
+   "engineered_plans": {
+    "text": "The city's permit requirements ask for architectural and structural plans but do not mention an engineer's stamp; the size trigger is unverified – confirm with the building dept. Structures under 200 sq ft fall under the Planning accessory building flyer. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://sjc.utah.gov/DocumentCenter/View/3956/Detached-Accessory-Building-Permit-Application-Requirements",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.sjc.utah.gov/266/Building-Department). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-south-salt-lake",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "City may ask for plans printed 12x36 for wet stamps during permit review; stamp trigger for sheds not stated. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://sslc.gov/640/Apply-for-a-Building-Permit",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-taylorsville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "City says anyone competent may prepare plans for most residential projects up to 3,000 sq ft, but 'some designs, sizes or types of buildings will require a design professional'; shed trigger not stated. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.taylorsvilleut.gov/government/building-department",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.taylorsvilleut.gov/government/building-department). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-west-jordan",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Application needs a site plan and construction drawings; a stamped-plan size trigger is not stated in the brochure. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.westjordan.utah.gov/accessory-structure-brochure/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.westjordan.utah.gov/community-development/building-and-safety/design-criteria/). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-salt-lake-west-valley-city",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "City plan-review pages do not state a stamped-plan trigger for sheds. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.wvc-ut.gov/government/department_list/community_development/building_inspections/index.php",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-alpine",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://alpineut.gov/157/Building-Department",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-american-fork",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.americanfork.gov/FAQ.aspx?QID=155",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-cedar-fort",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://media.rainpos.com/6686/Consolidated_Fee_Schedule_April_15_2025_20250816104959.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-cedar-hills",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://codelibrary.amlegal.com/codes/cedarhillsut/latest/cedarhills_ut/0-0-0-5483",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-eagle-mountain",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Handout says a permit ensures the structure is engineered to minimum safety requirements; stamp trigger for sheds: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://eaglemountain.gov/wp-content/uploads/2024/10/building-what-requires-permit-and-why.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-elberta",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://codev.utahcounty.gov/codev/forms/submittal-requirements-garage-2018.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-elk-ridge",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.utah.gov/pmn/files/1523238.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-fairfield",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "151.25: documents required include 'Stamped digital building plans'; plans go to a contracted engineer for plan review. Whether every accessory building: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://codelibrary.amlegal.com/codes/fairfieldut/latest/fairfield_ut/0-0-0-4115",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-genola",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Permit procedure: building plans (two 24x36 and one 11x17) must be wet stamped engineered, plus structural engineering books. Whether this applies to accessory buildings: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://storage.googleapis.com/juniper-media-library/290/2025/04/Accessory_Permit_Packet_-_2024-merged.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-goshen",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Permit application has an 'Eng. Approval Required' checkbox; trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://media.rainpos.com/10801/Town_of_Goshen_Permit_Application_New_2025.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-highland",
+  "construction": {
+   "trusses": {
+    "text": "Highland's accessory structure submittal requires structural plans, details and structural calculations designed to the 2021 IRC as amended by Utah; it does not mention trusses or rafters. Truss rule: unverified – confirm with the building dept.",
+    "src": "https://www.highlandut.gov/DocumentCenter/View/9657/Accessory-Structure-Submittal",
+    "unverified": true
+   },
+   "engineered_plans": {
+    "text": "Highland: 'Plans prepared by an architect or engineer must be stamped and signed.' Structural plans, details and calculations are required for every accessory structure permit (over 200 sq ft, more than one story, or on a permanent foundation). Whether an engineer must prepare them is not stated – unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://www.highlandut.gov/DocumentCenter/View/9657/Accessory-Structure-Submittal",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-lehi",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Permit packet: 'Engineering packet [if necessary]'. unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.lehi-ut.gov/media/wthhvwc4/residential-detached-garage.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-lindon",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://lindon.municipal.codes/Code/17.44.140",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-mapleton",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://codelibrary.amlegal.com/codes/mapletonut/latest/mapleton_ut/0-0-0-9174",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-orem",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://orem.gov/wp-content/uploads/2026/01/What-Needs-A-Permit-2026.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-payson",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.paysonutah.gov/DocumentCenter/View/1062/Sheds-8525-KB-PDF",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-pleasant-grove",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.pgcityutah.gov/departments/community_development/faqs.php",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-provo",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.provo.gov/200/Building",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-salem",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://media.rainpos.com/1443/Accessory_Building_Ordinance.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-santaquin",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Accessory submittal list: 'If your plans have been engineered, upload the signed and stamped plans along with the Engineering Calculations.' When engineering is required: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.santaquin.gov/1480/Accessory-Structure-Building-Permits-Ite",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-saratoga-springs",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.saratogasprings-ut.gov/220/Obtaining-a-Building-Permit",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-spanish-fork",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.spanishfork.gov/living-in-our-community/building/building-permits-inspections/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-springville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Submittal list includes 'Engineering if needed (calcs and endorsement)' and truss information. Exact trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/Accessory-Structure-Permit-Process-2026.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.springvilleutah.gov/community-development/wp-content/uploads/sites/5/2026/04/accessory-pamphlet.pdf). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-utah-county-unincorporated",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "County submittal list for additions, garages, carports, storage sheds or similar includes 'Engineered Plans & Calculations'. Whether required for every shed: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://codev.utahcounty.gov/codev/forms/submittal-requirements-garage-2018.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-vineyard",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.vineyardutah.gov/government/community_development.php",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-utah-woodland-hills",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Permit packet (new homes checklist) lists wet-stamped engineered plans; accessory-specific trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.woodlandhills-ut.gov/uploads/building-permit-packet-11-2026.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-farr-west",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "No stamped-plan trigger for sheds found on the city pages. unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://farrwestcity.gov/building-permit-required",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-harrisville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://harrisvillecity.gov/building/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-hooper",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.hoopercity.gov/building-permits-and-forms",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-huntsville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Land Use Permit step requires a site plan and engineered plans; the building permit application is submitted with a set of electronic engineered plans (for structures 200 sq ft or larger). Same as ShedPro policy.",
+    "src": "https://huntsvilleutah.gov/building-permits-and-land-use-forms"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-marriott-slaterville",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.marriott-slaterville.org/community-development/page/building-permit-application",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-north-ogden",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Commercial plans need a state-licensed professional's stamp (page text). Shed rule: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.northogdencity.gov/departments/building/building_codes.php",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.northogdencity.gov/departments/building/building_codes.php). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-ogden",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own. Local size trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-1-scope-and-administration",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Frost depth on file for this jurisdiction: 30 in (https://www.ogdencity.gov/184/Design-Criteria). Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-plain-city",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "9-1-3(A)(3): the building inspector may issue a certificate of exception in lieu of an engineer's statement, implying an engineer's statement is normally part of the permit file. Shed-specific trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://codelibrary.amlegal.com/codes/plaincityut/latest/plaincity_ut/0-0-0-3371",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-pleasant-view",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.pleasantviewut.gov/168/Planning-Zoning-Building",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-riverdale",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.riverdaleutah.gov/department/community_development/index.php",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-roy",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Buildings over 600 sq ft must have engineered footings and foundations per the Utah State amendment (packet note on the 2015 IRC). Under 400 sq ft may sit on a 3-1/2 in. slab; 400-600 sq ft monolithic slab. Whole-building stamped plans trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://cms7files1.revize.com/roycityut/Departments/building%20permits%20inspections/handouts/Detached%20Structures%20Information%20Packet.pdf"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-south-ogden",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "City FAQ: structural calculations must be stamped by an engineer; architectural plans by architect or engineer (applies to plans submitted for permit). Shed-specific trigger: unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+    "src": "https://www.southogdencity.gov/departments/building_&_inspections/faqs.php"
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-washington-terrace",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://washingtonterrace.gov/building",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-weber-county-unincorporated",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "unverified – confirm with the building dept. ShedPro policy: over 200 sq ft needs engineer-stamped plans. State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://www.webercountyutah.gov/inspection/",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
+ },
+ {
+  "key": "ut-weber-west-haven",
+  "construction": {
+   "trusses": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.trusses): the IRC allows site-built rafters from the R802.4 span tables and does not require engineered trusses; truss drawings are submitted to the building official if trusses are used. Local handout or amendment on trusses: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+    "unverified": true,
+    "baseline": true
+   },
+   "engineered_plans": {
+    "text": "Handout asks for 'Engineering, if required by code'. No specific stamp trigger found. ShedPro policy: over 200 sq ft needs engineer-stamped plans. unverified – confirm with the building dept State baseline: no statewide stamp rule for sheds (R106.1; Utah Code 58-3a-304(1)(b)); each city sets its own.",
+    "src": "https://cms3.revize.com/revize/cityofwesthaven/Documents/Departments/Community%20Development/Building%20Department/Accessory%20Building.pdf",
+    "unverified": true
+   },
+   "slab": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.slab): IRC R403.1.4.1 exempts a free-standing light-frame accessory building of 600 sq ft or less with eave height 10 ft or less from frost-depth footings, so a monolithic thickened-edge slab is allowed by the model code; slab at least 3-1/2 in (R506.1). Larger or taller buildings need footings below frost depth. Local amendment or handout on slab type: unverified – confirm with the building dept.",
+    "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+    "unverified": true,
+    "baseline": true
+   },
+   "rebar": {
+    "text": "State baseline (DD_CONSTRUCTION_BASELINE.rebar): where Seismic Design Category is D0-D2, a monolithic slab needs one No. 4 bar top and bottom (or one No. 5 / two No. 4 in the middle third) in the turned-down footing (R403.1.3.3); anchor bolts 1/2 in at 6 ft o.c. max, 7 in embed, two per plate section (R403.1.6; Utah allows two bolts at least 4 in from each end when spacing is 32 in or less). Local handout specifics: unverified – confirm with the building dept.",
+    "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+    "unverified": true,
+    "baseline": true
+   }
+  }
  }
 ];
 for (const p of DD_PATCHES) { const j = DD_JURISDICTIONS.find((x) => x.key === p.key); if (j) Object.assign(j, p); else DD_JURISDICTIONS.push(p); }
+/* Utah statewide construction baseline (trusses, engineered plans, slab, rebar); per-entry construction blocks marked baseline:true point here. */
+export const DD_CONSTRUCTION_BASELINE = {
+ "note": "Utah statewide baseline for the construction block. Cities with no local handout/amendment on file point to this and are marked unverified for local rules.",
+ "adopted": {
+  "text": "Utah adopts the 2021 IRC for 1- and 2-family dwellings and their accessory structures (sheds, detached garages) under Utah Code 15A-2-103, with statewide amendments in 15A-3-202 to 15A-3-205. Cities and counties may adopt local amendments; each city is marked below.",
+  "src": "https://le.utah.gov/xcode/Title15A/Chapter2/C15A-2-S103_2026050620260701.html"
+ },
+ "trusses": {
+  "text": "IRC 2021 R802 (no Utah amendment to Chapter 8 found in 15A-3-203 to 15A-3-205): site-built rafters and ceiling joists sized from the R802.4 / R802.5 span tables are allowed; the IRC does not require engineered trusses. If trusses are used, the truss design drawings must be given to the building official and approved before installation (R802.10.1). A registered design professional must prepare/seal the truss drawings only where the state's statutes require it (R802.10.2 with R106.1). The prescriptive truss rules apply to buildings up to 36 ft wide and 60 ft long with roof slope 3:12 to 12:12 (R802.10.2.1).",
+  "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction"
+ },
+ "engineered_plans": {
+  "text": "The IRC sets no floor-area trigger for sealed plans. R106.1 says construction documents are prepared by a registered design professional where required by the state's statutes. Utah Code 58-3a-304(1)(b) exempts a person preparing plans for one- or two-family dwellings from architect licensing. We found no statewide stamp requirement for sheds, so the trigger is set by each city or county. R105.2 item 1 (no permit for a one-story detached accessory structure of 200 sq ft or less) is unchanged in Utah. ShedPro policy: over 200 sq ft needs engineer-stamped plans.",
+  "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-1-scope-and-administration"
+ },
+ "slab": {
+  "text": "IRC 2021 R403.1.4.1 (not amended by Utah): frost protection is not required for a free-standing accessory structure of 600 sq ft or less, light-frame construction, eave height 10 ft or less. A second exception covers 400 sq ft or less, not light-frame, eave 10 ft or less. So a monolithic (thickened-edge) slab is allowed by the model code for such a shed unless the city or county amends it; larger or taller buildings need footings below the local frost depth (minimum 12 in below grade, R403.1.4). Slab thickness: at least 3-1/2 in (R506.1). Vapor retarder (R506.2.3): 6-mil in Utah (Utah changed 10-mil to 6-mil and dropped the ASTM E1745 wording), but not required for garages, utility buildings and other unheated accessory structures. Concrete strength (Table R402.2): 2,500 psi for interior slabs; garage floor slabs 3,000 psi (moderate weathering) or 3,500 psi (severe).",
+  "src": "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations"
+ },
+ "rebar": {
+  "text": "IRC 2021 R403.1.3 applies only in Seismic Design Categories D0, D1 and D2 (most Wasatch Front sites; confirm the site category): a slab cast monolithically with a turned-down footing needs one No. 4 bar top and bottom, or one No. 5 or two No. 4 bars in the middle third of the footing depth (R403.1.3.3). The IRC does not require reinforcement in the slab itself (R506). Anchor bolts (R403.1.6): 1/2 in diameter, 6 ft on center maximum, embedded at least 7 in, at least two per plate section. Utah amendment (15A-3-202): where bolt spacing is 32 in or less, two bolts per plate section placed at least 4 in from each end.",
+  "src": "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html"
+ },
+ "sources": [
+  "https://le.utah.gov/xcode/Title15A/Chapter2/C15A-2-S103_2026050620260701.html",
+  "https://le.utah.gov/xcode/Title15A/Chapter3/C15A-3-S202_2026050620260701.html",
+  "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-4-foundations",
+  "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-5-floors",
+  "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-8-roof-ceiling-construction",
+  "https://codes-conv.iccsafe.org/content/IRC2021V3.0/chapter-1-scope-and-administration",
+  "https://le.utah.gov/xcode/Title58/Chapter3a/C58-3a-S304_2026050620260701.html"
+ ]
+};
 /* END RESEARCH PATCHES */
 
 /* ZIP -> city for the leads' ZIPs, so a blank or misspelled city still
