@@ -113,7 +113,7 @@ let STYLE='gable', PITCH=6, ROOFTYPE='shingle', OVTYPE='gable', OVH=4,
     LOFT='none', LOFT_SIDE='ends', ELEC='none', INT_FINISH='none', FLOOR='none',
     ADDONS={ shutters:false, flowerboxes:false, cupola:'none',
       skylight:false, stairs:false, statLadder:false, atticLadder:false,
-      weatherGuard:false, radiantBarrier:false, houseWrap:false, hurricaneTies:false, insulation:false, sprayFoam:false, grids:false,
+      houseWrap:false, hurricaneTies:false, insulation:false, sprayFoam:false, grids:false,
       doorAwning:false, fbColor:'brown', shutterColor:'brown',
       shedRemoval:false, concreteRemoval:false },
     doorsData=[], windowsData=[], ventsData=[], shelvesData=[],
@@ -189,7 +189,7 @@ export function resetConfig(){
   LOFT='none'; LOFT_SIDE='ends'; ELEC='none'; INT_FINISH='none'; FLOOR='none';
   ADDONS={ shutters:false, flowerboxes:false, cupola:'none',
     skylight:false, stairs:false, statLadder:false, atticLadder:false,
-    weatherGuard:false, radiantBarrier:false, houseWrap:false, hurricaneTies:false, insulation:false, sprayFoam:false, grids:false,
+    houseWrap:false, hurricaneTies:false, insulation:false, sprayFoam:false, grids:false,
     doorAwning:false, fbColor:'brown', shutterColor:'brown',
     shedRemoval:false, concreteRemoval:false };
   doorsData=[]; windowsData=[]; ventsData=[]; shelvesData=[];
@@ -852,8 +852,9 @@ export let SELL = {
     perSqft: {  // × area — see basis for each
       "Loft":               {rate:3.00,  basis:"loft"},   // customer-specified loft size
       "Pine Soffit":        {rate:3.00,  basis:"soffit"}, // single-slope only, soffit sqft
-      "Floor Weather Guard":{rate:5.25,  basis:"floor"},
-      "Radiant Roof Barrier":{rate:1.05, basis:"roof"},   // inside roof area
+      /* Floor Weather Guard and Radiant Roof Barrier were retired (Nando, 14 Dec
+         2026). Old saved quotes keep their stored lines; a config that still
+         carries weatherGuard / radiantBarrier prices without them. */
       "House Wrap":         {rate:3.10,  basis:"wall"},
       "Hurricane Ties":     {rate:1.00,  basis:"floor"},
       /* Insulation + 6-mil vapor barrier, per sqft of shell (walls + roof).
@@ -2136,8 +2137,6 @@ export function computePricing(cfgIn, opts){
     var _spr=sprinklerLineFor(SPRINKLERS);
     if(_spr && _spr.amt>0){ addonSell+=_spr.amt; addonLines.push({name:_spr.name, amt:_spr.amt, heads:_spr.heads, each:_spr.each}); }
     function _sq(on,name){ if(on){ var p=Math.round(sellPerSqft(name,Wf,Df,Hf)); addonSell+=p; addonLines.push({name:name,amt:p}); } }
-    _sq(ADDONS.weatherGuard,'Floor Weather Guard');
-    _sq(ADDONS.radiantBarrier,'Radiant Roof Barrier');
     _sq(ADDONS.houseWrap,'House Wrap');
     _sq(ADDONS.hurricaneTies,'Hurricane Ties');
     /* The global Grids add-on is gone (SP-45). Grid muntins are priced
@@ -2372,6 +2371,13 @@ const OVERRIDE_GROUPS = ['doors','windows','siding','exteriorPaint','labor','ele
   'concretePromo','sprinkler','travel','cardFee','cashDiscount','concreteScope','grids',
   'finishFloor','rollupColor','upliftPct'];
 const OVERRIDE_OPTION_SUBS = ['flat','perLinFt','perSqft'];
+/* Retired per-sqft add-ons. A saved D1 pricing_config can still carry them; they
+   are dropped after the merge so they are neither priced nor shown in the admin
+   price editor, whether or not the D1 row has been cleaned up yet. */
+const RETIRED_PERSQFT = ['Floor Weather Guard', 'Radiant Roof Barrier'];
+function _dropRetired(sell){
+  if(sell && sell.options && sell.options.perSqft) RETIRED_PERSQFT.forEach(function(k){ delete sell.options.perSqft[k]; });
+}
 
 /* A null in a saved override means REMOVED, not "priced at null".
    Deleting the key from the snapshot instead does nothing at all: the snapshot
@@ -2400,6 +2406,7 @@ export function applyPricingOverrides(o){
       });
     }
   }
+  _dropRetired(SELL);
   seedGridWindowPrices(SELL.windows, o.SELL && o.SELL.windows);
 }
 
@@ -2429,6 +2436,7 @@ export function mergedPricingConfig(saved){
       });
     }
   }
+  _dropRetired(out.SELL);
   return out;
 }
 

@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "17e8e6c";
-const WORKER_BUILT_AT = "2026-12-05T21:11:11.647Z";
+const WORKER_BUILD = "fd7d8ac-dirty";
+const WORKER_BUILT_AT = "2026-12-14T14:14:57.356Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -117,7 +117,7 @@ let STYLE='gable', PITCH=6, ROOFTYPE='shingle', OVTYPE='gable', OVH=4,
     LOFT='none', LOFT_SIDE='ends', ELEC='none', INT_FINISH='none', FLOOR='none',
     ADDONS={ shutters:false, flowerboxes:false, cupola:'none',
       skylight:false, stairs:false, statLadder:false, atticLadder:false,
-      weatherGuard:false, radiantBarrier:false, houseWrap:false, hurricaneTies:false, insulation:false, sprayFoam:false, grids:false,
+      houseWrap:false, hurricaneTies:false, insulation:false, sprayFoam:false, grids:false,
       doorAwning:false, fbColor:'brown', shutterColor:'brown',
       shedRemoval:false, concreteRemoval:false },
     doorsData=[], windowsData=[], ventsData=[], shelvesData=[],
@@ -193,7 +193,7 @@ function resetConfig(){
   LOFT='none'; LOFT_SIDE='ends'; ELEC='none'; INT_FINISH='none'; FLOOR='none';
   ADDONS={ shutters:false, flowerboxes:false, cupola:'none',
     skylight:false, stairs:false, statLadder:false, atticLadder:false,
-    weatherGuard:false, radiantBarrier:false, houseWrap:false, hurricaneTies:false, insulation:false, sprayFoam:false, grids:false,
+    houseWrap:false, hurricaneTies:false, insulation:false, sprayFoam:false, grids:false,
     doorAwning:false, fbColor:'brown', shutterColor:'brown',
     shedRemoval:false, concreteRemoval:false };
   doorsData=[]; windowsData=[]; ventsData=[]; shelvesData=[];
@@ -337,12 +337,14 @@ function insulationSell(W, D, wallHft){
    optionPrices.flooring and nothing else, the same treatment SELL.siding and
    SELL.wallHeight get.
 
-   Rates are from the supplier price sheet of 5 Dec 2026 ("LVP Flooring —
-   Pricing & Colors"), which are ALREADY the customer price: material plus
-   install labour, then the agreed markup. So there is no margin, uplift or
-   job minimum applied on top here — adding one would double-charge. Better is
-   the sheet's Level 1 line ($7.96) and Best is the Noir line ($9.09).
-   Integer cents, so a float cent can't land a hair under a whole dollar.
+   Rates start from the supplier price sheet of 5 Dec 2026 ("LVP Flooring —
+   Pricing & Colors"): Better was the Level 1 line ($7.96) and Best the Noir
+   line ($9.09). Those figures were already the customer price (material plus
+   install labour, then the agreed markup). On 6 Dec 2026 Nando asked for a
+   further 30% on those customer rates. Stored in whole cents, rounded the
+   same way flooringPrice rounds a job to the dollar: Math.round(sheetCents
+   * 1.30), so Better is 1035 ($10.35) and Best is 1182 ($11.82). There is
+   still no job minimum and no extra SELL.upliftPct.flooring on top.
 
    Baseboard, trim and door transitions are NOT on the sheet ("quoted
    separately"). The tier copy in the designer still calls them included; this
@@ -356,8 +358,8 @@ let FLOORING = {
        nothing stopping a customer buying both and being billed $590 to seal
        one slab. Flooring is the thing the Foundation step does NOT cover:
        plank over whatever the shed stands on. */
-    better: { sellSqftCents: 796 },
-    best:   { sellSqftCents: 909 }
+    better: { sellSqftCents: 1035 },
+    best:   { sellSqftCents: 1182 }
   }
 };
 /* What the customer reads. The install spec (coats, plank thickness, wear
@@ -374,7 +376,7 @@ function upliftPct(k){
   var u = SELL && SELL.upliftPct, v = u ? Number(u[k]) : 0;
   return (isFinite(v) && v > 0) ? Math.min(100, v) : 0;
 }
-/* Sell rate per square foot, in whole cents. Better 796, Best 909. A tier we
+/* Sell rate per square foot, in whole cents. Better 1035, Best 1182. A tier we
    don't sell (including the old "good") is 0. SELL.upliftPct.flooring is no
    longer read: the rate is already the final customer price. */
 function flooringSellRateCents(tier){
@@ -384,7 +386,7 @@ function flooringSellRateCents(tier){
 /* Whole dollars for THIS shed. Area is the ENCLOSED floor — a porch deck is
    not floored and a loft is not a second floor to price, so neither counts.
    The same price on plywood and on concrete. No job minimum: it is area x
-   rate, rounded to the dollar (120 sq ft Best = $1,090.80 -> $1,091). */
+   rate, rounded to the dollar (120 sq ft Best = $1,418.40 -> $1,418). */
 function flooringPrice(tier, areaSqft){
   var rate = flooringSellRateCents(tier); if(!rate) return 0;
   return Math.round((areaSqft||0) * rate / 100);
@@ -854,8 +856,9 @@ let SELL = {
     perSqft: {  // × area — see basis for each
       "Loft":               {rate:3.00,  basis:"loft"},   // customer-specified loft size
       "Pine Soffit":        {rate:3.00,  basis:"soffit"}, // single-slope only, soffit sqft
-      "Floor Weather Guard":{rate:5.25,  basis:"floor"},
-      "Radiant Roof Barrier":{rate:1.05, basis:"roof"},   // inside roof area
+      /* Floor Weather Guard and Radiant Roof Barrier were retired (Nando, 14 Dec
+         2026). Old saved quotes keep their stored lines; a config that still
+         carries weatherGuard / radiantBarrier prices without them. */
       "House Wrap":         {rate:3.10,  basis:"wall"},
       "Hurricane Ties":     {rate:1.00,  basis:"floor"},
       /* Insulation + 6-mil vapor barrier, per sqft of shell (walls + roof).
@@ -2138,8 +2141,6 @@ function computePricing(cfgIn, opts){
     var _spr=sprinklerLineFor(SPRINKLERS);
     if(_spr && _spr.amt>0){ addonSell+=_spr.amt; addonLines.push({name:_spr.name, amt:_spr.amt, heads:_spr.heads, each:_spr.each}); }
     function _sq(on,name){ if(on){ var p=Math.round(sellPerSqft(name,Wf,Df,Hf)); addonSell+=p; addonLines.push({name:name,amt:p}); } }
-    _sq(ADDONS.weatherGuard,'Floor Weather Guard');
-    _sq(ADDONS.radiantBarrier,'Radiant Roof Barrier');
     _sq(ADDONS.houseWrap,'House Wrap');
     _sq(ADDONS.hurricaneTies,'Hurricane Ties');
     /* The global Grids add-on is gone (SP-45). Grid muntins are priced
@@ -2374,6 +2375,13 @@ const OVERRIDE_GROUPS = ['doors','windows','siding','exteriorPaint','labor','ele
   'concretePromo','sprinkler','travel','cardFee','cashDiscount','concreteScope','grids',
   'finishFloor','rollupColor','upliftPct'];
 const OVERRIDE_OPTION_SUBS = ['flat','perLinFt','perSqft'];
+/* Retired per-sqft add-ons. A saved D1 pricing_config can still carry them; they
+   are dropped after the merge so they are neither priced nor shown in the admin
+   price editor, whether or not the D1 row has been cleaned up yet. */
+const RETIRED_PERSQFT = ['Floor Weather Guard', 'Radiant Roof Barrier'];
+function _dropRetired(sell){
+  if(sell && sell.options && sell.options.perSqft) RETIRED_PERSQFT.forEach(function(k){ delete sell.options.perSqft[k]; });
+}
 
 /* A null in a saved override means REMOVED, not "priced at null".
    Deleting the key from the snapshot instead does nothing at all: the snapshot
@@ -2402,6 +2410,7 @@ function applyPricingOverrides(o){
       });
     }
   }
+  _dropRetired(SELL);
   seedGridWindowPrices(SELL.windows, o.SELL && o.SELL.windows);
 }
 
@@ -2431,6 +2440,7 @@ function mergedPricingConfig(saved){
       });
     }
   }
+  _dropRetired(out.SELL);
   return out;
 }
 
@@ -4876,7 +4886,13 @@ function nameList(redline, which) {
    on conditions of the site"), or any other line on the quote. Returns
    name -> {was, amt, delta, note}; delta (was - amt) comes off the phase the
    line belongs to, exactly where a comp would. A line that is comped is free,
-   and a comp wins over an override. */
+   and a comp wins over an override.
+   A re-priced line just reads at its new price, UP OR DOWN (Nando, 7 Dec
+   2026: "Change line item price should change it without it being a
+   discount"). No "was" price and no discount line for it; discounts appear
+   only when one is added explicitly (a comp, a staff discount, the pad
+   promo). This replaces the 9 Oct 2026 rule that showed a lowered price as
+   the old price plus a discount line with the staff's note. */
 /* THE CONCRETE PROMO SURVIVES A RE-PRICED PAD (Nando, 9 Oct 2026: "Make the
    promo come off whatever pad price I type"). When the quote carries the pad
    promo (redline.foundPromo — quotes priced before the promo have none), the
@@ -4900,14 +4916,10 @@ function overrideMap(redline, adjustments) {
     if (!a || a.kind !== 'override' || prices[a.item] == null || comped[a.item] != null) return;
     const amt = Math.max(0, Math.round(Number(a.amount) * 100) / 100);
     if (!isFinite(amt)) return;
-    /* up: the price was RAISED. Nando, 9 Oct 2026: "If I edit line pricing
-       and up the price, don't show the original price just change it. Only
-       when I lower it should it explain why." A raise is just the line's
-       price; a cut is a discount line with the staff's note as its reason. */
     /* typed: what staff entered; regular: the line's regular price (the pad
        before its promo); amt: what the customer pays for it; promo: what the
        pad promo takes off the typed price; cut: how far staff LOWERED it
-       below regular (a discount line with their reason), 0 when raised. */
+       below regular (kept for callers; no longer shown as a discount). */
     const promo = Math.min(padPromoOf(redline, a.item), amt);
     const regular = prices[a.item] + padPromoOf(redline, a.item);
     const pays = overridePays(amt, promo);
@@ -5013,6 +5025,79 @@ function quoteLines(redline, adjustments, opts) {
   if (rl.discountsAtSheet && cardUpliftOf(rl)) return sheetDiscountLines(rl, adjustments, opts);
   return withCardPrice(rl, quoteLinesCore(rl, adjustments, opts));
 }
+/* SP-67 AUTO PHASE LAYOUT FOR ADD-ON QUOTES (Nando, 11 Dec 2026, about #119:
+   "All future quotes should look like that").
+
+   An add-on quote with no hand-set redline.addonPhaseTitle / redline.phaseDetails
+   (those still win, untouched) reads one phase per item in build order
+   (SP-69): Electrical, Loft, Insulation, interior finishing (drywall, mud &
+   paint), then Flooring last, each with a clear
+   title, small unpriced bullets, and its price shown once.
+
+   ADDON_COPY is the ONE place the bullet wording lives, and every line in it is
+   confirmed copy, never invented:
+     - flooring tiers: the designer's own customer-facing option text
+       (Shed-Pro-Website designer.html FLOOR_TIERS: "Includes baseboard and door
+       transition" etc.), plus the label's own spec (tier name, sq ft) and the
+       colour name from the build spec (worker/buildspec.js SPEC_FLOOR_COLOR);
+     - "Installation labor included" for flooring and for insulation: Nando,
+       10 Dec 2026 ("yes both prices include labor already");
+     - insulation is "R-19 insulation with vapor barrier": Nando, 10 Dec 2026
+       ("r19 insulation");
+     - electrical: the package's own includes list already on the quote.
+   An item with no confirmed copy (loft, drywall & paint, spray foam, ...) gets
+   its title and no bullets. */
+const ADDON_FLOOR_TIERS = {
+  'premium luxury vinyl plank': ['Thicker planks with a heavy-duty wear layer and a quieter, more solid feel underfoot', 'Includes baseboard and door transition'],
+  'luxury vinyl plank': ['Waterproof rigid-core planks with a real wood look, built for hot summers and freezing winters', 'Includes baseboard and door transition']
+};
+/* Same names the designer's picker shows (worker/buildspec.js SPEC_FLOOR_COLOR);
+   a test keeps the two in step. */
+const ADDON_FLOOR_COLORS = { natural: 'Natural Oak', blonde: 'Light Oak', greige: 'Warm Greige', brown: 'Deep Brown' };
+const ADDON_LABOR = 'Installation labor included';
+const ADDON_INSULATION = ['R-19 insulation with vapor barrier', ADDON_LABOR];
+
+/* The items an add-on quote splits out into their own phases, in the order
+   they read. Pure: names and amounts straight off the redline. */
+function addonAutoItems(redline) {
+  const items = [];
+  const nm = function (v) { return typeof v === 'string' ? v.trim() : ''; };
+  if (num(redline.elecSell) > 0 && nm(redline.elecSellName)) {
+    items.push({ key: 'elec', kind: 'addon_elec', name: redline.elecSellName, amt: num(redline.elecSell), fallback: redline.elecSellName,
+      details: Array.isArray(redline.elecIncludes) ? redline.elecIncludes.filter(function (t) { return typeof t === 'string' && t.trim(); }) : [] });
+  }
+  if (num(redline.loftSell) > 0 && nm(redline.loftSellName)) {
+    items.push({ key: 'loft', kind: 'addon_loft', name: redline.loftSellName, amt: num(redline.loftSell), fallback: redline.loftSellName, details: [] });
+  }
+  (redline.addonLines || []).forEach(function (l) {
+    if (l && /^insulation$/i.test(nm(l.name)) && num(l.amt) > 0) {
+      items.push({ key: 'insulationLine', kind: 'addon_insulation', name: l.name, amt: num(l.amt), fallback: 'Insulation', details: ADDON_INSULATION.slice() });
+    }
+  });
+  if (num(redline.floorSell) > 0 && nm(redline.floorSellName)) {
+    const m = /^Flooring\s*\u2014\s*(.+?)\s*\(([\d,.]+)\s*sq ft\)\s*$/i.exec(redline.floorSellName);
+    const details = [];
+    if (m) {
+      details.push(m[1] + ', ' + m[2] + ' sq ft');
+      const col = redline.addonSpec && ADDON_FLOOR_COLORS[redline.addonSpec.floorColor];
+      if (col) details.push('Color: ' + col);
+      (ADDON_FLOOR_TIERS[m[1].toLowerCase()] || []).forEach(function (t) { details.push(t); });
+      details.push(ADDON_LABOR);
+    }
+    items.push({ key: 'floor', kind: 'addon_floor', name: redline.floorSellName, amt: num(redline.floorSell), fallback: 'Flooring', details: details });
+  }
+  return items;
+}
+/* Bullets for the interior-finishing phase. Insulation is confirmed (R-19 with
+   vapor barrier); "installation labor included" is confirmed for insulation
+   only, so a phase that also carries drywall, mud or paint says R-19 and
+   nothing about labor. Spray foam and drywall/paint wording are gaps. */
+function addonInteriorDetails(name) {
+  const n = String(name || '');
+  if (!/insulation/i.test(n) || /spray\s*foam/i.test(n)) return [];
+  return /drywall|mud|paint/i.test(n) ? [ADDON_INSULATION[0]] : ADDON_INSULATION.slice();
+}
+
 function quoteLinesCore(redline, adjustments, opts) {
   const COMPED = compedMap(redline, adjustments);
   const OVR = overrideMap(redline, adjustments);
@@ -5038,24 +5123,21 @@ function quoteLinesCore(redline, adjustments, opts) {
     });
     return t;
   }
-  /* The comps, and any line price staff LOWERED, named, for the Discounts
-     section. A lowered price is a discount that says why (the staff note); a
-     RAISED price is not here at all: it is simply the line's price, with no
-     trace of what it was (Nando, 9 Oct 2026). */
+  /* The comps, named, for the Discounts section. A line price staff changed
+     (up or down) is not a discount: it is simply the line's price, with no
+     trace of what it was (Nando, 7 Dec 2026). */
   function compsIn(names) {
     const out = [];
     names.forEach(function (n) {
       if (n && COMPED[n] != null && COMPED[n] > 0) out.push({ label: shownName(n, n) + ' \u2014 included free', amt: COMPED[n], kind: 'comp', item: n });
-      else if (n && OVR[n] && OVR[n].cut > 0) out.push({ label: shownName(n, n) + ' \u2014 ' + (OVR[n].note ? String(OVR[n].note).trim() : 'price adjusted'), amt: OVR[n].cut, kind: 'override', item: n });
     });
     return out;
   }
-  /* What a line shows at its "regular" price: its own price, or the raised
-     price when staff raised it (never the old one), or the old price when
-     staff lowered it (the cut is then its own discount line). */
+  /* What a line shows at its "regular" price: its own price, or the price
+     staff set for it, up or down (never the old one). */
   function regularOf(name, amt) {
     const o = name && OVR[name];
-    return o && o.up ? o.typed : num(amt);
+    return o ? o.typed : num(amt);
   }
   /* Rows a comp wiped out entirely (a free concrete pad): no phase, no
      money, but the item is still shown at its regular price with the comp
@@ -5165,7 +5247,7 @@ function quoteLinesCore(redline, adjustments, opts) {
     const finNet = hasFinish ? num(redline.finishSell) - (COMPED[redline.finishSellName] || 0) - (OVR[redline.finishSellName] ? OVR[redline.finishSellName].delta : 0) : 0;
     const upLine = hasUp ? [{ label: PADUP.label, amt: PADUP.amt, includes: null }] : [];
     /* Regular: the pad before its promo (the promo is a discount line). */
-    const padReg = padOvr ? (padOvr.up ? padOvr.typed : padOvr.regular) : num(redline.foundSell) + num(redline.foundPromo);
+    const padReg = padOvr ? padOvr.typed : num(redline.foundSell) + num(redline.foundPromo);
     /* Stripe's memo is 500 characters; this row reads as one line there. */
     foundRow.memoCompact = true;
     const stainNet = hasFinish ? [{ label: shownName(redline.finishSellName, redline.finishSellName), amt: finNet, includes: null, memoLabel: 'Concrete Floor Stain (2 coats)' }] : [];
@@ -5179,9 +5261,8 @@ function quoteLinesCore(redline, adjustments, opts) {
   /* Concrete is an estimate (site conditions); the quote says so beside it. */
   const foundOvr = OVR[redline.foundName];
   if (foundRow && /^Concrete/i.test(foundLabel) && !foundOvr && !coatOnly) foundRow.estimate = true;
-  /* Overridden: the staff figure is the price, so the promo arithmetic no
-     longer describes it. Raised: the row is just its new price. Lowered: the
-     cut is a discount line (compsIn) with the staff's reason. */
+  /* Overridden: the staff figure is the price, up or down, so the row is
+     just its new price (Nando, 7 Dec 2026). */
   /* Re-priced, the promo still comes off the typed price (padPromoOf). */
   const padPromo = foundOvr ? foundOvr.promo : num(redline.foundPromo);
   const promoDisc = (COMPED[redline.foundName] == null && padPromo > 0)
@@ -5199,11 +5280,44 @@ function quoteLinesCore(redline, adjustments, opts) {
   });
   /* SP-44: an upsell add-on's redline holds only the added items, so its
      shed row is the add-ons, not the shed. */
-  const shedRow = add(redline.addonOf ? 'Add-ons to your shed' : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal + travelTotal + coatAmt);
+  /* SP-62: a per-quote title for the add-on's shed phase
+     (redline.addonPhaseTitle, e.g. "Interior Finishing"), so one add-on quote
+     can name what it charges for without renaming every add-on quote. Blank
+     or absent: "Add-ons to your shed", exactly as before. */
+  const addonTitleSet = !!(redline.addonOf && typeof redline.addonPhaseTitle === 'string' && redline.addonPhaseTitle.trim());
+  const addonTitle = addonTitleSet ? redline.addonPhaseTitle.trim() : 'Add-ons to your shed';
+  /* SP-67: no hand-set title or bullets on an add-on quote: one phase per
+     item (see ADDON_COPY above). Anything hand-set, any non-add-on quote, and
+     any quote with travel or a coat-only slab keeps the layout it always had. */
+  const hasPhaseDetails = !!(redline.phaseDetails && typeof redline.phaseDetails === 'object' && !Array.isArray(redline.phaseDetails) && Object.keys(redline.phaseDetails).length);
+  const autoOn = !!(redline.addonOf && !addonTitleSet && !hasPhaseDetails && travelTotal === 0 && !coatOnly);
+  const autoItems = autoOn ? addonAutoItems(redline) : [];
+  const autoNames = {};
+  let autoNet = 0;
+  autoItems.forEach(function (it) {
+    it.net = it.amt - compedIn([it.name]);
+    autoNames[it.name] = true;
+    autoNet += it.net;
+  });
+  const shedRow = add(redline.addonOf ? addonTitle : 'Shed' + (redline.baseSheetLabel ? ' (' + shedStyleName(redline.baseSheetLabel) + ')' : ''), shedTotal - autoNet + travelTotal + coatAmt);
   if (shedRow) shedRow.kind = 'shed';
+  function addAutoItem(it) {
+    it.row = add(shownName(it.name, it.fallback), it.net);
+    if (it.row) {
+      it.row.kind = it.kind;
+      if (it.details.length) it.row.details = it.details.slice();
+    }
+    discountsFor(it.row, [it.name], shownName(it.name, it.fallback), it.kind);
+  }
+  /* SP-69 (Nando, 11 Dec 2026: "insulation should come before drywall flooring
+     etc"): build sequence. Electrical, loft, insulation, then the interior
+     finishing row (drywall, mud & paint), then flooring last. */
+  autoItems.filter(function (it) { return it.kind !== 'addon_floor'; }).forEach(addAutoItem);
   const intRow = add(shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), num(redline.intSell) - compedIn(nameList(redline, 'interior')));
   if (intRow) intRow.kind = 'interior';
-  discountsFor(shedRow, nameList(redline, 'shed').concat(coatOnly ? nameList(redline, 'foundation') : []), 'Shed', 'shed');
+  autoItems.filter(function (it) { return it.kind === 'addon_floor'; }).forEach(addAutoItem);
+  if (intRow && autoOn) { const d = addonInteriorDetails(shownName(redline.intSellName, redline.intSellName)); if (d.length) intRow.details = d; }
+  discountsFor(shedRow, nameList(redline, 'shed').filter(function (n) { return !autoNames[n]; }).concat(coatOnly ? nameList(redline, 'foundation') : []), 'Shed', 'shed');
   discountsFor(intRow, nameList(redline, 'interior'), shownName(redline.intSellName, redline.intSellName || 'Interior Finishing'), 'interior');
 
   /* Electrical and flooring are still billed and deposited as part of the Shed
@@ -5242,6 +5356,7 @@ function quoteLinesCore(redline, adjustments, opts) {
   function shedItemsFrom(lines, nameKey, amtKey) {
     (lines || []).forEach(function (l) {
       if (!l || isSitePrep(l[nameKey])) return;   // its own phase
+      if (autoNames[l[nameKey]]) return;          // SP-67: split into its own phase
       shedItem(l[nameKey], l[amtKey], leadTimeIncludes(l));
     });
   }
@@ -5260,14 +5375,46 @@ function quoteLinesCore(redline, adjustments, opts) {
   shedItemsFrom(redline.doorUpLines, 'label', 'up');
   shedItemsFrom(redline.windowSellLines, 'label', 'price');
   shedItemsFrom(redline.dormerSellLines, 'label', 'price');
-  shedItem(redline.loftSellName, redline.loftSell);
+  if (!autoNames[redline.loftSellName]) shedItem(redline.loftSellName, redline.loftSell);
   shedItemsFrom(redline.shelfSellLines, 'label', 'price');
   shedItemsFrom(redline.addonLines, 'name', 'amt');
 
   if (coatOnly) shedItem(redline.finishSellName, redline.finishSell);
-  shedSubLine(redline.elecSell, shownName(redline.elecSellName, redline.elecSellName || 'Electrical'), redline.elecIncludes);
-  shedSubLine(redline.floorSell, shownName(redline.floorSellName, redline.floorSellName || 'Flooring'));
+  if (!autoNames[redline.elecSellName]) shedSubLine(redline.elecSell, shownName(redline.elecSellName, redline.elecSellName || 'Electrical'), redline.elecIncludes);
+  if (!autoNames[redline.floorSellName]) shedSubLine(redline.floorSell, shownName(redline.floorSellName, redline.floorSellName || 'Flooring'));
   travelLines.forEach(function (t) { shedSubLine(t.amt, t.label); });
+
+  /* SP-62: an add-on quote that names its phase (redline.addonPhaseTitle) and
+     has exactly one line in it would print the same price twice, once on the
+     phase and again on the indented line under it. The phase title already
+     says what it is, so that lone line is dropped; the phase keeps its price,
+     deposit and invoice line. Only quotes that set addonPhaseTitle, and only
+     when the line IS the whole phase, so no other quote changes. */
+  if (shedRow && (addonTitleSet || autoOn) && shedRow.subLines && shedRow.subLines.length === 1) {
+    const only = (shedRow.regularSubLines && shedRow.regularSubLines[0]) || shedRow.subLines[0];
+    if (!(only.includes && only.includes.length) && Math.abs(num(only.amt) - shedRow.amt) < 0.005) {
+      /* SP-67: with no hand-set title the phase is named after its one item. */
+      if (autoOn && only.label) shedRow.label = only.label;
+      delete shedRow.subLines;
+      delete shedRow.regularSubLines;
+    }
+  }
+
+  /* SP-62: optional per-phase description bullets (Nando, 10 Dec 2026: "Include
+     more details though about what they're getting"). redline.phaseDetails is
+     { shed: [...], interior: [...], foundation: [...], clearance: [...] }; each
+     list is shown as small unpriced text under that phase on the quote, the
+     PDF and the invoice memo. Display only: no amount changes. Absent: nothing
+     is added, so every other quote renders exactly as before. */
+  const PD = redline.phaseDetails;
+  if (PD && typeof PD === 'object' && !Array.isArray(PD)) {
+    rows.forEach(function (r) {
+      const list = PD[r.kind];
+      if (!Array.isArray(list)) return;
+      const clean = list.filter(function (t) { return typeof t === 'string' && t.trim(); }).map(function (t) { return t.trim(); });
+      if (clean.length) r.details = clean;
+    });
+  }
 
   if (!rows.length) return null;
   rows.forEach(function (r, i) {
@@ -5316,6 +5463,39 @@ function quoteLinesCore(redline, adjustments, opts) {
     });
   }
 
+  /* SP-68D: A CHARGE PINNED TO ONE PHASE (Nando, 11 Dec 2026: "The 4000 needs
+     to be under phase 1 since it's part of the concrete work"). A taxable
+     amount charge carrying `phase: N` is taken back out of the spread above
+     and added, with its tax, to phase N only, so that phase's total and
+     deposit carry all of it and the other phases are what they would be
+     without it. The job total, tax and deposit total do not change. A charge
+     naming a phase this quote does not have stays spread, as before. Only
+     quotes with such a charge are affected. */
+  const pinnedCharges = [];
+  ADJUSTMENTS.forEach(function (a) {
+    if (!a || a.kind !== 'amount' || a.phase == null || a.taxable === false) return;
+    const v = Number(a.value), ph = Number(a.phase);
+    if (!(v > 0) || !isFinite(ph)) return;
+    const row = rows.find(function (r) { return Number(r.phase) === ph; });
+    if (!row) return;
+    pinnedCharges.push({ row: row, amt: v, label: a.note || 'Adjustment' });
+  });
+  if (pinnedCharges.length) {
+    const pinnedTotal = pinnedCharges.reduce(function (t, p) { return t + p.amt; }, 0);
+    const spreadSubtotal = adjustedSubtotal - pinnedTotal;
+    const spreadRatio = subtotal > 0 ? (spreadSubtotal / subtotal) : 1;
+    rows.forEach(function (r) {
+      const extra = pinnedCharges.filter(function (p) { return p.row === r; }).reduce(function (t, p) { return t + p.amt; }, 0);
+      const base = r.amt * spreadRatio + extra;
+      r.tax = base * TAX_RATE;
+      r.total = base + r.tax;
+      r.depositRate = depositRateForPhase(r.phase, opts);
+      r.deposit = r.total * r.depositRate;
+      if (extra) r.phaseCharges = pinnedCharges.filter(function (p) { return p.row === r; })
+        .map(function (p) { return { label: p.label, amt: p.amt }; });
+    });
+  }
+
   const tax = adjustedSubtotal * TAX_RATE;
   /* Untaxed additions are not a phase, but they still follow the job's
      deposit rate so remaining-balance maths stay honest. Absent on every
@@ -5359,7 +5539,14 @@ function quoteLinesCore(redline, adjustments, opts) {
     } else return;
     if (amt < 0) adjDiscounts.push({ label: label, amt: -amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
     else if (amt > 0 && !String(a.note || '').trim() && a.taxable !== false) foldTotal += amt;
-    else if (amt > 0) charges.push({ label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true });
+    else if (amt > 0) {
+      const c = { label: label, amt: amt, kind: a.kind === 'percent' ? 'percent' : 'amount', taxable: a.kind === 'amount' ? a.taxable !== false : true };
+      /* SP-68D: a charge pinned to a phase is listed under that phase. */
+      if (a.kind === 'amount' && pinnedCharges.some(function (p) { return p.label === c.label && Math.abs(p.amt - amt) < 1e-9; })) {
+        c.phase = pinnedCharges.find(function (p) { return p.label === c.label && Math.abs(p.amt - amt) < 1e-9; }).row.phase;
+      }
+      charges.push(c);
+    }
   });
   /* The folded rise spread over the phases in cents, by the share of
      each phase in what a percentage is worked out on (travel excluded), so
@@ -5572,8 +5759,11 @@ function markUpAdjustments(redline, adjustments, k) {
       const regular = prices[a.item] + padPromoOf(redline, a.item);
       const t = Number(a.amount);
       if (!isFinite(t)) return a;
-      /* Raised: the new price is a regular price, marked up. Lowered: the cut
-         is a discount at what was taken off. */
+      /* The typed price is the line's price, up or down. On a quote stamped
+         discountsAtSheet it is marked up like a sheet price when raised; when
+         lowered, the amount taken off is kept at its typed (sheet) value, so
+         totals stay exactly what they were. Either way the line reads at this
+         price and nothing is listed as a discount (Nando, 7 Dec 2026). */
       return Object.assign({}, a, { amount: t >= regular ? t * k : Math.max(0, regular * k - (regular - t)) });
     }
     return a;
@@ -6045,13 +6235,21 @@ function jobLines(bd, adjustments) {
   bd.rows.forEach((r) => {
     const rowCents = toCents(r.amt) + toCents(r.foldAmt || 0) - rowDisc.filter((d) => d.phase === r.phase).reduce((t, d) => t + d.amountCents, 0);
     const subs = (r.regularSubLines || r.subLines || []).filter((x) => x && x.label);
-    if (!subs.length) { if (rowCents) lines.push({ label: phaseLabel(r), amountCents: rowCents }); return; }
+    const details = Array.isArray(r.details) ? r.details : [];
+    if (!subs.length) {
+      if (rowCents) lines.push({ label: phaseLabel(r), amountCents: rowCents });
+      /* SP-62: phase description bullets (redline.phaseDetails), $0 notes. */
+      details.forEach((n) => lines.push({ label: '\u2014 ' + n, amountCents: 0, fixed: true, note: true }));
+      return;
+    }
     const items = subs.map((x) => ({ label: r.label + ': ' + x.label, amountCents: toCents(x.amt) }));
     /* A rise folded into the phase, and any penny of rounding, go on the
        phase's largest item — the base shed, nearly always. */
     const drift = rowCents - items.reduce((t, l) => t + l.amountCents, 0);
     if (drift) items.reduce((a, b) => (Math.abs(b.amountCents) > Math.abs(a.amountCents) ? b : a)).amountCents += drift;
     if (r.estimate) lines.push({ label: r.label + ': Estimate. Final price may vary based on site conditions.', amountCents: 0, fixed: true, note: true });
+    /* SP-62: phase description bullets (redline.phaseDetails), $0 notes. */
+    details.forEach((n) => lines.push({ label: '\u2014 ' + n, amountCents: 0, fixed: true, note: true }));
     items.forEach((it, i) => {
       lines.push(it);
       const inc = subs[i].includes;
@@ -6310,6 +6508,7 @@ function buildMemo(bd, opts = {}) {
     if (heading) out.push(heading, '');
     bd.rows.forEach((r) => {
       out.push(r.label + ' \u2014 ' + usd(r.regularAmt != null ? r.regularAmt : r.amt));
+      if (withIncludes && Array.isArray(r.details)) r.details.forEach((t) => out.push('       \u2014 ' + t));
       if (!withSubLines || r.memoCompact) return;
       (r.regularSubLines || r.subLines || []).forEach((s) => {
         /* memoLabel: a shorter name where the full one would push the
@@ -15890,6 +16089,89 @@ async function customerSchedulingView(env, customerId, deps) {
   };
 }
 
+/* SP-61 — CONSULTATION SCHEDULE (read-only).
+ *
+ * Every booked consultation across all customers, for the separate
+ * "Consultations" page in admin. Bookings are made from the Schedule control
+ * on the customer record (createConsult above) and stored in `consultations`
+ * with a date and a time. The website "talk to a designer" / contact forms
+ * write a lead (submissions.details.consult) with no appointment date, so
+ * they are NOT listed here.
+ *
+ * This only reads. If the consultations table does not exist yet it returns
+ * an empty list instead of creating it, so a page view never writes to D1.
+ */
+/* scope.team (optional): a partner sales team key. When given, only consults
+ * whose customer is shared with that team (customers.shared_team = team) are
+ * returned — the same rule the partner leads list uses. Admin passes nothing
+ * and sees every booking. The partner response leaves out booked_by and the
+ * submission status, which are internal. */
+async function listAllConsults(env, scope) {
+  const team = scope && scope.team ? String(scope.team) : null;
+  const forPartner = !!team;
+  const teamWhere = team ? " WHERE cu.shared_team = ? AND cu.shared_team IS NOT NULL" : "";
+  const teamArgs = team ? [team] : [];
+  let results = [];
+  try {
+    ({ results } = await env.DB.prepare(
+      "SELECT c.id, c.customer_id, c.submission_id, c.scheduled_date, c.scheduled_time, c.duration_minutes, " +
+      "c.notes, c.status, c.created_at, c.created_by, " +
+      "cu.name AS customer_name, cu.phone AS customer_phone, cu.address, cu.city, cu.state, cu.zip, " +
+      "s.status AS customer_status, s.closer, s.closer_name " +
+      "FROM consultations c " +
+      "LEFT JOIN customers cu ON cu.id = c.customer_id " +
+      "LEFT JOIN submissions s ON s.id = c.submission_id" + teamWhere +
+      " ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
+    ).bind(...teamArgs).all());
+  } catch (e) {
+    if (/no such (table|column)/i.test(String(e && e.message))) {
+      /* Older databases may lack the closer columns: retry without them. */
+      if (/column/i.test(String(e.message)) && !/shared_team/i.test(String(e.message))) {
+        try {
+          ({ results } = await env.DB.prepare(
+            "SELECT c.id, c.customer_id, c.submission_id, c.scheduled_date, c.scheduled_time, c.duration_minutes, " +
+            "c.notes, c.status, c.created_at, c.created_by, " +
+            "cu.name AS customer_name, cu.phone AS customer_phone, cu.address, cu.city, cu.state, cu.zip, " +
+            "s.status AS customer_status " +
+            "FROM consultations c " +
+            "LEFT JOIN customers cu ON cu.id = c.customer_id " +
+            "LEFT JOIN submissions s ON s.id = c.submission_id" + teamWhere +
+            " ORDER BY c.scheduled_date ASC, c.scheduled_time ASC, c.id ASC"
+          ).bind(...teamArgs).all());
+        } catch (e2) { results = []; }
+      } else {
+        results = [];
+      }
+    } else {
+      throw e;
+    }
+  }
+  const consults = (results || []).map((r) => {
+    const closer = r.closer_name || ((closerById(r.closer) || {}).name) || null;
+    const out = {
+      id: r.id,
+      customer_id: r.customer_id,
+      submission_id: r.submission_id,
+      customer_name: r.customer_name || null,
+      customer_phone: r.customer_phone || null,
+      address: fullAddress(r) || null,
+      scheduled_date: r.scheduled_date,
+      scheduled_time: r.scheduled_time,
+      duration_minutes: r.duration_minutes,
+      notes: r.notes || null,
+      status: r.status || "scheduled",
+      rep: closer,
+      created_at: r.created_at
+    };
+    if (!forPartner) {
+      out.customer_status = r.customer_status || null;
+      out.booked_by = r.created_by || null;
+    }
+    return out;
+  });
+  return { consults, count: consults.length, timezone: "America/Denver" };
+}
+
 // ---- end inlined scheduling.js ----
 
 // ---- inlined from worker/portals.js by build-bundle.mjs — do not edit below by hand ----
@@ -16053,7 +16335,7 @@ const SALES_ALLOW = [
   ["GET", `^/admin/customers$`], ["GET", `^/admin/customers/${N}$`], ["GET", `^/admin/customers/${N}/note-edits$`],
   ["GET", `^/admin/submissions/${N}$`], ["GET", `^/admin/submissions/${N}/design-status$`],
   ["GET", `^/admin/submissions/${N}/closer$`], ["POST", `^/admin/submissions/${N}/closer$`],
-  ["GET", `^/admin/schedule$`], ["GET", `^/admin/production$`], ["GET", `^/admin/activity$`],
+  ["GET", `^/admin/schedule$`], ["GET", `^/admin/consultations$`], ["GET", `^/admin/production$`], ["GET", `^/admin/activity$`],
   ["POST", `^/admin/customers/${N}/(notes|followup|calls)$`], ["POST", `^/admin/notes/${N}$`],
   ["POST", `^/admin/submissions/${N}/(customer-notes|design|colors|choose|track-link|installs|plan|schedule-message)$`],
   ["POST", `^/admin/submissions/(status|lost-reason)$`], ["POST", `^/admin/installs/${N}/(done|edit)$`],
@@ -16537,6 +16819,13 @@ async function handlePortal(request, env, origin, path, deps) {
         temp_override: c.temp_override || null, follow_up_at: c.follow_up_at || null
       };
       return json({ team: SALES_TEAMS[team].label, customer, submissions, notes, calls, installs }, 200, origin);
+    }
+    /* SP-61: consultation schedule for a partner — only consults for customers
+       shared with this partner's team. Other teams' and unshared (admin-only)
+       customers' bookings are never returned. Read-only. */
+    if (path === "/portal/partner/consultations" && method === "GET") {
+      const out = await listAllConsults(env, { team });
+      return json(Object.assign({ team: SALES_TEAMS[team].label }, out), 200, origin);
     }
     if (path === "/portal/partner/schedule" && method === "GET") {
       /* Same won-order filter as /admin/schedule: an install row can outlive
@@ -17261,6 +17550,178 @@ function commissionView(row) {
 }
 
 // ---- end inlined upsell.js ----
+
+// ---- inlined from worker/textingonboarding.js by build-bundle.mjs — do not edit below by hand ----
+/* Texting onboarding: the intake form a business owner fills in so Potentia can
+   register their business for text messaging (Twilio sole-proprietor A2P 10DLC)
+   on their behalf.
+
+   Pure functions only — no imports, no env — so build-bundle.mjs can inline this
+   file and a test can run it without a Worker. The handlers that touch D1 live in
+   index.js.
+
+   WHAT THIS FORM MUST NEVER COLLECT: an SSN, a password, or a card number. The
+   form does not ask for them, and the server refuses a submission that has one
+   typed into a free-text field anyway. An EIN is collected only when the owner
+   says they have one (that owner is routed to a different Twilio registration). */
+
+const TEXTING_MESSAGE_TYPES = {
+  confirmations: "Appointment or order confirmations",
+  reminders: "Appointment reminders",
+  followups: "Quote and estimate follow-ups",
+  status: "Job or order status updates",
+  reviews: "Review requests",
+  marketing: "Promotions and offers (marketing)"
+};
+const TEXTING_ENTITY_TYPES = ["sole_prop", "ein_llc"];
+const TEXTING_STATUSES = ["new", "needs_info", "in_progress", "submitted", "done"];
+const TEXTING_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
+
+function textingClean(v, max) {
+  if (v == null) return "";
+  return String(v).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/* 10-digit US/Canada number in NANP shape -> +1XXXXXXXXXX, else null. */
+function textingPhone(v) {
+  let d = String(v == null ? "" : v).replace(/\D/g, "");
+  if (d.length === 11 && d[0] === "1") d = d.slice(1);
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d)) return null;
+  return "+1" + d;
+}
+
+function textingEmail(v) {
+  const s = textingClean(v, 200).toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) ? s : null;
+}
+
+function textingUrl(v) {
+  let s = textingClean(v, 300);
+  if (!s) return null;
+  if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+  try {
+    const u = new URL(s);
+    if (!/^https?:$/.test(u.protocol) || !/\.[a-z]{2,}$/i.test(u.hostname)) return null;
+    return u.toString().slice(0, 300);
+  } catch (e) { return null; }
+}
+
+/* 123-45-6789 (or nine digits split the SSN way) typed anywhere free-text. */
+function textingLooksLikeSensitive(s) {
+  const t = String(s || "");
+  if (/\b\d{3}[- ]\d{2}[- ]\d{4}\b/.test(t)) return "ssn";
+  if (/\b(?:\d[ -]?){13,19}\b/.test(t)) return "card";
+  if (/\b(password|passcode|ssn|social security|card number|cvv)\b/i.test(t)) return "word";
+  return null;
+}
+
+function textingEin(v) {
+  const d = String(v == null ? "" : v).replace(/\D/g, "");
+  if (d.length !== 9) return null;
+  return d.slice(0, 2) + "-" + d.slice(2);
+}
+
+/* Validates a submission body against the link's business. Returns
+   { ok:true, value } or { ok:false, errors:{field:message} }. The business name
+   is NEVER taken from the body: it comes from the link. */
+function validateTextingSubmission(body, link) {
+  const b = (body && typeof body === "object") ? body : {};
+  const errors = {};
+  const v = {};
+
+  v.owner_first = textingClean(b.owner_first, 60);
+  v.owner_last = textingClean(b.owner_last, 60);
+  if (v.owner_first.length < 1) errors.owner_first = "Enter your legal first name.";
+  if (v.owner_last.length < 1) errors.owner_last = "Enter your legal last name.";
+
+  v.entity_type = textingClean(b.entity_type, 20);
+  if (TEXTING_ENTITY_TYPES.indexOf(v.entity_type) === -1) {
+    errors.entity_type = "Choose one of the two options.";
+  }
+  v.legal_name = ""; v.ein = "";
+  if (v.entity_type === "ein_llc") {
+    v.legal_name = textingClean(b.legal_name, 120);
+    if (v.legal_name.length < 2) errors.legal_name = "Enter the exact legal business name.";
+    v.ein = textingEin(b.ein) || "";
+    if (!v.ein) errors.ein = "Enter your 9-digit EIN, like 12-3456789.";
+  }
+
+  v.address_street = textingClean(b.address_street, 120);
+  v.address_city = textingClean(b.address_city, 80);
+  v.address_state = textingClean(b.address_state, 2).toUpperCase();
+  v.address_zip = textingClean(b.address_zip, 10);
+  if (v.address_street.length < 3) errors.address_street = "Enter the street address.";
+  if (v.address_city.length < 2) errors.address_city = "Enter the city.";
+  if (TEXTING_STATES.indexOf(v.address_state) === -1) errors.address_state = "Choose a state.";
+  if (!/^\d{5}(-\d{4})?$/.test(v.address_zip)) errors.address_zip = "Enter a 5-digit ZIP code.";
+
+  v.email = textingEmail(b.email) || "";
+  if (!v.email) errors.email = "Enter a valid email address.";
+  v.contact_phone = textingPhone(b.contact_phone) || "";
+  if (!v.contact_phone) errors.contact_phone = "Enter a 10-digit US phone number.";
+  v.mobile_phone = textingPhone(b.mobile_phone) || "";
+  if (!v.mobile_phone) errors.mobile_phone = "Enter your 10-digit mobile number.";
+
+  v.website = textingUrl(b.website) || "";
+  if (!v.website) errors.website = "Enter your website or booking page.";
+
+  v.opt_in_note = textingClean(b.opt_in_note, 400);
+
+  const picked = [].concat(b.message_types || []).map((x) => String(x));
+  v.message_types = [];
+  Object.keys(TEXTING_MESSAGE_TYPES).forEach((k) => {
+    if (picked.indexOf(k) !== -1) v.message_types.push(k);
+  });
+  v.message_types_other = textingClean(b.message_types_other, 200);
+  if (!v.message_types.length && !v.message_types_other) {
+    errors.message_types = "Pick at least one kind of text.";
+  }
+
+  v.billing_name = textingClean(b.billing_name, 100);
+  v.billing_email = textingEmail(b.billing_email) || "";
+  if (v.billing_name.length < 2) errors.billing_name = "Enter the billing contact's name.";
+  if (!v.billing_email) errors.billing_email = "Enter the billing contact's email.";
+
+  if (b.authorized !== true && b.authorized !== "true" && b.authorized !== "on" && b.authorized !== 1) {
+    errors.authorized = "Please check the authorization box to continue.";
+  }
+  v.authorized = 1;
+
+  const freeText = [v.owner_first, v.owner_last, v.legal_name, v.address_street, v.address_city,
+    v.opt_in_note, v.message_types_other, v.billing_name];
+  for (let i = 0; i < freeText.length; i++) {
+    if (textingLooksLikeSensitive(freeText[i])) {
+      errors._sensitive = "Please remove any Social Security number, password or card number. We never need them.";
+      break;
+    }
+  }
+
+  v.business_name = link && link.business_name ? String(link.business_name) : "";
+  if (!v.business_name) errors._link = "This link is not valid.";
+
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: v };
+}
+
+function textingToken() {
+  const bytes = new Uint8Array(18);
+  crypto.getRandomValues(bytes);
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/* A token the form will even look up: shape check before touching D1. */
+function textingTokenShape(t) {
+  return typeof t === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(t);
+}
+
+const TEXTING_SCHEMA_SQL = [
+  "CREATE TABLE IF NOT EXISTS texting_links (token TEXT PRIMARY KEY, slug TEXT NOT NULL, business_name TEXT NOT NULL, created_at TEXT NOT NULL, revoked_at TEXT)",
+  "CREATE TABLE IF NOT EXISTS texting_onboarding (id INTEGER PRIMARY KEY AUTOINCREMENT, link_token TEXT NOT NULL, business_slug TEXT NOT NULL, business_name TEXT NOT NULL, owner_first TEXT NOT NULL, owner_last TEXT NOT NULL, entity_type TEXT NOT NULL, legal_name TEXT, ein TEXT, address_street TEXT NOT NULL, address_city TEXT NOT NULL, address_state TEXT NOT NULL, address_zip TEXT NOT NULL, email TEXT NOT NULL, contact_phone TEXT NOT NULL, mobile_phone TEXT NOT NULL, website TEXT NOT NULL, opt_in_note TEXT, message_types TEXT NOT NULL, message_types_other TEXT, billing_name TEXT NOT NULL, billing_email TEXT NOT NULL, authorized INTEGER NOT NULL, authorized_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', staff_notes TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_texting_onboarding_created ON texting_onboarding (created_at)"
+];
+
+// ---- end inlined textingonboarding.js ----
 
 // Potentia backend Worker — serves three things from one place:
 //  1. /chat            — the AI assistant widget (assistant.js)
@@ -20377,6 +20838,10 @@ function validateAdjustments(raw) {
       if (kind === "amount" && a.line_item_id != null && Number.isFinite(Number(a.line_item_id))) {
         rest.line_item_id = Number(a.line_item_id);
       }
+      /* SP-68D: a charge pinned to one phase keeps its phase when saved. */
+      if (kind === "amount" && a.phase != null && Number.isInteger(Number(a.phase)) && Number(a.phase) > 0) {
+        rest.phase = Number(a.phase);
+      }
       if (kind === "percent" && a.local_job) rest.local_job = true;
       if (kind === "percent" && a.reason) rest.reason = String(a.reason).trim().slice(0, 200);
       out.push(rest);
@@ -20603,6 +21068,9 @@ async function handleDesignStatus(request, env, origin, id) {
    a line the new design no longer has are kept but reported as stale. The
    previous design is pushed onto details.history and a CRM note is written,
    so every change is on the record. */
+/* Floor Weather Guard / Radiant Roof Barrier were retired from the designer and
+   the price sheet, but old saved quotes still carry those lines, so they stay
+   removable here. */
 /* Quote line name -> what to switch off in config.addons (or config.sprinklers)
    to drop that add-on. Names are the ones pricing.js gives addonLines. Vents
    are placed openings, not a toggle, so they are removed in the designer. */
@@ -20818,6 +21286,12 @@ async function handleAddonQuote(request, env, origin, id, actor) {
     return json({ error: "Could not price that design" }, 400, origin);
   }
   const delta = deltaRedline(before.redline, after.redline);
+  /* SP-67: the add-on quote's phase bullets name the floor colour, which
+     lives in the saved design rather than in the redline. Stamped here, once,
+     when the add-on is created; absent on older add-ons, which just skip it. */
+  if (delta.redline && Number(delta.redline.floorSell) > 0 && body.config.floorColor) {
+    delta.redline.addonSpec = { floorColor: String(body.config.floorColor).slice(0, 24) };
+  }
   if (delta.negatives.length) {
     return json({ error: "An add-on can't lower an existing item (" + delta.negatives.map((l) => l.name).join(", ") + "). Change the original order instead.", code: "negative_line", negatives: delta.negatives }, 400, origin);
   }
@@ -22234,7 +22708,6 @@ function computeOptionPrices(cfg) {
     atticLadder: "Attic Pull-Down Ladder"
   };
   const ADDON_PERSQFT_KEYS = {
-    weatherGuard: "Floor Weather Guard", radiantBarrier: "Radiant Roof Barrier",
     houseWrap: "House Wrap", hurricaneTies: "Hurricane Ties"
   };
   const addons = {};
@@ -23934,6 +24407,113 @@ function intakeSummary(body, photoCount) {
   return bits.join(" \u2014 ").slice(0, 2000);
 }
 
+/* ---- Texting onboarding (Twilio sole-proprietor registration intake) ----
+   An owner opens a per-business link, fills in who they are, and Potentia
+   registers their business for texting on their behalf. The link's token is
+   random, stored in texting_links (CRM_DB) and is the only thing that selects
+   the business: the business name in a submission is ALWAYS the link's, never
+   the request body's.
+
+   Public:  GET /texting/link?b=TOKEN   POST /texting/submit
+   Staff:   GET /crm/texting            POST /crm/texting/status
+   Nothing here sends an email or a text. */
+const textingTablesReady = new WeakSet();
+async function ensureTextingTables(env) {
+  const db = env.CRM_DB;
+  if (!db || textingTablesReady.has(db)) return;
+  await db.batch([db.prepare(TEXTING_SCHEMA_SQL[0]), db.prepare(TEXTING_SCHEMA_SQL[1])]);
+  await db.prepare(TEXTING_SCHEMA_SQL[2]).run();
+  textingTablesReady.add(db);
+}
+
+async function textingLinkFor(env, token) {
+  if (!textingTokenShape(token)) return null;
+  return await env.CRM_DB.prepare(
+    "SELECT token, slug, business_name FROM texting_links WHERE token = ? AND revoked_at IS NULL"
+  ).bind(token).first();
+}
+
+async function handleTextingLink(request, env, origin) {
+  await ensureTextingTables(env);
+  const token = new URL(request.url).searchParams.get("b") || "";
+  const link = await textingLinkFor(env, token);
+  if (!link) return json({ error: "This link is not valid." }, 404, origin);
+  return json({ business_name: link.business_name, message_types: TEXTING_MESSAGE_TYPES }, 200, origin);
+}
+
+async function handleTextingSubmit(request, env, origin) {
+  await ensureTextingTables(env);
+  const raw = await request.text();
+  if (raw.length > 20000) return json({ error: "Submission too large." }, 413, origin);
+  let body = {};
+  try { body = JSON.parse(raw); } catch (e) { return json({ error: "Invalid request." }, 400, origin); }
+  /* Honeypot: a field no person sees. Answered like a success, written nowhere. */
+  if (body && typeof body.nickname === "string" && body.nickname.trim() !== "") {
+    return json({ ok: true }, 200, origin);
+  }
+  const link = await textingLinkFor(env, body && body.b);
+  if (!link) return json({ error: "This link is not valid.", errors: { _link: "This link is not valid." } }, 404, origin);
+
+  const checked = validateTextingSubmission(body, link);
+  if (!checked.ok) return json({ error: "Please fix the highlighted fields.", errors: checked.errors }, 400, origin);
+  const v = checked.value;
+
+  /* The same person tapping Send twice is one submission, not two. */
+  const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const dupe = await env.CRM_DB.prepare(
+    "SELECT id FROM texting_onboarding WHERE link_token = ? AND mobile_phone = ? AND created_at > ? LIMIT 1"
+  ).bind(link.token, v.mobile_phone, since).first();
+  if (dupe) return json({ ok: true }, 200, origin);
+
+  const now = new Date().toISOString();
+  await env.CRM_DB.prepare(
+    `INSERT INTO texting_onboarding (link_token, business_slug, business_name, owner_first, owner_last, entity_type,
+       legal_name, ein, address_street, address_city, address_state, address_zip, email, contact_phone, mobile_phone,
+       website, opt_in_note, message_types, message_types_other, billing_name, billing_email, authorized,
+       authorized_at, status, created_at, updated_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'new',?,?)`
+  ).bind(link.token, link.slug, v.business_name, v.owner_first, v.owner_last, v.entity_type,
+    v.legal_name || null, v.ein || null, v.address_street, v.address_city, v.address_state, v.address_zip,
+    v.email, v.contact_phone, v.mobile_phone, v.website, v.opt_in_note || null,
+    JSON.stringify(v.message_types), v.message_types_other || null, v.billing_name, v.billing_email,
+    v.authorized, now, now, now).run();
+  return json({ ok: true }, 200, origin);
+}
+
+/* Staff list: the links to send (with their tokens, which is why this is behind
+   the CRM login) and the latest submissions. Bounded read. */
+async function handleTextingList(env, origin) {
+  await ensureTextingTables(env);
+  const links = await env.CRM_DB.prepare(
+    `SELECT l.token, l.slug, l.business_name, l.created_at, l.revoked_at,
+            (SELECT COUNT(*) FROM texting_onboarding t WHERE t.link_token = l.token) AS submissions
+       FROM texting_links l ORDER BY l.created_at LIMIT 50`
+  ).all();
+  const subs = await env.CRM_DB.prepare(
+    "SELECT * FROM texting_onboarding ORDER BY id DESC LIMIT 200"
+  ).all();
+  return json({ links: links.results || [], submissions: subs.results || [], statuses: TEXTING_STATUSES }, 200, origin);
+}
+
+async function handleTextingStatus(request, env, origin) {
+  await ensureTextingTables(env);
+  const body = await request.json().catch(() => ({}));
+  const id = Number(body.id);
+  if (!id) return json({ error: "Invalid id" }, 400, origin);
+  const sets = []; const vals = [];
+  if (body.status !== undefined) {
+    if (TEXTING_STATUSES.indexOf(body.status) === -1) return json({ error: "Invalid status" }, 400, origin);
+    sets.push("status = ?"); vals.push(body.status);
+  }
+  if (body.staff_notes !== undefined) { sets.push("staff_notes = ?"); vals.push(textingClean(body.staff_notes, 2000) || null); }
+  if (!sets.length) return json({ error: "Nothing to update" }, 400, origin);
+  sets.push("updated_at = ?"); vals.push(new Date().toISOString());
+  const res = await env.CRM_DB.prepare("UPDATE texting_onboarding SET " + sets.join(", ") + " WHERE id = ?")
+    .bind(...vals, id).run();
+  if (!res.meta || !res.meta.changes) return json({ error: "Not found" }, 404, origin);
+  return json({ ok: true }, 200, origin);
+}
+
 /* ---- POST /crm/intake — public. The contractor intake sheet posts here
    alongside its Formspree submit, the same way the contact form does.
 
@@ -24486,6 +25066,11 @@ export default {
           if (out) return json(out, out.error ? (out.status || 400) : 200, origin);
         }
       }
+      /* SP-61: consultation schedule — every booked consult, read-only. */
+      if (path === "/admin/consultations" && request.method === "GET") {
+        if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return json(await listAllConsults(env), 200, origin);
+      }
       if (path === "/admin/schedule" && request.method === "GET") {
         if (!(await requireAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleSchedule(request, env, origin);
@@ -24817,6 +25402,29 @@ export default {
       if (path === "/crm/intake/deposit" && request.method === "POST") {
         if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
         return await handleIntakeDeposit(request, env, origin);
+      }
+
+      /* Texting onboarding. The public pair is rate limited per IP; the staff pair
+         needs the CRM login like the rest of /crm/*. */
+      if (path === "/texting/link" && request.method === "GET") {
+        if (!env.CRM_DB) return json({ error: "Unavailable" }, 503, origin);
+        const rl = await rateLimit(request, env, "textinglink", 60, 3600);
+        if (!rl.ok) return tooMany(rl.retryAfter, origin);
+        return await handleTextingLink(request, env, origin);
+      }
+      if (path === "/texting/submit" && request.method === "POST") {
+        if (!env.CRM_DB) return json({ error: "Unavailable" }, 503, origin);
+        const rl = await rateLimit(request, env, "textingsubmit", 15, 3600);
+        if (!rl.ok) return tooMany(rl.retryAfter, origin);
+        return await handleTextingSubmit(request, env, origin);
+      }
+      if (path === "/crm/texting" && request.method === "GET") {
+        if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return await handleTextingList(env, origin);
+      }
+      if (path === "/crm/texting/status" && request.method === "POST") {
+        if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return await handleTextingStatus(request, env, origin);
       }
 
       if (path === "/crm/intake" && request.method === "POST") {

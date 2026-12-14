@@ -1,0 +1,16 @@
+id | name | status | created | quoted total | add-on lines (pre-card-fee) | flags
+7 | Stephanie Padilla | won | 2026-08-21 | 24131 | RRB $252 |  |  | 
+8 | Ryan Call | superseded | 2026-08-21 | 21473 | RRB $451 |  |  | 
+10 | Ryan Call | lost | 2026-08-21 | 21973 | RRB $451 |  |  | 
+11 | Marshall Blom | won | 2026-08-24 | 6914 | RRB $85 |  |  | 
+45 | Tim Bobeck | lost | 2026-09-24 | 13765 | FWG $1008 |  | WG | 
+53 | Tyler | dormant | 2026-09-30 | 43308 | FWG $2688 + RRB $760 | RB | WG | 
+54 | Bob Henke | quoted | 2026-09-30 | 48223 | RRB $782 | RB |  | 
+57 | Steve Cox | contacted | 2026-10-02 | 14132 | RRB $150 | RB |  | 
+61 | Bob Henke | superseded | 2026-10-05 | 55651 | RRB $782 | RB |  | 
+62 | Bob Henke | quoted | 2026-10-05 | 52111 | RRB $782 | RB |  | 
+63 | Keri Wilson | dormant | 2026-10-06 | 18737 | FWG $1008 + RRB $225 | RB | WG | 
+75 | Helen | lost | 2026-10-18 | 38208 | FWG $1638 |  | WG | 
+81 | Dillon Bethers | won | 2026-10-23 | 18228 | RRB $252 | RB |  | 
+84 | Bryson Haynie | quoted | 2026-10-31 | 30738 | RRB $789 | RB |  | 
+132 | Nina Therman | new | 2026-12-12 | 24848 | RRB $271 | RB |  | 

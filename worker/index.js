@@ -3387,6 +3387,9 @@ async function handleDesignStatus(request, env, origin, id) {
    a line the new design no longer has are kept but reported as stale. The
    previous design is pushed onto details.history and a CRM note is written,
    so every change is on the record. */
+/* Floor Weather Guard / Radiant Roof Barrier were retired from the designer and
+   the price sheet, but old saved quotes still carry those lines, so they stay
+   removable here. */
 /* Quote line name -> what to switch off in config.addons (or config.sprinklers)
    to drop that add-on. Names are the ones pricing.js gives addonLines. Vents
    are placed openings, not a toggle, so they are removed in the designer. */
@@ -5024,7 +5027,6 @@ function computeOptionPrices(cfg) {
     atticLadder: "Attic Pull-Down Ladder"
   };
   const ADDON_PERSQFT_KEYS = {
-    weatherGuard: "Floor Weather Guard", radiantBarrier: "Radiant Roof Barrier",
     houseWrap: "House Wrap", hurricaneTies: "Hurricane Ties"
   };
   const addons = {};
