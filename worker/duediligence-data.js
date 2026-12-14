@@ -9177,6 +9177,28 @@ const DD_PATCHES = [
   }
  },
  {
+  "key": "ut-salt-lake-holladay",
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "Holladay Code 13.14.110 (R-1 zones): no accessory building in a front setback or in a required side setback abutting a street; not on an easement without the utility's written consent. In a rear yard (or between the house and a non-street side line) it must be no closer to the rear/side line than chart 13.14.101 allows, by lot size: under 8,000 sq ft = 3 ft (max total footprint 800 sq ft); 8,001–14,600 = 4 ft (850); 14,601–21,200 = 5 ft (900); 21,201–27,800 = 6 ft (950); 27,801–34,400 = 7 ft (1,000); 34,401–41,000 = 8 ft (1,050); 41,001–47,600 = 9 ft (1,100); 47,601–54,200 = 10 ft (1,150); 54,201–60,800 = 11 ft (1,200); 60,801–67,400 = 12 ft (1,250); 67,401–74,000 = 13 ft (1,300); 74,001–80,600 = 14 ft (1,350); over 80,600 = 15 ft (1,400). Max 20 ft high if in a required setback; graduated height rule in 13.14.070 B2. Distance from the house and a neighbor's house: unverified – confirm with the building dept. Other zones: unverified – confirm with the building dept.",
+   "src": "https://codelibrary.amlegal.com/codes/holladayut/latest/holladay_ut/0-0-0-9184"
+  }
+ },
+ {
+  "key": "ut-salt-lake-millcreek",
+  "setbacks": {
+   "side_ft": null,
+   "rear_ft": null,
+   "house_ft": null,
+   "neighbor_ft": null,
+   "text": "Millcreek rewrote its zoning code in 2025; accessory structure rules are now in MKZ 18.59.030 (the earlier FAQ cited MKZ 19.14.070, which is the pre-rewrite number). Confirmed from the Sept 28, 2026 council staff report ZT-26-002 (a proposed redline): where the rear or side yard abuts a public right-of-way, the accessory structure must be 20 ft from the property line that abuts the right-of-way (unless a UDOT/city noise barrier separates it). Side/rear setbacks elsewhere, distance from the house: unverified – confirm with the building dept (the older code said 30 in from side/rear lines up to 14 ft high, 1 in more per inch above 14 ft up to 12 ft 6 in, and 6 ft from the main building; not confirmed in the current 18.59.030).",
+   "src": "https://www.millcreekut.gov/AgendaCenter/ViewFile/Item/935?fileID=31198"
+  }
+ },
+ {
   "key": "ut-box-elder-bear-river-city",
   "construction": {
    "trusses": {
