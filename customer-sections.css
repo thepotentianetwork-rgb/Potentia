@@ -1,0 +1,39 @@
+/* Customer / build / promos / billing separation (5 Dec 2026).
+   Layout only: shared by admin-customer.html and portal-partner-lead.html.
+   No data, wording of existing fields, or pricing logic lives here. */
+
+/* The Customer card: one boxed block that holds who the customer is, how to
+   reach them and what they told us. Everything about the money sits outside it. */
+.cust-panel{position:relative;border:1px solid var(--sp-blue-deep);border-left:4px solid var(--sp-blue);background:rgba(44,192,253,0.045);padding:22px 28px 26px;margin:0 0 40px}
+.cust-panel > .sec-label:first-child{display:inline-block;color:var(--sp-blue);font-size:11px;letter-spacing:0.3em;margin-bottom:12px}
+.cust-panel .cust-title{margin-bottom:6px}
+.cust-panel .info-grid{margin:16px 0 4px;padding:18px 0 4px;border-top:1px solid rgba(44,192,253,0.25);border-bottom:none}
+.cust-panel .info-item .il{color:var(--silver)}
+.cust-panel .info-item .iv{color:var(--bright);overflow-wrap:anywhere}
+.cust-panel #customer-notes-section{margin:20px 0 0;padding-top:16px;border-top:1px dashed rgba(44,192,253,0.25)}
+.cust-panel #customer-notes-section h2{font-size:20px;margin-bottom:10px}
+.cust-panel #customer-notes-section .sec-label{color:var(--silver)}
+.cust-panel #sched-top{margin:12px 0 4px}
+.sec-label{color:var(--silver)}
+
+/* Band headers inside an order card: build | promos | billing | install. */
+.ord-band{display:flex;align-items:center;gap:12px;margin:26px 0 12px;font-family:'Syncopate',sans-serif;font-size:11px;letter-spacing:0.24em;text-transform:uppercase;color:var(--sp-blue)}
+.ord-band::after{content:'';flex:1;height:1px;background:currentColor;opacity:.35}
+.ord-band.ord-band-build{margin-top:6px}
+.ord-band.ord-band-promo{color:#3ddc97}
+.ord-band.ord-band-bill{color:var(--sp-orange)}
+.ord-band.ord-band-install{color:var(--chrome)}
+.ord-band + .adj-block,.ord-band + .fold,.ord-band + .li-block,.ord-band + .inv-block,.ord-band + .install-block{margin-top:0;padding-top:0;border-top:none}
+@media (max-width:760px){
+  .cust-panel{padding:18px 16px 20px;margin-bottom:30px}
+  .cust-panel .info-grid{grid-template-columns:1fr;gap:14px;padding-top:14px}
+  .ord-band{font-size:10px;letter-spacing:0.18em;margin-top:22px}
+}
+
+/* Billing & payment panels: an orange-topped card, apart from the customer card. */
+.bill-panel{border:1px solid rgba(200,205,214,0.35);border-top:3px solid var(--sp-orange);background:rgba(255,255,255,0.02);padding:22px 24px 24px;margin:0 0 40px}
+.bill-panel > .sec-label:first-child{color:var(--sp-orange);font-size:11px;letter-spacing:0.3em}
+.bill-panel .inv-note{color:var(--silver)}
+.bill-panel .ord-band:first-of-type{margin-top:14px}
+@media (max-width:760px){.bill-panel{padding:16px 14px 18px;margin-bottom:30px}
+  .bill-panel .inc-head{flex-wrap:wrap}.bill-panel .inc-sum{white-space:normal;flex-wrap:wrap}}
