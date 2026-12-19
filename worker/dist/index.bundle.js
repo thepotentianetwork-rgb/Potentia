@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "fd7d8ac-dirty";
-const WORKER_BUILT_AT = "2026-12-14T14:14:57.356Z";
+const WORKER_BUILD = "3d8f7b1";
+const WORKER_BUILT_AT = "2026-12-19T01:24:08.573Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
@@ -17723,6 +17723,81 @@ const TEXTING_SCHEMA_SQL = [
 
 // ---- end inlined textingonboarding.js ----
 
+// ---- inlined from worker/crmdiscovery.js by build-bundle.mjs — do not edit below by hand ----
+/* CRM discovery (Spanish): the "Diagnóstico CRM" form at
+   potentianetwork.com/diagnostico-crm. A prospective client describes their
+   operation so Potentia can design a custom CRM for them.
+
+   Pure functions only — no imports, no env — so build-bundle.mjs can inline
+   this file and a test can run it without a Worker. The handler that touches
+   D1 lives in index.js. Nothing here sends an email or a text. */
+
+const DISCOVERY_TEXT_FIELDS = {
+  full_name: 120, business_name: 160, email: 200, phone: 40,
+  google_profile: 300, website: 300, location: 160, office_timezone: 120,
+  current_tools_other: 600, lead_sources: 600, monthly_volume: 80, dialer_name: 200,
+  customer_regions: 800, time_rules_note: 600,
+  agents_now: 20, agents_planned: 20, hourly_pay_today: 800, live_metrics_other: 600,
+  pipeline_stages: 1000, automations_other: 600, start_date: 120, notes: 2000
+};
+const DISCOVERY_MULTI_FIELDS = {
+  current_tools: ["excel", "sheets", "dialer", "voip", "email", "whatsapp", "sms", "crm", "other"],
+  time_rules: ["show_local_time", "visual_alert", "block_8pm", "block_9pm", "block_10pm", "other"],
+  live_metrics: ["online", "connected_time", "idle", "calls", "messages", "emails", "clock", "other"],
+  automations: ["followups", "assignment", "reminders", "daily_reports", "weekly_reports", "other"]
+};
+const DISCOVERY_DIALER_STATUS = ["have", "recommend", "unsure"];
+
+function discoveryClean(v, max) {
+  if (v == null) return "";
+  return String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+}
+
+function discoveryEmail(v) {
+  const s = discoveryClean(v, 200).toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) ? s : null;
+}
+
+/* International numbers allowed: 7 to 15 digits, any formatting. */
+function discoveryPhone(v) {
+  const s = discoveryClean(v, 40);
+  const d = s.replace(/\D/g, "");
+  return d.length >= 7 && d.length <= 15 ? s : null;
+}
+
+function validateDiscoverySubmission(body) {
+  const b = (body && typeof body === "object") ? body : {};
+  const errors = {};
+  const v = {};
+  Object.keys(DISCOVERY_TEXT_FIELDS).forEach((k) => { v[k] = discoveryClean(b[k], DISCOVERY_TEXT_FIELDS[k]); });
+
+  if (v.full_name.length < 2) errors.full_name = "Escriba su nombre completo.";
+  if (v.business_name.length < 2) errors.business_name = "Escriba el nombre de su negocio o call center.";
+  v.email = discoveryEmail(b.email) || "";
+  if (!v.email) errors.email = "Escriba un correo electrónico válido.";
+  v.phone = discoveryPhone(b.phone) || "";
+  if (!v.phone) errors.phone = "Escriba un teléfono o WhatsApp válido, con código de país.";
+  if (v.location.length < 2) errors.location = "Escriba su país y ciudad.";
+  if (v.office_timezone.length < 2) errors.office_timezone = "Escriba la zona horaria de su oficina o equipo.";
+
+  Object.keys(DISCOVERY_MULTI_FIELDS).forEach((k) => {
+    const allowed = DISCOVERY_MULTI_FIELDS[k];
+    const picked = [].concat(b[k] || []).map((x) => String(x));
+    v[k] = allowed.filter((a) => picked.indexOf(a) !== -1);
+  });
+  const ds = discoveryClean(b.dialer_status, 20);
+  v.dialer_status = DISCOVERY_DIALER_STATUS.indexOf(ds) !== -1 ? ds : "";
+
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: v };
+}
+
+const DISCOVERY_SCHEMA_SQL = [
+  "CREATE TABLE IF NOT EXISTS crm_discovery_submissions (id INTEGER PRIMARY KEY AUTOINCREMENT, full_name TEXT NOT NULL, business_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, location TEXT, office_timezone TEXT, payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_crm_discovery_created ON crm_discovery_submissions (created_at)"
+];
+
+// ---- end inlined crmdiscovery.js ----
+
 // Potentia backend Worker — serves three things from one place:
 //  1. /chat            — the AI assistant widget (assistant.js)
 //  2. /admin/*          — password-gated dashboard for the shed company
@@ -24514,6 +24589,57 @@ async function handleTextingStatus(request, env, origin) {
   return json({ ok: true }, 200, origin);
 }
 
+/* ---- CRM discovery (Spanish "Diagnóstico CRM" form, /diagnostico-crm) ----
+   Public:  POST /crm-discovery/submit
+   Staff:   GET  /crm/discovery           (CRM login)
+   Every answer is kept whole as JSON in payload, plus the contact columns.
+   Nothing here sends an email or a text. */
+const discoveryTablesReady = new WeakSet();
+async function ensureDiscoveryTables(env) {
+  const db = env.CRM_DB;
+  if (!db || discoveryTablesReady.has(db)) return;
+  await db.batch(DISCOVERY_SCHEMA_SQL.map((q) => db.prepare(q)));
+  discoveryTablesReady.add(db);
+}
+
+async function handleDiscoverySubmit(request, env, origin) {
+  const raw = await request.text();
+  if (raw.length > 40000) return json({ error: "Envío demasiado grande." }, 413, origin);
+  let body = {};
+  try { body = JSON.parse(raw); } catch (e) { return json({ error: "Solicitud no válida." }, 400, origin); }
+  /* Honeypot: a field no person sees. Answered like a success, written nowhere. */
+  if (body && typeof body.nickname === "string" && body.nickname.trim() !== "") {
+    return json({ ok: true }, 200, origin);
+  }
+  const checked = validateDiscoverySubmission(body);
+  if (!checked.ok) return json({ error: "Revise los campos marcados.", errors: checked.errors }, 400, origin);
+  const v = checked.value;
+  const payload = JSON.stringify(v);
+
+  await ensureDiscoveryTables(env);
+  /* The same answers sent twice (a double tap, a retry) is one submission. */
+  const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const dupe = await env.CRM_DB.prepare(
+    "SELECT id FROM crm_discovery_submissions WHERE email = ? AND payload = ? AND created_at > ? LIMIT 1"
+  ).bind(v.email, payload, since).first();
+  if (dupe) return json({ ok: true, id: dupe.id }, 200, origin);
+
+  const now = new Date().toISOString();
+  const res = await env.CRM_DB.prepare(
+    "INSERT INTO crm_discovery_submissions (full_name, business_name, email, phone, location, office_timezone, payload, status, created_at) VALUES (?,?,?,?,?,?,?,'new',?)"
+  ).bind(v.full_name, v.business_name, v.email, v.phone, v.location || null, v.office_timezone || null, payload, now).run();
+  const id = res && res.meta ? res.meta.last_row_id : null;
+  return json({ ok: true, id }, 200, origin);
+}
+
+async function handleDiscoveryList(env, origin) {
+  await ensureDiscoveryTables(env);
+  const subs = await env.CRM_DB.prepare(
+    "SELECT id, full_name, business_name, email, phone, location, office_timezone, payload, status, created_at FROM crm_discovery_submissions ORDER BY id DESC LIMIT 100"
+  ).all();
+  return json({ submissions: subs.results || [] }, 200, origin);
+}
+
 /* ---- POST /crm/intake — public. The contractor intake sheet posts here
    alongside its Formspree submit, the same way the contact form does.
 
@@ -25417,6 +25543,16 @@ export default {
         const rl = await rateLimit(request, env, "textingsubmit", 15, 3600);
         if (!rl.ok) return tooMany(rl.retryAfter, origin);
         return await handleTextingSubmit(request, env, origin);
+      }
+      if (path === "/crm-discovery/submit" && request.method === "POST") {
+        if (!env.CRM_DB) return json({ error: "No disponible" }, 503, origin);
+        const rl = await rateLimit(request, env, "discoverysubmit", 15, 3600);
+        if (!rl.ok) return tooMany(rl.retryAfter, origin);
+        return await handleDiscoverySubmit(request, env, origin);
+      }
+      if (path === "/crm/discovery" && request.method === "GET") {
+        if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return await handleDiscoveryList(env, origin);
       }
       if (path === "/crm/texting" && request.method === "GET") {
         if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);

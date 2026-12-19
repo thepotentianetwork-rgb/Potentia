@@ -39,6 +39,10 @@
     {
       "source": "/promotions",
       "destination": "/promotions/index.html"
+    },
+    {
+      "source": "/diagnostico-crm",
+      "destination": "/diagnostico-crm.html"
     }
   ],
   "redirects": [
@@ -97,6 +101,24 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/diagnostico-crm",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/diagnostico-crm.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     }

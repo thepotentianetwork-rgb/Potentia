@@ -53,6 +53,7 @@ import { makeThreadFetcher, gmailSelfAddresses } from "./gmail.js";
 import { handlePortal, salesMayUse, autoCustomerLogin, autoCustomerLoginSweep, editInstall, clearDelay, openDelays, customerSchedule } from "./portals.js";
 import { listPartnerActivity } from "./partnercrm.js";
 import { TEXTING_MESSAGE_TYPES, TEXTING_STATUSES, TEXTING_SCHEMA_SQL, validateTextingSubmission, textingTokenShape, textingClean } from "./textingonboarding.js";
+import { DISCOVERY_SCHEMA_SQL, validateDiscoverySubmission } from "./crmdiscovery.js";
 import { addonConfigViolations, deltaRedline, upsellEligible, parseUpsellDetails, commissionFor, commissionView, UPSELL_COMMISSION_RATE } from "./upsell.js";
 import { closerSignatory, closerById, publicClosers, saveCloser, defaultCloserId, ensureCloserColumns } from "./closers.js";
 import { partnerPriceOverrideField, partnerAllowsDiscount, PARTNER_INVOICE_KINDS, sendMailerTest } from "./partnerbilling.js";
@@ -6833,6 +6834,57 @@ async function handleTextingStatus(request, env, origin) {
   return json({ ok: true }, 200, origin);
 }
 
+/* ---- CRM discovery (Spanish "Diagnóstico CRM" form, /diagnostico-crm) ----
+   Public:  POST /crm-discovery/submit
+   Staff:   GET  /crm/discovery           (CRM login)
+   Every answer is kept whole as JSON in payload, plus the contact columns.
+   Nothing here sends an email or a text. */
+const discoveryTablesReady = new WeakSet();
+async function ensureDiscoveryTables(env) {
+  const db = env.CRM_DB;
+  if (!db || discoveryTablesReady.has(db)) return;
+  await db.batch(DISCOVERY_SCHEMA_SQL.map((q) => db.prepare(q)));
+  discoveryTablesReady.add(db);
+}
+
+async function handleDiscoverySubmit(request, env, origin) {
+  const raw = await request.text();
+  if (raw.length > 40000) return json({ error: "Envío demasiado grande." }, 413, origin);
+  let body = {};
+  try { body = JSON.parse(raw); } catch (e) { return json({ error: "Solicitud no válida." }, 400, origin); }
+  /* Honeypot: a field no person sees. Answered like a success, written nowhere. */
+  if (body && typeof body.nickname === "string" && body.nickname.trim() !== "") {
+    return json({ ok: true }, 200, origin);
+  }
+  const checked = validateDiscoverySubmission(body);
+  if (!checked.ok) return json({ error: "Revise los campos marcados.", errors: checked.errors }, 400, origin);
+  const v = checked.value;
+  const payload = JSON.stringify(v);
+
+  await ensureDiscoveryTables(env);
+  /* The same answers sent twice (a double tap, a retry) is one submission. */
+  const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const dupe = await env.CRM_DB.prepare(
+    "SELECT id FROM crm_discovery_submissions WHERE email = ? AND payload = ? AND created_at > ? LIMIT 1"
+  ).bind(v.email, payload, since).first();
+  if (dupe) return json({ ok: true, id: dupe.id }, 200, origin);
+
+  const now = new Date().toISOString();
+  const res = await env.CRM_DB.prepare(
+    "INSERT INTO crm_discovery_submissions (full_name, business_name, email, phone, location, office_timezone, payload, status, created_at) VALUES (?,?,?,?,?,?,?,'new',?)"
+  ).bind(v.full_name, v.business_name, v.email, v.phone, v.location || null, v.office_timezone || null, payload, now).run();
+  const id = res && res.meta ? res.meta.last_row_id : null;
+  return json({ ok: true, id }, 200, origin);
+}
+
+async function handleDiscoveryList(env, origin) {
+  await ensureDiscoveryTables(env);
+  const subs = await env.CRM_DB.prepare(
+    "SELECT id, full_name, business_name, email, phone, location, office_timezone, payload, status, created_at FROM crm_discovery_submissions ORDER BY id DESC LIMIT 100"
+  ).all();
+  return json({ submissions: subs.results || [] }, 200, origin);
+}
+
 /* ---- POST /crm/intake — public. The contractor intake sheet posts here
    alongside its Formspree submit, the same way the contact form does.
 
@@ -7736,6 +7788,16 @@ export default {
         const rl = await rateLimit(request, env, "textingsubmit", 15, 3600);
         if (!rl.ok) return tooMany(rl.retryAfter, origin);
         return await handleTextingSubmit(request, env, origin);
+      }
+      if (path === "/crm-discovery/submit" && request.method === "POST") {
+        if (!env.CRM_DB) return json({ error: "No disponible" }, 503, origin);
+        const rl = await rateLimit(request, env, "discoverysubmit", 15, 3600);
+        if (!rl.ok) return tooMany(rl.retryAfter, origin);
+        return await handleDiscoverySubmit(request, env, origin);
+      }
+      if (path === "/crm/discovery" && request.method === "GET") {
+        if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
+        return await handleDiscoveryList(env, origin);
       }
       if (path === "/crm/texting" && request.method === "GET") {
         if (!(await requireCrmAuth(request, env))) return json({ error: "Unauthorized" }, 401, origin);
