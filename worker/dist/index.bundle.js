@@ -1,6 +1,6 @@
 // Build stamp, written by build-bundle.mjs. Read it back from GET /version.
-const WORKER_BUILD = "c01caaf-dirty";
-const WORKER_BUILT_AT = "2026-12-19T01:23:59.418Z";
+const WORKER_BUILD = "3d8f7b1";
+const WORKER_BUILT_AT = "2026-12-19T01:24:08.573Z";
 
 // ---- inlined from worker/pricing.js by build-bundle.mjs — do not edit below by hand ----
 /* Potentia / ShedPro — pricing engine, server-side only.
