@@ -214,6 +214,11 @@ for (const [label, viewport, tag] of [["390px phone", { width: 390, height: 844 
       await o.page.goto(o.base + "/portal-partner-lead.html?id=7", { waitUntil: "domcontentloaded" });
       const btn = o.page.locator("#pad-upgrade-btn");
       await btn.waitFor({ state: "attached", timeout: 20000 });
+      /* SP-64: incentives now sit in a dropdown above "Show billing & order
+         history", closed by default. Open it to reach the panel. */
+      const incDrop = o.page.locator("#incentives-drop-btn");
+      await incDrop.waitFor({ state: "visible", timeout: 20000 });
+      await incDrop.click();
       await btn.scrollIntoViewIfNeeded();
       const sec = await o.page.locator("#pad-upgrade-section").innerText();
       assert.match(sec, /6.? concrete pad upgrade \(thicker slab\): 240 sq ft . \$4\.50 = \$1,080 before tax/);

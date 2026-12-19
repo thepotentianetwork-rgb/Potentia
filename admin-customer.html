@@ -39,6 +39,34 @@ h2{font-size:30px;font-weight:300;color:var(--bright);margin-bottom:8px}
 
 section{margin-bottom:56px}
 
+/* SP-64: Incentives dropdown above "Show billing & order history" */
+.inc-drop{margin:0 0 12px}
+.inc-drop[hidden]{display:none}
+.inc-drop-btn{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 12px;position:relative}
+.inc-drop-caret{display:inline-block;width:0;height:0;border-left:7px solid var(--sp-blue);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}
+.inc-drop-btn[aria-expanded="true"] .inc-drop-caret{transform:rotate(90deg)}
+.inc-drop-body{margin:0 0 28px}
+.inc-drop-body[hidden]{display:none}
+.inc-drop-order{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--sp-blue);margin:14px 0 6px}
+.inc-drop-group:not(:has(.inc-admin:not(:empty))){display:none}
+/* Gentle pulse: a soft ring in the ShedPro blue that breathes out from the
+   header while the dropdown is closed. Stops once it is opened. */
+@keyframes inc-pulse-ring{
+  0%{box-shadow:0 0 0 0 rgba(44,192,253,0.75),0 0 6px 0 rgba(44,192,253,0.35)}
+  70%{box-shadow:0 0 0 12px rgba(44,192,253,0),0 0 22px 6px rgba(44,192,253,0)}
+  100%{box-shadow:0 0 0 0 rgba(44,192,253,0),0 0 6px 0 rgba(44,192,253,0)}
+}
+.inc-pulse{animation:inc-pulse-ring 2.4s ease-out infinite}
+/* Small glowing dot beside the caret, breathing in step with the ring. */
+.inc-drop-dot{width:9px;height:9px;border-radius:50%;background:var(--sp-blue);box-shadow:0 0 8px 2px rgba(44,192,253,0.6);flex:none;margin-right:-4px}
+@keyframes inc-dot-breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.inc-pulse .inc-drop-dot{animation:inc-dot-breathe 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  .inc-pulse{animation:none;box-shadow:0 0 0 2px rgba(44,192,253,0.35)}
+  .inc-drop-caret{transition:none}
+  .inc-pulse .inc-drop-dot{animation:none}
+}
+
 /* order history */
 .order-card{border:1px solid var(--dim);margin-bottom:16px;padding:20px 24px}
 /* SHOP VIEW (13 Oct 2026): the page opens on the build that matters (chosen,
@@ -478,6 +506,15 @@ select:focus{border-color:var(--sp-blue)}
   </section>
 
   <div id="focus-builds"></div>
+  <!-- SP-64: Incentives (sales incentive controls and partner incentive
+       approval requests), moved out of the per-card Adjustments fold into a
+       dropdown directly above the "Show billing & order history" button. -->
+  <div id="incentives-drop" class="inc-drop" hidden>
+    <button type="button" class="show-all-btn inc-drop-btn inc-pulse" id="incentives-drop-btn" aria-expanded="false" aria-controls="incentives-drop-body">
+      <span class="inc-drop-caret" aria-hidden="true"></span><span class="inc-drop-dot" aria-hidden="true"></span><span class="inc-drop-label">Show incentives</span>
+    </button>
+    <div id="incentives-drop-body" class="inc-drop-body" hidden></div>
+  </div>
   <button type="button" class="show-all-btn" id="show-all-btn" hidden></button>
 
   <section id="history-section">
@@ -1684,6 +1721,54 @@ function colorEditBlock(s, details) {
 }
 
 
+/* SP-64: page-level Incentives dropdown. Holds the same
+   partnerIncentiveAdminBlock(s) content that used to sit at the top of each
+   order card's Adjustments fold (sales incentive controls for the sales role,
+   and partner incentive approval requests for the owner). Nothing inside it
+   changed. The dropdown only appears once a block actually has content, so an
+   owner with no pending requests never sees an empty Incentives button. */
+var SHOW_INCENTIVES = false;
+function paintIncentivesDrop() {
+  var btn = document.getElementById('incentives-drop-btn');
+  var body = document.getElementById('incentives-drop-body');
+  if (!btn || !body) return;
+  body.hidden = !SHOW_INCENTIVES;
+  btn.setAttribute('aria-expanded', SHOW_INCENTIVES ? 'true' : 'false');
+  btn.classList.toggle('inc-pulse', !SHOW_INCENTIVES);
+  var lab = btn.querySelector('.inc-drop-label');
+  if (lab) lab.textContent = SHOW_INCENTIVES ? 'Hide incentives' : 'Show incentives';
+}
+function renderIncentivesDrop(submissions) {
+  var drop = document.getElementById('incentives-drop');
+  var body = document.getElementById('incentives-drop-body');
+  var btn = document.getElementById('incentives-drop-btn');
+  if (!drop || !body || !btn) return;
+  body.innerHTML = '';
+  drop.hidden = true;
+  submissions = submissions || [];
+  function reveal() {
+    var any = Array.prototype.some.call(body.querySelectorAll('.inc-admin'), function (w) { return w.childNodes.length > 0; });
+    drop.hidden = !any;
+  }
+  submissions.forEach(function (s) {
+    var group = document.createElement('div');
+    group.className = 'inc-drop-group';
+    group.dataset.sid = s.id;
+    if (submissions.length > 1) {
+      var lab = document.createElement('p');
+      lab.className = 'inc-drop-order';
+      lab.textContent = 'Order #' + s.id + (s.status ? ' \u00b7 ' + s.status : '');
+      group.appendChild(lab);
+    }
+    var wrap = partnerIncentiveAdminBlock(s);
+    group.appendChild(wrap);
+    body.appendChild(group);
+    if (window.MutationObserver) new MutationObserver(reveal).observe(wrap, { childList: true });
+  });
+  btn.onclick = function () { SHOW_INCENTIVES = !SHOW_INCENTIVES; paintIncentivesDrop(); };
+  paintIncentivesDrop();
+  reveal();
+}
 function partnerIncentiveAdminBlock(s) {
   var wrap = document.createElement('div');
   wrap.className = 'inc-admin';
@@ -2081,7 +2166,6 @@ function renderAdjustBlock(card, s, details) {
   label.className = 'adj-label';
   label.textContent = 'Adjustments';
   block.appendChild(label);
-  block.appendChild(partnerIncentiveAdminBlock(s));
   var padUp = padUpgradeBlock(s);
   if (padUp) block.appendChild(padUp);
   block.appendChild(copyAdjustmentsButton(s, list));
@@ -4236,6 +4320,7 @@ function renderOrders(submissions, installs) {
     wrap.appendChild(card);
   });
   placeFocusBuilds(submissions);
+  renderIncentivesDrop(submissions);
 }
 
 /* SHOP VIEW (13 Oct 2026). Every estimate is laid side by side in one

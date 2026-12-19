@@ -157,6 +157,11 @@ for (const [label, viewport, tag] of [["390px phone", { width: 390, height: 844 
       await o.page.addInitScript(() => localStorage.setItem("potentia_portal_token", "test-token"));
       await o.page.goto(o.base + "/portal-partner-lead.html?id=7", { waitUntil: "domcontentloaded" });
       await o.page.locator(".inc-item").first().waitFor({ state: "attached", timeout: 20000 });
+      /* SP-64: incentives now sit in a dropdown above "Show billing & order
+         history", closed by default. Open it to reach the panel. */
+      const incDrop = o.page.locator("#incentives-drop-btn");
+      await incDrop.waitFor({ state: "visible", timeout: 20000 });
+      await incDrop.click();
       const rows = await o.page.locator(".inc-item").evaluateAll((ls) => ls.map((l) => ({ text: l.innerText, disabled: l.querySelector("input").disabled })));
       const blocked = rows.filter((r) => r.disabled);
       assert.ok(blocked.length >= 1 && rows.some((r) => !r.disabled));
