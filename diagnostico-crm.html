@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagn&oacute;stico CRM — Potentia Network</title>
+<meta name="description" content="Formulario de diagn&oacute;stico para dise&ntilde;ar su CRM a la medida con Potentia Network.">
+<!-- A private link sent to one prospective client. It has no business in search results. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/Potentia_Logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syncopate:wght@400;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* Same tokens, fonts and form objects as businessform.html, so this reads as the
+   same house. The nav is only a logo on purpose: this is a private link for one
+   owner, and a row of site links is a way to wander off a half-filled form. */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--black:#040407;--deep:#08080f;--chrome:#c8cdd6;--silver:#8a909e;--bright:#e8ecf4;--dim:#2a2d38;--red:#d9796b;--ok:#8fb89a}
+body{background:var(--black);color:var(--chrome);font-family:'Cormorant Garamond',serif;overflow-x:hidden;min-height:100vh}
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:24px 48px;background:rgba(4,4,7,0.97);border-bottom:1px solid var(--dim)}
+.nav-logo{display:flex;align-items:center;gap:12px;font-family:'Syncopate',sans-serif;font-size:12px;letter-spacing:0.25em;color:var(--bright);text-decoration:none}
+.nav-logo img{width:32px;height:32px;object-fit:contain}
+.nav-tag{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.25em;color:var(--silver);text-transform:uppercase}
+
+.page{max-width:820px;margin:0 auto;padding:132px 48px 90px}
+.intro{margin-bottom:56px}
+.eyebrow{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.3em;color:var(--silver);text-transform:uppercase;margin-bottom:18px}
+.intro h1{font-size:clamp(38px,5vw,60px);font-weight:300;color:var(--bright);line-height:1.04;margin-bottom:22px;font-style:italic}
+.intro p{color:var(--silver);max-width:58ch;font-size:19px;line-height:1.7;font-weight:300}
+.biz-lock{margin-top:30px;border:1px solid var(--dim);background:rgba(255,255,255,0.03);padding:16px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.biz-lock .k{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.3em;color:var(--silver);text-transform:uppercase}
+.biz-lock .v{font-size:26px;color:var(--bright);font-weight:300}
+.biz-lock .lk{margin-left:auto;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;color:var(--silver);text-transform:uppercase}
+
+.section{margin-bottom:52px}
+.section-header{display:flex;align-items:baseline;gap:16px;margin-bottom:26px;padding-bottom:14px;border-bottom:1px solid var(--dim)}
+.section-num{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.3em;color:var(--silver);flex-shrink:0;position:relative;top:-2px}
+.section-title{font-size:28px;font-weight:300;color:var(--bright);line-height:1.2}
+.section-sub{font-size:16px;color:var(--silver);margin-top:4px;font-weight:300;line-height:1.5}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid-3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:18px}
+.col-full{grid-column:1 / -1}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+label,.lbl{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.3em;color:var(--silver);text-transform:uppercase}
+.req{color:var(--red);margin-left:2px}
+.hint{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.03em;color:var(--silver);opacity:.8;text-transform:none;line-height:1.6}
+input[type="text"],input[type="email"],input[type="tel"],input[type="url"],textarea,select{
+  background:rgba(255,255,255,0.03);border:1px solid var(--dim);color:var(--bright);
+  font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:300;padding:13px 16px;
+  width:100%;outline:none;transition:border-color 0.3s;-webkit-appearance:none;appearance:none;border-radius:0}
+input:focus,textarea:focus,select:focus{border-color:var(--silver)}
+input[readonly]{color:var(--bright);border-style:dashed;cursor:not-allowed}
+textarea{resize:vertical;min-height:90px;line-height:1.6}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a909e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:40px;cursor:pointer}
+select option{background:#0a0a12;color:var(--bright)}
+::placeholder{color:#4b5060;opacity:1}
+.invalid input,.invalid select,.invalid textarea{border-color:var(--red)}
+.err{display:none;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.03em;color:var(--red);line-height:1.5}
+.invalid > .err,.invalid .err.own{display:block}
+
+.choice{display:flex;align-items:flex-start;gap:12px;cursor:pointer;font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:300;letter-spacing:0;text-transform:none;color:var(--silver);padding:14px 16px;border:1px solid var(--dim);line-height:1.45}
+.choice:hover{border-color:var(--silver)}
+.choice:has(input:checked){border-color:var(--chrome);color:var(--bright)}
+.choice input{width:16px;height:16px;accent-color:var(--chrome);margin:4px 0 0;flex-shrink:0}
+.choices{display:flex;flex-direction:column;gap:10px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{border-left:2px solid var(--silver);padding:4px 0 4px 18px;color:var(--silver);font-size:17px;line-height:1.65;font-weight:300;margin-top:14px}
+.note b{color:var(--bright);font-weight:400}
+.reveal{display:none;margin-top:18px}
+.reveal.on{display:block}
+.auth{border:1px solid var(--chrome);padding:20px 20px;background:rgba(255,255,255,0.03)}
+.auth .choice{border:none;padding:0;color:var(--bright);font-size:19px}
+
+.submit-area{margin-top:48px;padding-top:34px;border-top:1px solid var(--dim);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px}
+.submit-note{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.03em;color:var(--silver);max-width:46ch;line-height:1.7}
+button[type="submit"]{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:0.2em;color:var(--black);background:var(--chrome);padding:16px 34px;border:none;text-transform:uppercase;cursor:pointer;transition:background 0.3s;border-radius:0}
+button[type="submit"]:hover{background:var(--bright)}
+button[type="submit"]:disabled{opacity:0.5;cursor:not-allowed}
+.formerr{display:none;margin-top:22px;border:1px solid var(--red);color:var(--red);padding:14px 16px;font-family:'DM Mono',monospace;font-size:12px;line-height:1.6}
+.formerr.on{display:block}
+
+/* honeypot: off-screen, not display:none (some bots skip display:none fields) */
+.hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+
+.screen{display:none;padding:20px 0 40px}
+.screen.visible{display:block}
+.screen .mark{width:52px;height:52px;border:1px solid var(--silver);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 0 28px;font-size:22px;color:var(--ok)}
+.screen h2{font-size:clamp(34px,5vw,48px);font-weight:300;font-style:italic;color:var(--bright);margin-bottom:18px;line-height:1.1}
+.screen > p{color:var(--silver);font-size:19px;max-width:54ch;line-height:1.7;font-weight:300}
+.steps{margin:34px 0 10px;max-width:620px;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:18px;padding:18px 0;border-top:1px solid var(--dim);color:var(--silver);font-size:18px;line-height:1.6;font-weight:300}
+.steps li:last-child{border-bottom:1px solid var(--dim)}
+.steps li::before{content:counter(s,decimal-leading-zero);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.2em;color:var(--silver);padding-top:5px;flex-shrink:0}
+.steps b{color:var(--bright);font-weight:400}
+.never{margin-top:26px;font-family:'DM Mono',monospace;font-size:11px;color:var(--silver);line-height:1.7;max-width:60ch}
+
+footer{border-top:1px solid var(--dim);padding:36px 48px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px}
+.footer-logo{display:flex;align-items:center;gap:12px;font-family:'Syncopate',sans-serif;font-size:11px;letter-spacing:0.25em;color:var(--silver);text-decoration:none}
+.footer-logo img{width:24px;height:24px;object-fit:contain}
+.footer-links{display:flex;gap:28px}
+.footer-links a{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.2em;color:var(--silver);text-decoration:none;text-transform:uppercase}
+.footer-copy{font-family:'DM Mono',monospace;font-size:10px;color:var(--silver)}
+
+@media(max-width:768px){
+  nav{padding:16px 20px}
+  .nav-tag{display:none}
+  .page{padding:100px 20px 60px}
+  .grid-2,.grid-3,.checks{grid-template-columns:1fr}
+  .biz-lock .lk{margin-left:0;width:100%}
+  .submit-area{flex-direction:column;align-items:stretch}
+  button[type="submit"]{width:100%}
+  footer{padding:30px 20px;flex-direction:column;align-items:flex-start}
+  .footer-links{flex-wrap:wrap;gap:16px}
+}
+</style>
+
+.opt{opacity:.6;letter-spacing:.15em}
+img,svg{max-width:100%}
+@media(max-width:360px){ .page{padding-left:16px;padding-right:16px} .section-title{font-size:24px} .choice{font-size:17px;padding:12px 12px} }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo"><img src="/Potentia_Logo.png" alt="Potentia">POTENTIA</a>
+  <span class="nav-tag">Diagn&oacute;stico CRM</span>
+</nav>
+
+<div class="page">
+  <div id="formPage">
+    <div class="intro">
+      <div class="eyebrow">Potentia Network &middot; CRM a la medida</div>
+      <h1>Diagn&oacute;stico para su CRM</h1>
+      <p>Gracias por su inter&eacute;s. Con sus respuestas dise&ntilde;aremos un CRM a la medida de su operaci&oacute;n: gesti&oacute;n de prospectos y embudo de ventas, integraci&oacute;n con su marcador, zona horaria de cada cliente, visibilidad en vivo de la actividad de su equipo y control de horas trabajadas. Toma unos 10 minutos. Los campos marcados con <span class="req">*</span> son obligatorios.</p>
+    </div>
+
+    <form id="dxForm" novalidate>
+      <div class="hp" aria-hidden="true"><label for="nickname">Nickname</label><input type="text" id="nickname" name="nickname" tabindex="-1" autocomplete="off"></div>
+
+      <!-- 01 -->
+      <div class="section">
+        <div class="section-header"><span class="section-num">01</span><div>
+          <div class="section-title">Datos del negocio y contacto</div>
+          <div class="section-sub">Para saber qui&eacute;n es usted y c&oacute;mo localizarlo.</div></div></div>
+        <div class="grid-2">
+        <div class="field" data-f="full_name"><label for="full_name">Nombre completo<span class="req">*</span></label>
+          <input type="text" id="full_name" name="full_name" maxlength="120" placeholder="Ej. Carlos Garc&iacute;a" autocomplete="name"><div class="err"></div></div>
+        <div class="field" data-f="business_name"><label for="business_name">Nombre del negocio / call center<span class="req">*</span></label>
+          <input type="text" id="business_name" name="business_name" maxlength="160" placeholder="Ej. Nombre de su call center" autocomplete="organization"><div class="err"></div></div>
+        <div class="field" data-f="email"><label for="email">Correo electr&oacute;nico<span class="req">*</span></label>
+          <input type="email" id="email" name="email" maxlength="200" placeholder="Ej. nombre@empresa.com" autocomplete="email"><div class="err"></div></div>
+        <div class="field" data-f="phone"><label for="phone">Tel&eacute;fono / WhatsApp<span class="req">*</span></label>
+          <input type="tel" id="phone" name="phone" maxlength="40" placeholder="Ej. +52 55 1234 5678" autocomplete="tel"><div class="hint">Incluya el c&oacute;digo de pa&iacute;s.</div><div class="err"></div></div>
+        <div class="field" data-f="google_profile"><label for="google_profile">Perfil de Google Business <span class="opt">(opcional)</span></label>
+          <input type="text" id="google_profile" name="google_profile" maxlength="300" placeholder="Enlace o nombre de su negocio en Google"><div class="err"></div></div>
+        <div class="field" data-f="website"><label for="website">Sitio web <span class="opt">(opcional)</span></label>
+          <input type="text" id="website" name="website" maxlength="300" placeholder="Ej. www.suempresa.com"><div class="err"></div></div>
+        <div class="field" data-f="location"><label for="location">Pa&iacute;s y ciudad<span class="req">*</span></label>
+          <input type="text" id="location" name="location" maxlength="160" placeholder="Ej. M&eacute;xico, Guadalajara"><div class="err"></div></div>
+        <div class="field" data-f="office_timezone"><label for="office_timezone">Zona horaria principal de su oficina o equipo<span class="req">*</span></label>
+          <input type="text" id="office_timezone" name="office_timezone" maxlength="120" placeholder="Ej. Hora del Centro de M&eacute;xico (UTC-6)"><div class="err"></div></div>
+        </div>
+      </div>
+
+      <!-- 02 -->
+      <div class="section">
+        <div class="section-header"><span class="section-num">02</span><div>
+          <div class="section-title">Operaci&oacute;n actual y software</div>
+          <div class="section-sub">Qu&eacute; usa hoy para manejar a sus clientes y prospectos.</div></div></div>
+        <div class="grid-2">
+        <div class="field col-full" data-f="current_tools"><span class="lbl">&iquest;Qu&eacute; herramientas usa hoy? <span class="opt">(opcional)</span></span>
+          <div class="checks">
+            <label class="choice"><input type="checkbox" name="current_tools" value="excel"><span>Excel</span></label>
+            <label class="choice"><input type="checkbox" name="current_tools" value="sheets"><span>Google Sheets</span></label>
+            <label class="choice"><input type="checkbox" name="current_tools" value="dialer"><span>Marcador (dialer)</span></label>
+            <label class="choice"><input type="checkbox" name="current_tools" value="voip"><span>Telefon&iacute;a VoIP</span></label>
+            <label class="choice"><input type="checkbox" name="current_tools" value="email"><span>Correo electr&oacute;nico</span></label>
+            <label class="choice"><input type="checkbox" name="current_tools" value="whatsapp"><span>WhatsApp</span></label>
+            <label class="choice"><input type="checkbox" name="current_tools" value="sms"><span>SMS / mensajes de texto</span></label>
+            <label class="choice"><input type="checkbox" name="current_tools" value="crm"><span>Otro CRM</span></label>
+            <label class="choice"><input type="checkbox" name="current_tools" value="other"><span>Otra</span></label>
+          </div><div class="err own"></div></div>
+        <div class="field col-full" data-f="current_tools_other"><label for="current_tools_other">&iquest;Cu&aacute;les? Indique nombres o detalles <span class="opt">(opcional)</span></label>
+          <textarea id="current_tools_other" name="current_tools_other" maxlength="600" placeholder="Ej. Nombre del marcador, del sistema telef&oacute;nico o del CRM que usa hoy"></textarea><div class="err"></div></div>
+        <div class="field col-full" data-f="lead_sources"><label for="lead_sources">&iquest;De d&oacute;nde llegan sus prospectos (leads)? <span class="opt">(opcional)</span></label>
+          <textarea id="lead_sources" name="lead_sources" maxlength="600" placeholder="Ej. Facebook, referidos, bases de datos, sitio web, campa&ntilde;as"></textarea><div class="err"></div></div>
+        <div class="field" data-f="monthly_volume"><label for="monthly_volume">Volumen aproximado de prospectos al mes <span class="opt">(opcional)</span></label>
+          <input type="text" id="monthly_volume" name="monthly_volume" maxlength="80" placeholder="Ej. 500 al mes"><div class="err"></div></div>
+        <div class="field col-full" data-f="dialer_status"><span class="lbl">Marcador (dialer): &iquest;ya tiene proveedor? <span class="opt">(opcional)</span></span>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="dialer_status" value="have"><span>Ya tenemos un proveedor de marcador</span></label>
+            <label class="choice"><input type="radio" name="dialer_status" value="recommend"><span>No tenemos; nos gustar&iacute;a que nos recomienden uno</span></label>
+            <label class="choice"><input type="radio" name="dialer_status" value="unsure"><span>No estoy seguro</span></label>
+          </div><div class="err own"></div></div>
+        <div class="field col-full" data-f="dialer_name"><label for="dialer_name">&iquest;Qu&eacute; marcador usan o les gustar&iacute;a integrar? <span class="opt">(opcional)</span></label>
+          <input type="text" id="dialer_name" name="dialer_name" maxlength="200" placeholder="Nombre del marcador o proveedor (si lo sabe)"><div class="err"></div></div>
+        </div>
+      </div>
+
+      <!-- 03 -->
+      <div class="section">
+        <div class="section-header"><span class="section-num">03</span><div>
+          <div class="section-title">Zonas horarias y llamadas internacionales</div>
+          <div class="section-sub">Para que sus agentes nunca llamen a un cliente a una hora inadecuada.</div></div></div>
+        <div class="grid-2">
+        <div class="field col-full" data-f="customer_regions"><label for="customer_regions">&iquest;En qu&eacute; pa&iacute;ses, regiones o zonas horarias est&aacute;n sus clientes? <span class="opt">(opcional)</span></label>
+          <textarea id="customer_regions" name="customer_regions" maxlength="800" placeholder="Ej. M&eacute;xico, Estados Unidos (hora del Este, Centro, Monta&ntilde;a y Pac&iacute;fico), Colombia, Espa&ntilde;a"></textarea><div class="err"></div></div>
+        <div class="field col-full" data-f="time_rules"><span class="lbl">&iquest;Qu&eacute; reglas de horario local desea? <span class="opt">(opcional)</span></span>
+          <div class="checks">
+            <label class="choice"><input type="checkbox" name="time_rules" value="show_local_time"><span>Mostrar la hora local de cada cliente en su ficha</span></label>
+            <label class="choice"><input type="checkbox" name="time_rules" value="visual_alert"><span>Alerta visual cuando sea tarde para llamar en la zona del cliente</span></label>
+            <label class="choice"><input type="checkbox" name="time_rules" value="block_8pm"><span>Bloquear llamadas despu&eacute;s de las 8:00 PM hora local</span></label>
+            <label class="choice"><input type="checkbox" name="time_rules" value="block_9pm"><span>Bloquear llamadas despu&eacute;s de las 9:00 PM hora local</span></label>
+            <label class="choice"><input type="checkbox" name="time_rules" value="block_10pm"><span>Bloquear llamadas despu&eacute;s de las 10:00 PM hora local</span></label>
+            <label class="choice"><input type="checkbox" name="time_rules" value="other"><span>Otra regla</span></label>
+          </div><div class="err own"></div></div>
+        <div class="field col-full" data-f="time_rules_note"><label for="time_rules_note">Horario permitido para llamar o detalles adicionales <span class="opt">(opcional)</span></label>
+          <textarea id="time_rules_note" name="time_rules_note" maxlength="600" placeholder="Ej. Llamar solo de 9:00 AM a 8:00 PM hora local del cliente, de lunes a s&aacute;bado"></textarea><div class="err"></div></div>
+        </div>
+      </div>
+
+      <!-- 04 -->
+      <div class="section">
+        <div class="section-header"><span class="section-num">04</span><div>
+          <div class="section-title">Equipo, turnos y control de asistencia y actividad</div>
+          <div class="section-sub">Pago por hora, registro de entrada y salida, y visibilidad en vivo del trabajo de cada agente.</div></div></div>
+        <div class="grid-2">
+        <div class="field" data-f="agents_now"><label for="agents_now">&iquest;Cu&aacute;ntos agentes tiene hoy? <span class="opt">(opcional)</span></label>
+          <input type="text" id="agents_now" name="agents_now" maxlength="20" placeholder="Ej. 12"><div class="err"></div></div>
+        <div class="field" data-f="agents_planned"><label for="agents_planned">&iquest;Cu&aacute;ntos planea tener en los pr&oacute;ximos 6&ndash;12 meses? <span class="opt">(opcional)</span></label>
+          <input type="text" id="agents_planned" name="agents_planned" maxlength="20" placeholder="Ej. 25"><div class="err"></div></div>
+        <div class="field col-full" data-f="hourly_pay_today"><label for="hourly_pay_today">&iquest;C&oacute;mo maneja hoy el pago por hora y el registro de entrada y salida? <span class="opt">(opcional)</span></label>
+          <textarea id="hourly_pay_today" name="hourly_pay_today" maxlength="800" placeholder="Ej. Cada agente anota su hora de entrada y salida en una hoja de Excel y se paga semanalmente"></textarea><div class="err"></div></div>
+        <div class="field col-full" data-f="live_metrics"><span class="lbl">&iquest;Qu&eacute; necesita ver en vivo? <span class="opt">(opcional)</span></span>
+          <div class="checks">
+            <label class="choice"><input type="checkbox" name="live_metrics" value="online"><span>Qui&eacute;n est&aacute; en l&iacute;nea</span></label>
+            <label class="choice"><input type="checkbox" name="live_metrics" value="connected_time"><span>Tiempo conectado de cada agente</span></label>
+            <label class="choice"><input type="checkbox" name="live_metrics" value="idle"><span>Detecci&oacute;n de inactividad, aunque el agente tenga su entrada registrada</span></label>
+            <label class="choice"><input type="checkbox" name="live_metrics" value="calls"><span>Llamadas por agente</span></label>
+            <label class="choice"><input type="checkbox" name="live_metrics" value="messages"><span>Mensajes por agente</span></label>
+            <label class="choice"><input type="checkbox" name="live_metrics" value="emails"><span>Correos por agente</span></label>
+            <label class="choice"><input type="checkbox" name="live_metrics" value="clock"><span>Horas de entrada y salida y horas trabajadas</span></label>
+            <label class="choice"><input type="checkbox" name="live_metrics" value="other"><span>Otra m&eacute;trica</span></label>
+          </div><div class="err own"></div></div>
+        <div class="field col-full" data-f="live_metrics_other"><label for="live_metrics_other">Detalles sobre las m&eacute;tricas o reportes que necesita <span class="opt">(opcional)</span></label>
+          <textarea id="live_metrics_other" name="live_metrics_other" maxlength="600"></textarea><div class="err"></div></div>
+        </div>
+      </div>
+
+      <!-- 05 -->
+      <div class="section">
+        <div class="section-header"><span class="section-num">05</span><div>
+          <div class="section-title">Embudo de ventas, automatizaciones y metas</div>
+          <div class="section-sub">C&oacute;mo avanza un prospecto hasta convertirse en cliente.</div></div></div>
+        <div class="grid-2">
+        <div class="field col-full" data-f="pipeline_stages"><label for="pipeline_stages">&iquest;Cu&aacute;les son las etapas actuales de su proceso de ventas? <span class="opt">(opcional)</span></label>
+          <textarea id="pipeline_stages" name="pipeline_stages" maxlength="1000" placeholder="Ej. Lead nuevo &rarr; Contactado &rarr; Interesado &rarr; Cita agendada &rarr; Propuesta &rarr; Cerrado / No interesado"></textarea><div class="err"></div></div>
+        <div class="field col-full" data-f="automations"><span class="lbl">&iquest;Qu&eacute; automatizaciones son prioritarias? <span class="opt">(opcional)</span></span>
+          <div class="checks">
+            <label class="choice"><input type="checkbox" name="automations" value="followups"><span>Seguimientos autom&aacute;ticos</span></label>
+            <label class="choice"><input type="checkbox" name="automations" value="assignment"><span>Asignaci&oacute;n autom&aacute;tica de leads a los agentes</span></label>
+            <label class="choice"><input type="checkbox" name="automations" value="reminders"><span>Recordatorios de llamadas y citas</span></label>
+            <label class="choice"><input type="checkbox" name="automations" value="daily_reports"><span>Reportes diarios</span></label>
+            <label class="choice"><input type="checkbox" name="automations" value="weekly_reports"><span>Reportes semanales</span></label>
+            <label class="choice"><input type="checkbox" name="automations" value="other"><span>Otra</span></label>
+          </div><div class="err own"></div></div>
+        <div class="field col-full" data-f="automations_other"><label for="automations_other">Detalles sobre las automatizaciones que desea <span class="opt">(opcional)</span></label>
+          <textarea id="automations_other" name="automations_other" maxlength="600"></textarea><div class="err"></div></div>
+        <div class="field" data-f="start_date"><label for="start_date">Fecha ideal de arranque <span class="opt">(opcional)</span></label>
+          <input type="text" id="start_date" name="start_date" maxlength="120" placeholder="Ej. Lo antes posible / enero 2027"><div class="err"></div></div>
+        <div class="field col-full" data-f="notes"><label for="notes">Notas adicionales, integraciones deseadas o cualquier otra necesidad <span class="opt">(opcional)</span></label>
+          <textarea id="notes" name="notes" maxlength="2000"></textarea><div class="err"></div></div>
+        </div>
+      </div>
+
+      <div class="formerr" id="formErr" role="alert"></div>
+
+      <div class="submit-area">
+        <p class="submit-note">Su informaci&oacute;n se usa &uacute;nicamente para dise&ntilde;ar su propuesta. Nunca le pediremos contrase&ntilde;as ni datos de tarjetas; por favor no los escriba aqu&iacute;.</p>
+        <button type="submit" id="submitBtn">Enviar a Potentia</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="screen" id="thanks">
+    <div class="mark">&#10003;</div>
+    <h2>Gracias. Recibimos sus respuestas.</h2>
+    <p>Su informaci&oacute;n ya est&aacute; guardada con el equipo de Potentia Network. Esto es lo que sigue:</p>
+    <ol class="steps">
+      <li><span><b>Revisamos sus respuestas.</b> Analizamos su operaci&oacute;n, su equipo y las herramientas que usa hoy.</span></li>
+      <li><span><b>Dise&ntilde;amos su CRM.</b> Definimos el embudo, las zonas horarias, la integraci&oacute;n con el marcador, la visibilidad en vivo y el control de horas.</span></li>
+      <li><span><b>Nos comunicamos con usted.</b> Le contactaremos al correo o WhatsApp que nos dio para presentarle la propuesta y los siguientes pasos.</span></li>
+    </ol>
+    <p class="never">&iquest;Preguntas? Ll&aacute;menos o env&iacute;enos un mensaje al <a href="tel:+14352910979" style="color:var(--bright)">(435) 291-0979</a>.</p>
+  </div>
+</div>
+
+<footer>
+  <a href="/" class="footer-logo"><img src="/Potentia_Logo.png" alt="Potentia">POTENTIA</a>
+  <div class="footer-links">
+    <a href="tel:+14352910979">(435) 291-0979</a>
+    <a href="sms:+14352910979">Env&iacute;enos un mensaje</a>
+  </div>
+  <p class="footer-copy">&copy; 2026 Potentia Network LLC</p>
+</footer>
+
+<script>
+(function () {
+  var API = 'https://potentia-assistant.thepotentianetwork.workers.dev';
+  /* A local test server may point this page at a local Worker. Honoured on
+     localhost only, so a link on the real domain can never be redirected. */
+  var qs = new URLSearchParams(location.search);
+  if ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && qs.get('api')) API = qs.get('api');
+  var DRAFT = 'potentia_diagnostico_crm_v1';
+  var form = document.getElementById('dxForm');
+  var btn = document.getElementById('submitBtn');
+  function $(id) { return document.getElementById(id); }
+  function show(id) {
+    $('thanks').classList.remove('visible');
+    $('formPage').hidden = true;
+    if (id === 'formPage') $('formPage').hidden = false; else $(id).classList.add('visible');
+    window.scrollTo(0, 0);
+  }
+
+  var TEXT = ['full_name','business_name','email','phone','google_profile','website','location','office_timezone',
+    'current_tools_other','lead_sources','monthly_volume','dialer_name','customer_regions','time_rules_note',
+    'agents_now','agents_planned','hourly_pay_today','live_metrics_other','pipeline_stages','automations_other','start_date','notes'];
+  var MULTI = ['current_tools','time_rules','live_metrics','automations'];
+  var RADIO = ['dialer_status'];
+  var NAMES = ['full_name','business_name','email','phone','location','office_timezone'].concat(TEXT, MULTI, RADIO);
+
+  function val(n) { var el = form.elements[n]; return el && typeof el.value === 'string' ? String(el.value || '').trim() : ''; }
+  function picked(n) { return Array.prototype.map.call(form.querySelectorAll('input[name=' + n + ']:checked'), function (c) { return c.value; }); }
+  function collect() {
+    var p = { nickname: val('nickname') };
+    TEXT.forEach(function (n) { p[n] = val(n); });
+    MULTI.forEach(function (n) { p[n] = picked(n); });
+    RADIO.forEach(function (n) { var c = form.querySelector('input[name=' + n + ']:checked'); p[n] = c ? c.value : ''; });
+    return p;
+  }
+
+  /* Keep a draft on this device so a dropped connection or a closed tab never
+     loses what was typed. Cleared once the server confirms the save. */
+  function saveDraft() {
+    try { var p = collect(); delete p.nickname; localStorage.setItem(DRAFT, JSON.stringify(p)); } catch (e) {}
+  }
+  function loadDraft() {
+    var p; try { p = JSON.parse(localStorage.getItem(DRAFT) || 'null'); } catch (e) { p = null; }
+    if (!p || typeof p !== 'object') return;
+    TEXT.forEach(function (n) { if (typeof p[n] === 'string' && form.elements[n]) form.elements[n].value = p[n]; });
+    MULTI.forEach(function (n) {
+      if (!Array.isArray(p[n])) return;
+      Array.prototype.forEach.call(form.querySelectorAll('input[name=' + n + ']'), function (c) { c.checked = p[n].indexOf(c.value) !== -1; });
+    });
+    RADIO.forEach(function (n) {
+      Array.prototype.forEach.call(form.querySelectorAll('input[name=' + n + ']'), function (c) { c.checked = c.value === p[n]; });
+    });
+  }
+  loadDraft();
+  form.addEventListener('input', saveDraft);
+  form.addEventListener('change', saveDraft);
+
+  function emailOk(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim()); }
+  function phoneOk(v) { var d = String(v || '').replace(/\D/g, ''); return d.length >= 7 && d.length <= 15; }
+  function setErr(name, msg) {
+    var f = form.querySelector('[data-f="' + name + '"]');
+    if (!f) return;
+    f.classList.toggle('invalid', !!msg);
+    var e = f.querySelector('.err'); if (e) e.textContent = msg || '';
+  }
+  function validate(p) {
+    var e = {};
+    if (p.full_name.length < 2) e.full_name = 'Escriba su nombre completo.';
+    if (p.business_name.length < 2) e.business_name = 'Escriba el nombre de su negocio o call center.';
+    if (!emailOk(p.email)) e.email = 'Escriba un correo electr\u00f3nico v\u00e1lido.';
+    if (!phoneOk(p.phone)) e.phone = 'Escriba un tel\u00e9fono o WhatsApp v\u00e1lido, con c\u00f3digo de pa\u00eds.';
+    if (p.location.length < 2) e.location = 'Escriba su pa\u00eds y ciudad.';
+    if (p.office_timezone.length < 2) e.office_timezone = 'Escriba la zona horaria de su oficina o equipo.';
+    return e;
+  }
+  function paint(errors) {
+    NAMES.forEach(function (n) { setErr(n, errors[n] || ''); });
+    var fe = $('formErr');
+    var extra = errors._form || '';
+    fe.textContent = extra; fe.classList.toggle('on', !!extra);
+    var first = NAMES.filter(function (n) { return errors[n]; })[0];
+    var target = first ? form.querySelector('[data-f="' + first + '"]') : (extra ? fe : null);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return !!(first || extra);
+  }
+  form.addEventListener('input', function (ev) {
+    var f = ev.target.closest && ev.target.closest('[data-f]');
+    if (f) f.classList.remove('invalid');
+  });
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var p = collect();
+    if (paint(validate(p))) return;
+    btn.disabled = true; btn.textContent = 'Enviando\u2026';
+    fetch(API + '/crm-discovery/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+    }).then(function (res) {
+      /* Only the server's confirmation counts as saved. */
+      if (res.ok && res.data && res.data.ok) {
+        try { localStorage.removeItem(DRAFT); } catch (e) {}
+        show('thanks'); return;
+      }
+      btn.disabled = false; btn.textContent = 'Enviar a Potentia';
+      if (res.data && res.data.errors) { paint(res.data.errors); return; }
+      var fe = $('formErr');
+      fe.textContent = res.status === 429
+        ? 'Demasiados intentos. Espere unos minutos e intente de nuevo. Sus respuestas siguen guardadas en este dispositivo.'
+        : 'No se pudo guardar su env\u00edo. Sus respuestas siguen en el formulario; intente de nuevo o escr\u00edbanos al (435) 291-0979.';
+      fe.classList.add('on');
+      fe.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = 'Enviar a Potentia';
+      var fe = $('formErr');
+      fe.textContent = 'No pudimos conectar con nuestro servidor. Revise su conexi\u00f3n e intente de nuevo. Sus respuestas siguen en el formulario.';
+      fe.classList.add('on');
+      fe.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+})();
+</script>
+</body>
+</html>
