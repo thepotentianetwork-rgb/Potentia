@@ -30,25 +30,31 @@ svg{max-width:100%}
 /* ---------- header ---------- */
 .top{position:sticky;top:0;z-index:40;background:rgba(4,4,7,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--dim)}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,var(--warm),transparent 45%)}
-.topin{max-width:1400px;margin:0 auto;padding:0 32px;min-height:66px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.topin{max-width:1440px;margin:0 auto;padding:0 20px;min-height:66px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
 .brand img{width:32px;height:32px;object-fit:contain}
 .brand .bt{display:flex;flex-direction:column;gap:3px}
-.brand .h-title{font-family:var(--wide);font-size:11px;letter-spacing:.22em;color:var(--bright)}
+.brand .h-title{font-family:var(--wide);font-size:11px;letter-spacing:.16em;color:var(--bright)}
 .brand .h-sub{font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;color:var(--silver);text-transform:uppercase}
-.modes{display:flex;align-self:stretch;gap:4px;margin-left:10px}
-.modes button{background:none;border:0;border-bottom:2px solid transparent;color:var(--silver);font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:0 14px;margin-bottom:-1px}
+.modes{display:flex;align-self:stretch;gap:0;margin-left:0}
+.modes button{background:none;border:0;border-bottom:2px solid transparent;color:var(--silver);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:0 10px;margin-bottom:-1px}
 .modes button:hover{color:var(--bright)}
 .modes button.on{color:var(--bright);border-bottom-color:var(--warm)}
 .spacer{flex:1 1 0;min-width:0}
-.hright{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;margin-left:auto}
+.hright{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;margin-left:auto}
 .democlock select{max-width:190px}
-.democlock{display:flex;align-items:center;gap:8px}
+.democlock{display:flex;align-items:center;gap:6px}
 .democlock .dl{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--silver);white-space:nowrap}
 .democlock select,.mrow select{background:var(--deep);color:var(--chrome);border:1px solid var(--dim);padding:7px 9px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;max-width:100%}
-.sample{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--warm);border:1px solid rgba(216,161,95,.45);padding:6px 10px;white-space:nowrap}
+.sample{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--warm);border:1px solid rgba(216,161,95,.45);padding:6px 8px;white-space:nowrap}
 .reset{background:none;border:1px solid var(--dim);color:var(--silver);font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;padding:7px 11px}
 .reset:hover{border-color:var(--silver);color:var(--bright)}
+/* language toggle: flat hairline outline, mono uppercase, warm active state */
+.langtog{display:inline-flex;border:1px solid var(--dim);flex:none}
+.langtog button{background:none;border:0;color:var(--silver);font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;padding:7px 10px;min-width:34px}
+.langtog button+button{border-left:1px solid var(--dim)}
+.langtog button:hover{color:var(--bright)}
+.langtog button.on{background:var(--warm-soft);color:var(--warm);box-shadow:inset 0 -2px 0 var(--warm)}
 
 main{max-width:1280px;margin:0 auto;padding:40px 32px 80px}
 
@@ -210,6 +216,8 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
   .modes{order:5;width:100%;margin-left:0;border-top:1px solid var(--hair)}
   .modes button{padding:12px 14px}
 }
+.brand .h-sub{white-space:nowrap}
+
 @media (max-width:1100px){
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
   .split,.detail-grid,.clockgrid{grid-template-columns:minmax(0,1fr)}
@@ -243,6 +251,10 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
   footer{padding:22px 16px 36px}
 }
 @media (max-width:380px){
+  .democlock{flex:1 1 100%;width:100%}
+  .democlock select{font-size:10px;padding:7px 4px;letter-spacing:0;min-width:0}
+  .reset{padding:7px 8px;letter-spacing:.1em}
+  .langtog button{padding:7px 8px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .brand .h-sub{display:none}
   .democlock .dl{display:none}
@@ -252,23 +264,27 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
 <body>
 <header class="top">
   <div class="topin">
-    <div class="brand"><img src="Potentia_Logo.png" alt="Potentia Network"><div class="bt"><span class="h-title">POTENTIA NETWORK</span><span class="h-sub">Call Center CRM Workspace</span></div></div>
-    <nav class="modes" role="tablist" aria-label="View switcher">
-      <button id="modeEmp" class="on" role="tab" aria-selected="true">Employee View</button>
-      <button id="modeAdm" role="tab" aria-selected="false">Admin View</button>
+    <div class="brand"><img src="Potentia_Logo.png" alt="Potentia Network"><div class="bt"><span class="h-title">POTENTIA NETWORK</span><span class="h-sub" data-i18n="hsub">Call Center CRM Workspace</span></div></div>
+    <nav class="modes" role="tablist" aria-label="View switcher" data-i18n-aria="navAria">
+      <button id="modeEmp" class="on" role="tab" aria-selected="true" data-i18n="modeEmp">Employee View</button>
+      <button id="modeAdm" role="tab" aria-selected="false" data-i18n="modeAdm">Admin View</button>
     </nav>
     <div class="hright">
       <div class="democlock">
-        <span class="dl" id="demoClockLbl">Demo Clock</span>
-        <select id="clockPreset" aria-label="Demo clock preset">
-          <option value="evening">Evening · 8:15 PM ET</option>
-          <option value="afternoon">Afternoon · 2:00 PM ET</option>
-          <option value="morning">Next morning · 9:05 AM ET</option>
-          <option value="live">Live current time</option>
+        <span class="dl" id="demoClockLbl" data-i18n="demoClock">Demo Clock</span>
+        <select id="clockPreset" aria-label="Demo clock preset" data-i18n-aria="presetAria">
+          <option value="evening" data-i18n="pEvening">Evening · 8:15 PM ET</option>
+          <option value="afternoon" data-i18n="pAfternoon">Afternoon · 2:00 PM ET</option>
+          <option value="morning" data-i18n="pMorning">Next morning · 9:05 AM ET</option>
+          <option value="live" data-i18n="pLive">Live current time</option>
         </select>
       </div>
-      <span class="sample">Sample Data · Simulated Calls</span>
-      <button class="reset" id="resetBtn">Reset</button>
+      <span class="sample" data-i18n="sample">Sample Data · Simulated Calls</span>
+      <div class="langtog" role="group" aria-label="Language" data-i18n-aria="langAria">
+        <button type="button" id="langEn" data-lang="en" class="on" aria-pressed="true" lang="en" title="English">EN</button>
+        <button type="button" id="langEs" data-lang="es" aria-pressed="false" lang="es" title="Español">ES</button>
+      </div>
+      <button class="reset" id="resetBtn" data-i18n="reset">Reset</button>
     </div>
   </div>
 </header>
@@ -278,62 +294,62 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
 <section id="empView">
   <div class="intro">
     <div>
-      <div class="eyebrow">Individual rep login · signed in as sofia.r (sample)</div>
+      <div class="eyebrow" data-i18n="empEyebrow">Individual rep login · signed in as sofia.r (sample)</div>
       <h1>Sofia Ramirez</h1>
-      <div class="who-meta"><span><b>Mexico City · CST</b></span><span>Assigned US leads synced from Close</span></div>
+      <div class="who-meta"><span><b data-i18n="empLoc">Mexico City · CST</b></span><span data-i18n="empAssigned">Assigned US leads synced from Close</span></div>
     </div>
   </div>
 
   <section class="block" id="clockCard">
-    <div class="block-head"><div><div class="eyebrow">Shift</div><h2 class="block-title">Time Clock</h2></div><span class="pill" id="shiftPill">Off shift</span></div>
+    <div class="block-head"><div><div class="eyebrow" data-i18n="shiftEyebrow">Shift</div><h2 class="block-title" data-i18n="timeClock">Time Clock</h2></div><span class="pill" id="shiftPill">Off shift</span></div>
     <div class="clockgrid">
       <div>
-        <div class="lbl">Current shift</div>
+        <div class="lbl" data-i18n="currentShift">Current shift</div>
         <div class="timer" id="shiftTimer">00:00:00</div>
         <div class="small muted" id="clockStatus">Not clocked in yet.</div>
       </div>
       <div>
-        <div class="lbl" style="margin-bottom:14px">Actions</div>
+        <div class="lbl" style="margin-bottom:14px" data-i18n="actions">Actions</div>
         <div class="clockbtns">
-          <button class="btn primary" id="clockInBtn">Clock In</button>
-          <button class="btn" id="clockOutBtn" disabled>Clock Out</button>
+          <button class="btn primary" id="clockInBtn" data-i18n="clockIn">Clock In</button>
+          <button class="btn" id="clockOutBtn" disabled data-i18n="clockOut">Clock Out</button>
           <button class="btn" id="lunchBtn" disabled>Start Lunch</button>
         </div>
-        <div class="note">Sample rule: unpaid lunch (confirm before payroll). Lunch pauses the shift timer.</div>
+        <div class="note" data-i18n="lunchNote">Sample rule: unpaid lunch (confirm before payroll). Lunch pauses the shift timer.</div>
       </div>
     </div>
   </section>
 
   <section class="block">
-    <div class="block-head"><div><div class="eyebrow">From Close · this month</div><h2 class="block-title">Monthly Performance</h2></div></div>
+    <div class="block-head"><div><div class="eyebrow" data-i18n="perfEyebrow">From Close · this month</div><h2 class="block-title" data-i18n="monthlyPerf">Monthly Performance</h2></div></div>
     <div class="kpis" id="kpis"></div>
   </section>
 
   <section class="block" id="mapCard">
-    <div class="block-head"><div><div class="eyebrow">Tap a time zone to filter your leads</div><h2 class="block-title">Call Queue &amp; Time Zones</h2></div><span class="block-aside" id="windowPill">Calling window 9:00 AM – 9:00 PM local</span></div>
+    <div class="block-head"><div><div class="eyebrow" data-i18n="queueEyebrow">Tap a time zone to filter your leads</div><h2 class="block-title" data-i18n="queueTitle">Call Queue &amp; Time Zones</h2></div><span class="block-aside" id="windowPill">Calling window 9:00 AM – 9:00 PM local</span></div>
     <div class="mapwrap">
-      <svg class="map" viewBox="0 -78 960 678" role="group" aria-label="US time-zone map" id="tzMap"></svg>
+      <svg class="map" viewBox="0 -78 960 678" role="group" aria-label="US time-zone map" data-i18n-aria="mapAria" id="tzMap"></svg>
       <div class="zlegend" id="zlegend"></div>
     </div>
     <div class="small muted mapfoot" id="mapFoot"></div>
 
     <div class="queue" id="queueCard">
-      <div class="sub-title" style="font-size:12px">Showing <span id="queueFilterLbl"></span></div>
-      <div class="qsec"><h3 class="sub-title">Available Now <span class="cnt" id="availCount"></span></h3><div id="availList"></div></div>
-      <div class="qsec"><h3 class="sub-title">Call Later <span class="cnt">outside calling window · call button disabled</span></h3><div id="laterList"></div></div>
-      <div class="qsec" id="flagSec"><h3 class="sub-title">Needs Time Zone <span class="cnt">locked until confirmed</span></h3><div id="flagList"></div></div>
+      <div class="sub-title" style="font-size:12px"><span data-i18n="showing">Showing</span> <span id="queueFilterLbl"></span></div>
+      <div class="qsec"><h3 class="sub-title"><span data-i18n="availableNow">Available Now</span> <span class="cnt" id="availCount"></span></h3><div id="availList"></div></div>
+      <div class="qsec"><h3 class="sub-title"><span data-i18n="callLater">Call Later</span> <span class="cnt" data-i18n="callLaterCnt">outside calling window · call button disabled</span></h3><div id="laterList"></div></div>
+      <div class="qsec" id="flagSec"><h3 class="sub-title"><span data-i18n="needsTz">Needs Time Zone</span> <span class="cnt" data-i18n="needsTzCnt">locked until confirmed</span></h3><div id="flagList"></div></div>
     </div>
   </section>
 
   <section class="block">
     <div class="split">
       <div>
-        <div class="block-head"><div><div class="eyebrow">Assembled automatically</div><h2 class="block-title">Pay-Period Summaries</h2></div></div>
-        <div class="tabs" id="empPayTabs"><button data-p="cur" class="on">Current · Dec 16–31</button><button data-p="prev">Previous · Dec 1–15</button></div>
+        <div class="block-head"><div><div class="eyebrow" data-i18n="payEyebrow">Assembled automatically</div><h2 class="block-title" data-i18n="paySummaries">Pay-Period Summaries</h2></div></div>
+        <div class="tabs" id="empPayTabs"><button data-p="cur" class="on" data-i18n="payCur">Current · Dec 16–31</button><button data-p="prev" data-i18n="payPrev">Previous · Dec 1–15</button></div>
         <div id="empPay"></div>
       </div>
       <div>
-        <div class="block-head"><div><div class="eyebrow">Synced from Close (sample)</div><h2 class="block-title">Close Activity</h2></div></div>
+        <div class="block-head"><div><div class="eyebrow" data-i18n="activityEyebrow">Synced from Close (sample)</div><h2 class="block-title" data-i18n="closeActivity">Close Activity</h2></div></div>
         <ul class="feed" id="feed"></ul>
       </div>
     </div>
@@ -344,53 +360,53 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
 <section id="admView" hidden>
   <div class="intro">
     <div>
-      <div class="eyebrow">Admin workspace · manager login (sample)</div>
-      <h1>Team Dashboard</h1>
+      <div class="eyebrow" data-i18n="admEyebrow">Admin workspace · manager login (sample)</div>
+      <h1 data-i18n="teamDashboard">Team Dashboard</h1>
       <div class="who-meta"><span id="admClockLbl">Demo Clock</span></div>
     </div>
   </div>
 
   <section class="block">
-    <div class="block-head"><div><div class="eyebrow">Click any rep to inspect</div><h2 class="block-title">Team Overview</h2></div></div>
-    <div class="tablewrap"><table class="team"><thead><tr><th>Rep</th><th>Status</th><th>Worked today</th><th>Calls</th><th>Messages</th><th>Reached</th><th>Deals won</th><th>Goal</th></tr></thead><tbody id="teamBody"></tbody></table></div>
+    <div class="block-head"><div><div class="eyebrow" data-i18n="teamEyebrow">Click any rep to inspect</div><h2 class="block-title" data-i18n="teamOverview">Team Overview</h2></div></div>
+    <div class="tablewrap"><table class="team"><thead><tr><th data-i18n="thRep">Rep</th><th data-i18n="thStatus">Status</th><th data-i18n="thWorked">Worked today</th><th data-i18n="thCalls">Calls</th><th data-i18n="thMessages">Messages</th><th data-i18n="thReached">Reached</th><th data-i18n="thWon">Deals won</th><th data-i18n="thGoal">Goal</th></tr></thead><tbody id="teamBody"></tbody></table></div>
   </section>
 
   <section class="block detail" id="detailCard">
-    <div class="block-head"><div><div class="eyebrow">Selected rep · hours, activity and sales</div><h2 class="block-title" id="detailTitle">Employee Detail</h2></div></div>
+    <div class="block-head"><div><div class="eyebrow" data-i18n="detailEyebrow">Selected rep · hours, activity and sales</div><h2 class="block-title" id="detailTitle">Employee Detail</h2></div></div>
     <div class="detail-grid">
       <div>
-        <h3 class="sub3">Time Entries</h3>
+        <h3 class="sub3" data-i18n="timeEntries">Time Entries</h3>
         <ul class="entries" id="detailEntries"></ul>
-        <h3 class="sub3 mt28">Close Customer Activity</h3>
+        <h3 class="sub3 mt28" data-i18n="closeCustActivity">Close Customer Activity</h3>
         <ul class="feed" id="detailFeed"></ul>
       </div>
       <div>
-        <h3 class="sub3">Sales &amp; Goal Progress</h3>
+        <h3 class="sub3" data-i18n="salesGoal">Sales &amp; Goal Progress</h3>
         <div id="detailSales"></div>
       </div>
     </div>
   </section>
 
   <section class="block">
-    <div class="block-head"><div><div class="eyebrow">Sample Pay Rules — Confirm Before Payroll</div><h2 class="block-title">Pay-Period Summary</h2></div></div>
-    <div class="tabs" id="admPayTabs"><button data-p="cur" class="on">Current · Dec 16–31</button><button data-p="prev">Previous · Dec 1–15</button></div>
+    <div class="block-head"><div><div class="eyebrow" data-i18n="payRulesEyebrow">Sample Pay Rules — Confirm Before Payroll</div><h2 class="block-title" data-i18n="paySummary">Pay-Period Summary</h2></div></div>
+    <div class="tabs" id="admPayTabs"><button data-p="cur" class="on" data-i18n="payCur">Current · Dec 16–31</button><button data-p="prev" data-i18n="payPrev">Previous · Dec 1–15</button></div>
     <div id="admPay"></div>
-    <div style="margin-top:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn ok" id="verifyBtn">Verify for Payroll</button><span class="small muted" id="verifyMsg"></span></div>
+    <div style="margin-top:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn ok" id="verifyBtn" data-i18n="verify">Verify for Payroll</button><span class="small muted" id="verifyMsg"></span></div>
   </section>
 
   <section class="block">
     <div class="split">
       <div>
-        <div class="block-head"><div><div class="eyebrow">Admin setting preview</div><h2 class="block-title">Calling Windows</h2></div></div>
+        <div class="block-head"><div><div class="eyebrow" data-i18n="windowsEyebrow">Admin setting preview</div><h2 class="block-title" data-i18n="callingWindows">Calling Windows</h2></div></div>
         <div id="markets"></div>
-        <div class="note">Example windows only. Confirm the production calling rules for each market the team serves before launch.</div>
+        <div class="note" data-i18n="windowsNote">Example windows only. Confirm the production calling rules for each market the team serves before launch.</div>
       </div>
       <div>
-        <div class="block-head"><div><div class="eyebrow">Kept in place</div><h2 class="block-title">Integrations</h2></div></div>
+        <div class="block-head"><div><div class="eyebrow" data-i18n="intEyebrow">Kept in place</div><h2 class="block-title" data-i18n="integrations">Integrations</h2></div></div>
         <ul class="feed">
-          <li style="border-left-color:var(--live)"><div>Close CRM</div><div class="t">Leads, activity, deals and sales read from Close (sample data in this demo)</div></li>
-          <li style="border-left-color:var(--live)"><div>Twilio</div><div class="t">In-app calling · completed calls log back to Close under the rep and lead</div></li>
-          <li style="border-left-color:var(--warm)"><div>Potentia workspace</div><div class="t">Time clock, time-zone queue and pay-period summaries live here</div></li>
+          <li style="border-left-color:var(--live)"><div>Close CRM</div><div class="t" data-i18n="intClose">Leads, activity, deals and sales read from Close (sample data in this demo)</div></li>
+          <li style="border-left-color:var(--live)"><div>Twilio</div><div class="t" data-i18n="intTwilio">In-app calling · completed calls log back to Close under the rep and lead</div></li>
+          <li style="border-left-color:var(--warm)"><div data-i18n="intPotentia">Potentia workspace</div><div class="t" data-i18n="intPotentiaT">Time clock, time-zone queue and pay-period summaries live here</div></li>
         </ul>
       </div>
     </div>
@@ -398,40 +414,213 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
 </section>
 </main>
 
-<div class="dialer" id="dialer" role="dialog" aria-label="Simulated in-app dialer">
-  <div class="top2"><span class="pill gold">Simulated In-App Dialer</span><span class="pill blue" id="dStatus">Calling…</span></div>
+<div class="dialer" id="dialer" role="dialog" aria-label="Simulated in-app dialer" data-i18n-aria="dialerAria">
+  <div class="top2"><span class="pill gold" data-i18n="dialerTitle">Simulated In-App Dialer</span><span class="pill blue" id="dStatus">Calling…</span></div>
   <h3 id="dName"></h3>
   <div class="small muted" id="dSub"></div>
   <div class="ct" id="dTimer">00:00</div>
   <div class="dctl">
-    <button class="btn sm" id="dMute">Mute</button>
-    <button class="btn sm" id="dKey">Keypad</button>
-    <button class="btn sm" id="dHold">Hold</button>
+    <button class="btn sm" id="dMute" data-i18n="mute">Mute</button>
+    <button class="btn sm" id="dKey" data-i18n="keypad">Keypad</button>
+    <button class="btn sm" id="dHold" data-i18n="hold">Hold</button>
   </div>
   <div class="keypad" id="dPad" hidden><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button>*</button><button>0</button><button>#</button></div>
   <div id="dLogWrap" hidden>
-    <div class="lbl" style="margin-top:12px">Disposition</div>
+    <div class="lbl" style="margin-top:12px" data-i18n="disposition">Disposition</div>
     <select id="dDisp">
-      <option value="reached">Connected — Customer Reached</option>
-      <option value="vm">Voicemail</option>
-      <option value="cb">Callback Scheduled</option>
-      <option value="won">Deal Won</option>
+      <option value="reached" data-i18n="dispReached">Connected — Customer Reached</option>
+      <option value="vm" data-i18n="dispVm">Voicemail</option>
+      <option value="cb" data-i18n="dispCb">Callback Scheduled</option>
+      <option value="won" data-i18n="dispWon">Deal Won</option>
     </select>
-    <textarea id="dNotes" placeholder="Call notes (sample)"></textarea>
+    <textarea id="dNotes" placeholder="Call notes (sample)" data-i18n-ph="notesPh"></textarea>
   </div>
   <div style="margin-top:12px;display:flex;gap:8px">
-    <button class="btn danger" id="dEnd" style="flex:1">End &amp; Log Call</button>
-    <button class="btn primary" id="dSave" style="flex:1" hidden>Save to Close (simulated)</button>
+    <button class="btn danger" id="dEnd" style="flex:1" data-i18n="endLog">End &amp; Log Call</button>
+    <button class="btn primary" id="dSave" style="flex:1" hidden data-i18n="saveClose">Save to Close (simulated)</button>
   </div>
-  <div class="small muted" style="margin-top:10px">Simulated Twilio Voice call · logs to Close under Sofia Ramirez and this lead.</div>
+  <div class="small muted" style="margin-top:10px" data-i18n="dialerNote">Simulated Twilio Voice call · logs to Close under Sofia Ramirez and this lead.</div>
 </div>
 <div class="toast" id="toast"></div>
 
-<footer>Potentia Network · Interactive demo for review · All employees, leads, phone numbers and sales are fictional sample data · Calls are simulated</footer>
+<footer data-i18n="footer">Potentia Network · Interactive demo for review · All employees, leads, phone numbers and sales are fictional sample data · Calls are simulated</footer>
 
 <script>
 (function(){
 "use strict";
+// ---------- i18n: EN / ES ----------
+var I18N = {
+en: {
+ title:"Potentia Network · Call Center CRM Workspace Demo",
+ hsub:"Call Center CRM Workspace", navAria:"View switcher", modeEmp:"Employee View", modeAdm:"Admin View",
+ demoClock:"Demo Clock", presetAria:"Demo clock preset", pEvening:"Evening · 8:15 PM ET", pAfternoon:"Afternoon · 2:00 PM ET",
+ pMorning:"Next morning · 9:05 AM ET", pLive:"Live current time", sample:"Sample Data · Simulated Calls", reset:"Reset", langAria:"Language",
+ empEyebrow:"Individual rep login · signed in as sofia.r (sample)", empLoc:"Mexico City · CST", empAssigned:"Assigned US leads synced from Close",
+ shiftEyebrow:"Shift", timeClock:"Time Clock", currentShift:"Current shift", actions:"Actions", clockIn:"Clock In", clockOut:"Clock Out",
+ startLunch:"Start Lunch", endLunch:"End Lunch", lunchNote:"Sample rule: unpaid lunch (confirm before payroll). Lunch pauses the shift timer.",
+ perfEyebrow:"From Close · this month", monthlyPerf:"Monthly Performance",
+ queueEyebrow:"Tap a time zone to filter your leads", queueTitle:"Call Queue & Time Zones", windowPill:"Calling window 9:00 AM – 9:00 PM local",
+ mapAria:"US time-zone map", showing:"Showing", availableNow:"Available Now", callLater:"Call Later",
+ callLaterCnt:"outside calling window · call button disabled", needsTz:"Needs Time Zone", needsTzCnt:"locked until confirmed",
+ payEyebrow:"Assembled automatically", paySummaries:"Pay-Period Summaries", payCur:"Current · Dec 16–31", payPrev:"Previous · Dec 1–15",
+ activityEyebrow:"Synced from Close (sample)", closeActivity:"Close Activity",
+ admEyebrow:"Admin workspace · manager login (sample)", teamDashboard:"Team Dashboard", teamEyebrow:"Click any rep to inspect", teamOverview:"Team Overview",
+ thRep:"Rep", thStatus:"Status", thWorked:"Worked today", thCalls:"Calls", thMessages:"Messages", thReached:"Reached", thWon:"Deals won", thGoal:"Goal",
+ detailEyebrow:"Selected rep · hours, activity and sales", timeEntries:"Time Entries", closeCustActivity:"Close Customer Activity", salesGoal:"Sales & Goal Progress",
+ payRulesEyebrow:"Sample Pay Rules — Confirm Before Payroll", paySummary:"Pay-Period Summary", verify:"Verify for Payroll",
+ windowsEyebrow:"Admin setting preview", callingWindows:"Calling Windows",
+ windowsNote:"Example windows only. Confirm the production calling rules for each market the team serves before launch.",
+ intEyebrow:"Kept in place", integrations:"Integrations", intClose:"Leads, activity, deals and sales read from Close (sample data in this demo)",
+ intTwilio:"In-app calling · completed calls log back to Close under the rep and lead", intPotentia:"Potentia workspace",
+ intPotentiaT:"Time clock, time-zone queue and pay-period summaries live here",
+ dialerAria:"Simulated in-app dialer", dialerTitle:"Simulated In-App Dialer", mute:"Mute", keypad:"Keypad", hold:"Hold", disposition:"Disposition",
+ dispReached:"Connected — Customer Reached", dispVm:"Voicemail", dispCb:"Callback Scheduled", dispWon:"Deal Won", notesPh:"Call notes (sample)",
+ endLog:"End & Log Call", saveClose:"Save to Close (simulated)", dialerNote:"Simulated Twilio Voice call · logs to Close under Sofia Ramirez and this lead.",
+ footer:"Potentia Network · Interactive demo for review · All employees, leads, phone numbers and sales are fictional sample data · Calls are simulated",
+ z_pacific:"Pacific", z_mountain:"Mountain", z_central:"Central", z_eastern:"Eastern",
+ zoneTime:"{z} Time", allZones:"All Time Zones", nAvailable:"{n} available", nAvail:"{n} avail",
+ mapCaption:"United States · continental time zones (simplified)",
+ demoClockAt:"Demo Clock · {t} ET", admClockAt:"Demo Clock: {t} ET",
+ mapFoot:"Rep location: Mexico City, {t} CST. Lead times use each lead's confirmed IANA time zone (DST-aware).",
+ localAbbr:"local {a}", localUnknown:"local time unknown",
+ call:"Call", locked:"Locked", today:"Today", tomorrow:"Tomorrow",
+ pastCutoff:"Past {t} local cutoff", marketRule:" (market rule)", beforeStart:"Before {t} local start",
+ nextEligible:"Next eligible: ", autoReturn:"Auto-returns to Available Now",
+ tzIssue:"Missing state · area code maps to more than one zone", confirmBefore:"confirm time zone before dialing", confirmZone:"Confirm {z}",
+ noAvail:"No leads available right now in this zone.", noLater:"No leads waiting for their calling window.", noFlag:"No leads need time-zone confirmation.",
+ leadOne:"lead", leadMany:"leads", paVa:"Pennsylvania & Virginia", localWord:"local",
+ kpiSales:"Monthly sales", kpiSalesD:"of {g} goal", kpiWon:"Deals won (month)", kpiWonD:"goal {n} deals", kpiGoal:"Goal progress",
+ kpiCalls:"Calls (this period)", kpiCallsD:"today incl. simulated", kpiMsg:"Messages sent", kpiMsgD:"SMS + email from Close",
+ kpiReached:"Customers reached", kpiReachedD:"connected conversations",
+ newPill:"new", shiftEnded:"Shift ended", offShift:"Off shift", onLunch:"On lunch", clockedInShift:"Clocked in · on shift",
+ lastShift:"Last shift: ", notYet:"Not clocked in yet.", lunchSince:"On lunch since {t} (timer paused).", clockedAt:"Clocked in at {t} · running live.",
+ clockInWord:"Clock In", clockOutWord:"Clock Out", startLunchWord:"Start Lunch",
+ workedHours:"Worked hours", paidHours:"Paid hours", unpaidLunch:"Unpaid lunch", calls:"Calls", messages:"Messages",
+ customersReached:"Customers reached", dealsWon:"Deals won", estPay:"Estimated pay", includesLive:"includes live shift",
+ baseHourly:"Base hourly · {h} paid h × ${r} (sample rate)", sampleBonus:"Sample bonus · {n} deals won × ${b}", estPaySample:"Estimated pay (sample)",
+ payNote:"Sample rule: unpaid lunch deducted from worked hours (confirm before payroll). Rates and bonus rules are examples only.",
+ stClockedIn:"Clocked in", stClockedOut:"Clocked out", stNotClockedIn:"Not clocked in",
+ todayClockIn:"Today · Clock In {t}", startLunchAt:" · Start Lunch {t}", liveDur:"Live · {d}", live:"Live", todayDot:"Today · ",
+ entryMon:"Mon Dec 21 · 9:02 AM – 6:05 PM · lunch 1:00 – 1:32 PM", entryFri:"Fri Dec 18 · 8:58 AM – 5:47 PM · lunch 12:30 – 1:00 PM",
+ entryTodayOther:"Today · Clock In 8:55 AM · still on shift", entryMonOther:"Mon Dec 21 · 9:00 AM – 6:00 PM · lunch 1:00 – 1:30 PM",
+ hWorked:"{h} h worked",
+ otherCall:"Call · sample lead · Connected — Customer Reached · 4:10", otherSms:"SMS sent · sample lead", otherToday:"Today",
+ salesMonthly:"Monthly sales", wonPeriod:"Deals won (period)", goalProgress:"Goal progress",
+ verifiedMsg:"Marked verified for payroll review (sample).", startAria:"Start", cutoffAria:"Cutoff",
+ mkStd:"US standard (PA, VA, TX, most states)", mkEarly:"Sample early-cutoff market (e.g., Norfolk, VA)", mkWest:"Sample West Coast market (CA, WA)",
+ mkNote:"Start · cutoff, lead local time. Changing a cutoff updates the queue.",
+ feedEarlier:"Earlier today", feedYesterday:"Yesterday", feedLogged:"Just now · logged to Close (simulated)",
+ feedEmail:"Email sent to {n} · {s}", feedSmsTo:"SMS sent to {n} · {s}", feedCall:"Call · {n} · {s} · {d} · {dur}", feedCallLogged:"Call · {n} · {s} · {d} · {dur} · rep: {r}",
+ cInterested:"Interested", cFollow:"Follow-up", cNew:"New lead", cWon:"Won", cCallback:"Callback", cVoicemail:"Voicemail", cContacted:"Contacted",
+ dConnected:"Connected (simulated)", dHold:"On hold", dEnded:"Ended · {t}",
+ toastClockIn:"Sofia clocked in. Shift entry now appears in Admin View.", toastTz:"Time zone confirmed: {z}. Lead unlocked.",
+ toastLogged:"Call logged to Close under Sofia Ramirez and {n} (simulated).",
+ loc_mexico:"Mexico City", loc_guada:"Guadalajara", loc_monte:"Monterrey"
+},
+es: {
+ title:"Potentia Network · Demo del CRM para Call Center",
+ hsub:"CRM para Call Center", navAria:"Selector de vista", modeEmp:"Vista Agente", modeAdm:"Vista Admin",
+ demoClock:"Reloj demo", presetAria:"Hora del reloj demo", pEvening:"Noche · 8:15 p. m. ET", pAfternoon:"Tarde · 2:00 p. m. ET",
+ pMorning:"Mañana siguiente · 9:05 a. m. ET", pLive:"Hora actual en vivo", sample:"Datos de ejemplo · Llamadas simuladas", reset:"Reiniciar", langAria:"Idioma",
+ empEyebrow:"Acceso individual del agente · sesión de sofia.r (ejemplo)", empLoc:"Ciudad de México · CST", empAssigned:"Prospectos de EE. UU. asignados, sincronizados desde Close",
+ shiftEyebrow:"Turno", timeClock:"Reloj Checador", currentShift:"Turno actual", actions:"Acciones", clockIn:"Registrar Entrada", clockOut:"Registrar Salida",
+ startLunch:"Iniciar Comida", endLunch:"Terminar Comida", lunchNote:"Regla de ejemplo: comida sin goce de sueldo (confirmar antes de nómina). La comida pausa el cronómetro del turno.",
+ perfEyebrow:"Desde Close · este mes", monthlyPerf:"Desempeño Mensual",
+ queueEyebrow:"Toca una zona horaria para filtrar tus prospectos", queueTitle:"Cola de Llamadas y Zonas Horarias", windowPill:"Horario permitido: 9:00 a. m. – 9:00 p. m. hora local",
+ mapAria:"Mapa de zonas horarias de EE. UU.", showing:"Mostrando", availableNow:"Disponibles Ahora", callLater:"Llamar Después",
+ callLaterCnt:"fuera del horario permitido · botón de llamada deshabilitado", needsTz:"Confirmar Zona Horaria", needsTzCnt:"bloqueado hasta confirmar",
+ payEyebrow:"Se arma automáticamente", paySummaries:"Resúmenes de Periodo de Pago", payCur:"Actual · 16–31 dic", payPrev:"Anterior · 1–15 dic",
+ activityEyebrow:"Sincronizado desde Close (ejemplo)", closeActivity:"Actividad en Close",
+ admEyebrow:"Espacio de administración · acceso de gerente (ejemplo)", teamDashboard:"Panel del Equipo", teamEyebrow:"Haz clic en cualquier agente para revisarlo", teamOverview:"Resumen del Equipo",
+ thRep:"Agente", thStatus:"Estado", thWorked:"Trabajado hoy", thCalls:"Llamadas", thMessages:"Mensajes", thReached:"Contactados", thWon:"Ventas cerradas", thGoal:"Meta",
+ detailEyebrow:"Agente seleccionado · horas, actividad y ventas", timeEntries:"Registros de Tiempo", closeCustActivity:"Actividad de Clientes en Close", salesGoal:"Ventas y Avance de Meta",
+ payRulesEyebrow:"Reglas de pago de ejemplo — confirmar antes de nómina", paySummary:"Resumen de Pago", verify:"Verificar para Nómina",
+ windowsEyebrow:"Vista previa de configuración", callingWindows:"Horarios Permitidos",
+ windowsNote:"Solo horarios de ejemplo. Confirma las reglas de llamada de producción para cada mercado que atiende el equipo antes del lanzamiento.",
+ intEyebrow:"Se mantienen", integrations:"Integraciones", intClose:"Prospectos, actividad, negocios y ventas se leen desde Close (datos de ejemplo en esta demo)",
+ intTwilio:"Llamadas desde la app · las llamadas completadas se registran en Close a nombre del agente y del prospecto", intPotentia:"Espacio Potentia",
+ intPotentiaT:"Aquí viven el reloj checador, la cola por zona horaria y los resúmenes de periodo de pago",
+ dialerAria:"Marcador integrado simulado", dialerTitle:"Marcador Integrado Simulado", mute:"Silenciar", keypad:"Teclado", hold:"Espera", disposition:"Resultado",
+ dispReached:"Conectado — Cliente contactado", dispVm:"Buzón de voz", dispCb:"Devolución de llamada programada", dispWon:"Venta cerrada", notesPh:"Notas de la llamada (ejemplo)",
+ endLog:"Finalizar y Registrar", saveClose:"Guardar en Close (simulado)", dialerNote:"Llamada simulada con Twilio Voice · se registra en Close a nombre de Sofia Ramirez y de este prospecto.",
+ footer:"Potentia Network · Demo interactiva para revisión · Todos los empleados, prospectos, teléfonos y ventas son datos ficticios de ejemplo · Las llamadas son simuladas",
+ z_pacific:"Pacífico", z_mountain:"Montaña", z_central:"Centro", z_eastern:"Este",
+ zoneTime:"{z}", allZones:"Todas las Zonas", nAvailable:"{n} disponibles", nAvail:"{n} disp.",
+ mapCaption:"Estados Unidos · zonas horarias continentales (simplificado)",
+ demoClockAt:"Reloj demo · {t} ET", admClockAt:"Reloj demo: {t} ET",
+ mapFoot:"Ubicación del agente: Ciudad de México, {t} CST. Las horas de los prospectos usan la zona horaria IANA confirmada de cada uno (con horario de verano).",
+ localAbbr:"hora local {a}", localUnknown:"hora local desconocida",
+ call:"Llamar", locked:"Bloqueado", today:"Hoy", tomorrow:"Mañana",
+ pastCutoff:"Pasó el límite de las {t} hora local", marketRule:" (regla del mercado)", beforeStart:"Antes del inicio a las {t} hora local",
+ nextEligible:"Siguiente horario: ", autoReturn:"Vuelve automáticamente a Disponibles Ahora",
+ tzIssue:"Falta el estado · la lada corresponde a más de una zona", confirmBefore:"confirma la zona horaria antes de marcar", confirmZone:"Confirmar {z}",
+ noAvail:"No hay prospectos disponibles ahora en esta zona.", noLater:"No hay prospectos esperando su horario permitido.", noFlag:"Ningún prospecto necesita confirmar zona horaria.",
+ leadOne:"prospecto", leadMany:"prospectos", paVa:"Pensilvania y Virginia", localWord:"hora local",
+ kpiSales:"Ventas del mes", kpiSalesD:"de una meta de {g}", kpiWon:"Ventas cerradas (mes)", kpiWonD:"meta: {n} ventas", kpiGoal:"Avance de meta",
+ kpiCalls:"Llamadas (este periodo)", kpiCallsD:"hoy, incl. simuladas", kpiMsg:"Mensajes enviados", kpiMsgD:"SMS + correo desde Close",
+ kpiReached:"Clientes contactados", kpiReachedD:"conversaciones conectadas",
+ newPill:"nuevo", shiftEnded:"Turno terminado", offShift:"Fuera de turno", onLunch:"En comida", clockedInShift:"Entrada registrada · en turno",
+ lastShift:"Último turno: ", notYet:"Aún no registra entrada.", lunchSince:"En comida desde las {t} (cronómetro en pausa).", clockedAt:"Entrada registrada a las {t} · en curso.",
+ clockInWord:"Entrada", clockOutWord:"Salida", startLunchWord:"Inicio de comida",
+ workedHours:"Horas trabajadas", paidHours:"Horas pagadas", unpaidLunch:"Comida sin goce", calls:"Llamadas", messages:"Mensajes",
+ customersReached:"Clientes contactados", dealsWon:"Ventas cerradas", estPay:"Pago estimado", includesLive:"incluye turno en curso",
+ baseHourly:"Sueldo por hora · {h} h pagadas × ${r} (tarifa de ejemplo)", sampleBonus:"Bono de ejemplo · {n} ventas cerradas × ${b}", estPaySample:"Pago estimado (ejemplo)",
+ payNote:"Regla de ejemplo: la comida sin goce se descuenta de las horas trabajadas (confirmar antes de nómina). Las tarifas y bonos son solo ejemplos.",
+ stClockedIn:"Entrada registrada", stClockedOut:"Salida registrada", stNotClockedIn:"Sin entrada",
+ todayClockIn:"Hoy · Entrada {t}", startLunchAt:" · Inicio de comida {t}", liveDur:"En curso · {d}", live:"En curso", todayDot:"Hoy · ",
+ entryMon:"Lun 21 dic · 9:02 a. m. – 6:05 p. m. · comida 1:00 – 1:32 p. m.", entryFri:"Vie 18 dic · 8:58 a. m. – 5:47 p. m. · comida 12:30 – 1:00 p. m.",
+ entryTodayOther:"Hoy · Entrada 8:55 a. m. · sigue en turno", entryMonOther:"Lun 21 dic · 9:00 a. m. – 6:00 p. m. · comida 1:00 – 1:30 p. m.",
+ hWorked:"{h} h trabajadas",
+ otherCall:"Llamada · prospecto de ejemplo · Conectado — Cliente contactado · 4:10", otherSms:"SMS enviado · prospecto de ejemplo", otherToday:"Hoy",
+ salesMonthly:"Ventas del mes", wonPeriod:"Ventas cerradas (periodo)", goalProgress:"Avance de meta",
+ verifiedMsg:"Marcado como verificado para revisión de nómina (ejemplo).", startAria:"Inicio", cutoffAria:"Límite",
+ mkStd:"Estándar EE. UU. (PA, VA, TX, la mayoría de los estados)", mkEarly:"Mercado de ejemplo con límite temprano (p. ej., Norfolk, VA)", mkWest:"Mercado de ejemplo de la Costa Oeste (CA, WA)",
+ mkNote:"Inicio · límite, hora local del prospecto. Cambiar un límite actualiza la cola.",
+ feedEarlier:"Más temprano hoy", feedYesterday:"Ayer", feedLogged:"Justo ahora · registrado en Close (simulado)",
+ feedEmail:"Correo enviado a {n} · {s}", feedSmsTo:"SMS enviado a {n} · {s}", feedCall:"Llamada · {n} · {s} · {d} · {dur}", feedCallLogged:"Llamada · {n} · {s} · {d} · {dur} · agente: {r}",
+ cInterested:"Interesado", cFollow:"Seguimiento", cNew:"Nuevo prospecto", cWon:"Ganado", cCallback:"Devolver llamada", cVoicemail:"Buzón de voz", cContacted:"Contactado",
+ dConnected:"Conectada (simulada)", dHold:"En espera", dEnded:"Finalizada · {t}",
+ toastClockIn:"Sofia registró su entrada. El registro del turno ya aparece en Vista Admin.", toastTz:"Zona horaria confirmada: {z}. Prospecto desbloqueado.",
+ toastLogged:"Llamada registrada en Close a nombre de Sofia Ramirez y {n} (simulada).",
+ loc_mexico:"Ciudad de México", loc_guada:"Guadalajara", loc_monte:"Monterrey"
+}
+};
+var LANG = "en";
+var LANG_KEY = "potentia-crm-demo-lang";
+function t(k, vars){
+  var v = (I18N[LANG] && I18N[LANG][k] != null) ? I18N[LANG][k] : I18N.en[k];
+  if (v == null) return k;
+  if (vars) Object.keys(vars).forEach(function(x){ v = v.split("{"+x+"}").join(vars[x]); });
+  return v;
+}
+function zoneName(z){ return t("z_"+z); }
+function apFix(s){ return LANG==="es" ? String(s).replace(/\bAM\b/g,"a. m.").replace(/\bPM\b/g,"p. m.") : s; }
+var STATE_ES = {"Pennsylvania":"Pensilvania","Virginia":"Virginia","Texas":"Texas","Illinois":"Illinois","Colorado":"Colorado","California":"California","Washington":"Washington"};
+function stateName(s){ return LANG==="es" ? (STATE_ES[s] || s) : s; }
+function coName(s){ return LANG==="es" ? String(s).replace("(sample)","(ejemplo)") : s; }
+var CLOSE_KEY = {"Interested":"cInterested","Follow-up":"cFollow","New lead":"cNew","Won":"cWon","Callback":"cCallback","Voicemail":"cVoicemail","Contacted":"cContacted"};
+function closeName(s){ return CLOSE_KEY[s] ? t(CLOSE_KEY[s]) : s; }
+function applyStaticLang(){
+  document.documentElement.lang = LANG;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(function(el){ el.textContent = t(el.getAttribute("data-i18n")); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(function(el){ el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function(el){ el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
+  document.querySelectorAll(".langtog button").forEach(function(b){ var on=b.dataset.lang===LANG; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+}
+function initialLang(){
+  var q=null; try{ q=(new URLSearchParams(location.search).get("lang")||"").toLowerCase(); }catch(e){}
+  if(q==="es"||q==="en"){ try{ localStorage.setItem(LANG_KEY,q); }catch(e){} return q; }
+  try{ var s=localStorage.getItem(LANG_KEY); if(s==="es"||s==="en") return s; }catch(e){}
+  return "en";
+}
+function setLang(l){
+  LANG = l==="es" ? "es" : "en";
+  try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
+  try{ var u=new URL(location.href); if(LANG==="es") u.searchParams.set("lang","es"); else u.searchParams.delete("lang"); history.replaceState(null,"",u.pathname+u.search+u.hash); }catch(e){}
+  applyStaticLang(); renderAll(); renderDialerLang();
+  if(LAST_TOAST && $("toast").classList.contains("show")) $("toast").textContent = LAST_TOAST();
+}
 var ZONES = {
   pacific:{name:"Pacific",abbr:"PT",tz:"America/Los_Angeles",color:"#6f8fb5"},
   mountain:{name:"Mountain",abbr:"MT",tz:"America/Denver",color:"#7fae98"},
@@ -450,9 +639,9 @@ var TILES = {
 // fix NH/ME overlap: put ME at col 11 row -1? keep simple: drop duplicate ME
 
 var MARKETS_DEFAULT = [
- {id:"std", name:"US standard (PA, VA, TX, most states)", start:540, end:1260},
- {id:"early", name:"Sample early-cutoff market (e.g., Norfolk, VA)", start:540, end:1200},
- {id:"west", name:"Sample West Coast market (CA, WA)", start:540, end:1260}
+ {id:"std", nk:"mkStd", start:540, end:1260},
+ {id:"early", nk:"mkEarly", start:540, end:1200},
+ {id:"west", nk:"mkWest", start:540, end:1260}
 ];
 
 function freshState(){
@@ -473,9 +662,9 @@ function freshState(){
   ],
   markets: JSON.parse(JSON.stringify(MARKETS_DEFAULT)),
   feed:[
-   {who:"sofia", t:"Earlier today", text:"Email sent to Grace Whitman · Virginia", kind:"msg"},
-   {who:"sofia", t:"Earlier today", text:"Call · Lucia Moreno · Texas · Voicemail · 0:42", kind:"call"},
-   {who:"sofia", t:"Yesterday", text:"SMS sent to Daniel Harper · Pennsylvania", kind:"msg"}
+   {who:"sofia", when:"earlier", type:"email", name:"Grace Whitman", state:"Virginia", kind:"msg"},
+   {who:"sofia", when:"earlier", type:"call", name:"Lucia Moreno", state:"Texas", disp:"Voicemail", dur:"0:42", kind:"call"},
+   {who:"sofia", when:"yesterday", type:"sms", name:"Daniel Harper", state:"Pennsylvania", kind:"msg"}
   ],
   mateo:{calls:44, messages:21, reached:14, won:5, sales:7900, goal:10000},
   valeria:{calls:31, messages:12, reached:9, won:3, sales:5200, goal:10000},
@@ -499,8 +688,8 @@ function parts(date, tz){
   var h = parseInt(o.hour,10)%24;
   return {h:h, m:parseInt(o.minute,10), mins:h*60+parseInt(o.minute,10), day:o.year+"-"+o.month+"-"+o.day, wd:o.weekday};
 }
-function fmtTime(date, tz){ return new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"}).format(date); }
-function fmtHM(mins){ var h=Math.floor(mins/60), m=mins%60; var ap=h>=12?"PM":"AM"; var hh=h%12||12; return hh+":"+String(m).padStart(2,"0")+" "+ap; }
+function fmtTime(date, tz){ return apFix(new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"}).format(date)); }
+function fmtHM(mins){ var h=Math.floor(mins/60), m=mins%60; var ap=h>=12?"PM":"AM"; var hh=h%12||12; return apFix(hh+":"+String(m).padStart(2,"0")+" "+ap); }
 function tzAbbr(tz){ try{ var p=new Intl.DateTimeFormat("en-US",{timeZone:tz,timeZoneName:"short"}).formatToParts(demoNow()).find(function(x){return x.type==="timeZoneName"}); return p?p.value:""; }catch(e){return "";} }
 function market(id){ return S.markets.find(function(m){return m.id===id}) || S.markets[0]; }
 function leadEval(l){
@@ -508,9 +697,9 @@ function leadEval(l){
   var tz = ZONES[l.zone].tz, p = parts(demoNow(), tz), mk = market(l.market);
   if (p.mins >= mk.start && p.mins < mk.end) return {state:"avail", local:p};
   var next;
-  if (p.mins < mk.start) next = "Today "+fmtHM(mk.start)+" "+ZONES[l.zone].abbr;
-  else next = "Tomorrow "+fmtHM(mk.start)+" "+ZONES[l.zone].abbr;
-  var why = p.mins >= mk.end ? "Past "+fmtHM(mk.end)+" local cutoff"+(mk.id!=="std"?" (market rule)":"") : "Before "+fmtHM(mk.start)+" local start";
+  if (p.mins < mk.start) next = t("today")+" "+fmtHM(mk.start)+" "+ZONES[l.zone].abbr;
+  else next = t("tomorrow")+" "+fmtHM(mk.start)+" "+ZONES[l.zone].abbr;
+  var why = p.mins >= mk.end ? t("pastCutoff",{t:fmtHM(mk.end)})+(mk.id!=="std"?t("marketRule"):"") : t("beforeStart",{t:fmtHM(mk.start)});
   return {state:"later", local:p, next:next, why:why};
 }
 function zoneLeads(z){ return S.leads.filter(function(l){ return l.zone && (z==="all" || l.zone===z); }); }
@@ -520,14 +709,15 @@ function zoneAvail(z){ return zoneLeads(z).filter(function(l){return leadEval(l)
 var $ = function(id){return document.getElementById(id)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(n){return "$"+n.toLocaleString("en-US")}
-function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove("show")},3200); }
+var LAST_TOAST=null;
+function toast(msg, store){ LAST_TOAST = store || null; var t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove("show")},3200); }
 
 function renderMap(){
   var svg=$("tzMap"); var size=72, gap=6, ox=20, oy=90;
-  var html='<text x="20" y="-38" fill="#8a909e" font-size="20" font-family="DM Mono, monospace">United States · continental time zones (simplified)</text>';
+  var html='<text x="20" y="-38" fill="#8a909e" font-size="20" font-family="DM Mono, monospace">'+esc(t("mapCaption"))+'</text>';
   ZONE_ORDER.forEach(function(z){
     var sel = S.zone===z;
-    html += '<g class="zone'+(sel?' sel':'')+(S.zone!=="all"&&!sel?' dim':'')+'" data-zone="'+z+'" role="button" tabindex="0" aria-label="'+ZONES[z].name+' Time">';
+    html += '<g class="zone'+(sel?' sel':'')+(S.zone!=="all"&&!sel?' dim':'')+'" data-zone="'+z+'" role="button" tabindex="0" aria-label="'+esc(t("zoneTime",{z:zoneName(z)}))+'">';
     var cs=TILES[z].map(function(t){return t[1]}), rs=TILES[z].map(function(t){return t[2]});
     var hx=ox+Math.min.apply(null,cs)*(size+gap)-3, hy=oy+Math.min.apply(null,rs)*(size+gap)-3;
     html += '<rect x="'+hx+'" y="'+hy+'" width="'+((Math.max.apply(null,cs)-Math.min.apply(null,cs))*(size+gap)+size+6)+'" height="'+((Math.max.apply(null,rs)-Math.min.apply(null,rs))*(size+gap)+size+6)+'" fill="transparent"/>';
@@ -539,30 +729,31 @@ function renderMap(){
     html += '</g>';
   });
   svg.innerHTML=html;
-  var lg = '<button class="zbtn'+(S.zone==="all"?' sel':'')+'" data-zone="all"><span>All Time Zones</span><span class="t">'+zoneAvail("all")+' available</span></button>';
+  var lg = '<button class="zbtn'+(S.zone==="all"?' sel':'')+'" data-zone="all"><span>'+t("allZones")+'</span><span class="t">'+t("nAvailable",{n:zoneAvail("all")})+'</span></button>';
   ZONE_ORDER.forEach(function(z){
-    lg += '<button class="zbtn'+(S.zone===z?' sel':'')+'" data-zone="'+z+'"><span><i class="sw" style="background:'+ZONES[z].color+'"></i>'+ZONES[z].name+' Time</span><span class="t">'+fmtTime(demoNow(),ZONES[z].tz)+' · '+zoneAvail(z)+' avail</span></button>';
+    lg += '<button class="zbtn'+(S.zone===z?' sel':'')+'" data-zone="'+z+'"><span><i class="sw" style="background:'+ZONES[z].color+'"></i>'+esc(t("zoneTime",{z:zoneName(z)}))+'</span><span class="t">'+fmtTime(demoNow(),ZONES[z].tz)+' · '+t("nAvail",{n:zoneAvail(z)})+'</span></button>';
   });
   $("zlegend").innerHTML=lg;
   var now=demoNow();
-  $("demoClockLbl").textContent = "Demo Clock · "+fmtTime(now,"America/New_York")+" ET";
-  $("admClockLbl").textContent = "Demo Clock: "+fmtTime(now,"America/New_York")+" ET";
-  $("mapFoot").textContent = "Rep location: Mexico City, "+fmtTime(now,"America/Mexico_City")+" CST. Lead times use each lead's confirmed IANA time zone (DST-aware).";
+  $("demoClockLbl").textContent = t("demoClockAt",{t:fmtTime(now,"America/New_York")});
+  $("admClockLbl").textContent = t("admClockAt",{t:fmtTime(now,"America/New_York")});
+  $("mapFoot").textContent = t("mapFoot",{t:fmtTime(now,"America/Mexico_City")});
+  $("windowPill").textContent = t("windowPill");
 }
 function leadRow(l, ev){
   var z = l.zone ? ZONES[l.zone] : null;
-  var lt = z ? '<div class="lt"><b>'+fmtTime(demoNow(), z.tz)+'</b><span>local '+z.abbr+'</span></div>' : '<div class="lt"><b>—</b><span>local time unknown</span></div>';
-  var loc = (l.city? l.city+", ":"")+l.state;
-  var sub = '<div class="sub"><span>'+esc(l.co)+'</span><span>· '+esc(loc)+'</span><span class="pill">'+esc(l.close)+'</span><span class="muted">'+esc(l.phone)+'</span></div>';
+  var lt = z ? '<div class="lt"><b>'+fmtTime(demoNow(), z.tz)+'</b><span>'+esc(t("localAbbr",{a:z.abbr}))+'</span></div>' : '<div class="lt"><b>—</b><span>'+esc(t("localUnknown"))+'</span></div>';
+  var loc = (l.city? l.city+", ":"")+stateName(l.state);
+  var sub = '<div class="sub"><span>'+esc(coName(l.co))+'</span><span>· '+esc(loc)+'</span><span class="pill">'+esc(closeName(l.close))+'</span><span class="muted">'+esc(l.phone)+'</span></div>';
   if (ev.state==="avail"){
-    return '<div class="lead" data-lead="'+l.id+'"><div><div class="nm">'+esc(l.name)+'</div>'+sub+'</div>'+lt+'<button class="btn primary callbtn" data-call="'+l.id+'">Call</button></div>';
+    return '<div class="lead" data-lead="'+l.id+'"><div><div class="nm">'+esc(l.name)+'</div>'+sub+'</div>'+lt+'<button class="btn primary callbtn" data-call="'+l.id+'">'+t("call")+'</button></div>';
   }
   if (ev.state==="later"){
-    return '<div class="lead later" data-lead="'+l.id+'"><div><div class="nm">'+esc(l.name)+'</div>'+sub+'<div class="why">'+esc(ev.why)+' · Next eligible: <b>'+esc(ev.next)+'</b> · <span style="color:var(--live)">Auto-returns to Available Now</span></div></div>'+lt+'<button class="btn callbtn" disabled aria-disabled="true">Call</button></div>';
+    return '<div class="lead later" data-lead="'+l.id+'"><div><div class="nm">'+esc(l.name)+'</div>'+sub+'<div class="why">'+esc(ev.why)+' · '+esc(t("nextEligible"))+'<b>'+esc(ev.next)+'</b> · <span style="color:var(--live)">'+esc(t("autoReturn"))+'</span></div></div>'+lt+'<button class="btn callbtn" disabled aria-disabled="true">'+t("call")+'</button></div>';
   }
   var confirm = l.confirmed ? '' :
-    '<div class="why" style="color:var(--red)">'+esc(l.tzIssue)+' · confirm time zone before dialing</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+ZONE_ORDER.map(function(zz){return '<button class="btn sm tzbtn" data-confirm="'+l.id+'" data-z="'+zz+'">Confirm '+ZONES[zz].name+'</button>'}).join("")+'</div>';
-  return '<div class="lead later" data-lead="'+l.id+'"><div><div class="nm">'+esc(l.name)+'</div>'+sub+confirm+'</div>'+lt+'<button class="btn callbtn" disabled aria-disabled="true">Locked</button></div>';
+    '<div class="why" style="color:var(--red)">'+esc(t("tzIssue"))+' · '+esc(t("confirmBefore"))+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+ZONE_ORDER.map(function(zz){return '<button class="btn sm tzbtn" data-confirm="'+l.id+'" data-z="'+zz+'">'+esc(t("confirmZone",{z:zoneName(zz)}))+'</button>'}).join("")+'</div>';
+  return '<div class="lead later" data-lead="'+l.id+'"><div><div class="nm">'+esc(l.name)+'</div>'+sub+confirm+'</div>'+lt+'<button class="btn callbtn" disabled aria-disabled="true">'+t("locked")+'</button></div>';
 }
 function renderQueue(){
   var list = S.leads.filter(function(l){ return !l.zone ? (S.zone==="all" || l.flagZone===S.zone) : (S.zone==="all" || l.zone===S.zone); });
@@ -570,42 +761,52 @@ function renderQueue(){
   list = S.leads.filter(function(l){ if(!l.zone) return S.zone==="all"; return S.zone==="all" || l.zone===S.zone; });
   var av=[], la=[], fl=[];
   list.forEach(function(l){ var ev=leadEval(l); if(ev.state==="avail") av.push([l,ev]); else if(ev.state==="later") la.push([l,ev]); else fl.push([l,ev]); });
-  $("availList").innerHTML = av.length? av.map(function(x){return leadRow(x[0],x[1])}).join("") : '<div class="empty">No leads available right now in this zone.</div>';
-  $("laterList").innerHTML = la.length? la.map(function(x){return leadRow(x[0],x[1])}).join("") : '<div class="empty">No leads waiting for their calling window.</div>';
-  $("flagList").innerHTML = fl.length? fl.map(function(x){return leadRow(x[0],x[1])}).join("") : '<div class="empty">No leads need time-zone confirmation.</div>';
-  $("availCount").textContent = av.length+" lead"+(av.length===1?"":"s");
-  var zl = S.zone==="all" ? "All Time Zones" : ZONES[S.zone].name+" Time"+(S.zone==="eastern"?" · Pennsylvania & Virginia":"")+" · "+fmtTime(demoNow(),ZONES[S.zone].tz)+" local";
+  $("availList").innerHTML = av.length? av.map(function(x){return leadRow(x[0],x[1])}).join("") : '<div class="empty">'+esc(t("noAvail"))+'</div>';
+  $("laterList").innerHTML = la.length? la.map(function(x){return leadRow(x[0],x[1])}).join("") : '<div class="empty">'+esc(t("noLater"))+'</div>';
+  $("flagList").innerHTML = fl.length? fl.map(function(x){return leadRow(x[0],x[1])}).join("") : '<div class="empty">'+esc(t("noFlag"))+'</div>';
+  $("availCount").textContent = av.length+" "+t(av.length===1?"leadOne":"leadMany");
+  var zl = S.zone==="all" ? t("allZones") : t("zoneTime",{z:zoneName(S.zone)})+(S.zone==="eastern"?" · "+t("paVa"):"")+" · "+fmtTime(demoNow(),ZONES[S.zone].tz)+" "+t("localWord");
   $("queueFilterLbl").textContent = zl;
 }
 function renderKpis(){
   var s=S.sofia, pct=Math.round(s.sales/s.goal*100);
   var k=[
-   ["Monthly sales", money(s.sales), "of "+money(s.goal)+" goal", "kSales"],
-   ["Deals won (month)", s.monthWon, "goal "+s.monthGoalDeals+" deals", "kWon"],
-   ["Goal progress", pct+"%", '<div class="bar"><i style="width:'+Math.min(100,pct)+'%"></i></div>', "kGoal"],
-   ["Calls (this period)", s.calls, "today incl. simulated", "kCalls"],
-   ["Messages sent", s.messages, "SMS + email from Close", "kMsg"],
-   ["Customers reached", s.reached, "connected conversations", "kReached"]
+   [t("kpiSales"), money(s.sales), t("kpiSalesD",{g:money(s.goal)}), "kSales"],
+   [t("kpiWon"), s.monthWon, t("kpiWonD",{n:s.monthGoalDeals}), "kWon"],
+   [t("kpiGoal"), pct+"%", '<div class="bar"><i style="width:'+Math.min(100,pct)+'%"></i></div>', "kGoal"],
+   [t("kpiCalls"), s.calls, t("kpiCallsD"), "kCalls"],
+   [t("kpiMsg"), s.messages, t("kpiMsgD"), "kMsg"],
+   [t("kpiReached"), s.reached, t("kpiReachedD"), "kReached"]
   ];
   $("kpis").innerHTML = k.map(function(x){return '<div class="kpi"><div class="lbl">'+x[0]+'</div><div class="v" id="'+x[3]+'">'+x[1]+'</div><div class="d">'+x[2]+'</div></div>'}).join("");
 }
+var DISP_LABEL = {reached:"dispReached", vm:"dispVm", cb:"dispCb", won:"dispWon"};
+function feedText(f){
+  if(f.type==="email") return t("feedEmail",{n:f.name,s:stateName(f.state)});
+  if(f.type==="sms") return t("feedSmsTo",{n:f.name,s:stateName(f.state)});
+  if(f.logged) return t("feedCallLogged",{n:f.name,s:stateName(f.state),d:t(DISP_LABEL[f.disp]),dur:f.dur,r:"Sofia Ramirez"});
+  return t("feedCall",{n:f.name,s:stateName(f.state),d:closeName(f.disp),dur:f.dur});
+}
+function feedWhen(f){ return t(f.when==="earlier"?"feedEarlier":(f.when==="yesterday"?"feedYesterday":"feedLogged")); }
 function renderFeed(el, who){
   var items = S.feed.filter(function(f){return !who || f.who===who});
-  $(el).innerHTML = items.map(function(f){return '<li'+(f.isNew?' style="border-left-color:var(--green)"':'')+'><div>'+esc(f.text)+(f.isNew?' <span class="pill green">new</span>':'')+'</div><div class="t">'+esc(f.t)+'</div></li>'}).join("");
+  $(el).innerHTML = items.map(function(f){return '<li'+(f.isNew?' style="border-left-color:var(--green)"':'')+'><div>'+esc(feedText(f))+(f.isNew?' <span class="pill green">'+esc(t("newPill"))+'</span>':'')+'</div><div class="t">'+esc(feedWhen(f))+'</div></li>'}).join("");
 }
+function tl(ts){ return ts ? apFix(new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit"}).format(new Date(ts))) : ""; }
+function closedLabel(x){ return t("clockInWord")+" "+tl(x.inTs)+" – "+t("clockOutWord")+" "+tl(x.outTs); }
 function fmtDur(ms){ var s=Math.floor(ms/1000); var h=Math.floor(s/3600), m=Math.floor(s%3600/60), ss=s%60; return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0"); }
 function shiftMs(){ if(!S.clockedIn||!S.shiftStartReal) return 0; var end = S.onLunch? S.lunchStartReal : Date.now(); return Math.max(0,end-S.shiftStartReal-S.lunchMs); }
 function renderClock(){
   $("shiftTimer").textContent = fmtDur(shiftMs());
   $("clockInBtn").disabled = S.clockedIn; $("clockOutBtn").disabled = !S.clockedIn;
-  $("lunchBtn").disabled = !S.clockedIn; $("lunchBtn").textContent = S.onLunch? "End Lunch" : "Start Lunch";
+  $("lunchBtn").disabled = !S.clockedIn; $("lunchBtn").textContent = S.onLunch? t("endLunch") : t("startLunch");
   var pill=$("shiftPill");
-  if(!S.clockedIn){ pill.textContent = S.closedShifts.length? "Shift ended" : "Off shift"; pill.className="pill"; }
-  else if(S.onLunch){ pill.textContent="On lunch"; pill.className="pill amber"; }
-  else { pill.textContent="Clocked in · on shift"; pill.className="pill green"; }
-  $("clockStatus").textContent = !S.clockedIn ? (S.closedShifts.length? "Last shift: "+S.closedShifts[S.closedShifts.length-1].label : "Not clocked in yet.") : (S.onLunch? "On lunch since "+S.lunchLabel+" (timer paused)." : "Clocked in at "+S.shiftStartLabel+" · running live.");
+  if(!S.clockedIn){ pill.textContent = S.closedShifts.length? t("shiftEnded") : t("offShift"); pill.className="pill"; }
+  else if(S.onLunch){ pill.textContent=t("onLunch"); pill.className="pill amber"; }
+  else { pill.textContent=t("clockedInShift"); pill.className="pill green"; }
+  $("clockStatus").textContent = !S.clockedIn ? (S.closedShifts.length? t("lastShift")+closedLabel(S.closedShifts[S.closedShifts.length-1]) : t("notYet")) : (S.onLunch? t("lunchSince",{t:tl(S.lunchTs)}) : t("clockedAt",{t:tl(S.shiftStartTs)}));
 }
-function nowLabel(){ return new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit"}).format(new Date()); }
+
 
 // pay summaries
 var PAY = {
@@ -627,28 +828,28 @@ function payData(rep, p){
 }
 function payHtml(rep,p){
   var d=payData(rep,p);
-  var live = rep==="sofia" && p==="cur" && S.clockedIn ? ' <span class="pill green">includes live shift</span>' : '';
+  var live = rep==="sofia" && p==="cur" && S.clockedIn ? ' <span class="pill green">'+esc(t("includesLive"))+'</span>' : '';
   return '<div class="grid2">'+
-   '<div class="stat"><div class="lbl">Worked hours</div><div class="v">'+d.worked.toFixed(2)+live+'</div></div>'+
-   '<div class="stat"><div class="lbl">Paid hours</div><div class="v">'+d.paid.toFixed(2)+'</div></div>'+
-   '<div class="stat"><div class="lbl">Unpaid lunch</div><div class="v">'+d.lunch.toFixed(1)+' h</div></div>'+
-   '<div class="stat"><div class="lbl">Calls</div><div class="v">'+d.calls+'</div></div>'+
-   '<div class="stat"><div class="lbl">Messages</div><div class="v">'+d.messages+'</div></div>'+
-   '<div class="stat"><div class="lbl">Customers reached</div><div class="v">'+d.reached+'</div></div>'+
-   '<div class="stat"><div class="lbl">Deals won</div><div class="v">'+d.won+'</div></div>'+
-   '<div class="stat"><div class="lbl">Estimated pay</div><div class="v" style="color:var(--gold2)">'+money(Math.round(d.total))+'</div></div>'+
+   '<div class="stat"><div class="lbl">'+esc(t("workedHours"))+'</div><div class="v">'+d.worked.toFixed(2)+live+'</div></div>'+
+   '<div class="stat"><div class="lbl">'+esc(t("paidHours"))+'</div><div class="v">'+d.paid.toFixed(2)+'</div></div>'+
+   '<div class="stat"><div class="lbl">'+esc(t("unpaidLunch"))+'</div><div class="v">'+d.lunch.toFixed(1)+' h</div></div>'+
+   '<div class="stat"><div class="lbl">'+esc(t("calls"))+'</div><div class="v">'+d.calls+'</div></div>'+
+   '<div class="stat"><div class="lbl">'+esc(t("messages"))+'</div><div class="v">'+d.messages+'</div></div>'+
+   '<div class="stat"><div class="lbl">'+esc(t("customersReached"))+'</div><div class="v">'+d.reached+'</div></div>'+
+   '<div class="stat"><div class="lbl">'+esc(t("dealsWon"))+'</div><div class="v">'+d.won+'</div></div>'+
+   '<div class="stat"><div class="lbl">'+esc(t("estPay"))+'</div><div class="v" style="color:var(--gold2)">'+money(Math.round(d.total))+'</div></div>'+
    '</div>'+
-   '<table class="pay"><tr><td>Base hourly · '+d.paid.toFixed(2)+' paid h × $'+RATE.toFixed(2)+' (sample rate)</td><td>'+money(Math.round(d.base))+'</td></tr>'+
-   '<tr><td>Sample bonus · '+d.won+' deals won × $'+BONUS+'</td><td>'+money(d.bonus)+'</td></tr>'+
-   '<tr class="total"><td>Estimated pay (sample)</td><td>'+money(Math.round(d.total))+'</td></tr></table>'+
-   '<div class="note">Sample rule: unpaid lunch deducted from worked hours (confirm before payroll). Rates and bonus rules are examples only.</div>';
+   '<table class="pay"><tr><td>'+esc(t("baseHourly",{h:d.paid.toFixed(2),r:RATE.toFixed(2)}))+'</td><td>'+money(Math.round(d.base))+'</td></tr>'+
+   '<tr><td>'+esc(t("sampleBonus",{n:d.won,b:BONUS}))+'</td><td>'+money(d.bonus)+'</td></tr>'+
+   '<tr class="total"><td>'+esc(t("estPaySample"))+'</td><td>'+money(Math.round(d.total))+'</td></tr></table>'+
+   '<div class="note">'+esc(t("payNote"))+'</div>';
 }
 function renderEmpPay(){ $("empPay").innerHTML = payHtml("sofia", S.empPayTab); document.querySelectorAll("#empPayTabs button").forEach(function(b){b.classList.toggle("on", b.dataset.p===S.empPayTab)}); }
 
-var REPS = {sofia:{name:"Sofia Ramirez", init:"SR", loc:"Mexico City"}, mateo:{name:"Mateo Cruz", init:"MC", loc:"Guadalajara"}, valeria:{name:"Valeria Soto", init:"VS", loc:"Monterrey"}};
+var REPS = {sofia:{name:"Sofia Ramirez", init:"SR", loc:"loc_mexico"}, mateo:{name:"Mateo Cruz", init:"MC", loc:"loc_guada"}, valeria:{name:"Valeria Soto", init:"VS", loc:"loc_monte"}};
 function repStatus(rep){
-  if(rep==="sofia"){ if(S.clockedIn) return S.onLunch? '<span class="pill amber">On lunch</span>' : '<span class="pill green">Clocked in</span>'; return S.closedShifts.length? '<span class="pill">Clocked out</span>' : '<span class="pill">Not clocked in</span>'; }
-  return '<span class="pill green">Clocked in</span>';
+  if(rep==="sofia"){ if(S.clockedIn) return S.onLunch? '<span class="pill amber">'+esc(t("onLunch"))+'</span>' : '<span class="pill green">'+esc(t("stClockedIn"))+'</span>'; return S.closedShifts.length? '<span class="pill">'+esc(t("stClockedOut"))+'</span>' : '<span class="pill">'+esc(t("stNotClockedIn"))+'</span>'; }
+  return '<span class="pill green">'+esc(t("stClockedIn"))+'</span>';
 }
 function repToday(rep){
   if(rep==="sofia"){ var h=shiftMs()/3600000 + S.closedShifts.reduce(function(a,x){return a+x.hrs},0); return h.toFixed(2)+" h"; }
@@ -658,33 +859,33 @@ function renderAdmin(){
   var rows = ["sofia","mateo","valeria"].map(function(r){
     var d = r==="sofia"? S.sofia : S[r];
     var pct = Math.round(d.sales/d.goal*100);
-    return '<tr class="rep'+(S.selectedRep===r?' sel':'')+'" data-rep="'+r+'"><td><b>'+REPS[r].name+'</b><div class="small muted">'+REPS[r].loc+'</div></td><td>'+repStatus(r)+'</td><td>'+repToday(r)+'</td><td>'+d.calls+'</td><td>'+d.messages+'</td><td>'+d.reached+'</td><td>'+d.won+'</td><td>'+pct+'%<div class="bar"><i style="width:'+pct+'%"></i></div></td></tr>';
+    return '<tr class="rep'+(S.selectedRep===r?' sel':'')+'" data-rep="'+r+'"><td><b>'+REPS[r].name+'</b><div class="small muted">'+esc(t(REPS[r].loc))+'</div></td><td>'+repStatus(r)+'</td><td>'+repToday(r)+'</td><td>'+d.calls+'</td><td>'+d.messages+'</td><td>'+d.reached+'</td><td>'+d.won+'</td><td>'+pct+'%<div class="bar"><i style="width:'+pct+'%"></i></div></td></tr>';
   }).join("");
   $("teamBody").innerHTML = rows;
   var r = S.selectedRep, d = r==="sofia"? S.sofia : S[r];
   $("detailTitle").innerHTML = esc(REPS[r].name)+' <span class="sub">· '+repStatus(r)+'</span>';
   var ent=[];
   if(r==="sofia"){
-    if(S.clockedIn) ent.push('<li class="new"><span>Today · Clock In '+esc(S.shiftStartLabel)+(S.onLunch?' · Start Lunch '+esc(S.lunchLabel):'')+'</span><span class="pill green">Live · '+fmtDur(shiftMs())+'</span></li>');
-    S.closedShifts.forEach(function(x){ ent.push('<li class="new"><span>Today · '+esc(x.label)+'</span><span>'+x.hrs.toFixed(2)+' h</span></li>'); });
-    ent.push('<li><span>Mon Dec 21 · 9:02 AM – 6:05 PM · lunch 1:00 – 1:32 PM</span><span>8.52 h worked</span></li>');
-    ent.push('<li><span>Fri Dec 18 · 8:58 AM – 5:47 PM · lunch 12:30 – 1:00 PM</span><span>8.32 h worked</span></li>');
+    if(S.clockedIn) ent.push('<li class="new"><span>'+esc(t("todayClockIn",{t:tl(S.shiftStartTs)})+(S.onLunch?t("startLunchAt",{t:tl(S.lunchTs)}):''))+'</span><span class="pill green">'+esc(t("liveDur",{d:fmtDur(shiftMs())}))+'</span></li>');
+    S.closedShifts.forEach(function(x){ ent.push('<li class="new"><span>'+esc(t("todayDot")+closedLabel(x))+'</span><span>'+x.hrs.toFixed(2)+' h</span></li>'); });
+    ent.push('<li><span>'+esc(t("entryMon"))+'</span><span>'+esc(t("hWorked",{h:"8.52"}))+'</span></li>');
+    ent.push('<li><span>'+esc(t("entryFri"))+'</span><span>'+esc(t("hWorked",{h:"8.32"}))+'</span></li>');
   } else {
-    ent.push('<li><span>Today · Clock In 8:55 AM · still on shift</span><span class="pill green">Live</span></li>');
-    ent.push('<li><span>Mon Dec 21 · 9:00 AM – 6:00 PM · lunch 1:00 – 1:30 PM</span><span>8.50 h worked</span></li>');
+    ent.push('<li><span>'+esc(t("entryTodayOther"))+'</span><span class="pill green">'+esc(t("live"))+'</span></li>');
+    ent.push('<li><span>'+esc(t("entryMonOther"))+'</span><span>'+esc(t("hWorked",{h:"8.50"}))+'</span></li>');
   }
   $("detailEntries").innerHTML = ent.join("");
   if(r==="sofia") renderFeed("detailFeed","sofia");
-  else $("detailFeed").innerHTML = '<li><div>Call · sample lead · Connected — Customer Reached · 4:10</div><div class="t">Today</div></li><li><div>SMS sent · sample lead</div><div class="t">Today</div></li>';
+  else $("detailFeed").innerHTML = '<li><div>'+esc(t("otherCall"))+'</div><div class="t">'+esc(t("otherToday"))+'</div></li><li><div>'+esc(t("otherSms"))+'</div><div class="t">'+esc(t("otherToday"))+'</div></li>';
   var pct=Math.round(d.sales/d.goal*100);
-  $("detailSales").innerHTML = '<div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><div class="lbl">Monthly sales</div><div class="v">'+money(d.sales)+'</div></div><div class="stat"><div class="lbl">Deals won (period)</div><div class="v">'+d.won+'</div></div><div class="stat"><div class="lbl">Goal progress</div><div class="v">'+pct+'%</div></div></div><div class="bar"><i style="width:'+pct+'%"></i></div>';
+  $("detailSales").innerHTML = '<div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><div class="lbl">'+esc(t("salesMonthly"))+'</div><div class="v">'+money(d.sales)+'</div></div><div class="stat"><div class="lbl">'+esc(t("wonPeriod"))+'</div><div class="v">'+d.won+'</div></div><div class="stat"><div class="lbl">'+esc(t("goalProgress"))+'</div><div class="v">'+pct+'%</div></div></div><div class="bar"><i style="width:'+pct+'%"></i></div>';
   $("admPay").innerHTML = payHtml(r, S.admPayTab);
   document.querySelectorAll("#admPayTabs button").forEach(function(b){b.classList.toggle("on", b.dataset.p===S.admPayTab)});
-  $("verifyMsg").textContent = S.verified ? "Marked verified for payroll review (sample)." : "";
+  $("verifyMsg").textContent = S.verified ? t("verifiedMsg") : "";
   $("markets").innerHTML = S.markets.map(function(m){
     var opts=function(sel,from,to){var o="";for(var v=from;v<=to;v+=30){o+='<option value="'+v+'"'+(v===sel?' selected':'')+'>'+fmtHM(v)+'</option>'}return o};
-    return '<div class="mrow"><span>'+esc(m.name)+'</span><select data-mk="'+m.id+'" data-k="start" aria-label="Start">'+opts(m.start,420,720)+'</select><select data-mk="'+m.id+'" data-k="end" aria-label="Cutoff">'+opts(m.end,1080,1320)+'</select></div>';
-  }).join("")+'<div class="small muted" style="margin-top:6px">Start · cutoff, lead local time. Changing a cutoff updates the queue.</div>';
+    return '<div class="mrow"><span>'+esc(t(m.nk))+'</span><select data-mk="'+m.id+'" data-k="start" aria-label="'+esc(t("startAria"))+'">'+opts(m.start,420,720)+'</select><select data-mk="'+m.id+'" data-k="end" aria-label="'+esc(t("cutoffAria"))+'">'+opts(m.end,1080,1320)+'</select></div>';
+  }).join("")+'<div class="small muted" style="margin-top:6px">'+esc(t("mkNote"))+'</div>';
 }
 function renderSteps(){
   document.querySelectorAll(".step").forEach(function(b){
@@ -710,15 +911,15 @@ function setView(v){
 $("modeEmp").onclick=function(){setView("emp")};
 $("modeAdm").onclick=function(){setView("adm")};
 $("clockInBtn").onclick=function(){
-  S.clockedIn=true; S.shiftStartReal=Date.now(); S.shiftStartLabel=nowLabel(); S.lunchMs=0; S.onLunch=false; S.steps[1]=true;
-  renderAll(); toast("Sofia clocked in. Shift entry now appears in Admin View.");
+  S.clockedIn=true; S.shiftStartReal=Date.now(); S.shiftStartTs=S.shiftStartReal; S.lunchMs=0; S.onLunch=false; S.steps[1]=true;
+  renderAll(); toast(t("toastClockIn"), function(){ return t("toastClockIn"); });
 };
 $("clockOutBtn").onclick=function(){
-  var hrs=shiftMs()/3600000; S.closedShifts.push({label:"Clock In "+S.shiftStartLabel+" – Clock Out "+nowLabel(), hrs:hrs});
+  var hrs=shiftMs()/3600000; S.closedShifts.push({inTs:S.shiftStartTs, outTs:Date.now(), hrs:hrs});
   S.clockedIn=false; S.onLunch=false; S.shiftStartReal=null; renderAll();
 };
 $("lunchBtn").onclick=function(){
-  if(!S.onLunch){ S.onLunch=true; S.lunchStartReal=Date.now(); S.lunchLabel=nowLabel(); }
+  if(!S.onLunch){ S.onLunch=true; S.lunchStartReal=Date.now(); S.lunchTs=S.lunchStartReal; }
   else { S.onLunch=false; S.lunchMs += Date.now()-S.lunchStartReal; }
   renderAll();
 };
@@ -729,7 +930,7 @@ function selectZone(z){
 document.addEventListener("click", function(e){
   var z = e.target.closest("[data-zone]"); if(z){ selectZone(z.dataset.zone); return; }
   var c = e.target.closest("[data-call]"); if(c){ startCall(c.dataset.call); return; }
-  var cf = e.target.closest("[data-confirm]"); if(cf){ var l=S.leads.find(function(x){return x.id===cf.dataset.confirm}); l.zone=cf.dataset.z; renderAll(); toast("Time zone confirmed: "+ZONES[l.zone].name+". Lead unlocked."); return; }
+  var cf = e.target.closest("[data-confirm]"); if(cf){ var l=S.leads.find(function(x){return x.id===cf.dataset.confirm}); l.zone=cf.dataset.z; renderAll(); var zz=l.zone; toast(t("toastTz",{z:zoneName(zz)}), function(){ return t("toastTz",{z:zoneName(zz)}); }); return; }
   var rp = e.target.closest("[data-rep]"); if(rp){ S.selectedRep=rp.dataset.rep; S.verified=false; renderAdmin(); return; }
 });
 document.addEventListener("keydown", function(e){ if((e.key==="Enter"||e.key===" ") && e.target.matches && e.target.matches("svg .zone, svg .zone *")){ var g=e.target.closest("[data-zone]"); if(g){e.preventDefault(); selectZone(g.dataset.zone);} } });
@@ -738,7 +939,7 @@ document.querySelectorAll("#empPayTabs button").forEach(function(b){ b.onclick=f
 document.querySelectorAll("#admPayTabs button").forEach(function(b){ b.onclick=function(){ S.admPayTab=b.dataset.p; renderAdmin(); }; });
 $("markets").addEventListener("change", function(e){ var s=e.target; if(!s.dataset.mk) return; var m=market(s.dataset.mk); m[s.dataset.k]=+s.value; renderAll(); });
 $("verifyBtn").onclick=function(){ S.verified=true; renderAdmin(); };
-$("resetBtn").onclick=function(){ S=freshState(); $("clockPreset").value="evening"; closeDialer(); renderAll(); };
+$("resetBtn").onclick=function(){ S=freshState(); LAST_TOAST=null; $("toast").classList.remove("show"); $("clockPreset").value="evening"; closeDialer(); renderAll(); };
 document.querySelectorAll(".step").forEach(function(b){
   b.onclick=function(){
     var n=+b.dataset.step;
@@ -750,13 +951,18 @@ document.querySelectorAll(".step").forEach(function(b){
 });
 
 // ---------- dialer ----------
-var D={lead:null, start:0, timer:null, secs:0, held:false};
+var D={lead:null, start:0, timer:null, secs:0, held:false, phase:"connected"};
+function renderDialerLang(){
+  var l=D.lead; if(!l) return;
+  $("dSub").textContent=coName(l.co)+" · "+stateName(l.state)+" · "+l.phone+" · "+t("localWord")+" "+fmtTime(demoNow(),ZONES[l.zone].tz)+" "+ZONES[l.zone].abbr;
+  $("dStatus").textContent = D.phase==="ended" ? t("dEnded",{t:$("dTimer").textContent}) : (D.phase==="hold" ? t("dHold") : t("dConnected"));
+}
 function startCall(id){
   var l=S.leads.find(function(x){return x.id===id}); if(!l) return;
   if(leadEval(l).state!=="avail") return;
   D.lead=l; D.start=Date.now(); D.held=false;
-  $("dName").textContent=l.name; $("dSub").textContent=l.co+" · "+l.state+" · "+l.phone+" · local "+fmtTime(demoNow(),ZONES[l.zone].tz)+" "+ZONES[l.zone].abbr;
-  $("dStatus").textContent="Connected (simulated)"; $("dTimer").textContent="00:00";
+  D.phase="connected";
+  $("dName").textContent=l.name; $("dTimer").textContent="00:00"; renderDialerLang();
   $("dLogWrap").hidden=true; $("dSave").hidden=true; $("dEnd").hidden=false; $("dPad").hidden=true;
   $("dMute").classList.remove("on"); $("dHold").classList.remove("on"); $("dNotes").value=""; $("dDisp").value="reached";
   $("dialer").classList.add("show");
@@ -764,24 +970,26 @@ function startCall(id){
 }
 function closeDialer(){ $("dialer").classList.remove("show"); clearInterval(D.timer); }
 $("dMute").onclick=function(){ this.classList.toggle("on"); };
-$("dHold").onclick=function(){ D.held=!D.held; this.classList.toggle("on"); $("dStatus").textContent=D.held?"On hold":"Connected (simulated)"; };
+$("dHold").onclick=function(){ D.held=!D.held; D.phase=D.held?"hold":"connected"; this.classList.toggle("on"); renderDialerLang(); };
 $("dKey").onclick=function(){ $("dPad").hidden=!$("dPad").hidden; };
-$("dEnd").onclick=function(){ clearInterval(D.timer); $("dStatus").textContent="Ended · "+$("dTimer").textContent; $("dLogWrap").hidden=false; $("dSave").hidden=false; $("dEnd").hidden=true; };
+$("dEnd").onclick=function(){ clearInterval(D.timer); D.phase="ended"; renderDialerLang(); $("dLogWrap").hidden=false; $("dSave").hidden=false; $("dEnd").hidden=true; };
 $("dSave").onclick=function(){
   var l=D.lead; if(!l) return; var disp=$("dDisp").value;
-  var labels={reached:"Connected — Customer Reached", vm:"Voicemail", cb:"Callback Scheduled", won:"Deal Won"};
   S.sofia.calls++;
   if(disp==="reached"||disp==="won") S.sofia.reached++;
   if(disp==="won"){ S.sofia.won++; S.sofia.monthWon++; S.sofia.sales+=1200; }
   l.close = disp==="won"?"Won":(disp==="cb"?"Callback":(disp==="vm"?"Voicemail":"Contacted"));
-  S.feed.unshift({who:"sofia", t:"Just now · logged to Close (simulated)", text:"Call · "+l.name+" · "+l.state+" · "+labels[disp]+" · "+$("dTimer").textContent+" · rep: Sofia Ramirez", kind:"call", isNew:true});
+  S.feed.unshift({who:"sofia", when:"logged", type:"call", logged:true, name:l.name, state:l.state, disp:disp, dur:$("dTimer").textContent, kind:"call", isNew:true});
   S.calledThisSession=true; S.steps[3]=true;
-  closeDialer(); renderAll(); toast("Call logged to Close under Sofia Ramirez and "+l.name+" (simulated).");
+  closeDialer(); renderAll(); var nm=l.name; toast(t("toastLogged",{n:nm}), function(){ return t("toastLogged",{n:nm}); });
 };
 
 setInterval(function(){ if(S.clockedIn && !S.onLunch){ $("shiftTimer").textContent=fmtDur(shiftMs()); } },1000);
 setInterval(function(){ if(S.preset==="live"){ renderMap(); renderQueue(); } },30000);
+LANG = initialLang(); applyStaticLang();
+document.querySelectorAll(".langtog button").forEach(function(b){ b.onclick=function(){ setLang(b.dataset.lang); }; });
 renderAll();
+window.__demoLang = function(){ return LANG; };
 window.__demoState = function(){ return S; };
 })();
 </script>
