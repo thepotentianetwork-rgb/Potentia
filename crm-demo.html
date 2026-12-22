@@ -258,6 +258,69 @@ table.team tr.rep.sel td:first-child{box-shadow:inset 2px 0 0 var(--warm)}
 .toast.show{display:block}
 footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px solid var(--dim);color:var(--silver);font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;text-align:center;line-height:1.8}
 
+
+/* ---------- live presence (Who's Online) ---------- */
+.pfilters{display:flex;flex-wrap:wrap;border:1px solid var(--dim);width:max-content;max-width:100%;margin-bottom:8px}
+.pfilters button{background:none;border:0;border-right:1px solid var(--hair);color:var(--silver);font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;padding:11px 14px;min-height:44px;display:inline-flex;align-items:center;gap:9px}
+.pfilters button:last-child{border-right:0}
+.pfilters button:hover{color:var(--bright)}
+.pfilters button.on{background:var(--warm-soft);color:var(--warm);box-shadow:inset 0 -2px 0 var(--warm)}
+.pfilters button b{font-family:var(--serif);font-weight:400;font-size:20px;color:var(--bright);letter-spacing:0}
+.pfilters button.on b{color:var(--warm)}
+.pfilters button.alert:not(.on) b{color:var(--orange)}
+.phead,.prow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.55fr) minmax(0,.8fr) minmax(0,1fr);gap:22px;align-items:center}
+.phead{padding:14px 4px 12px 16px;border-bottom:1px solid var(--dim)}
+.phead span{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--silver)}
+.prow{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hair);border-left:2px solid transparent;padding:16px 4px 16px 14px;color:var(--chrome);transition:background .15s}
+.prow:hover{background:rgba(0,212,255,.04)}
+.prow.sel{background:var(--warm-soft);border-left-color:var(--warm)}
+.prow.idle{border-left-color:var(--orange)}
+.prow>span{min-width:0}
+.prep{display:flex;align-items:center;gap:14px}
+.pdot{width:11px;height:11px;border-radius:50%;flex:none;background:var(--silver);box-shadow:0 0 0 3px rgba(147,180,216,.12)}
+.pdot.online{background:var(--live);box-shadow:0 0 0 3px rgba(61,220,151,.16),0 0 10px rgba(61,220,151,.55)}
+.pdot.call{background:var(--warm);box-shadow:0 0 0 3px rgba(0,212,255,.16),0 0 10px rgba(0,212,255,.6)}
+.pdot.idle{background:var(--orange);box-shadow:0 0 0 3px rgba(255,181,71,.18),0 0 10px rgba(255,181,71,.55)}
+.pdot.lunch{background:var(--build);box-shadow:0 0 0 3px rgba(124,196,255,.16)}
+.pdot.offline{background:transparent;border:1.5px solid rgba(147,180,216,.6);box-shadow:none}
+.prep b{display:block;font-family:var(--serif);font-weight:400;font-size:23px;color:var(--bright);line-height:1.1}
+.prep small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--silver);margin-top:4px}
+.pstat{display:block;margin-bottom:7px}
+.pill.idle{color:var(--orange);border-color:rgba(255,181,71,.6);background:rgba(255,181,71,.08)}
+.pill.call{color:var(--warm);border-color:rgba(0,212,255,.55)}
+.pact{display:block;font-family:var(--serif);font-size:18px;color:var(--chrome);line-height:1.3}
+.prow.idle .pact{color:#ffd08a}
+.plast{display:block;font-family:var(--mono);font-size:11.5px;color:var(--chrome);letter-spacing:.04em}
+.plive{display:block;font-family:var(--mono);font-size:11.5px;color:var(--chrome);letter-spacing:.03em;line-height:1.6}
+.plive .idl{color:var(--silver)}
+.plive.alert .idl{color:var(--orange)}
+.pempty{padding:22px 4px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--silver);border-bottom:1px solid var(--hair)}
+.presfoot{display:flex;gap:14px 18px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.btn.idlebtn{border-color:rgba(255,181,71,.55);color:var(--orange)}
+.btn.idlebtn:hover:not(:disabled){border-color:var(--orange);color:#ffd08a}
+.btn.idlebtn.on{background:rgba(255,181,71,.12);border-color:var(--orange)}
+.pnote{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--silver);line-height:1.7;flex:1 1 280px}
+.pbadges{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pbadge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--silver);border:1px solid var(--dim);padding:3px 9px;white-space:nowrap}
+.pbadge .pdot{width:8px;height:8px;box-shadow:none}
+.pbadge.online{color:var(--live);border-color:rgba(61,220,151,.45)}
+.pbadge.call{color:var(--warm);border-color:rgba(0,212,255,.55)}
+.pbadge.idle{color:var(--orange);border-color:rgba(255,181,71,.6);background:rgba(255,181,71,.08)}
+.pbadge.lunch{color:var(--build);border-color:rgba(124,196,255,.45)}
+.plog-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--dim);border:1px solid var(--dim);margin-bottom:16px}
+.plog-sum>div{background:var(--deep);padding:14px 16px}
+.plog-sum .v{font-family:var(--serif);font-weight:300;font-size:32px;color:var(--bright);line-height:1;margin-top:6px}
+.plog-sum.alert>div:last-child .v{color:var(--orange)}
+.plog-sum .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--silver)}
+.plog li.idle{border-left-color:var(--orange);color:#ffd08a}
+.pdetail-now{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-family:var(--serif);font-size:18px;color:var(--chrome)}
+@media (max-width:900px){
+  .phead{display:none}
+  .prow{grid-template-columns:minmax(0,1fr);gap:8px;padding:16px 4px 16px 12px}
+  .pfilters{width:100%}
+  .pfilters button{flex:1 1 auto;justify-content:center;padding:11px 10px;border-bottom:1px solid var(--hair)}
+  .plast::before{content:attr(data-l) " · ";color:var(--silver);text-transform:uppercase;font-size:9.5px;letter-spacing:.16em}
+}
 @media (max-width:1180px) and (min-width:761px){
   .topin{padding-top:10px;padding-bottom:0}
   .modes{order:5;width:100%;margin-left:0;border-top:1px solid var(--hair)}
@@ -360,7 +423,7 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
   </div>
 
   <section class="block" id="clockCard">
-    <div class="block-head"><div><div class="eyebrow" data-i18n="shiftEyebrow">Shift</div><h2 class="block-title" data-i18n="timeClock">Time Clock</h2></div><span class="pill" id="shiftPill">Off shift</span></div>
+    <div class="block-head"><div><div class="eyebrow" data-i18n="shiftEyebrow">Shift</div><h2 class="block-title" data-i18n="timeClock">Time Clock</h2></div><div class="pbadges"><span class="pill" id="shiftPill">Off shift</span><span class="pbadge" id="empPres" data-pres="offline"></span></div></div>
     <div class="clockgrid">
       <div>
         <div class="lbl" data-i18n="currentShift">Current shift</div>
@@ -373,6 +436,7 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
           <button class="btn primary" id="clockInBtn" data-i18n="clockIn">Clock In</button>
           <button class="btn" id="clockOutBtn" disabled data-i18n="clockOut">Clock Out</button>
           <button class="btn" id="lunchBtn" disabled>Start Lunch</button>
+          <button class="btn idlebtn" id="idleBtn" type="button" disabled aria-pressed="false" data-i18n="simIdle" title="Demo control: flag Sofia as idle while clocked in">Simulate Idle</button>
         </div>
         <div class="note" data-i18n="lunchNote">Sample rule: unpaid lunch (confirm before payroll). Lunch pauses the shift timer.</div>
       </div>
@@ -430,6 +494,17 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
     <div class="tablewrap"><table class="team"><thead><tr><th data-i18n="thRep">Rep</th><th data-i18n="thStatus">Status</th><th data-i18n="thWorked">Worked today</th><th data-i18n="thCalls">Calls</th><th data-i18n="thMessages">Messages</th><th data-i18n="thReached">Reached</th><th data-i18n="thWon">Deals won</th><th data-i18n="thGoal">Goal</th></tr></thead><tbody id="teamBody"></tbody></table></div>
   </section>
 
+  <section class="block" id="presenceCard">
+    <div class="block-head"><div><div class="eyebrow" data-i18n="presEyebrow">Live team presence · sample data</div><h2 class="block-title" data-i18n="presTitle">Who's Online &amp; Live Activity</h2></div><span class="block-aside" id="presIdleRule"></span></div>
+    <div class="pfilters" id="presFilters" role="group" aria-label="Filter live presence" data-i18n-aria="presFilterAria"></div>
+    <div class="phead" aria-hidden="true"><span data-i18n="phRep">Rep · Status</span><span data-i18n="phActivity">Current activity</span><span data-i18n="phLast">Last active</span><span data-i18n="phToday">Today · Active vs. Idle</span></div>
+    <div id="presList"></div>
+    <div class="presfoot">
+      <button class="btn idlebtn" id="admIdleBtn" type="button" aria-pressed="false" data-i18n="simIdle">Simulate Idle</button>
+      <span class="pnote" data-i18n="presNote">Demo control · Simulate Idle flags Sofia as idle while clocked in, so you can see the alert appear here in real time. Idle = clocked in with no call, message, email or workspace activity for 10+ minutes (sample threshold).</span>
+    </div>
+  </section>
+
   <section class="block detail" id="detailCard">
     <div class="block-head"><div><div class="eyebrow" data-i18n="detailEyebrow">Selected rep · hours, activity and sales</div><h2 class="block-title" id="detailTitle">Employee Detail</h2></div></div>
     <div class="detail-grid">
@@ -442,6 +517,8 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
       <div>
         <h3 class="sub3" data-i18n="salesGoal">Sales &amp; Goal Progress</h3>
         <div id="detailSales"></div>
+        <h3 class="sub3 mt28" data-i18n="presLogTitle">Activity &amp; Presence Log · Today</h3>
+        <div id="detailPres"></div>
       </div>
     </div>
   </section>
@@ -557,7 +634,29 @@ en: {
  demoClock:"Demo Clock", presetAria:"Demo clock preset", pEvening:"Evening · 8:15 PM ET", pAfternoon:"Afternoon · 2:00 PM ET",
  pMorning:"Next morning · 9:05 AM ET", pLive:"Live current time", sample:"Sample Data · Simulated Calls", reset:"Reset", langAria:"Language",
  title:"premium leads · Call Center CRM Workspace Demo",
- loginBtn:"Login", loginClose:"Close", loginTitle:"Sign In", loginEmail:"Email", loginPass:"Password", loginEye:"Show password", loginEyeHide:"Hide password", loginRemember:"Remember me", loginForgot:"Forgot your password?", loginNote:"Demo preview only · no credentials are collected or submitted", loginEnterLbl:"Demo preview · jump straight in", loginEnterEmp:"Enter Employee View (Sofia)", loginEnterAdm:"Enter Admin View", loginBack:"Back to workspace", loginForgotMsg:"Password recovery is not part of this demo preview.",
+ loginBtn:"Login", loginClose:"Close", loginTitle:"Sign In", loginEmail:"Email", loginPass:"Password", loginEye:"Show password", loginEyeHide:"Hide password", loginRemember:"Remember me", loginForgot:"Forgot your password?", loginNote:"Demo preview only · no credentials are collected or submitted", loginEnterLbl:"Demo preview · jump straight in", loginEnterEmp:"Enter Employee View (Sofia)", loginEnterAdm:"Enter Admin View", loginBack:"Back to workspace",
+ simIdle:"Simulate Idle", simIdleEnd:"End Idle Simulation", simIdleTitle:"Demo control: flag Sofia as idle while clocked in",
+ presEyebrow:"Live team presence · sample data", presTitle:"Who's Online & Live Activity", presFilterAria:"Filter live presence",
+ presRule:"Idle alert after {m} min without activity (sample)",
+ pf_all:"All", pf_online:"Online", pf_call:"On a Call", pf_idle:"Idle (Clocked In)", pf_lunch:"On Lunch", pf_offline:"Offline",
+ phRep:"Rep · Status", phActivity:"Current activity", phLast:"Last active", phToday:"Today · Active vs. Idle",
+ ps_online:"Online · Active", ps_call:"On a Call", ps_idle:"Idle · {m}m", ps_idleSample:"Idle · {m}m (Sample)", ps_lunch:"On Lunch", ps_offline:"Offline",
+ pa_online:"Active in workspace · ready for calls", pa_call:"On call · {n} ({st})", pa_idle:"Clocked in — no activity for {m}m",
+ pa_lunch:"Unpaid lunch · {m}m", pa_offOut:"Clocked out · {t}", pa_offNot:"Not clocked in yet",
+ pa_q_eastern:"Working call queue · Eastern", pa_q_central:"Working call queue · Central", pa_q_pacific:"Sending follow-up emails · Pacific leads",
+ pa_sms:"Replying to SMS thread · Grace Whitman (VA)",
+ pl_call:"Call · {m}m ago", pl_sms:"SMS · {m}m ago", pl_email:"Email · {m}m ago", pl_idle:"Idle · {m}m ago", pl_lunch:"Lunch · {m}m ago", pl_none:"—", pl_justNow:"Call · just now",
+ pt_split:"{a} active · {i} idle", pt_alert:"Idle alert while clocked in",
+ presEmpty:"No reps in this status right now",
+ presNote:"Demo control · Simulate Idle flags Sofia as idle while clocked in, so you can see the alert appear here in real time. Idle = clocked in with no call, message, email or workspace activity for 10+ minutes (sample threshold).",
+ presLogTitle:"Activity & Presence Log · Today", plActive:"Active today", plIdle:"Idle today",
+ plog_none:"No presence events yet today · not clocked in",
+ ev_in:"Clocked in", ev_active:"Active · working call queue", ev_call:"On call · {n}", ev_callEnd:"Call logged to Close · {n}",
+ ev_idle:"Idle alert · clocked in, no activity for {m}m", ev_back:"Back active · {why}", ev_lunch:"Lunch started · unpaid", ev_lunchEnd:"Lunch ended · back active", ev_out:"Clocked out",
+ why_activity:"workspace activity", why_call:"started a call", why_demo:"demo control",
+ toastIdleOn:"Sample idle alert: Sofia is clocked in with no activity for 15m. Check Admin View → Who's Online.",
+ toastIdleOff:"Idle simulation ended · Sofia is back active.",
+ toastIdleNeed:"Clock in first to simulate an idle-while-clocked-in alert.", loginForgotMsg:"Password recovery is not part of this demo preview.",
  empEyebrow:"Individual rep login · signed in as sofia.r (sample)", empLoc:"Mexico City · CST", empAssigned:"Assigned US leads synced from Close",
  shiftEyebrow:"Shift", timeClock:"Time Clock", currentShift:"Current shift", actions:"Actions", clockIn:"Clock In", clockOut:"Clock Out",
  startLunch:"Start Lunch", endLunch:"End Lunch", lunchNote:"Sample rule: unpaid lunch (confirm before payroll). Lunch pauses the shift timer.",
@@ -625,7 +724,29 @@ es: {
  demoClock:"Reloj demo", presetAria:"Hora del reloj demo", pEvening:"Noche · 8:15 p. m. ET", pAfternoon:"Tarde · 2:00 p. m. ET",
  pMorning:"Mañana siguiente · 9:05 a. m. ET", pLive:"Hora actual en vivo", sample:"Datos de ejemplo · Llamadas simuladas", reset:"Reiniciar", langAria:"Idioma",
  title:"premium leads · Demo del CRM para Call Center",
- loginBtn:"Iniciar Sesión", loginClose:"Cerrar", loginTitle:"Iniciar Sesión", loginEmail:"Correo electrónico", loginPass:"Contraseña", loginEye:"Mostrar contraseña", loginEyeHide:"Ocultar contraseña", loginRemember:"Recordarme", loginForgot:"¿Olvidaste tu contraseña?", loginNote:"Solo vista previa de la demo · no se recopilan ni envían credenciales", loginEnterLbl:"Vista previa de la demo · entra directamente", loginEnterEmp:"Entrar a Vista Agente (Sofia)", loginEnterAdm:"Entrar a Vista Admin", loginBack:"Volver al espacio de trabajo", loginForgotMsg:"La recuperación de contraseña no forma parte de esta vista previa.",
+ loginBtn:"Iniciar Sesión", loginClose:"Cerrar", loginTitle:"Iniciar Sesión", loginEmail:"Correo electrónico", loginPass:"Contraseña", loginEye:"Mostrar contraseña", loginEyeHide:"Ocultar contraseña", loginRemember:"Recordarme", loginForgot:"¿Olvidaste tu contraseña?", loginNote:"Solo vista previa de la demo · no se recopilan ni envían credenciales", loginEnterLbl:"Vista previa de la demo · entra directamente", loginEnterEmp:"Entrar a Vista Agente (Sofia)", loginEnterAdm:"Entrar a Vista Admin", loginBack:"Volver al espacio de trabajo",
+ simIdle:"Simular inactividad", simIdleEnd:"Terminar simulación", simIdleTitle:"Control de demo: marcar a Sofia como inactiva con entrada registrada",
+ presEyebrow:"Presencia del equipo en vivo · datos de ejemplo", presTitle:"Quién Está en Línea y Actividad en Vivo", presFilterAria:"Filtrar presencia en vivo",
+ presRule:"Alerta de inactividad tras {m} min sin actividad (ejemplo)",
+ pf_all:"Todos", pf_online:"En línea", pf_call:"En llamada", pf_idle:"Inactivo (con entrada)", pf_lunch:"En comida", pf_offline:"Desconectado",
+ phRep:"Agente · Estado", phActivity:"Actividad actual", phLast:"Última actividad", phToday:"Hoy · Activo vs. inactivo",
+ ps_online:"En línea · Activo", ps_call:"En llamada", ps_idle:"Inactivo · {m} min", ps_idleSample:"Inactivo · {m} min (ejemplo)", ps_lunch:"En comida", ps_offline:"Desconectado",
+ pa_online:"Activo en el espacio de trabajo · listo para llamar", pa_call:"En llamada · {n} ({st})", pa_idle:"Con entrada registrada — sin actividad por {m} min",
+ pa_lunch:"Comida no pagada · {m} min", pa_offOut:"Salida registrada · {t}", pa_offNot:"Aún sin entrada registrada",
+ pa_q_eastern:"Trabajando la cola de llamadas · Este", pa_q_central:"Trabajando la cola de llamadas · Centro", pa_q_pacific:"Enviando correos de seguimiento · prospectos del Pacífico",
+ pa_sms:"Respondiendo mensajes SMS · Grace Whitman (VA)",
+ pl_call:"Llamada · hace {m} min", pl_sms:"SMS · hace {m} min", pl_email:"Correo · hace {m} min", pl_idle:"Inactivo · hace {m} min", pl_lunch:"Comida · hace {m} min", pl_none:"—", pl_justNow:"Llamada · justo ahora",
+ pt_split:"{a} activo · {i} inactivo", pt_alert:"Alerta de inactividad con entrada registrada",
+ presEmpty:"Ningún agente en este estado ahora",
+ presNote:"Control de demo · Simular inactividad marca a Sofia como inactiva con entrada registrada, para ver la alerta aparecer aquí en tiempo real. Inactivo = con entrada registrada y sin llamadas, mensajes, correos ni actividad en el espacio de trabajo por 10+ minutos (umbral de ejemplo).",
+ presLogTitle:"Registro de Actividad y Presencia · Hoy", plActive:"Activo hoy", plIdle:"Inactivo hoy",
+ plog_none:"Sin eventos de presencia hoy · sin entrada registrada",
+ ev_in:"Entrada registrada", ev_active:"Activo · trabajando la cola de llamadas", ev_call:"En llamada · {n}", ev_callEnd:"Llamada registrada en Close · {n}",
+ ev_idle:"Alerta de inactividad · con entrada, sin actividad por {m} min", ev_back:"De nuevo activo · {why}", ev_lunch:"Comida iniciada · no pagada", ev_lunchEnd:"Comida terminada · de nuevo activo", ev_out:"Salida registrada",
+ why_activity:"actividad en el espacio de trabajo", why_call:"inició una llamada", why_demo:"control de demo",
+ toastIdleOn:"Alerta de inactividad de ejemplo: Sofia tiene entrada registrada y lleva 15 min sin actividad. Revisa Vista Admin → Quién está en línea.",
+ toastIdleOff:"Simulación de inactividad terminada · Sofia está activa de nuevo.",
+ toastIdleNeed:"Primero registra la entrada para simular una alerta de inactividad.", loginForgotMsg:"La recuperación de contraseña no forma parte de esta vista previa.",
  empEyebrow:"Acceso individual del agente · sesión de sofia.r (ejemplo)", empLoc:"Ciudad de México · CST", empAssigned:"Prospectos de EE. UU. asignados, sincronizados desde Close",
  shiftEyebrow:"Turno", timeClock:"Reloj Checador", currentShift:"Turno actual", actions:"Acciones", clockIn:"Registrar Entrada", clockOut:"Registrar Salida",
  startLunch:"Iniciar Comida", endLunch:"Terminar Comida", lunchNote:"Regla de ejemplo: comida sin goce de sueldo (confirmar antes de nómina). La comida pausa el cronómetro del turno.",
@@ -773,9 +894,13 @@ function freshState(){
   ],
   mateo:{calls:44, messages:21, reached:14, won:5, sales:7900, goal:10000},
   valeria:{calls:31, messages:12, reached:9, won:3, sales:5200, goal:10000},
+  diego:{calls:36, messages:19, reached:12, won:4, sales:6100, goal:10000},
+  camila:{calls:29, messages:15, reached:8, won:2, sales:3800, goal:10000},
+  andres:{calls:41, messages:18, reached:13, won:5, sales:7400, goal:10000},
   steps:{1:false,2:false,3:false,4:false},
   calledThisSession:false,
-  empPayTab:"cur", admPayTab:"cur", selectedRep:"sofia", verified:false
+  empPayTab:"cur", admPayTab:"cur", selectedRep:"sofia", verified:false,
+  onCall:false, callLead:null, sofiaIdle:false, presFilter:"all", presLog:[]
  };
 }
 var S = freshState();
@@ -917,7 +1042,10 @@ function renderClock(){
 var PAY = {
   sofia:{ cur:{worked:61.5, lunch:4.0, calls:0, messages:0, reached:0, won:0}, prev:{worked:74.0, lunch:5.0, paid:69.0, calls:171, messages:66, reached:47, won:6} },
   mateo:{ cur:{worked:64.0, lunch:4.5, calls:44, messages:21, reached:14, won:5}, prev:{worked:72.5, lunch:5.0, paid:67.5, calls:180, messages:70, reached:52, won:7} },
-  valeria:{ cur:{worked:58.0, lunch:3.5, calls:31, messages:12, reached:9, won:3}, prev:{worked:70.0, lunch:5.0, paid:65.0, calls:150, messages:51, reached:39, won:4} }
+  valeria:{ cur:{worked:58.0, lunch:3.5, calls:31, messages:12, reached:9, won:3}, prev:{worked:70.0, lunch:5.0, paid:65.0, calls:150, messages:51, reached:39, won:4} },
+  diego:{ cur:{worked:62.5, lunch:4.0, calls:36, messages:19, reached:12, won:4}, prev:{worked:73.0, lunch:5.0, paid:68.0, calls:166, messages:61, reached:44, won:6} },
+  camila:{ cur:{worked:56.5, lunch:3.5, calls:29, messages:15, reached:8, won:2}, prev:{worked:69.0, lunch:5.0, paid:64.0, calls:142, messages:49, reached:36, won:3} },
+  andres:{ cur:{worked:60.0, lunch:4.0, calls:41, messages:18, reached:13, won:5}, prev:{worked:71.5, lunch:5.0, paid:66.5, calls:175, messages:64, reached:49, won:7} }
 };
 var RATE=15, BONUS=50;
 function payData(rep, p){
@@ -954,14 +1082,148 @@ function renderEmpPay(){ $("empPay").innerHTML = payHtml("sofia", S.empPayTab); 
 var REPS = {sofia:{name:"Sofia Ramirez", init:"SR", loc:"loc_mexico"}, mateo:{name:"Mateo Cruz", init:"MC", loc:"loc_guada"}, valeria:{name:"Valeria Soto", init:"VS", loc:"loc_monte"}};
 function repStatus(rep){
   if(rep==="sofia"){ if(S.clockedIn) return S.onLunch? '<span class="pill amber">'+esc(t("onLunch"))+'</span>' : '<span class="pill green">'+esc(t("stClockedIn"))+'</span>'; return S.closedShifts.length? '<span class="pill">'+esc(t("stClockedOut"))+'</span>' : '<span class="pill">'+esc(t("stNotClockedIn"))+'</span>'; }
+  var st=PRES_OTHER[rep] && PRES_OTHER[rep].st;
+  if(st==="offline") return '<span class="pill">'+esc(t("stClockedOut"))+'</span>';
+  if(st==="lunch") return '<span class="pill amber">'+esc(t("onLunch"))+'</span>';
   return '<span class="pill green">'+esc(t("stClockedIn"))+'</span>';
 }
 function repToday(rep){
   if(rep==="sofia"){ var h=shiftMs()/3600000 + S.closedShifts.reduce(function(a,x){return a+x.hrs},0); return h.toFixed(2)+" h"; }
-  return rep==="mateo" ? "6.40 h" : "5.85 h";
+  return {mateo:"6.40 h", valeria:"5.85 h", diego:"6.23 h", camila:"5.27 h", andres:"7.53 h"}[rep] || "—";
+}
+
+// ---------- live presence & idle detection (sample data) ----------
+var IDLE_THRESHOLD_MIN = 10, SIM_IDLE_MIN = 15;
+var PRES_ORDER = ["sofia","mateo","valeria","diego","camila","andres"];
+var PRES_OTHER = {
+  mateo:{loc:"loc_guada", st:"idle", m:18, act:"pa_idle", last:["idle",18], active:342, idle:18,
+    log:[["in","2:41 PM"],["active","2:43 PM"],["call","4:10 PM","Caleb Turner"],["callEnd","4:26 PM","Caleb Turner"],["idle","7:57 PM",18]]},
+  valeria:{loc:"loc_monte", st:"call", act:"pa_call", lead:"Lucia Moreno", lst:"TX", last:["call",1], active:318, idle:12,
+    log:[["in","2:12 PM"],["active","2:15 PM"],["call","7:58 PM","Lucia Moreno"]]},
+  diego:{loc:"loc_mexico", st:"online", act:"pa_q_eastern", last:["sms",4], active:365, idle:9,
+    log:[["in","2:02 PM"],["active","2:04 PM"]]},
+  camila:{loc:"loc_guada", st:"lunch", m:14, act:"pa_lunch", last:["lunch",14], active:296, idle:6,
+    log:[["in","1:58 PM"],["active","2:00 PM"],["lunch","8:01 PM"]]},
+  andres:{loc:"loc_monte", st:"offline", out:"5:02 PM", act:"pa_offOut", last:["call",190], active:430, idle:22,
+    log:[["in","8:50 AM"],["active","8:52 AM"],["lunch","12:05 PM"],["lunchEnd","12:35 PM"],["out","5:02 PM"]]}
+};
+REPS.diego={name:"Diego Herrera", init:"DH", loc:"loc_mexico"};
+REPS.camila={name:"Camila Torres", init:"CT", loc:"loc_guada"};
+REPS.andres={name:"Andrés Vega", init:"AV", loc:"loc_monte"};
+function hm(mins){ mins=Math.max(0,Math.round(mins)); var h=Math.floor(mins/60), m=mins%60; return h? h+"h "+String(m).padStart(2,"0")+"m" : m+"m"; }
+function agoLabel(pair){
+  var ch=pair[0], m=pair[1];
+  if(m>=60){ var h=Math.floor(m/60); return t("pl_"+ch).split(" · ")[0]+" · "+(LANG==="es"?"hace ":"")+h+"h "+(m%60)+"m"+(LANG==="es"?"":" ago"); }
+  return t("pl_"+ch,{m:m});
+}
+function sofiaPres(){
+  if(!S.clockedIn) return "offline";
+  if(S.onLunch) return "lunch";
+  if(S.onCall) return "call";
+  if(S.sofiaIdle) return "idle";
+  return "online";
+}
+function logEv(k, extra){ var e=Object.assign({k:k, ts:Date.now()}, extra||{}); S.presLog.push(e); }
+function clearIdle(why){ if(S.sofiaIdle){ S.sofiaIdle=false; logEv("back",{why:why}); } }
+function presInfo(r){
+  if(r!=="sofia"){
+    var o=PRES_OTHER[r];
+    return {r:r, st:o.st, m:o.m, sample:false, loc:o.loc, active:o.active, idle:o.idle,
+      act: o.st==="call" ? t("pa_call",{n:o.lead, st:o.lst}) : (o.st==="offline" ? t("pa_offOut",{t:apFix(o.out)}) : t(o.act,{m:o.m})),
+      last: agoLabel(o.last)};
+  }
+  var st=sofiaPres(), worked=shiftMs()/60000, idleMin=S.sofiaIdle?SIM_IDLE_MIN:0;
+  var info={r:"sofia", st:st, m:SIM_IDLE_MIN, sample:st==="idle", loc:"loc_mexico", active:Math.max(0,worked-idleMin), idle:idleMin};
+  if(st==="offline"){
+    var last=S.closedShifts[S.closedShifts.length-1];
+    info.act = last ? t("pa_offOut",{t:tl(last.outTs)}) : t("pa_offNot"); info.last=t("pl_none");
+    info.active = S.closedShifts.reduce(function(a,x){return a+x.hrs*60},0); info.idle=0;
+  } else if(st==="lunch"){
+    var lm=Math.max(1,Math.round((Date.now()-S.lunchStartReal)/60000));
+    info.act=t("pa_lunch",{m:lm}); info.last=t("pl_lunch",{m:lm});
+  } else if(st==="call"){
+    var l=S.leads.find(function(x){return x.id===S.callLead});
+    info.act=l? t("pa_call",{n:l.name, st:l.st}) : t("ps_call"); info.last=t("pl_justNow");
+  } else if(st==="idle"){
+    info.act=t("pa_idle",{m:SIM_IDLE_MIN}); info.last=t("pl_idle",{m:SIM_IDLE_MIN});
+  } else {
+    var lf=S.feed.find(function(f){return f.who==="sofia" && f.logged;});
+    info.act = S.zone!=="all" ? t("pa_q_"+S.zone) : t("pa_online");
+    info.last = lf ? t("pl_justNow") : t("pl_none");
+  }
+  return info;
+}
+function presPill(p){
+  var cls={online:"green", call:"call", idle:"idle", lunch:"blue", offline:""}[p.st];
+  var txt = p.st==="idle" ? t(p.sample?"ps_idleSample":"ps_idle",{m:p.m}) : t("ps_"+p.st);
+  return '<span class="pill '+cls+'">'+esc(txt)+'</span>';
+}
+function presMatch(p, f){
+  if(f==="all") return true;
+  if(f==="online") return p.st!=="offline";
+  return p.st===f;
+}
+function renderPresence(){
+  var all=PRES_ORDER.map(presInfo);
+  var f=S.presFilter||"all";
+  var chips=[["all","pf_all"],["online","pf_online"],["call","pf_call"],["idle","pf_idle"],["lunch","pf_lunch"],["offline","pf_offline"]];
+  $("presFilters").innerHTML = chips.map(function(c){
+    var n=all.filter(function(p){return presMatch(p,c[0]);}).length;
+    return '<button type="button" data-pfilter="'+c[0]+'" class="'+(f===c[0]?"on":"")+(c[0]==="idle"&&n?" alert":"")+'" aria-pressed="'+(f===c[0])+'">'+esc(t(c[1]))+' <b>'+n+'</b></button>';
+  }).join("");
+  $("presIdleRule").textContent = t("presRule",{m:IDLE_THRESHOLD_MIN});
+  var rows=all.filter(function(p){return presMatch(p,f);});
+  $("presList").innerHTML = rows.length ? rows.map(function(p){
+    var alert = p.st==="idle";
+    return '<button type="button" class="prow'+(S.selectedRep===p.r?' sel':'')+(alert?' idle':'')+'" data-rep="'+p.r+'" data-pres="'+p.st+'">'+
+      '<span class="prep"><i class="pdot '+p.st+'" aria-hidden="true"></i><span><b>'+esc(REPS[p.r].name)+'</b><small>'+esc(t(p.loc))+'</small></span></span>'+
+      '<span><span class="pstat">'+presPill(p)+'</span><span class="pact">'+esc(p.act)+'</span></span>'+
+      '<span class="plast" data-l="'+esc(t("phLast"))+'">'+esc(p.last)+'</span>'+
+      '<span class="plive'+(alert?' alert':'')+'">'+esc(t("pt_split",{a:hm(p.active), i:hm(p.idle)}))+(alert?'<br><span class="idl">⚠ '+esc(t("pt_alert"))+'</span>':'')+'</span>'+
+    '</button>';
+  }).join("") : '<div class="pempty">'+esc(t("presEmpty"))+'</div>';
+  // demo idle controls
+  var canIdle = S.clockedIn && !S.onLunch && !S.onCall;
+  ["idleBtn","admIdleBtn"].forEach(function(id){
+    var b=$(id); b.disabled = !(canIdle || S.sofiaIdle); b.textContent = S.sofiaIdle ? t("simIdleEnd") : t("simIdle");
+    b.classList.toggle("on", !!S.sofiaIdle); b.setAttribute("aria-pressed", S.sofiaIdle?"true":"false"); b.title=t("simIdleTitle");
+  });
+  var sp=presInfo("sofia"), badge=$("empPres");
+  badge.className="pbadge "+sp.st; badge.setAttribute("data-pres", sp.st);
+  badge.innerHTML='<i class="pdot '+sp.st+'" aria-hidden="true"></i><span>'+esc(sp.st==="idle" ? t("ps_idleSample",{m:sp.m}) : t("ps_"+sp.st))+'</span>';
+}
+function evText(e){
+  if(e.k==="call"||e.k==="callEnd") return t("ev_"+e.k,{n:e.n});
+  if(e.k==="idle") return t("ev_idle",{m:e.m||SIM_IDLE_MIN});
+  if(e.k==="back") return t("ev_back",{why:t("why_"+(e.why||"activity"))});
+  return t("ev_"+e.k);
+}
+function renderDetailPres(r){
+  var p=presInfo(r), items=[];
+  if(r==="sofia"){
+    items = S.presLog.map(function(e){ return {k:e.k, txt:evText(e), time:tl(e.ts)}; });
+  } else {
+    items = PRES_OTHER[r].log.map(function(x){
+      var e={k:x[0], n:x[2], m:x[2]};
+      if(x[0]==="idle") e.m=x[2];
+      return {k:x[0], txt:evText(e), time:apFix(x[1])};
+    });
+  }
+  var alert=p.st==="idle";
+  var html='<div class="pdetail-now"><i class="pdot '+p.st+'" aria-hidden="true"></i>'+presPill(p)+'<span>'+esc(p.act)+'</span></div>'+
+    '<div class="plog-sum'+(alert?' alert':'')+'"><div><div class="lbl">'+esc(t("plActive"))+'</div><div class="v">'+hm(p.active)+'</div></div><div><div class="lbl">'+esc(t("plIdle"))+'</div><div class="v">'+hm(p.idle)+'</div></div></div>';
+  html += items.length ? '<ul class="entries plog">'+items.map(function(x){ return '<li class="'+(x.k==="idle"?'idle':'new')+'"><span>'+esc(x.txt)+'</span><span>'+esc(x.time)+'</span></li>'; }).join("")+'</ul>'
+    : '<div class="small muted">'+esc(t("plog_none"))+'</div>';
+  $("detailPres").innerHTML = html;
+}
+function toggleIdle(){
+  if(S.sofiaIdle){ clearIdle("demo"); renderAll(); toast(t("toastIdleOff"), function(){ return t("toastIdleOff"); }); return; }
+  if(!(S.clockedIn && !S.onLunch && !S.onCall)){ toast(t("toastIdleNeed"), function(){ return t("toastIdleNeed"); }); return; }
+  S.sofiaIdle=true; logEv("idle",{m:SIM_IDLE_MIN}); S.selectedRep="sofia";
+  renderAll(); toast(t("toastIdleOn"), function(){ return t("toastIdleOn"); });
 }
 function renderAdmin(){
-  var rows = ["sofia","mateo","valeria"].map(function(r){
+  var rows = PRES_ORDER.map(function(r){
     var d = r==="sofia"? S.sofia : S[r];
     var pct = Math.round(d.sales/d.goal*100);
     return '<tr class="rep'+(S.selectedRep===r?' sel':'')+'" data-rep="'+r+'"><td><b>'+REPS[r].name+'</b><div class="small muted">'+esc(t(REPS[r].loc))+'</div></td><td>'+repStatus(r)+'</td><td>'+repToday(r)+'</td><td>'+d.calls+'</td><td>'+d.messages+'</td><td>'+d.reached+'</td><td>'+d.won+'</td><td>'+pct+'%<div class="bar"><i style="width:'+pct+'%"></i></div></td></tr>';
@@ -986,6 +1248,7 @@ function renderAdmin(){
   $("detailSales").innerHTML = '<div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><div class="lbl">'+esc(t("salesMonthly"))+'</div><div class="v">'+money(d.sales)+'</div></div><div class="stat"><div class="lbl">'+esc(t("wonPeriod"))+'</div><div class="v">'+d.won+'</div></div><div class="stat"><div class="lbl">'+esc(t("goalProgress"))+'</div><div class="v">'+pct+'%</div></div></div><div class="bar"><i style="width:'+pct+'%"></i></div>';
   $("admPay").innerHTML = payHtml(r, S.admPayTab);
   document.querySelectorAll("#admPayTabs button").forEach(function(b){b.classList.toggle("on", b.dataset.p===S.admPayTab)});
+  renderDetailPres(r);
   $("verifyMsg").textContent = S.verified ? t("verifiedMsg") : "";
   $("markets").innerHTML = S.markets.map(function(m){
     var opts=function(sel,from,to){var o="";for(var v=from;v<=to;v+=30){o+='<option value="'+v+'"'+(v===sel?' selected':'')+'>'+fmtHM(v)+'</option>'}return o};
@@ -1004,7 +1267,7 @@ function renderAll(){
   $("empView").hidden = S.view!=="emp"; $("admView").hidden = S.view!=="adm";
   $("modeEmp").classList.toggle("on", S.view==="emp"); $("modeAdm").classList.toggle("on", S.view==="adm");
   $("modeEmp").setAttribute("aria-selected", S.view==="emp"); $("modeAdm").setAttribute("aria-selected", S.view==="adm");
-  renderMap(); renderQueue(); renderKpis(); renderFeed("feed","sofia"); renderClock(); renderEmpPay(); renderAdmin(); renderSteps();
+  renderMap(); renderQueue(); renderKpis(); renderFeed("feed","sofia"); renderClock(); renderEmpPay(); renderAdmin(); renderPresence(); renderSteps();
 }
 
 // ---------- actions ----------
@@ -1016,16 +1279,18 @@ function setView(v){
 $("modeEmp").onclick=function(){setView("emp")};
 $("modeAdm").onclick=function(){setView("adm")};
 $("clockInBtn").onclick=function(){
-  S.clockedIn=true; S.shiftStartReal=Date.now(); S.shiftStartTs=S.shiftStartReal; S.lunchMs=0; S.onLunch=false; S.steps[1]=true;
+  S.clockedIn=true; S.shiftStartReal=Date.now(); S.shiftStartTs=S.shiftStartReal; S.lunchMs=0; S.onLunch=false; S.sofiaIdle=false; S.steps[1]=true;
+  logEv("in"); logEv("active");
   renderAll(); toast(t("toastClockIn"), function(){ return t("toastClockIn"); });
 };
 $("clockOutBtn").onclick=function(){
   var hrs=shiftMs()/3600000; S.closedShifts.push({inTs:S.shiftStartTs, outTs:Date.now(), hrs:hrs});
+  S.sofiaIdle=false; logEv("out");
   S.clockedIn=false; S.onLunch=false; S.shiftStartReal=null; renderAll();
 };
 $("lunchBtn").onclick=function(){
-  if(!S.onLunch){ S.onLunch=true; S.lunchStartReal=Date.now(); S.lunchTs=S.lunchStartReal; }
-  else { S.onLunch=false; S.lunchMs += Date.now()-S.lunchStartReal; }
+  if(!S.onLunch){ clearIdle("activity"); S.onLunch=true; S.lunchStartReal=Date.now(); S.lunchTs=S.lunchStartReal; logEv("lunch"); }
+  else { S.onLunch=false; S.lunchMs += Date.now()-S.lunchStartReal; logEv("lunchEnd"); }
   renderAll();
 };
 function selectZone(z){
@@ -1036,7 +1301,8 @@ document.addEventListener("click", function(e){
   var z = e.target.closest("[data-zone]"); if(z){ selectZone(z.dataset.zone); return; }
   var c = e.target.closest("[data-call]"); if(c){ startCall(c.dataset.call); return; }
   var cf = e.target.closest("[data-confirm]"); if(cf){ var l=S.leads.find(function(x){return x.id===cf.dataset.confirm}); l.zone=cf.dataset.z; renderAll(); var zz=l.zone; toast(t("toastTz",{z:zoneName(zz)}), function(){ return t("toastTz",{z:zoneName(zz)}); }); return; }
-  var rp = e.target.closest("[data-rep]"); if(rp){ S.selectedRep=rp.dataset.rep; S.verified=false; renderAdmin(); return; }
+  var pf = e.target.closest("[data-pfilter]"); if(pf){ S.presFilter=pf.dataset.pfilter; renderPresence(); return; }
+  var rp = e.target.closest("[data-rep]"); if(rp){ S.selectedRep=rp.dataset.rep; S.verified=false; renderAdmin(); renderPresence(); return; }
 });
 document.addEventListener("keydown", function(e){ if((e.key==="Enter"||e.key===" ") && e.target.matches && e.target.matches("svg .zone, svg .zone *")){ var g=e.target.closest("[data-zone]"); if(g){e.preventDefault(); selectZone(g.dataset.zone);} } });
 $("clockPreset").onchange=function(){ S.preset=this.value; renderAll(); };
@@ -1044,6 +1310,7 @@ document.querySelectorAll("#empPayTabs button").forEach(function(b){ b.onclick=f
 document.querySelectorAll("#admPayTabs button").forEach(function(b){ b.onclick=function(){ S.admPayTab=b.dataset.p; renderAdmin(); }; });
 $("markets").addEventListener("change", function(e){ var s=e.target; if(!s.dataset.mk) return; var m=market(s.dataset.mk); m[s.dataset.k]=+s.value; renderAll(); });
 $("verifyBtn").onclick=function(){ S.verified=true; renderAdmin(); };
+$("idleBtn").onclick=toggleIdle; $("admIdleBtn").onclick=toggleIdle;
 $("resetBtn").onclick=function(){ S=freshState(); LAST_TOAST=null; $("toast").classList.remove("show"); $("clockPreset").value="evening"; closeDialer(); renderAll(); };
 document.querySelectorAll(".step").forEach(function(b){
   b.onclick=function(){
@@ -1066,6 +1333,7 @@ function startCall(id){
   var l=S.leads.find(function(x){return x.id===id}); if(!l) return;
   if(leadEval(l).state!=="avail") return;
   D.lead=l; D.start=Date.now(); D.held=false;
+  clearIdle("call"); S.onCall=true; S.callLead=l.id; logEv("call",{n:l.name}); renderPresence();
   D.phase="connected";
   $("dName").textContent=l.name; $("dTimer").textContent="00:00"; renderDialerLang();
   $("dLogWrap").hidden=true; $("dSave").hidden=true; $("dEnd").hidden=false; $("dPad").hidden=true;
@@ -1073,7 +1341,7 @@ function startCall(id){
   $("dialer").classList.add("show");
   clearInterval(D.timer); D.timer=setInterval(function(){ if(D.held) return; D.secs=Math.floor((Date.now()-D.start)/1000); $("dTimer").textContent=String(Math.floor(D.secs/60)).padStart(2,"0")+":"+String(D.secs%60).padStart(2,"0"); },500);
 }
-function closeDialer(){ $("dialer").classList.remove("show"); clearInterval(D.timer); }
+function closeDialer(){ $("dialer").classList.remove("show"); clearInterval(D.timer); if(S.onCall){ S.onCall=false; S.callLead=null; renderPresence(); } }
 $("dMute").onclick=function(){ this.classList.toggle("on"); };
 $("dHold").onclick=function(){ D.held=!D.held; D.phase=D.held?"hold":"connected"; this.classList.toggle("on"); renderDialerLang(); };
 $("dKey").onclick=function(){ $("dPad").hidden=!$("dPad").hidden; };
@@ -1085,6 +1353,7 @@ $("dSave").onclick=function(){
   if(disp==="won"){ S.sofia.won++; S.sofia.monthWon++; S.sofia.sales+=1200; }
   l.close = disp==="won"?"Won":(disp==="cb"?"Callback":(disp==="vm"?"Voicemail":"Contacted"));
   S.feed.unshift({who:"sofia", when:"logged", type:"call", logged:true, name:l.name, state:l.state, disp:disp, dur:$("dTimer").textContent, kind:"call", isNew:true});
+  logEv("callEnd",{n:l.name});
   S.calledThisSession=true; S.steps[3]=true;
   closeDialer(); renderAll(); var nm=l.name; toast(t("toastLogged",{n:nm}), function(){ return t("toastLogged",{n:nm}); });
 };
