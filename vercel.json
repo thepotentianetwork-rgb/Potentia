@@ -43,6 +43,10 @@
     {
       "source": "/diagnostico-crm",
       "destination": "/diagnostico-crm.html"
+    },
+    {
+      "source": "/crm-demo",
+      "destination": "/crm-demo.html"
     }
   ],
   "redirects": [
@@ -115,6 +119,24 @@
     },
     {
       "source": "/diagnostico-crm.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/crm-demo",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/crm-demo.html",
       "headers": [
         {
           "key": "X-Robots-Tag",

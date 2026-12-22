@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230b0d10%22/><text x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22%23d4af37%22 font-family=%22Georgia%22>P</text></svg>">
+<meta name="robots" content="noindex, nofollow">
+<title>Potentia Network · Call Center CRM Workspace Demo</title>
+<style>
+:root{--bg:#0b0d10;--panel:#12151b;--panel2:#181c24;--line:#262c38;--gold:#d4af37;--gold2:#f0d98a;--text:#f3efe6;--muted:#9aa1ad;--green:#3ecf8e;--amber:#f2b84b;--red:#ef6b6b;--blue:#6aa9ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+button{font:inherit;cursor:pointer}
+img,svg{max-width:100%}
+.top{position:sticky;top:0;z-index:40;background:rgba(11,13,16,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topin{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.14em;font-size:13px;color:var(--gold2)}
+.brand .logo{width:30px;height:30px;border:1px solid var(--gold);border-radius:8px;display:grid;place-items:center;font-family:Georgia,serif;font-size:16px;color:var(--gold)}
+.demobadge{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#1a1406;background:linear-gradient(90deg,var(--gold),var(--gold2));padding:4px 9px;border-radius:999px;font-weight:700}
+.spacer{flex:1}
+.modes{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.modes button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:9px;font-weight:600;font-size:14px}
+.modes button.on{background:linear-gradient(180deg,#e6c65c,#c49c2b);color:#161106}
+.guide{max-width:1280px;margin:0 auto;padding:8px 16px 10px;display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.guide::-webkit-scrollbar{display:none}
+.guide .gl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);white-space:nowrap}
+.step{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:6px 11px;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+.step .n{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#232936;font-size:11px;color:var(--text)}
+.step.cur{border-color:var(--gold);color:var(--gold2);box-shadow:0 0 0 1px rgba(212,175,55,.35)}
+.step.done{color:var(--green);border-color:rgba(62,207,142,.4)}
+.step.done .n{background:rgba(62,207,142,.2);color:var(--green)}
+.reset{margin-left:auto;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px}
+main{max-width:1280px;margin:0 auto;padding:16px}
+.card{background:linear-gradient(180deg,var(--panel),#0f1217);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.card h2{margin:0 0 10px;font-size:15px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .sub{font-weight:400;color:var(--muted);font-size:12.5px}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.note{font-size:12px;color:var(--amber);background:rgba(242,184,75,.08);border:1px dashed rgba(242,184,75,.35);border-radius:10px;padding:7px 10px;margin-top:10px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill.gold{color:var(--gold2);border-color:rgba(212,175,55,.45);background:rgba(212,175,55,.08)}
+.pill.green{color:var(--green);border-color:rgba(62,207,142,.4);background:rgba(62,207,142,.08)}
+.pill.amber{color:var(--amber);border-color:rgba(242,184,75,.4);background:rgba(242,184,75,.08)}
+.pill.red{color:var(--red);border-color:rgba(239,107,107,.4);background:rgba(239,107,107,.08)}
+.pill.blue{color:var(--blue);border-color:rgba(106,169,255,.4);background:rgba(106,169,255,.08)}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 13px;font-weight:600;font-size:13.5px}
+.btn.primary{background:linear-gradient(180deg,#e6c65c,#c49c2b);color:#161106;border-color:#c49c2b}
+.btn.danger{background:rgba(239,107,107,.12);border-color:rgba(239,107,107,.5);color:#ff9b9b}
+.btn.ok{background:rgba(62,207,142,.12);border-color:rgba(62,207,142,.5);color:#7fe3b3}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.pulse{animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(212,175,55,.55)}50%{box-shadow:0 0 0 8px rgba(212,175,55,0)}}
+.emph{outline:2px solid var(--gold);outline-offset:3px;border-radius:12px}
+/* Employee header */
+.emphead{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-bottom:14px}
+.who{display:flex;gap:14px;align-items:center}
+.avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#161106;background:linear-gradient(135deg,var(--gold2),#b8922a);flex:none}
+.who h1{margin:0;font-size:20px}
+.who .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.clock .timer{font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;letter-spacing:.02em;margin:4px 0 8px}
+.clockbtns{display:flex;gap:8px;flex-wrap:wrap}
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.kpi .v{font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:11.5px;color:var(--muted);margin-top:2px}
+.bar{height:7px;background:#232936;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#b8922a,var(--gold2))}
+.bump{animation:bump .7s}
+@keyframes bump{0%{color:var(--gold2);transform:scale(1.15)}100%{transform:scale(1)}}
+/* Map + queue */
+.work{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;align-items:start}
+.col{display:grid;gap:14px;min-width:0}
+.maphead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.democlock{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+.democlock select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:12.5px;max-width:100%}
+.mapwrap{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:center}
+svg.map{width:100%;height:auto;display:block}
+svg.map .zone{cursor:pointer;transition:opacity .15s}
+svg.map .zone path{stroke:#0b0d10;stroke-width:1.2;transition:fill .15s}
+svg.map .zone text{pointer-events:none;font-weight:700;fill:#0b0d10;font-size:15px;text-anchor:middle}
+svg.map .zone .cnt{font-size:12px;font-weight:600}
+svg.map .zone.sel path{stroke:var(--gold2);stroke-width:3}
+svg.map .zone.dim{opacity:.55}
+.zlegend{display:grid;gap:6px}
+.zbtn{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:8px 10px;font-size:13px;text-align:left;width:100%}
+.zbtn.sel{border-color:var(--gold);background:rgba(212,175,55,.1)}
+.zbtn .t{font-variant-numeric:tabular-nums;color:var(--gold2);font-weight:600;white-space:nowrap}
+.zbtn .sw{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px}
+/* Queue */
+.qsec{margin-top:12px}
+.qsec h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.lead .nm{font-weight:600}
+.lead .sub{font-size:12.5px;color:var(--muted);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lead>div:first-child{min-width:0}.lead .sub span{overflow-wrap:anywhere}.lead .lt{text-align:right;font-variant-numeric:tabular-nums;min-width:84px}
+.lead .lt b{display:block;font-size:15px}
+.lead .lt span{font-size:11px;color:var(--muted)}
+.lead.later{opacity:.92;border-style:dashed}
+.lead .why{font-size:12px;margin-top:5px;color:var(--amber)}
+.lead .callbtn{min-width:96px}
+.empty{font-size:13px;color:var(--muted);padding:6px 2px}
+/* Feed */
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.feed li{border-left:2px solid var(--gold);padding:2px 0 2px 10px;font-size:13px}
+.feed li .t{color:var(--muted);font-size:11.5px}
+/* Pay */
+.tabs{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:10px}
+.tabs button{border:0;background:transparent;color:var(--muted);padding:6px 11px;border-radius:8px;font-size:12.5px;font-weight:600}
+.tabs button.on{background:#2a3140;color:var(--text)}
+.grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.stat .v{font-weight:700;font-size:17px;margin-top:3px;font-variant-numeric:tabular-nums}
+table.pay{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
+table.pay td{padding:7px 4px;border-bottom:1px solid var(--line)}
+table.pay td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+table.pay tr.total td{font-weight:700;color:var(--gold2);border-bottom:0;font-size:15px}
+/* Admin */
+.admhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.admhead h1{margin:0;font-size:20px}
+.tablewrap{overflow-x:auto}
+table.team{width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px}
+table.team th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:8px;border-bottom:1px solid var(--line);font-weight:600}
+table.team td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.team tr.rep{cursor:pointer}
+table.team tr.rep:hover td{background:rgba(212,175,55,.05)}
+table.team tr.rep.sel td{background:rgba(212,175,55,.1)}
+.admin{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}
+.mrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.mrow select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 6px;font:inherit;font-size:13px}
+.entries{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.entries li{display:flex;justify-content:space-between;gap:8px;font-size:13px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;flex-wrap:wrap}
+.entries li.new{border-color:var(--gold)}
+.detail h3{margin:14px 0 8px;font-size:13px;color:var(--gold2);letter-spacing:.04em;text-transform:uppercase}
+/* Dialer */
+.dialer{position:fixed;right:18px;bottom:18px;width:340px;max-width:calc(100vw - 24px);z-index:60;background:#0f1217;border:1px solid var(--gold);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.6);padding:16px;display:none}
+.dialer.show{display:block}
+.dialer .top2{display:flex;justify-content:space-between;align-items:center}
+.dialer h3{margin:6px 0 2px;font-size:17px}
+.dialer .ct{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:10px 0}
+.dctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dctl button.on{border-color:var(--gold);color:var(--gold2)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.keypad button{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.dialer select,.dialer textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:13.5px;margin-top:6px}
+.dialer textarea{min-height:56px;resize:vertical}
+.toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#171b22;border:1px solid var(--gold);color:var(--text);padding:10px 14px;border-radius:12px;font-size:13.5px;z-index:70;display:none;max-width:calc(100vw - 24px)}
+.toast.show{display:block}
+footer{max-width:1280px;margin:10px auto 30px;padding:0 16px;color:var(--muted);font-size:12px;text-align:center}
+@media (max-width:1024px){.work,.admin,.emphead{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){
+ main{padding:12px}.kpis{grid-template-columns:repeat(2,1fr)}.mapwrap{grid-template-columns:1fr}
+ .lead{grid-template-columns:minmax(0,1fr) auto;}.lead .callbtn,.lead .tzbtn{grid-column:1 / -1;width:100%}
+ .grid2{grid-template-columns:repeat(2,1fr)}
+ .dialer{right:12px;left:12px;bottom:12px;width:auto}
+ .modes button{padding:8px 10px;font-size:13px}
+ .brand span.txt{display:none}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="topin">
+    <div class="brand"><div class="logo">P</div><span class="txt">POTENTIA NETWORK</span></div>
+    <span class="demobadge">Interactive Demo · Sample Data &amp; Simulated Calls</span>
+    <div class="spacer"></div>
+    <div class="modes" role="tablist" aria-label="View switcher">
+      <button id="modeEmp" class="on" role="tab" aria-selected="true">Employee View</button>
+      <button id="modeAdm" role="tab" aria-selected="false">Admin View</button>
+    </div>
+  </div>
+  <div class="guide" aria-label="Guided walkthrough">
+    <span class="gl">Walkthrough</span>
+    <button class="step" data-step="1"><span class="n">1</span>Clock in &amp; view goals</button>
+    <button class="step" data-step="2"><span class="n">2</span>Tap Eastern Time</button>
+    <button class="step" data-step="3"><span class="n">3</span>Simulated call + Call Later</button>
+    <button class="step" data-step="4"><span class="n">4</span>Admin review</button>
+    <button class="reset" id="resetBtn">Reset demo</button>
+  </div>
+</div>
+
+<main>
+<!-- ================= EMPLOYEE VIEW ================= -->
+<section id="empView">
+  <div class="emphead">
+    <div class="card who">
+      <div class="avatar">SR</div>
+      <div>
+        <div class="lbl">Individual rep login</div>
+        <h1>Sofia Ramirez</h1>
+        <div class="meta">
+          <span class="pill gold">Signed in · sofia.r (sample)</span>
+          <span class="pill blue">Mexico City · CST</span>
+          <span class="pill" id="shiftPill">Off shift</span>
+        </div>
+        <div class="small muted" style="margin-top:6px">Rep dashboard · assigned US leads synced from Close (sample)</div>
+      </div>
+    </div>
+    <div class="card clock" id="clockCard">
+      <div class="lbl">Time clock</div>
+      <div class="timer" id="shiftTimer">00:00:00</div>
+      <div class="clockbtns">
+        <button class="btn primary" id="clockInBtn">Clock In</button>
+        <button class="btn" id="clockOutBtn" disabled>Clock Out</button>
+        <button class="btn" id="lunchBtn" disabled>Start Lunch</button>
+      </div>
+      <div class="small muted" id="clockStatus" style="margin-top:8px">Not clocked in yet.</div>
+      <div class="note">Sample rule: unpaid lunch (confirm before payroll)</div>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="work">
+    <div class="col">
+      <div class="card" id="mapCard">
+        <div class="maphead">
+          <h2 style="margin:0">Time-Zone Map <span class="sub">Tap a zone to filter your call queue</span></h2>
+          <div class="democlock">
+            <span class="pill gold" id="demoClockLbl">Demo Clock</span>
+            <select id="clockPreset" aria-label="Demo clock preset">
+              <option value="evening">Evening · 8:15 PM ET</option>
+              <option value="afternoon">Afternoon · 2:00 PM ET</option>
+              <option value="morning">Next morning · 9:05 AM ET</option>
+              <option value="live">Live current time</option>
+            </select>
+          </div>
+        </div>
+        <div class="mapwrap">
+          <svg class="map" viewBox="0 -78 960 678" role="group" aria-label="US time-zone map" id="tzMap"></svg>
+          <div class="zlegend" id="zlegend"></div>
+        </div>
+        <div class="small muted" id="mapFoot" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card" id="queueCard">
+        <div class="maphead">
+          <h2 style="margin:0">Call Queue <span class="sub" id="queueFilterLbl"></span></h2>
+          <span class="pill" id="windowPill">Calling window 9:00 AM – 9:00 PM local</span>
+        </div>
+        <div class="qsec"><h3><span class="pill green">Available Now</span> <span class="muted small" id="availCount"></span></h3><div id="availList"></div></div>
+        <div class="qsec"><h3><span class="pill amber">Call Later</span> <span class="muted small">outside calling window · buttons disabled</span></h3><div id="laterList"></div></div>
+        <div class="qsec" id="flagSec"><h3><span class="pill red">Time Zone Needs Confirmation</span> <span class="muted small">locked until confirmed</span></h3><div id="flagList"></div></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <h2>Close Activity <span class="sub">synced (sample)</span></h2>
+        <ul class="feed" id="feed"></ul>
+      </div>
+      <div class="card" id="empPayCard">
+        <h2>My Pay-Period Summaries <span class="sub">assembled automatically</span></h2>
+        <div class="tabs" id="empPayTabs"><button data-p="cur" class="on">Current · Dec 16–31</button><button data-p="prev">Previous · Dec 1–15</button></div>
+        <div id="empPay"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ADMIN VIEW ================= -->
+<section id="admView" hidden>
+  <div class="admhead">
+    <div><div class="lbl">Admin workspace · Manager login (sample)</div><h1>Team Dashboard</h1></div>
+    <span class="pill gold" id="admClockLbl">Demo Clock</span>
+  </div>
+  <div class="admin">
+    <div class="col">
+      <div class="card">
+        <h2>Team Overview <span class="sub">click a rep to open their detail</span></h2>
+        <div class="tablewrap"><table class="team"><thead><tr><th>Rep</th><th>Status</th><th>Worked today</th><th>Calls</th><th>Messages</th><th>Reached</th><th>Deals won</th><th>Goal</th></tr></thead><tbody id="teamBody"></tbody></table></div>
+      </div>
+      <div class="card detail" id="detailCard">
+        <h2 id="detailTitle">Employee Detail</h2>
+        <h3>Time entries</h3>
+        <ul class="entries" id="detailEntries"></ul>
+        <h3>Close customer activity</h3>
+        <ul class="feed" id="detailFeed"></ul>
+        <h3>Sales &amp; goal progress</h3>
+        <div id="detailSales"></div>
+        <h3>Sample pay-period summary</h3>
+        <div class="tabs" id="admPayTabs"><button data-p="cur" class="on">Current · Dec 16–31</button><button data-p="prev">Previous · Dec 1–15</button></div>
+        <div class="note" style="margin-top:0">Sample Pay Rules — Confirm Before Payroll</div>
+        <div id="admPay"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ok" id="verifyBtn">Verify for Payroll</button><span class="small muted" id="verifyMsg"></span></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Calling Windows by Market <span class="sub">admin setting preview</span></h2>
+        <div id="markets"></div>
+        <div class="note">Example windows only. Confirm the production calling rules for each market the team serves before launch.</div>
+      </div>
+      <div class="card">
+        <h2>Integrations <span class="sub">kept in place</span></h2>
+        <div class="small" style="display:grid;gap:8px">
+          <div><span class="pill green">Close CRM</span> Leads, activity, deals and sales read from Close (sample data in this demo).</div>
+          <div><span class="pill green">Twilio</span> In-app calling runs through the calling setup; completed calls log back to Close under the rep and lead.</div>
+          <div><span class="pill gold">Potentia workspace</span> Time clock, time-zone queue and pay-period summaries live here.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="dialer" id="dialer" role="dialog" aria-label="Simulated in-app dialer">
+  <div class="top2"><span class="pill gold">Simulated In-App Dialer</span><span class="pill blue" id="dStatus">Calling…</span></div>
+  <h3 id="dName"></h3>
+  <div class="small muted" id="dSub"></div>
+  <div class="ct" id="dTimer">00:00</div>
+  <div class="dctl">
+    <button class="btn sm" id="dMute">Mute</button>
+    <button class="btn sm" id="dKey">Keypad</button>
+    <button class="btn sm" id="dHold">Hold</button>
+  </div>
+  <div class="keypad" id="dPad" hidden><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button>*</button><button>0</button><button>#</button></div>
+  <div id="dLogWrap" hidden>
+    <div class="lbl" style="margin-top:10px">Disposition</div>
+    <select id="dDisp">
+      <option value="reached">Connected — Customer Reached</option>
+      <option value="vm">Voicemail</option>
+      <option value="cb">Callback Scheduled</option>
+      <option value="won">Deal Won</option>
+    </select>
+    <textarea id="dNotes" placeholder="Call notes (sample)"></textarea>
+  </div>
+  <div style="margin-top:10px;display:flex;gap:8px">
+    <button class="btn danger" id="dEnd" style="flex:1">End &amp; Log Call</button>
+    <button class="btn primary" id="dSave" style="flex:1" hidden>Save to Close (simulated)</button>
+  </div>
+  <div class="small muted" style="margin-top:8px">Simulated Twilio Voice call · logs to Close under Sofia Ramirez and this lead.</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<footer>Potentia Network · Interactive demo for review. All employees, leads, phone numbers and sales are fictional sample data. Calls are simulated.</footer>
+
+<script>
+(function(){
+"use strict";
+var ZONES = {
+  pacific:{name:"Pacific",abbr:"PT",tz:"America/Los_Angeles",color:"#6aa9ff"},
+  mountain:{name:"Mountain",abbr:"MT",tz:"America/Denver",color:"#3ecf8e"},
+  central:{name:"Central",abbr:"CT",tz:"America/Chicago",color:"#f2b84b"},
+  eastern:{name:"Eastern",abbr:"ET",tz:"America/New_York",color:"#d4af37"}
+};
+var ZONE_ORDER = ["pacific","mountain","central","eastern"];
+// Simplified tile layout [col,row] of continental US states (sample visualization)
+var TILES = {
+ pacific:[["WA",0,0],["OR",0,1],["CA",0,2],["NV",1,2]],
+ mountain:[["MT",2,0],["ID",1,1],["WY",2,1],["UT",1,3],["CO",2,2],["AZ",1,4],["NM",2,3]],
+ central:[["ND",3,0],["SD",3,1],["NE",3,2],["KS",3,3],["OK",3,4],["TX",3,5],["MN",4,0],["IA",4,1],["MO",4,2],["AR",4,3],["LA",4,4],["WI",5,0],["IL",5,1],["MS",5,3],["AL",6,3],["TN",6,2]],
+ eastern:[["MI",6,0],["IN",6,1],["KY",5,2],["OH",7,1],["WV",7,2],["PA",8,1],["NY",9,0],["VT",10,0],["NH",11,0],["ME",11,-1],["MA",10,1],["CT",10,2],["RI",11,1],["NJ",9,2],["DE",9,3],["MD",8,2],["VA",8,3],["NC",8,4],["SC",7,4],["GA",7,5],["FL",8,6]]
+};
+// ME overlaps; shift ME
+// fix NH/ME overlap: put ME at col 11 row -1? keep simple: drop duplicate ME
+
+var MARKETS_DEFAULT = [
+ {id:"std", name:"US standard (PA, VA, TX, most states)", start:540, end:1260},
+ {id:"early", name:"Sample early-cutoff market (e.g., Norfolk, VA)", start:540, end:1200},
+ {id:"west", name:"Sample West Coast market (CA, WA)", start:540, end:1260}
+];
+
+function freshState(){
+ return {
+  view:"emp", zone:"all", preset:"evening",
+  clockedIn:false, onLunch:false, shiftStartReal:null, shiftStartLabel:null, lunchStartReal:null, lunchMs:0, closedShifts:[],
+  sofia:{calls:38, messages:17, reached:11, won:4, sales:6400, goal:10000, monthWon:9, monthGoalDeals:14},
+  leads:[
+   {id:"L1", name:"Daniel Harper", co:"Harper Home Services (sample)", state:"Pennsylvania", st:"PA", zone:"eastern", market:"std", phone:"(555) 010-0142", close:"Interested"},
+   {id:"L2", name:"Grace Whitman", co:"Whitman Dental Group (sample)", state:"Virginia", st:"VA", zone:"eastern", market:"std", phone:"(555) 010-0187", close:"Follow-up"},
+   {id:"L3", name:"Owen Barrett", co:"Barrett Marine Supply (sample)", state:"Virginia", st:"VA", city:"Norfolk", zone:"eastern", market:"early", phone:"(555) 010-0119", close:"New lead"},
+   {id:"L4", name:"Lucia Moreno", co:"Moreno Property Co. (sample)", state:"Texas", st:"TX", zone:"central", market:"std", phone:"(555) 010-0163", close:"Interested"},
+   {id:"L5", name:"Caleb Turner", co:"Turner Auto Group (sample)", state:"Illinois", st:"IL", zone:"central", market:"std", phone:"(555) 010-0175", close:"Follow-up"},
+   {id:"L6", name:"Hannah Pierce", co:"Pierce Roofing (sample)", state:"Colorado", st:"CO", zone:"mountain", market:"std", phone:"(555) 010-0131", close:"New lead"},
+   {id:"L7", name:"Marcus Lee", co:"Lee Family Clinic (sample)", state:"California", st:"CA", zone:"pacific", market:"west", phone:"(555) 010-0158", close:"Interested"},
+   {id:"L8", name:"Riley Chen", co:"Chen Logistics (sample)", state:"Washington", st:"WA", zone:"pacific", market:"west", phone:"(555) 010-0104", close:"Follow-up"},
+   {id:"L9", name:"Jordan Blake", co:"Blake & Co. (sample)", state:"—", st:"?", zone:null, market:"std", phone:"(555) 010-0190", close:"New lead", tzIssue:"Missing state · area code maps to more than one zone"}
+  ],
+  markets: JSON.parse(JSON.stringify(MARKETS_DEFAULT)),
+  feed:[
+   {who:"sofia", t:"Earlier today", text:"Email sent to Grace Whitman · Virginia", kind:"msg"},
+   {who:"sofia", t:"Earlier today", text:"Call · Lucia Moreno · Texas · Voicemail · 0:42", kind:"call"},
+   {who:"sofia", t:"Yesterday", text:"SMS sent to Daniel Harper · Pennsylvania", kind:"msg"}
+  ],
+  mateo:{calls:44, messages:21, reached:14, won:5, sales:7900, goal:10000},
+  valeria:{calls:31, messages:12, reached:9, won:3, sales:5200, goal:10000},
+  steps:{1:false,2:false,3:false,4:false},
+  calledThisSession:false,
+  empPayTab:"cur", admPayTab:"cur", selectedRep:"sofia", verified:false
+ };
+}
+var S = freshState();
+
+// ---------- time helpers ----------
+function demoNow(){
+  if (S.preset==="live") return new Date();
+  if (S.preset==="afternoon") return new Date("2026-12-22T19:00:00Z"); // 2:00 PM EST
+  if (S.preset==="morning") return new Date("2026-12-23T14:05:00Z");   // 9:05 AM EST next day
+  return new Date("2026-12-23T01:15:00Z");                              // 8:15 PM EST
+}
+function parts(date, tz){
+  var f = new Intl.DateTimeFormat("en-US",{timeZone:tz,hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",weekday:"short"});
+  var o={}; f.formatToParts(date).forEach(function(p){o[p.type]=p.value});
+  var h = parseInt(o.hour,10)%24;
+  return {h:h, m:parseInt(o.minute,10), mins:h*60+parseInt(o.minute,10), day:o.year+"-"+o.month+"-"+o.day, wd:o.weekday};
+}
+function fmtTime(date, tz){ return new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"}).format(date); }
+function fmtHM(mins){ var h=Math.floor(mins/60), m=mins%60; var ap=h>=12?"PM":"AM"; var hh=h%12||12; return hh+":"+String(m).padStart(2,"0")+" "+ap; }
+function tzAbbr(tz){ try{ var p=new Intl.DateTimeFormat("en-US",{timeZone:tz,timeZoneName:"short"}).formatToParts(demoNow()).find(function(x){return x.type==="timeZoneName"}); return p?p.value:""; }catch(e){return "";} }
+function market(id){ return S.markets.find(function(m){return m.id===id}) || S.markets[0]; }
+function leadEval(l){
+  if(!l.zone) return {state:"flag"};
+  var tz = ZONES[l.zone].tz, p = parts(demoNow(), tz), mk = market(l.market);
+  if (p.mins >= mk.start && p.mins < mk.end) return {state:"avail", local:p};
+  var next;
+  if (p.mins < mk.start) next = "Today "+fmtHM(mk.start)+" "+ZONES[l.zone].abbr;
+  else next = "Tomorrow "+fmtHM(mk.start)+" "+ZONES[l.zone].abbr;
+  var why = p.mins >= mk.end ? "Past "+fmtHM(mk.end)+" local cutoff"+(mk.id!=="std"?" (market rule)":"") : "Before "+fmtHM(mk.start)+" local start";
+  return {state:"later", local:p, next:next, why:why};
+}
+function zoneLeads(z){ return S.leads.filter(function(l){ return l.zone && (z==="all" || l.zone===z); }); }
+function zoneAvail(z){ return zoneLeads(z).filter(function(l){return leadEval(l).state==="avail"}).length; }
+
+// ---------- rendering ----------
+var $ = function(id){return document.getElementById(id)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function money(n){return "$"+n.toLocaleString("en-US")}
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove("show")},3200); }
+
+function renderMap(){
+  var svg=$("tzMap"); var size=72, gap=6, ox=20, oy=90;
+  var html='<text x="20" y="-38" fill="#9aa1ad" font-size="20">United States · continental time zones (simplified)</text>';
+  ZONE_ORDER.forEach(function(z){
+    var sel = S.zone===z;
+    html += '<g class="zone'+(sel?' sel':'')+(S.zone!=="all"&&!sel?' dim':'')+'" data-zone="'+z+'" role="button" tabindex="0" aria-label="'+ZONES[z].name+' Time">';
+    var cs=TILES[z].map(function(t){return t[1]}), rs=TILES[z].map(function(t){return t[2]});
+    var hx=ox+Math.min.apply(null,cs)*(size+gap)-3, hy=oy+Math.min.apply(null,rs)*(size+gap)-3;
+    html += '<rect x="'+hx+'" y="'+hy+'" width="'+((Math.max.apply(null,cs)-Math.min.apply(null,cs))*(size+gap)+size+6)+'" height="'+((Math.max.apply(null,rs)-Math.min.apply(null,rs))*(size+gap)+size+6)+'" fill="transparent"/>';
+    TILES[z].forEach(function(t){
+      var x=ox+t[1]*(size+gap), y=oy+t[2]*(size+gap);
+      html += '<path d="M'+(x+8)+' '+y+' h'+(size-16)+' q8 0 8 8 v'+(size-16)+' q0 8 -8 8 h-'+(size-16)+' q-8 0 -8 -8 v-'+(size-16)+' q0 -8 8 -8 z" fill="'+ZONES[z].color+'"/>';
+      html += '<text x="'+(x+size/2)+'" y="'+(y+size/2+6)+'" fill="#0b0d10" font-size="22" text-anchor="middle" font-weight="700" style="pointer-events:none">'+t[0]+'</text>';
+    });
+    html += '</g>';
+  });
+  svg.innerHTML=html;
+  var lg = '<button class="zbtn'+(S.zone==="all"?' sel':'')+'" data-zone="all"><span>All Time Zones</span><span class="t">'+zoneAvail("all")+' available</span></button>';
+  ZONE_ORDER.forEach(function(z){
+    lg += '<button class="zbtn'+(S.zone===z?' sel':'')+'" data-zone="'+z+'"><span><i class="sw" style="background:'+ZONES[z].color+'"></i>'+ZONES[z].name+' Time</span><span class="t">'+fmtTime(demoNow(),ZONES[z].tz)+' · '+zoneAvail(z)+' avail</span></button>';
+  });
+  $("zlegend").innerHTML=lg;
+  var now=demoNow();
+  $("demoClockLbl").textContent = "Demo Clock: "+fmtTime(now,"America/New_York")+" ET · 9:00 PM local cutoff";
+  $("admClockLbl").textContent = "Demo Clock: "+fmtTime(now,"America/New_York")+" ET";
+  $("mapFoot").textContent = "Rep location: Mexico City, "+fmtTime(now,"America/Mexico_City")+" CST. Lead times use each lead's confirmed IANA time zone (DST-aware).";
+}
+function leadRow(l, ev){
+  var z = l.zone ? ZONES[l.zone] : null;
+  var lt = z ? '<div class="lt"><b>'+fmtTime(demoNow(), z.tz)+'</b><span>local '+z.abbr+'</span></div>' : '<div class="lt"><b>—</b><span>local time unknown</span></div>';
+  var loc = (l.city? l.city+", ":"")+l.state;
+  var sub = '<div class="sub"><span>'+esc(l.co)+'</span><span>· '+esc(loc)+'</span><span class="pill">'+esc(l.close)+'</span><span class="muted">'+esc(l.phone)+'</span></div>';
+  if (ev.state==="avail"){
+    return '<div class="lead" data-lead="'+l.id+'"><div><div class="nm">'+esc(l.name)+'</div>'+sub+'</div>'+lt+'<button class="btn primary callbtn" data-call="'+l.id+'">Call</button></div>';
+  }
+  if (ev.state==="later"){
+    return '<div class="lead later" data-lead="'+l.id+'"><div><div class="nm">'+esc(l.name)+'</div>'+sub+'<div class="why">'+esc(ev.why)+' · Next eligible: <b>'+esc(ev.next)+'</b> · <span class="pill green">Auto-returns to Available Now</span></div></div>'+lt+'<button class="btn callbtn" disabled aria-disabled="true">Call</button></div>';
+  }
+  var confirm = l.confirmed ? '' :
+    '<div class="why" style="color:var(--red)">'+esc(l.tzIssue)+' · confirm time zone before dialing</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+ZONE_ORDER.map(function(zz){return '<button class="btn sm tzbtn" data-confirm="'+l.id+'" data-z="'+zz+'">Confirm '+ZONES[zz].name+'</button>'}).join("")+'</div>';
+  return '<div class="lead later" data-lead="'+l.id+'"><div><div class="nm">'+esc(l.name)+'</div>'+sub+confirm+'</div>'+lt+'<button class="btn callbtn" disabled aria-disabled="true">Locked</button></div>';
+}
+function renderQueue(){
+  var list = S.leads.filter(function(l){ return !l.zone ? (S.zone==="all" || l.flagZone===S.zone) : (S.zone==="all" || l.zone===S.zone); });
+  // flagged leads: show in all or when confirmed zone matches
+  list = S.leads.filter(function(l){ if(!l.zone) return S.zone==="all"; return S.zone==="all" || l.zone===S.zone; });
+  var av=[], la=[], fl=[];
+  list.forEach(function(l){ var ev=leadEval(l); if(ev.state==="avail") av.push([l,ev]); else if(ev.state==="later") la.push([l,ev]); else fl.push([l,ev]); });
+  $("availList").innerHTML = av.length? av.map(function(x){return leadRow(x[0],x[1])}).join("") : '<div class="empty">No leads available right now in this zone.</div>';
+  $("laterList").innerHTML = la.length? la.map(function(x){return leadRow(x[0],x[1])}).join("") : '<div class="empty">No leads waiting for their calling window.</div>';
+  $("flagList").innerHTML = fl.length? fl.map(function(x){return leadRow(x[0],x[1])}).join("") : '<div class="empty">No leads need time-zone confirmation.</div>';
+  $("availCount").textContent = av.length+" lead"+(av.length===1?"":"s");
+  var zl = S.zone==="all" ? "All Time Zones" : ZONES[S.zone].name+" Time"+(S.zone==="eastern"?" · Pennsylvania & Virginia":"")+" · "+fmtTime(demoNow(),ZONES[S.zone].tz)+" local";
+  $("queueFilterLbl").textContent = "· "+zl;
+}
+function renderKpis(){
+  var s=S.sofia, pct=Math.round(s.sales/s.goal*100);
+  var k=[
+   ["Monthly sales", money(s.sales), "of "+money(s.goal)+" goal", "kSales"],
+   ["Deals won (month)", s.monthWon, "goal "+s.monthGoalDeals+" deals", "kWon"],
+   ["Goal progress", pct+"%", '<div class="bar"><i style="width:'+Math.min(100,pct)+'%"></i></div>', "kGoal"],
+   ["Calls (this period)", s.calls, "today incl. simulated", "kCalls"],
+   ["Messages sent", s.messages, "SMS + email from Close", "kMsg"],
+   ["Customers reached", s.reached, "connected conversations", "kReached"]
+  ];
+  $("kpis").innerHTML = k.map(function(x){return '<div class="kpi"><div class="lbl">'+x[0]+'</div><div class="v" id="'+x[3]+'">'+x[1]+'</div><div class="d">'+x[2]+'</div></div>'}).join("");
+}
+function renderFeed(el, who){
+  var items = S.feed.filter(function(f){return !who || f.who===who});
+  $(el).innerHTML = items.map(function(f){return '<li'+(f.isNew?' style="border-left-color:var(--green)"':'')+'><div>'+esc(f.text)+(f.isNew?' <span class="pill green">new</span>':'')+'</div><div class="t">'+esc(f.t)+'</div></li>'}).join("");
+}
+function fmtDur(ms){ var s=Math.floor(ms/1000); var h=Math.floor(s/3600), m=Math.floor(s%3600/60), ss=s%60; return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0"); }
+function shiftMs(){ if(!S.clockedIn||!S.shiftStartReal) return 0; var end = S.onLunch? S.lunchStartReal : Date.now(); return Math.max(0,end-S.shiftStartReal-S.lunchMs); }
+function renderClock(){
+  $("shiftTimer").textContent = fmtDur(shiftMs());
+  $("clockInBtn").disabled = S.clockedIn; $("clockOutBtn").disabled = !S.clockedIn;
+  $("lunchBtn").disabled = !S.clockedIn; $("lunchBtn").textContent = S.onLunch? "End Lunch" : "Start Lunch";
+  var pill=$("shiftPill");
+  if(!S.clockedIn){ pill.textContent = S.closedShifts.length? "Shift ended" : "Off shift"; pill.className="pill"; }
+  else if(S.onLunch){ pill.textContent="On lunch"; pill.className="pill amber"; }
+  else { pill.textContent="Clocked in · on shift"; pill.className="pill green"; }
+  $("clockStatus").textContent = !S.clockedIn ? (S.closedShifts.length? "Last shift: "+S.closedShifts[S.closedShifts.length-1] : "Not clocked in yet.") : (S.onLunch? "On lunch since "+S.lunchLabel+" (timer paused)." : "Clocked in at "+S.shiftStartLabel+" · running live.");
+}
+function nowLabel(){ return new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit"}).format(new Date()); }
+
+// pay summaries
+var PAY = {
+  sofia:{ cur:{worked:61.5, lunch:4.0, calls:0, messages:0, reached:0, won:0}, prev:{worked:74.0, lunch:5.0, paid:69.0, calls:171, messages:66, reached:47, won:6} },
+  mateo:{ cur:{worked:64.0, lunch:4.5, calls:44, messages:21, reached:14, won:5}, prev:{worked:72.5, lunch:5.0, paid:67.5, calls:180, messages:70, reached:52, won:7} },
+  valeria:{ cur:{worked:58.0, lunch:3.5, calls:31, messages:12, reached:9, won:3}, prev:{worked:70.0, lunch:5.0, paid:65.0, calls:150, messages:51, reached:39, won:4} }
+};
+var RATE=15, BONUS=50;
+function payData(rep, p){
+  var d = Object.assign({}, PAY[rep][p]);
+  if (rep==="sofia" && p==="cur"){
+    var extra = shiftMs()/3600000 + S.closedShifts.reduce(function(a,x){return a+x.hrs},0);
+    d.worked = +(d.worked + extra).toFixed(2);
+    d.calls=S.sofia.calls; d.messages=S.sofia.messages; d.reached=S.sofia.reached; d.won=S.sofia.won;
+  }
+  d.paid = +(d.worked - d.lunch).toFixed(2);
+  d.base = +(d.paid*RATE).toFixed(2); d.bonus = d.won*BONUS; d.total = +(d.base + d.bonus).toFixed(2);
+  return d;
+}
+function payHtml(rep,p){
+  var d=payData(rep,p);
+  var live = rep==="sofia" && p==="cur" && S.clockedIn ? ' <span class="pill green">includes live shift</span>' : '';
+  return '<div class="grid2">'+
+   '<div class="stat"><div class="lbl">Worked hours</div><div class="v">'+d.worked.toFixed(2)+live+'</div></div>'+
+   '<div class="stat"><div class="lbl">Paid hours</div><div class="v">'+d.paid.toFixed(2)+'</div></div>'+
+   '<div class="stat"><div class="lbl">Unpaid lunch</div><div class="v">'+d.lunch.toFixed(1)+' h</div></div>'+
+   '<div class="stat"><div class="lbl">Calls</div><div class="v">'+d.calls+'</div></div>'+
+   '<div class="stat"><div class="lbl">Messages</div><div class="v">'+d.messages+'</div></div>'+
+   '<div class="stat"><div class="lbl">Customers reached</div><div class="v">'+d.reached+'</div></div>'+
+   '<div class="stat"><div class="lbl">Deals won</div><div class="v">'+d.won+'</div></div>'+
+   '<div class="stat"><div class="lbl">Estimated pay</div><div class="v" style="color:var(--gold2)">'+money(Math.round(d.total))+'</div></div>'+
+   '</div>'+
+   '<table class="pay"><tr><td>Base hourly · '+d.paid.toFixed(2)+' paid h × $'+RATE.toFixed(2)+' (sample rate)</td><td>'+money(Math.round(d.base))+'</td></tr>'+
+   '<tr><td>Sample bonus · '+d.won+' deals won × $'+BONUS+'</td><td>'+money(d.bonus)+'</td></tr>'+
+   '<tr class="total"><td>Estimated pay (sample)</td><td>'+money(Math.round(d.total))+'</td></tr></table>'+
+   '<div class="note">Sample rule: unpaid lunch deducted from worked hours (confirm before payroll). Rates and bonus rules are examples only.</div>';
+}
+function renderEmpPay(){ $("empPay").innerHTML = payHtml("sofia", S.empPayTab); document.querySelectorAll("#empPayTabs button").forEach(function(b){b.classList.toggle("on", b.dataset.p===S.empPayTab)}); }
+
+var REPS = {sofia:{name:"Sofia Ramirez", init:"SR", loc:"Mexico City"}, mateo:{name:"Mateo Cruz", init:"MC", loc:"Guadalajara"}, valeria:{name:"Valeria Soto", init:"VS", loc:"Monterrey"}};
+function repStatus(rep){
+  if(rep==="sofia"){ if(S.clockedIn) return S.onLunch? '<span class="pill amber">On lunch</span>' : '<span class="pill green">Clocked in</span>'; return S.closedShifts.length? '<span class="pill">Clocked out</span>' : '<span class="pill">Not clocked in</span>'; }
+  return '<span class="pill green">Clocked in</span>';
+}
+function repToday(rep){
+  if(rep==="sofia"){ var h=shiftMs()/3600000 + S.closedShifts.reduce(function(a,x){return a+x.hrs},0); return h.toFixed(2)+" h"; }
+  return rep==="mateo" ? "6.40 h" : "5.85 h";
+}
+function renderAdmin(){
+  var rows = ["sofia","mateo","valeria"].map(function(r){
+    var d = r==="sofia"? S.sofia : S[r];
+    var pct = Math.round(d.sales/d.goal*100);
+    return '<tr class="rep'+(S.selectedRep===r?' sel':'')+'" data-rep="'+r+'"><td><b>'+REPS[r].name+'</b><div class="small muted">'+REPS[r].loc+'</div></td><td>'+repStatus(r)+'</td><td>'+repToday(r)+'</td><td>'+d.calls+'</td><td>'+d.messages+'</td><td>'+d.reached+'</td><td>'+d.won+'</td><td>'+pct+'%<div class="bar"><i style="width:'+pct+'%"></i></div></td></tr>';
+  }).join("");
+  $("teamBody").innerHTML = rows;
+  var r = S.selectedRep, d = r==="sofia"? S.sofia : S[r];
+  $("detailTitle").innerHTML = esc(REPS[r].name)+' <span class="sub">· '+repStatus(r)+'</span>';
+  var ent=[];
+  if(r==="sofia"){
+    if(S.clockedIn) ent.push('<li class="new"><span>Today · Clock In '+esc(S.shiftStartLabel)+(S.onLunch?' · Start Lunch '+esc(S.lunchLabel):'')+'</span><span class="pill green">Live · '+fmtDur(shiftMs())+'</span></li>');
+    S.closedShifts.forEach(function(x){ ent.push('<li class="new"><span>Today · '+esc(x.label)+'</span><span>'+x.hrs.toFixed(2)+' h</span></li>'); });
+    ent.push('<li><span>Mon Dec 21 · 9:02 AM – 6:05 PM · lunch 1:00 – 1:32 PM</span><span>8.52 h worked</span></li>');
+    ent.push('<li><span>Fri Dec 18 · 8:58 AM – 5:47 PM · lunch 12:30 – 1:00 PM</span><span>8.32 h worked</span></li>');
+  } else {
+    ent.push('<li><span>Today · Clock In 8:55 AM · still on shift</span><span class="pill green">Live</span></li>');
+    ent.push('<li><span>Mon Dec 21 · 9:00 AM – 6:00 PM · lunch 1:00 – 1:30 PM</span><span>8.50 h worked</span></li>');
+  }
+  $("detailEntries").innerHTML = ent.join("");
+  if(r==="sofia") renderFeed("detailFeed","sofia");
+  else $("detailFeed").innerHTML = '<li><div>Call · sample lead · Connected — Customer Reached · 4:10</div><div class="t">Today</div></li><li><div>SMS sent · sample lead</div><div class="t">Today</div></li>';
+  var pct=Math.round(d.sales/d.goal*100);
+  $("detailSales").innerHTML = '<div class="grid2"><div class="stat"><div class="lbl">Monthly sales</div><div class="v">'+money(d.sales)+'</div></div><div class="stat"><div class="lbl">Deals won (period)</div><div class="v">'+d.won+'</div></div><div class="stat"><div class="lbl">Goal progress</div><div class="v">'+pct+'%</div></div></div><div class="bar"><i style="width:'+pct+'%"></i></div>';
+  $("admPay").innerHTML = payHtml(r, S.admPayTab);
+  document.querySelectorAll("#admPayTabs button").forEach(function(b){b.classList.toggle("on", b.dataset.p===S.admPayTab)});
+  $("verifyMsg").textContent = S.verified ? "Marked verified for payroll review (sample)." : "";
+  $("markets").innerHTML = S.markets.map(function(m){
+    var opts=function(sel,from,to){var o="";for(var v=from;v<=to;v+=30){o+='<option value="'+v+'"'+(v===sel?' selected':'')+'>'+fmtHM(v)+'</option>'}return o};
+    return '<div class="mrow"><span>'+esc(m.name)+'</span><select data-mk="'+m.id+'" data-k="start" aria-label="Start">'+opts(m.start,420,720)+'</select><select data-mk="'+m.id+'" data-k="end" aria-label="Cutoff">'+opts(m.end,1080,1320)+'</select></div>';
+  }).join("")+'<div class="small muted" style="margin-top:6px">Start · cutoff, lead local time. Changing a cutoff updates the queue.</div>';
+}
+function renderSteps(){
+  document.querySelectorAll(".step").forEach(function(b){
+    var n=+b.dataset.step; b.classList.toggle("done", !!S.steps[n]);
+    var cur = [1,2,3,4].find(function(k){return !S.steps[k]});
+    b.classList.toggle("cur", cur===n);
+  });
+  $("clockInBtn").classList.toggle("pulse", !S.steps[1] && !S.clockedIn);
+}
+function renderAll(){
+  $("empView").hidden = S.view!=="emp"; $("admView").hidden = S.view!=="adm";
+  $("modeEmp").classList.toggle("on", S.view==="emp"); $("modeAdm").classList.toggle("on", S.view==="adm");
+  $("modeEmp").setAttribute("aria-selected", S.view==="emp"); $("modeAdm").setAttribute("aria-selected", S.view==="adm");
+  renderMap(); renderQueue(); renderKpis(); renderFeed("feed","sofia"); renderClock(); renderEmpPay(); renderAdmin(); renderSteps();
+}
+
+// ---------- actions ----------
+function setView(v){
+  S.view=v;
+  if(v==="adm" && S.steps[1] && S.steps[2] && S.calledThisSession) S.steps[4]=true;
+  renderAll(); window.scrollTo({top:0});
+}
+$("modeEmp").onclick=function(){setView("emp")};
+$("modeAdm").onclick=function(){setView("adm")};
+$("clockInBtn").onclick=function(){
+  S.clockedIn=true; S.shiftStartReal=Date.now(); S.shiftStartLabel=nowLabel(); S.lunchMs=0; S.onLunch=false; S.steps[1]=true;
+  renderAll(); toast("Sofia clocked in. Shift entry now appears in Admin View.");
+};
+$("clockOutBtn").onclick=function(){
+  var hrs=shiftMs()/3600000; S.closedShifts.push({label:"Clock In "+S.shiftStartLabel+" – Clock Out "+nowLabel(), hrs:hrs});
+  S.clockedIn=false; S.onLunch=false; S.shiftStartReal=null; renderAll();
+};
+$("lunchBtn").onclick=function(){
+  if(!S.onLunch){ S.onLunch=true; S.lunchStartReal=Date.now(); S.lunchLabel=nowLabel(); }
+  else { S.onLunch=false; S.lunchMs += Date.now()-S.lunchStartReal; }
+  renderAll();
+};
+function selectZone(z){
+  S.zone=z; if(z==="eastern") S.steps[2]=true; renderAll();
+  if(z==="eastern" && window.innerWidth<1024){ $("queueCard").scrollIntoView({behavior:"smooth",block:"start"}); }
+}
+document.addEventListener("click", function(e){
+  var z = e.target.closest("[data-zone]"); if(z){ selectZone(z.dataset.zone); return; }
+  var c = e.target.closest("[data-call]"); if(c){ startCall(c.dataset.call); return; }
+  var cf = e.target.closest("[data-confirm]"); if(cf){ var l=S.leads.find(function(x){return x.id===cf.dataset.confirm}); l.zone=cf.dataset.z; renderAll(); toast("Time zone confirmed: "+ZONES[l.zone].name+". Lead unlocked."); return; }
+  var rp = e.target.closest("[data-rep]"); if(rp){ S.selectedRep=rp.dataset.rep; S.verified=false; renderAdmin(); return; }
+});
+document.addEventListener("keydown", function(e){ if((e.key==="Enter"||e.key===" ") && e.target.matches && e.target.matches("svg .zone, svg .zone *")){ var g=e.target.closest("[data-zone]"); if(g){e.preventDefault(); selectZone(g.dataset.zone);} } });
+$("clockPreset").onchange=function(){ S.preset=this.value; renderAll(); };
+document.querySelectorAll("#empPayTabs button").forEach(function(b){ b.onclick=function(){ S.empPayTab=b.dataset.p; renderEmpPay(); }; });
+document.querySelectorAll("#admPayTabs button").forEach(function(b){ b.onclick=function(){ S.admPayTab=b.dataset.p; renderAdmin(); }; });
+$("markets").addEventListener("change", function(e){ var s=e.target; if(!s.dataset.mk) return; var m=market(s.dataset.mk); m[s.dataset.k]=+s.value; renderAll(); });
+$("verifyBtn").onclick=function(){ S.verified=true; renderAdmin(); };
+$("resetBtn").onclick=function(){ S=freshState(); $("clockPreset").value="evening"; closeDialer(); renderAll(); };
+document.querySelectorAll(".step").forEach(function(b){
+  b.onclick=function(){
+    var n=+b.dataset.step;
+    if(n===1){ setView("emp"); $("clockCard").scrollIntoView({behavior:"smooth",block:"center"}); }
+    if(n===2){ setView("emp"); $("mapCard").scrollIntoView({behavior:"smooth",block:"start"}); }
+    if(n===3){ setView("emp"); if(S.zone!=="eastern") selectZone("eastern"); $("queueCard").scrollIntoView({behavior:"smooth",block:"start"}); }
+    if(n===4){ setView("adm"); $("detailCard").scrollIntoView({behavior:"smooth",block:"start"}); }
+  };
+});
+
+// ---------- dialer ----------
+var D={lead:null, start:0, timer:null, secs:0, held:false};
+function startCall(id){
+  var l=S.leads.find(function(x){return x.id===id}); if(!l) return;
+  if(leadEval(l).state!=="avail") return;
+  D.lead=l; D.start=Date.now(); D.held=false;
+  $("dName").textContent=l.name; $("dSub").textContent=l.co+" · "+l.state+" · "+l.phone+" · local "+fmtTime(demoNow(),ZONES[l.zone].tz)+" "+ZONES[l.zone].abbr;
+  $("dStatus").textContent="Connected (simulated)"; $("dTimer").textContent="00:00";
+  $("dLogWrap").hidden=true; $("dSave").hidden=true; $("dEnd").hidden=false; $("dPad").hidden=true;
+  $("dMute").classList.remove("on"); $("dHold").classList.remove("on"); $("dNotes").value=""; $("dDisp").value="reached";
+  $("dialer").classList.add("show");
+  clearInterval(D.timer); D.timer=setInterval(function(){ if(D.held) return; D.secs=Math.floor((Date.now()-D.start)/1000); $("dTimer").textContent=String(Math.floor(D.secs/60)).padStart(2,"0")+":"+String(D.secs%60).padStart(2,"0"); },500);
+}
+function closeDialer(){ $("dialer").classList.remove("show"); clearInterval(D.timer); }
+$("dMute").onclick=function(){ this.classList.toggle("on"); };
+$("dHold").onclick=function(){ D.held=!D.held; this.classList.toggle("on"); $("dStatus").textContent=D.held?"On hold":"Connected (simulated)"; };
+$("dKey").onclick=function(){ $("dPad").hidden=!$("dPad").hidden; };
+$("dEnd").onclick=function(){ clearInterval(D.timer); $("dStatus").textContent="Ended · "+$("dTimer").textContent; $("dLogWrap").hidden=false; $("dSave").hidden=false; $("dEnd").hidden=true; };
+$("dSave").onclick=function(){
+  var l=D.lead; if(!l) return; var disp=$("dDisp").value;
+  var labels={reached:"Connected — Customer Reached", vm:"Voicemail", cb:"Callback Scheduled", won:"Deal Won"};
+  S.sofia.calls++;
+  if(disp==="reached"||disp==="won") S.sofia.reached++;
+  if(disp==="won"){ S.sofia.won++; S.sofia.monthWon++; S.sofia.sales+=1200; }
+  l.close = disp==="won"?"Won":(disp==="cb"?"Callback":(disp==="vm"?"Voicemail":"Contacted"));
+  S.feed.unshift({who:"sofia", t:"Just now · logged to Close (simulated)", text:"Call · "+l.name+" · "+l.state+" · "+labels[disp]+" · "+$("dTimer").textContent+" · rep: Sofia Ramirez", kind:"call", isNew:true});
+  S.calledThisSession=true; S.steps[3]=true;
+  closeDialer(); renderAll(); toast("Call logged to Close under Sofia Ramirez and "+l.name+" (simulated).");
+};
+
+setInterval(function(){ if(S.clockedIn && !S.onLunch){ $("shiftTimer").textContent=fmtDur(shiftMs()); } },1000);
+setInterval(function(){ if(S.preset==="live"){ renderMap(); renderQueue(); } },30000);
+renderAll();
+window.__demoState = function(){ return S; };
+})();
+</script>
+</body>
+</html>
