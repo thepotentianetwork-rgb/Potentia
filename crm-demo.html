@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="Potentia_Logo.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2724%27 fill=%27%2302081f%27 stroke=%27%2300d4ff%27 stroke-width=%276%27/%3E%3Cpath d=%27M21 33l8 8 15-17%27 fill=%27none%27 stroke=%27%2300d4ff%27 stroke-width=%276%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <meta name="robots" content="noindex, nofollow">
-<title>Potentia Network · Call Center CRM Workspace Demo</title>
+<title>premium leads · Call Center CRM Workspace Demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syncopate:wght@400;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syncopate:wght@400;700&family=DM+Mono:wght@300;400;500&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* Foundation shared with the Potentia admin CRM: near-black flat surfaces, hairline borders,
-   Syncopate wordmark, DM Mono labels, light Cormorant headings and figures. Potentia warm accent. */
+/* Layout foundation: flat surfaces, hairline borders,
+   DM Mono labels, light Cormorant headings and figures. Re-skinned in the Premium Leads midnight-navy and electric-cyan palette. */
 :root{
-  --black:#040407;--deep:#08080f;--panel:#0b0c14;--chrome:#c8cdd6;--silver:#8a909e;--bright:#e8ecf4;--dim:#2a2d38;--hair:rgba(42,45,56,.7);
-  --warm:#d8a15f;--warm-soft:rgba(216,161,95,.12);--live:#5fd08a;--build:#6fa8dc;--danger:#c0675a;--orange:#f6941f;
+  /* Premium Leads palette: midnight navy surfaces, cyan-tinted hairlines, electric cyan accent */
+  --black:#02081f;--deep:#061333;--panel:#081945;--chrome:#c9dcf2;--silver:#93b4d8;--bright:#ffffff;--dim:rgba(0,212,255,.22);--hair:rgba(125,211,252,.16);
+  --warm:#00d4ff;--warm-soft:rgba(0,212,255,.12);--live:#3ddc97;--build:#7cc4ff;--danger:#ff7a7a;--orange:#ffb547;
+  --ink:#02081f;
   --mono:'DM Mono',ui-monospace,monospace;--serif:'Cormorant Garamond',Georgia,serif;--wide:'Syncopate',sans-serif;
   /* aliases kept for script-generated inline styles */
   --gold2:var(--warm);--green:var(--live);--red:var(--danger);
@@ -28,14 +30,59 @@ svg{max-width:100%}
 [hidden]{display:none!important}
 
 /* ---------- header ---------- */
-.top{position:sticky;top:0;z-index:40;background:rgba(4,4,7,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--dim)}
+.top{position:sticky;top:0;z-index:40;background:rgba(2,8,31,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--dim)}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,var(--warm),transparent 45%)}
 .topin{max-width:1440px;margin:0 auto;padding:0 20px;min-height:66px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
-.brand img{width:32px;height:32px;object-fit:contain}
-.brand .bt{display:flex;flex-direction:column;gap:3px}
-.brand .h-title{font-family:var(--wide);font-size:11px;letter-spacing:.16em;color:var(--bright)}
-.brand .h-sub{font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;color:var(--silver);text-transform:uppercase}
+.brand svg.pl{display:block;width:172px;height:37px;flex:none}
+.loginbtn{background:none;border:1px solid rgba(0,212,255,.55);color:var(--warm);font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;padding:7px 11px;white-space:nowrap}
+.loginbtn:hover{background:var(--warm-soft);border-color:var(--warm);color:#bff4ff}
+
+/* ---------- login preview overlay ---------- */
+.loginov{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:24px 16px;overflow:auto;
+  background:radial-gradient(ellipse at 50% 42%, #0a2a6b 0%, #05143d 38%, #02081f 72%);}
+.loginov.show{display:flex}
+.loginov::before,.loginov::after{content:"";position:fixed;border-radius:50%;pointer-events:none;border:3px solid rgba(0,170,255,.85);box-shadow:0 0 18px rgba(0,180,255,.75), inset 0 0 18px rgba(0,180,255,.45)}
+.loginov::before{width:120vmax;height:120vmax;left:-78vmax;top:-62vmax}
+.loginov::after{width:120vmax;height:120vmax;right:-80vmax;bottom:-66vmax}
+.lcard{position:relative;z-index:1;width:100%;max-width:520px;padding:28px 8px 12px;text-align:center}
+.lclose{position:fixed;top:18px;right:18px;z-index:2;width:44px;height:44px;background:rgba(2,8,31,.6);border:1px solid var(--dim);color:var(--chrome);font-family:var(--mono);font-size:22px;line-height:1}
+.lclose:hover{border-color:var(--warm);color:var(--bright)}
+.lcard svg.pl{display:block;width:min(340px,82vw);height:auto;margin:0 auto 34px}
+.ltitle{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;font-family:'Poppins','Segoe UI',Arial,sans-serif;font-weight:600;font-size:44px;color:var(--bright);line-height:1;margin-bottom:34px}
+.ltitle svg{width:46px;height:46px;flex:none}
+.lfield{position:relative;margin-bottom:18px}
+.lfield input{width:100%;height:68px;background:rgba(4,18,56,.75);border:2px solid rgba(0,200,255,.85);border-radius:12px;color:var(--bright);
+  font-family:'Poppins','Segoe UI',Arial,sans-serif;font-size:20px;padding:0 56px;box-shadow:0 0 14px rgba(0,180,255,.35), inset 0 0 18px rgba(0,120,255,.18);outline:none}
+.lfield input::placeholder{color:#d6e6f7;opacity:1}
+.lfield input:focus{border-color:#3ee0ff;box-shadow:0 0 0 3px rgba(0,212,255,.25),0 0 18px rgba(0,180,255,.5)}
+.lfield .ic{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:28px;height:28px;color:#e6f4ff;pointer-events:none}
+.leye{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:44px;height:44px;background:none;border:0;color:#e6f4ff;display:flex;align-items:center;justify-content:center}
+.leye svg{width:28px;height:28px}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 2px 30px;font-family:'Poppins','Segoe UI',Arial,sans-serif;font-size:17px}
+.lcheck{display:flex;align-items:center;gap:12px;color:var(--bright);cursor:pointer}
+.lcheck input{appearance:none;-webkit-appearance:none;width:26px;height:26px;border:2px solid #d6e6f7;border-radius:6px;background:transparent;margin:0;cursor:pointer}
+.lcheck input:checked{background:var(--warm);border-color:var(--warm);box-shadow:inset 0 0 0 4px #04123a}
+.lforgot{background:none;border:0;color:#19d3ff;font:inherit;font-weight:600;padding:4px 0}
+.lsubmit{width:100%;min-height:76px;border:0;border-radius:16px;color:#ffffff;font-family:'Poppins','Segoe UI',Arial,sans-serif;font-weight:600;font-size:30px;
+  background:linear-gradient(90deg,#19c8ff 0%,#1f8dff 55%,#22e0f0 100%);box-shadow:0 0 26px rgba(0,190,255,.55);display:flex;align-items:center;justify-content:center;gap:18px}
+.lsubmit:hover{filter:brightness(1.08)}
+.lnote{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--silver);margin-top:16px;line-height:1.6}
+.lenter{margin-top:30px;padding-top:24px;border-top:1px solid var(--hair)}
+.lenter .lbl{display:block;margin-bottom:14px}
+.lenter .lbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lenter .btn{width:100%}
+.lback{margin-top:12px;background:none;border:0;color:var(--silver);font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:10px}
+.lback:hover{color:var(--bright)}
+@media (max-width:560px){
+  .ltitle{font-size:34px;gap:12px;margin-bottom:26px}
+  .ltitle svg{width:36px;height:36px}
+  .lcard svg.pl{margin-bottom:26px}
+  .lfield input{height:60px;font-size:18px}
+  .lsubmit{min-height:66px;font-size:26px}
+  .lenter .lbtns{grid-template-columns:minmax(0,1fr)}
+  .lrow{font-size:15px}
+}
 .modes{display:flex;align-self:stretch;gap:0;margin-left:0}
 .modes button{background:none;border:0;border-bottom:2px solid transparent;color:var(--silver);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:0 10px;margin-bottom:-1px}
 .modes button:hover{color:var(--bright)}
@@ -46,7 +93,7 @@ svg{max-width:100%}
 .democlock{display:flex;align-items:center;gap:6px}
 .democlock .dl{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--silver);white-space:nowrap}
 .democlock select,.mrow select{background:var(--deep);color:var(--chrome);border:1px solid var(--dim);padding:7px 9px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;max-width:100%}
-.sample{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--warm);border:1px solid rgba(216,161,95,.45);padding:6px 8px;white-space:nowrap}
+.sample{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--warm);border:1px solid rgba(0,212,255,.45);padding:6px 8px;white-space:nowrap}
 .reset{background:none;border:1px solid var(--dim);color:var(--silver);font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;padding:7px 11px}
 .reset:hover{border-color:var(--silver);color:var(--bright)}
 /* language toggle: flat hairline outline, mono uppercase, warm active state */
@@ -80,25 +127,25 @@ main{max-width:1280px;margin:0 auto;padding:40px 32px 80px}
 .lbl,.stat .lbl,.kpi .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--silver);text-transform:uppercase}
 .muted{color:var(--silver)}
 .small{font-family:var(--mono);font-size:11px;letter-spacing:.03em;line-height:1.6}
-.note{font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--silver);border-left:2px solid rgba(216,161,95,.6);padding:2px 0 2px 12px;margin-top:16px}
+.note{font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--silver);border-left:2px solid rgba(0,212,255,.6);padding:2px 0 2px 12px;margin-top:16px}
 .pill{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--silver);border:1px solid var(--dim);padding:3px 8px;white-space:nowrap;line-height:1.4}
-.pill.gold{color:var(--warm);border-color:rgba(216,161,95,.5)}
+.pill.gold{color:var(--warm);border-color:rgba(0,212,255,.5)}
 .pill.green{color:var(--live);border-color:rgba(95,208,138,.45)}
 .pill.amber{color:var(--orange);border-color:rgba(246,148,31,.45)}
-.pill.red{color:#d97a6a;border-color:rgba(192,103,90,.55)}
+.pill.red{color:#ff8a8a;border-color:rgba(192,103,90,.55)}
 .pill.blue{color:var(--build);border-color:rgba(111,168,220,.45)}
 
 /* buttons: outline rectangles, mono uppercase; primary = solid warm */
 .btn{background:none;border:1px solid var(--dim);color:var(--chrome);font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:12px 18px;min-height:44px;transition:border-color .15s,color .15s}
 .btn:hover:not(:disabled){border-color:var(--silver);color:var(--bright)}
-.btn.primary{background:var(--warm);border-color:var(--warm);color:#0a0805}
-.btn.primary:hover:not(:disabled){background:#e6b476;color:#0a0805}
-.btn.danger{border-color:rgba(192,103,90,.6);color:#d97a6a}
+.btn.primary{background:var(--warm);border-color:var(--warm);color:var(--ink);font-weight:500}
+.btn.primary:hover:not(:disabled){background:#3ee0ff;color:var(--ink)}
+.btn.danger{border-color:rgba(192,103,90,.6);color:#ff8a8a}
 .btn.ok{border-color:rgba(95,208,138,.55);color:var(--live)}
 .btn:disabled{opacity:.38;cursor:not-allowed}
 .btn.sm{padding:8px 11px;min-height:36px;font-size:10px}
 .pulse{animation:pulse 1.8s infinite}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(216,161,95,.55)}50%{box-shadow:0 0 0 7px rgba(216,161,95,0)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,212,255,.55)}50%{box-shadow:0 0 0 7px rgba(0,212,255,0)}}
 
 /* ---------- time clock ---------- */
 .clockgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:1px;background:var(--dim);border:1px solid var(--dim)}
@@ -182,7 +229,7 @@ table.team td{padding:16px 12px;border-bottom:1px solid var(--hair);vertical-ali
 table.team td b{font-family:var(--serif);font-weight:400;font-size:22px;color:var(--bright)}
 table.team td .small{font-size:10px;letter-spacing:.12em;text-transform:uppercase}
 table.team tr.rep{cursor:pointer}
-table.team tr.rep:hover td{background:rgba(216,161,95,.04)}
+table.team tr.rep:hover td{background:rgba(0,212,255,.04)}
 table.team tr.rep.sel td{background:var(--warm-soft)}
 table.team tr.rep.sel td:first-child{box-shadow:inset 2px 0 0 var(--warm)}
 .detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
@@ -217,6 +264,8 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
   .modes button{padding:12px 14px}
 }
 .brand .h-sub{white-space:nowrap}
+/* ES header labels are longer: drop the redundant Demo Clock label on desktop so the header stays on one row */
+@media (min-width:1181px){html[lang="es"] .democlock .dl{display:none}}
 
 @media (max-width:1100px){
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -230,7 +279,7 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
   .hright{margin-left:auto;gap:8px}
   .sample{display:none}
   .hright{width:100%;margin-left:0}
-  .democlock{flex:1;min-width:0}
+  .democlock{flex:1 1 100%;width:100%;min-width:0}
   .democlock select{flex:1;min-width:150px;max-width:100%}
   .democlock .dl{display:none}
   main{padding:28px 16px 70px}
@@ -251,12 +300,13 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
   footer{padding:22px 16px 36px}
 }
 @media (max-width:380px){
+  .loginbtn{padding:7px 8px;letter-spacing:.1em}
   .democlock{flex:1 1 100%;width:100%}
   .democlock select{font-size:10px;padding:7px 4px;letter-spacing:0;min-width:0}
   .reset{padding:7px 8px;letter-spacing:.1em}
   .langtog button{padding:7px 8px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .brand .h-sub{display:none}
+  .brand svg.pl{width:150px;height:32px}
   .democlock .dl{display:none}
 }
 </style>
@@ -264,7 +314,15 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
 <body>
 <header class="top">
   <div class="topin">
-    <div class="brand"><img src="Potentia_Logo.png" alt="Potentia Network"><div class="bt"><span class="h-title">POTENTIA NETWORK</span><span class="h-sub" data-i18n="hsub">Call Center CRM Workspace</span></div></div>
+    <div class="brand"><svg class="pl" role="img" aria-label="premium leads" viewBox="0 0 440 80"><defs>
+    <linearGradient id="plRing1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ef0ff"/><stop offset=".55" stop-color="#00c8ff"/><stop offset="1" stop-color="#1a7dff"/></linearGradient>
+    <linearGradient id="plSwoosh1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00d4ff" stop-opacity=".2"/><stop offset=".35" stop-color="#00e5ff"/><stop offset="1" stop-color="#18a0fb" stop-opacity=".6"/></linearGradient>
+  </defs>
+    <circle cx="38" cy="38" r="28" fill="none" stroke="url(#plRing1)" stroke-width="7"/>
+    <path d="M25 39 L34.5 48.5 L52 29" fill="none" stroke="url(#plRing1)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="84" y="50" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="44" letter-spacing="-1"><tspan fill="#ffffff">premium</tspan><tspan dx="12" fill="#00d4ff">leads</tspan></text>
+    <path d="M318 60 C352 72 398 70 428 56" fill="none" stroke="url(#plSwoosh1)" stroke-width="4" stroke-linecap="round"/>
+  </svg></div>
     <nav class="modes" role="tablist" aria-label="View switcher" data-i18n-aria="navAria">
       <button id="modeEmp" class="on" role="tab" aria-selected="true" data-i18n="modeEmp">Employee View</button>
       <button id="modeAdm" role="tab" aria-selected="false" data-i18n="modeAdm">Admin View</button>
@@ -285,6 +343,7 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
         <button type="button" id="langEs" data-lang="es" aria-pressed="false" lang="es" title="Español">ES</button>
       </div>
       <button class="reset" id="resetBtn" data-i18n="reset">Reset</button>
+      <button class="loginbtn" id="loginBtn" type="button" data-i18n="loginBtn">Login</button>
     </div>
   </div>
 </header>
@@ -441,9 +500,52 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
   </div>
   <div class="small muted" style="margin-top:10px" data-i18n="dialerNote">Simulated Twilio Voice call · logs to Close under Sofia Ramirez and this lead.</div>
 </div>
+
+<!-- ================= LOGIN PREVIEW (demo only, no credentials) ================= -->
+<div class="loginov" id="loginOv" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
+  <button class="lclose" id="loginClose" type="button" aria-label="Close" data-i18n-aria="loginClose">&times;</button>
+  <div class="lcard">
+    <svg class="pl" role="img" aria-label="premium leads" viewBox="0 0 440 80"><defs>
+    <linearGradient id="plRing2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ef0ff"/><stop offset=".55" stop-color="#00c8ff"/><stop offset="1" stop-color="#1a7dff"/></linearGradient>
+    <linearGradient id="plSwoosh2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00d4ff" stop-opacity=".2"/><stop offset=".35" stop-color="#00e5ff"/><stop offset="1" stop-color="#18a0fb" stop-opacity=".6"/></linearGradient>
+  </defs>
+    <circle cx="38" cy="38" r="28" fill="none" stroke="url(#plRing2)" stroke-width="7"/>
+    <path d="M25 39 L34.5 48.5 L52 29" fill="none" stroke="url(#plRing2)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="84" y="50" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="44" letter-spacing="-1"><tspan fill="#ffffff">premium</tspan><tspan dx="12" fill="#00d4ff">leads</tspan></text>
+    <path d="M318 60 C352 72 398 70 428 56" fill="none" stroke="url(#plSwoosh2)" stroke-width="4" stroke-linecap="round"/>
+  </svg>
+    <div class="ltitle" id="loginTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span data-i18n="loginTitle">Sign In</span></div>
+    <form id="loginForm" autocomplete="off" novalidate>
+      <div class="lfield">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg>
+        <input id="loginEmail" type="email" placeholder="Email" data-i18n-ph="loginEmail" aria-label="Email" data-i18n-aria="loginEmail" autocomplete="off">
+      </div>
+      <div class="lfield">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <input id="loginPass" type="password" placeholder="Password" data-i18n-ph="loginPass" aria-label="Password" data-i18n-aria="loginPass" autocomplete="off">
+        <button class="leye" id="loginEye" type="button" aria-label="Show password" data-i18n-aria="loginEye" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <div class="lrow">
+        <label class="lcheck"><input type="checkbox" id="loginRemember"><span data-i18n="loginRemember">Remember me</span></label>
+        <button class="lforgot" id="loginForgot" type="button" data-i18n="loginForgot">Forgot your password?</button>
+      </div>
+      <button class="lsubmit" id="loginSubmit" type="submit"><span data-i18n="loginTitle">Sign In</span> <span aria-hidden="true">&rarr;</span></button>
+    </form>
+    <div class="lnote" data-i18n="loginNote">Demo preview only · no credentials are collected or submitted</div>
+    <div class="lenter">
+      <span class="lbl" data-i18n="loginEnterLbl">Demo preview · jump straight in</span>
+      <div class="lbtns">
+        <button class="btn primary" id="loginEmp" type="button" data-i18n="loginEnterEmp">Enter Employee View (Sofia)</button>
+        <button class="btn" id="loginAdm" type="button" data-i18n="loginEnterAdm">Enter Admin View</button>
+      </div>
+      <button class="lback" id="loginBack" type="button" data-i18n="loginBack">Back to workspace</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<footer data-i18n="footer">Potentia Network · Interactive demo for review · All employees, leads, phone numbers and sales are fictional sample data · Calls are simulated</footer>
+<footer data-i18n="footer">Powered by Potentia Network · Interactive demo for review · All employees, leads, phone numbers and sales are fictional sample data · Calls are simulated</footer>
 
 <script>
 (function(){
@@ -451,10 +553,11 @@ footer{max-width:1280px;margin:0 auto;padding:26px 32px 40px;border-top:1px soli
 // ---------- i18n: EN / ES ----------
 var I18N = {
 en: {
- title:"Potentia Network · Call Center CRM Workspace Demo",
  hsub:"Call Center CRM Workspace", navAria:"View switcher", modeEmp:"Employee View", modeAdm:"Admin View",
  demoClock:"Demo Clock", presetAria:"Demo clock preset", pEvening:"Evening · 8:15 PM ET", pAfternoon:"Afternoon · 2:00 PM ET",
  pMorning:"Next morning · 9:05 AM ET", pLive:"Live current time", sample:"Sample Data · Simulated Calls", reset:"Reset", langAria:"Language",
+ title:"premium leads · Call Center CRM Workspace Demo",
+ loginBtn:"Login", loginClose:"Close", loginTitle:"Sign In", loginEmail:"Email", loginPass:"Password", loginEye:"Show password", loginEyeHide:"Hide password", loginRemember:"Remember me", loginForgot:"Forgot your password?", loginNote:"Demo preview only · no credentials are collected or submitted", loginEnterLbl:"Demo preview · jump straight in", loginEnterEmp:"Enter Employee View (Sofia)", loginEnterAdm:"Enter Admin View", loginBack:"Back to workspace", loginForgotMsg:"Password recovery is not part of this demo preview.",
  empEyebrow:"Individual rep login · signed in as sofia.r (sample)", empLoc:"Mexico City · CST", empAssigned:"Assigned US leads synced from Close",
  shiftEyebrow:"Shift", timeClock:"Time Clock", currentShift:"Current shift", actions:"Actions", clockIn:"Clock In", clockOut:"Clock Out",
  startLunch:"Start Lunch", endLunch:"End Lunch", lunchNote:"Sample rule: unpaid lunch (confirm before payroll). Lunch pauses the shift timer.",
@@ -476,7 +579,7 @@ en: {
  dialerAria:"Simulated in-app dialer", dialerTitle:"Simulated In-App Dialer", mute:"Mute", keypad:"Keypad", hold:"Hold", disposition:"Disposition",
  dispReached:"Connected — Customer Reached", dispVm:"Voicemail", dispCb:"Callback Scheduled", dispWon:"Deal Won", notesPh:"Call notes (sample)",
  endLog:"End & Log Call", saveClose:"Save to Close (simulated)", dialerNote:"Simulated Twilio Voice call · logs to Close under Sofia Ramirez and this lead.",
- footer:"Potentia Network · Interactive demo for review · All employees, leads, phone numbers and sales are fictional sample data · Calls are simulated",
+ footer:"Powered by Potentia Network · Interactive demo for review · All employees, leads, phone numbers and sales are fictional sample data · Calls are simulated",
  z_pacific:"Pacific", z_mountain:"Mountain", z_central:"Central", z_eastern:"Eastern",
  zoneTime:"{z} Time", allZones:"All Time Zones", nAvailable:"{n} available", nAvail:"{n} avail",
  mapCaption:"United States · continental time zones (simplified)",
@@ -518,10 +621,11 @@ en: {
  loc_mexico:"Mexico City", loc_guada:"Guadalajara", loc_monte:"Monterrey"
 },
 es: {
- title:"Potentia Network · Demo del CRM para Call Center",
  hsub:"CRM para Call Center", navAria:"Selector de vista", modeEmp:"Vista Agente", modeAdm:"Vista Admin",
  demoClock:"Reloj demo", presetAria:"Hora del reloj demo", pEvening:"Noche · 8:15 p. m. ET", pAfternoon:"Tarde · 2:00 p. m. ET",
  pMorning:"Mañana siguiente · 9:05 a. m. ET", pLive:"Hora actual en vivo", sample:"Datos de ejemplo · Llamadas simuladas", reset:"Reiniciar", langAria:"Idioma",
+ title:"premium leads · Demo del CRM para Call Center",
+ loginBtn:"Iniciar Sesión", loginClose:"Cerrar", loginTitle:"Iniciar Sesión", loginEmail:"Correo electrónico", loginPass:"Contraseña", loginEye:"Mostrar contraseña", loginEyeHide:"Ocultar contraseña", loginRemember:"Recordarme", loginForgot:"¿Olvidaste tu contraseña?", loginNote:"Solo vista previa de la demo · no se recopilan ni envían credenciales", loginEnterLbl:"Vista previa de la demo · entra directamente", loginEnterEmp:"Entrar a Vista Agente (Sofia)", loginEnterAdm:"Entrar a Vista Admin", loginBack:"Volver al espacio de trabajo", loginForgotMsg:"La recuperación de contraseña no forma parte de esta vista previa.",
  empEyebrow:"Acceso individual del agente · sesión de sofia.r (ejemplo)", empLoc:"Ciudad de México · CST", empAssigned:"Prospectos de EE. UU. asignados, sincronizados desde Close",
  shiftEyebrow:"Turno", timeClock:"Reloj Checador", currentShift:"Turno actual", actions:"Acciones", clockIn:"Registrar Entrada", clockOut:"Registrar Salida",
  startLunch:"Iniciar Comida", endLunch:"Terminar Comida", lunchNote:"Regla de ejemplo: comida sin goce de sueldo (confirmar antes de nómina). La comida pausa el cronómetro del turno.",
@@ -543,7 +647,7 @@ es: {
  dialerAria:"Marcador integrado simulado", dialerTitle:"Marcador Integrado Simulado", mute:"Silenciar", keypad:"Teclado", hold:"Espera", disposition:"Resultado",
  dispReached:"Conectado — Cliente contactado", dispVm:"Buzón de voz", dispCb:"Devolución de llamada programada", dispWon:"Venta cerrada", notesPh:"Notas de la llamada (ejemplo)",
  endLog:"Finalizar y Registrar", saveClose:"Guardar en Close (simulado)", dialerNote:"Llamada simulada con Twilio Voice · se registra en Close a nombre de Sofia Ramirez y de este prospecto.",
- footer:"Potentia Network · Demo interactiva para revisión · Todos los empleados, prospectos, teléfonos y ventas son datos ficticios de ejemplo · Las llamadas son simuladas",
+ footer:"Desarrollado por Potentia Network · Demo interactiva para revisión · Todos los empleados, prospectos, teléfonos y ventas son datos ficticios de ejemplo · Las llamadas son simuladas",
  z_pacific:"Pacífico", z_mountain:"Montaña", z_central:"Centro", z_eastern:"Este",
  zoneTime:"{z}", allZones:"Todas las Zonas", nAvailable:"{n} disponibles", nAvail:"{n} disp.",
  mapCaption:"Estados Unidos · zonas horarias continentales (simplificado)",
@@ -619,13 +723,14 @@ function setLang(l){
   try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
   try{ var u=new URL(location.href); if(LANG==="es") u.searchParams.set("lang","es"); else u.searchParams.delete("lang"); history.replaceState(null,"",u.pathname+u.search+u.hash); }catch(e){}
   applyStaticLang(); renderAll(); renderDialerLang();
+  $("loginEye").setAttribute("aria-label", t($("loginEye").getAttribute("data-shown")==="1" ? "loginEyeHide" : "loginEye"));
   if(LAST_TOAST && $("toast").classList.contains("show")) $("toast").textContent = LAST_TOAST();
 }
 var ZONES = {
-  pacific:{name:"Pacific",abbr:"PT",tz:"America/Los_Angeles",color:"#6f8fb5"},
-  mountain:{name:"Mountain",abbr:"MT",tz:"America/Denver",color:"#7fae98"},
-  central:{name:"Central",abbr:"CT",tz:"America/Chicago",color:"#c9a36a"},
-  eastern:{name:"Eastern",abbr:"ET",tz:"America/New_York",color:"#d8a15f"}
+  pacific:{name:"Pacific",abbr:"PT",tz:"America/Los_Angeles",color:"#6f8fd6"},
+  mountain:{name:"Mountain",abbr:"MT",tz:"America/Denver",color:"#5fc3c9"},
+  central:{name:"Central",abbr:"CT",tz:"America/Chicago",color:"#8fb4ea"},
+  eastern:{name:"Eastern",abbr:"ET",tz:"America/New_York",color:"#4fb3e8"}
 };
 var ZONE_ORDER = ["pacific","mountain","central","eastern"];
 // Simplified tile layout [col,row] of continental US states (sample visualization)
@@ -714,7 +819,7 @@ function toast(msg, store){ LAST_TOAST = store || null; var t=$("toast"); t.text
 
 function renderMap(){
   var svg=$("tzMap"); var size=72, gap=6, ox=20, oy=90;
-  var html='<text x="20" y="-38" fill="#8a909e" font-size="20" font-family="DM Mono, monospace">'+esc(t("mapCaption"))+'</text>';
+  var html='<text x="20" y="-38" fill="#93b4d8" font-size="20" font-family="DM Mono, monospace">'+esc(t("mapCaption"))+'</text>';
   ZONE_ORDER.forEach(function(z){
     var sel = S.zone===z;
     html += '<g class="zone'+(sel?' sel':'')+(S.zone!=="all"&&!sel?' dim':'')+'" data-zone="'+z+'" role="button" tabindex="0" aria-label="'+esc(t("zoneTime",{z:zoneName(z)}))+'">';
@@ -986,10 +1091,48 @@ $("dSave").onclick=function(){
 
 setInterval(function(){ if(S.clockedIn && !S.onLunch){ $("shiftTimer").textContent=fmtDur(shiftMs()); } },1000);
 setInterval(function(){ if(S.preset==="live"){ renderMap(); renderQueue(); } },30000);
+// ---------- login preview (demo only) ----------
+var LOGIN_RETURN_FOCUS=null;
+function setLoginUrl(on){
+  try{ var u=new URL(location.href); if(on) u.searchParams.set("view","login"); else u.searchParams.delete("view"); history.replaceState(null,"",u.pathname+u.search+u.hash); }catch(e){}
+}
+function openLogin(pushUrl){
+  LOGIN_RETURN_FOCUS=document.activeElement;
+  var ov=$("loginOv"); ov.hidden=false; ov.classList.add("show");
+  document.body.style.overflow="hidden";
+  if(pushUrl!==false) setLoginUrl(true);
+  $("loginClose").focus();
+}
+function closeLogin(view){
+  var ov=$("loginOv"); ov.classList.remove("show"); ov.hidden=true;
+  document.body.style.overflow="";
+  setLoginUrl(false);
+  $("loginEmail").value=""; $("loginPass").value=""; $("loginPass").type="password"; $("loginRemember").checked=false;
+  $("loginEye").setAttribute("aria-pressed","false"); $("loginEye").setAttribute("aria-label", t("loginEye"));
+  if(view){ setView(view); }
+  else if(LOGIN_RETURN_FOCUS && LOGIN_RETURN_FOCUS.focus){ LOGIN_RETURN_FOCUS.focus(); }
+}
+$("loginBtn").onclick=function(){ openLogin(true); };
+$("loginClose").onclick=function(){ closeLogin(); };
+$("loginBack").onclick=function(){ closeLogin(); };
+$("loginEmp").onclick=function(){ closeLogin("emp"); };
+$("loginAdm").onclick=function(){ closeLogin("adm"); };
+$("loginForm").onsubmit=function(e){ e.preventDefault(); closeLogin("emp"); };
+$("loginForgot").onclick=function(){ toast(t("loginForgotMsg"), function(){ return t("loginForgotMsg"); }); };
+$("loginEye").onclick=function(){
+  var p=$("loginPass"), show=p.type==="password";
+  p.type = show ? "text" : "password";
+  this.setAttribute("aria-pressed", show ? "true" : "false");
+  this.setAttribute("aria-label", t(show ? "loginEyeHide" : "loginEye"));
+  this.setAttribute("data-shown", show ? "1" : "0");
+};
+document.addEventListener("keydown", function(e){ if(e.key==="Escape" && $("loginOv").classList.contains("show")) closeLogin(); });
+
 LANG = initialLang(); applyStaticLang();
 document.querySelectorAll(".langtog button").forEach(function(b){ b.onclick=function(){ setLang(b.dataset.lang); }; });
 renderAll();
 window.__demoLang = function(){ return LANG; };
+try{ if((new URLSearchParams(location.search).get("view")||"").toLowerCase()==="login") openLogin(false); }catch(e){}
 window.__demoState = function(){ return S; };
 })();
 </script>
